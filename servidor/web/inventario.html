@@ -1,0 +1,48 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KiosTap · Inventario y rentabilidad</title><style>
+:root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,sans-serif;background:#f4f8f6;color:#1d392c}*{box-sizing:border-box}body{margin:0}header{background:#173d30;color:#fff;padding:24px max(20px,calc((100vw - 1120px)/2))}header h1{margin:8px 0;font-size:26px}header a{color:#d5f5df}main{max-width:1120px;margin:auto;padding:22px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px}.card{padding:20px;background:white;border-radius:18px;border:1px solid #d9e8df;box-shadow:0 5px 18px #204b3020;margin:0 0 17px}h2{font-size:17px;margin:0 0 12px}label{display:block;font-weight:700;font-size:12px;margin:10px 0}input,select{width:100%;padding:11px;border-radius:10px;border:1px solid #cdded2;background:white;color:#183a26;font:inherit}button{background:#196344;color:white;border:0;border-radius:10px;padding:12px 15px;font-weight:750;cursor:pointer}button:disabled{opacity:.5}a{text-decoration:none}small,.hint{color:#637c6a;font-size:12px}table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:10px 6px;border-bottom:1px solid #e8eee8;text-align:left}th{color:#58705e}td:last-child{text-align:right}.scroll{overflow:auto}#status{padding:9px 0;font-size:13px}#status.error{color:#b31c34}#status.ok{color:#147447}.muted{color:#5c7868}.banner{padding:13px;background:#fff5db;border:1px solid #dfbf69;border-radius:12px;margin-bottom:17px;font-size:13px}p{line-height:1.5}
+</style><script src="/cookie_auth_v044.js"></script></head><body>
+<header><a href="/">‹ Volver a KiosTap</a><h1>Inventario y rentabilidad</h1><span>Administración por negocio · Acceso exclusivo del propietario</span></header>
+<main><div class="banner">Los costos son estimados y se congelan al cobrar. Los pedidos antiguos sin costos completos se muestran como desconocidos. La devolución no repone ingredientes automáticamente: registra una entrada solo si el producto vuelve físicamente al inventario.</div>
+<section class="card"><label>Negocio<select id="business"></select></label><div id="status" role="status">Verificando sesión…</div></section>
+<div class="grid"><section class="card"><h2>Agregar ingrediente</h2><form id="add">
+<label>Nombre<input name="name" required maxlength="100" placeholder="Ej. Queso"></label><label>Unidad<input name="unit" required maxlength="20" placeholder="g, ml, pieza" value="g"></label>
+<label>Existencia inicial (en unidades)<input name="stock" type="number" min="0" max="1000000" step="0.001" required value="0"></label>
+<label>Alerta cuando baje a<input name="alert" type="number" min="0" max="1000000" step="0.001" value="0" required></label>
+<label>Costo por unidad (MXN)<input name="cost" type="number" min="0" max="100000" step="0.01" placeholder="Sin costo conocido"></label><button>Guardar ingrediente</button></form></section>
+<section class="card"><h2>Movimiento de inventario</h2><form id="adjust"><label>Ingrediente<select name="ingredient" id="adjust-ingredient"></select></label>
+<label>Variación en unidades (+ entrada / − merma)<input name="delta" type="number" min="-1000000" max="1000000" step="0.001" required></label>
+<label>Motivo<input name="reason" required minlength="3" maxlength="180" placeholder="Compra, merma o conteo"></label><button>Registrar movimiento</button></form></section>
+<section class="card"><h2>Receta del producto</h2><form id="recipe"><label>Producto<select name="product" id="recipe-product"></select></label>
+<label>Ingrediente<select name="ingredient" id="recipe-ingredient"></select></label><label>Consumo por producto (unidades)<input name="quantity" type="number" min="0.001" max="1000000" step="0.001" required></label>
+<button>Agregar a receta</button><p class="hint">Puedes agregar varios ingredientes al mismo producto. La receta se guarda en cada paso y sustituye únicamente la cantidad de ese ingrediente.</p></form>
+<button id="clear-recipe" type="button" style="background:#687d6e">Eliminar receta del producto</button></section>
+</div>
+<section class="card"><h2>Existencias</h2><div class="scroll"><table><thead><tr><th>Ingrediente</th><th>Existencia</th><th>Costo unidad</th><th>Alerta</th></tr></thead><tbody id="stock-table"></tbody></table></div></section>
+<div class="grid"><section class="card"><h2>Margen estimado</h2><div id="profit"></div></section><section class="card"><h2>Movimientos recientes</h2><div id="movements" class="scroll"></div></section></div>
+</main>
+<script>
+'use strict';const $=s=>document.querySelector(s);let inventory=[],recipes=[],products=[];
+function fmtMoney(c){return c==null?'Desconocido':new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN'}).format(c/100)}
+function fmtQty(m){return (m/1000).toLocaleString('es-MX',{maximumFractionDigits:3})}
+function milli(n){const v=Number(n);if(!Number.isFinite(v)||Math.abs(v)>1000000)return NaN;return Math.round(v*1000)}
+function cents(n){return n===''?null:Math.round(Number(n)*100)}
+const status=(msg,fail=false)=>{$('#status').textContent=msg;$('#status').className=fail?'error':'ok'};
+async function api(path,method='GET',payload){const r=await fetch('/api'+path,{method,headers:{'Content-Type':'application/json'},body:payload===undefined?undefined:JSON.stringify(payload)});let data=await r.json().catch(()=>({}));if(!r.ok)throw Error(data.detail||('Error '+r.status));return data}
+const route=p=>'/businesses/'+encodeURIComponent($('#business').value)+p;
+function fill(sel,rows,label){const el=$(sel);el.replaceChildren();for(const r of rows){const o=document.createElement('option');o.value=r.id;o.textContent=label(r);el.append(o)}}
+function col(row,values){const tr=document.createElement('tr');for(const val of values){const td=document.createElement('td');td.textContent=String(val);tr.append(td)}row.append(tr)}
+async function load(){if(!$('#business').value)return;try{
+const [inv,prods,rep]=await Promise.all([api(route('/inventory')),api(route('/products')),api(route('/profitability'))]);
+inventory=inv.ingredients;recipes=inv.recipes;products=prods.products;fill('#adjust-ingredient',inventory,x=>x.name);fill('#recipe-ingredient',inventory,x=>x.name);fill('#recipe-product',products,x=>x.name);
+const st=$('#stock-table');st.replaceChildren();for(const i of inventory)col(st,[i.name,fmtQty(i.stock_milli)+' '+i.unit,fmtMoney(i.cost_per_unit_cents),(i.stock_milli<=i.alert_milli?'Bajo':'Normal')]);
+const info=$('#profit');info.replaceChildren();for(const [label,val] of [['Ventas sin devolución',fmtMoney(rep.sales_not_refunded_cents)],['Ventas con costo completo',fmtMoney(rep.sales_with_known_cost_cents)],['Costo conocido de ingredientes',fmtMoney(rep.known_ingredient_cost_cents)],['Contribución estimada (solo completas)',fmtMoney(rep.estimated_contribution_known_only_cents)],['Pedidos sin costo completo',rep.orders_without_complete_cost]]){const p=document.createElement('p');p.textContent=label+': '+val;info.append(p)}
+const mv=$('#movements');mv.replaceChildren();const table=document.createElement('table');for(const m of inv.movements){const name=inventory.find(i=>i.id===m.ingredient_id)?.name||'Ingrediente anterior';col(table,[name,(m.delta_milli>0?'+':'')+fmtQty(m.delta_milli),m.reason]);}mv.append(table);
+status('Datos actualizados');}catch(e){status(e.message,true)}}
+async function submit(form,doit){form.addEventListener('submit',async e=>{e.preventDefault();try{await doit(new FormData(form));form.reset();await load();}catch(error){status(error.message,true)}})}
+(async()=>{try{const me=await api('/me');const owners=(me.businesses||[]).filter(b=>b.role==='owner'||me.user?.is_platform_admin);fill('#business',owners,b=>b.name);const preferred=new URLSearchParams(location.search).get('business');if(owners.some(b=>b.id===preferred))$('#business').value=preferred; if(!owners.length){status('No hay negocios con permiso de propietario. Inicia sesión desde KiosTap.',true);return}$('#business').addEventListener('change',load);await load();}catch(e){status('Debes iniciar sesión en KiosTap: '+e.message,true)}})();
+submit($('#add'),async f=>{const payload={name:f.get('name'),unit:f.get('unit'),stock_milli:milli(f.get('stock')),alert_milli:milli(f.get('alert')),cost_per_unit_cents:cents(f.get('cost'))};await api(route('/inventory/ingredients'),'POST',payload)});
+submit($('#adjust'),async f=>{await api(route('/inventory/ingredients/'+encodeURIComponent(f.get('ingredient'))+'/adjust'),'POST',{delta_milli:milli(f.get('delta')),reason:f.get('reason')})});
+submit($('#recipe'),async f=>{const product=f.get('product'),ingredient=f.get('ingredient'),quantity=milli(f.get('quantity'));const existing=recipes.filter(r=>r.product_id===product&&r.ingredient_id!==ingredient).map(r=>({ingredient_id:r.ingredient_id,quantity_milli:r.quantity_milli}));existing.push({ingredient_id:ingredient,quantity_milli:quantity});await api(route('/inventory/products/'+encodeURIComponent(product)+'/recipe'),'PUT',{ingredients:existing})});
+$('#clear-recipe').addEventListener('click',async()=>{const product=$('#recipe-product').value;if(!product||!confirm('¿Eliminar todos los ingredientes de esta receta?'))return;try{await api(route('/inventory/products/'+encodeURIComponent(product)+'/recipe'),'PUT',{ingredients:[]});await load()}catch(e){status(e.message,true)}});
+</script></body></html>

@@ -1,0 +1,32 @@
+KIOS TAP + FLOWPASS v0.35 — PARCHE DE IMPRESIÓN Y COBRO
+
+CAMBIOS
+- Botón «Ver cartel imprimible» abre /flowpass-cartel/<slug> en una pestaña nueva.
+- El cartel tiene documento, estilos y botón de imprimir independientes de la interfaz Liquid Glass; no arrastra las otras secciones ni produce dos páginas del panel.
+- El QR servido como PNG utiliza Cache-Control: no-store para no conservar un QR antiguo cuando cambie MESA_PUBLIC_URL.
+- Junto a «Registrar cobro», la aplicación explica expresamente si la caja está cerrada y permite abrirla.
+- FlowPass muestra «corrección v0.35» en la barra lateral para confirmar visualmente que el parche se instaló.
+
+INSTALAR SOBRE TU PILOTO LOCAL
+1. Detén el servidor: Control + C.
+2. Dentro de la carpeta servidor, haz respaldo:
+   cp flowpass_module.py flowpass_module.respaldo_v034.py
+   cp web/flowpass_panel.html web/flowpass_panel.respaldo_v034.html
+3. Descomprime el ZIP del parche DENTRO de la carpeta servidor:
+   unzip -o ~/Downloads/KiosTap_v035_Parche_Impresion_Cobro.zip -d .
+4. Mantén la misma base (NO ejecutes preparar_piloto.py):
+   export MESA_DATA_DIR="$PWD/datos_piloto_v028_nuevo"
+5. Conecta Mac e iPhone al mismo Wi-Fi. Consulta la IP de la Mac:
+   ipconfig getifaddr en0
+6. Si el comando devuelve la IP, inicia para red local:
+   export MESA_PUBLIC_URL="http://$(ipconfig getifaddr en0):8000"
+   python -m uvicorn server:app --host 0.0.0.0 --port 8000
+7. En Safari en la Mac, abre /flowpass-panel; presiona Command + Shift + R. Confirma texto «corrección v0.35».
+8. Primero abre EN EL IPHONE la dirección http://IP_DE_LA_MAC:8000/flowpass/piloto-barberia (sustituye la IP). Solo después imprime.
+
+IMPORTANTE
+- Si el iPhone no abre esa dirección, no funcionará el QR; comprueba red Wi-Fi, firewall de macOS y que tu servidor escuche 0.0.0.0.
+- Conectar un servidor de prueba mediante HTTP debe usarse SOLO en Wi-Fi de confianza con datos ficticios. Para internet se necesita HTTPS y un servidor comercial.
+- «Registrar cobro» deshabilitado por caja CERRADA no es un error de transacción: abre caja desde FlowPass > Caja.
+- El botón de imprimir muestra PRIMERO un cartel aislado. Pulsa Imprimir desde esa pestaña.
+- No modifica cuentas, empresas ni base de datos.

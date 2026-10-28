@@ -1,0 +1,475 @@
+/* Mesa Lista v0.9.5: interfaz premium, sesiones y autorización reales del servidor piloto.
+   Los permisos NO dependen del HTML: cada ruta valida sesión, rol y negocio. */
+(() => {
+'use strict';
+const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const mxn=v=>new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN'}).format((Number(v)||0)/100);
+const pesos=v=>Math.round(Number(String(v).replace(',','.'))*100);
+const stamp=s=>{try{return new Date(s).toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'})}catch{return '--:--'}};
+const serial=()=>globalThis.crypto?.randomUUID?.()??'ml-'+Date.now()+'-'+Math.random().toString(36).slice(2);
+const titles={services:'Mis servicios',dashboard:'Vista general',orders:'Tomar pedidos',catalog:'Menú en consulta',cashier:'Control de caja',kitchen:'Pantalla de cocina',history:'Historial de órdenes',products:'Administración del catálogo',staff:'Usuarios y contraseñas',settings:'Configuración del negocio',audit:'Registro de movimientos',platform:'Panel general'};
+const roles={platform:'Administrador general',owner:'Dueño del negocio',cashier:'Cajero · consulta y cobro',kitchen:'Personal de cocina'};
+const pages={platform:['services','platform','dashboard','orders','catalog','cashier','kitchen','history','products','staff','settings','audit'],owner:['services','dashboard','orders','catalog','cashier','kitchen','history','products','staff','settings','audit'],cashier:['services','catalog','cashier','history'],kitchen:['services','kitchen']};
+const symbols={services:'◈',dashboard:'◫',orders:'✚',catalog:'☷',cashier:'▣',kitchen:'♨',history:'▤',products:'⚙',staff:'♙',settings:'◈',audit:'≡',platform:'⌘'};
+const state={modules:null,token:null,me:null,businesses:[],bid:'',role:'',page:'dashboard',products:[],orders:[],staff:[],audit:[],shift:null,platformBusinesses:[],backupStatus:null,expanded:'',quantity:1,note:'',extraIds:new Set(),cart:[],mode:'here',customer:'',orderKey:null,pendingSubmission:null,lastSync:null,draftPersisted:true,editing:null,cashId:'',paidInput:'',modal:null,locked:false,connected:false,offline:!navigator.onLine,mobile:false,search:'',socket:null,poll:null,switching:false,registration:false,showArchivedStaff:false,showPassword:false,tabHidden:false,onlineCount:0,alertsEnabled:false,audioContext:null,heartbeat:null,reconnectTimer:null,retries:0,refreshing:false,production:false};
+const can=(...r)=>r.includes(state.role), business=()=>state.businesses.find(x=>x.id===state.bid)||state.businesses[0]||{name:'Mesa Lista',slug:'',color:'#177b62'};
+function notice(msg,bad=false){const root=$('#toast-zone');if(!root)return;const e=document.createElement('div');e.className='toast'+(bad?' error':'');e.textContent=msg;root.append(e);setTimeout(()=>e.remove(),4500)}
+function errText(e){return e?.message||'Error inesperado'}
+function showModal(html){$('#overlay').innerHTML=`<div class="cloud-modal-cover" data-op="dismiss"><div class="cloud-modal" role="dialog" aria-modal="true">${html}</div></div>`}
+function closeModal(){state.modal=null;$('#overlay').innerHTML=''}
+function modalForm(title,description,body,button='Guardar') {showModal(`<header><h3>${esc(title)}</h3><button class="icon-btn" data-op="close-modal">✕</button></header><div class="modal-body"><p class="cloud-head-note">${esc(description)}</p><form id="cloud-form" class="cloud-form">${body}<button class="btn" type="submit">${esc(button)}</button></form></div>`)}
+function status(status){const titles={pending:'Esperando pago',paid:'En preparación',ready:'Lista para entregar',delivered:'Entregado',cancelled:'Cancelado',refunded:'Devuelto'};return `<span class="cloud-pill ${esc(status)}">${esc(titles[status]||status)}</span>`}
+function totalCart(){return state.cart.reduce((sum,x)=>sum+x.subtotal,0)}
+function draftKey(){return 'mesa-lista-v093-draft-'+(state.me?.user?.id??'x')+'-'+state.bid}
+function draftSave(){
+ try {
+  localStorage.setItem(draftKey(),JSON.stringify({cart:state.cart,mode:state.mode,customer:state.customer,
+    orderKey:state.orderKey,pendingSubmission:state.pendingSubmission}));
+  state.draftPersisted=true;
+ }catch {state.draftPersisted=false;}
+}
+function draftLoad(){
+ state.cart=[];state.pendingSubmission=null;state.orderKey=null;
+ try {
+  const d=JSON.parse(localStorage.getItem(draftKey())||'null');
+  state.cart=Array.isArray(d?.cart)?d.cart.filter(x=>x.product_id&&Number.isInteger(x.quantity)&&x.quantity>0):[];
+  state.mode=d?.mode==='takeout'?'takeout':'here';
+  state.customer=String(d?.customer||'').slice(0,70);
+  state.orderKey=typeof d?.orderKey==='string'?d.orderKey:null;
+  const p=d?.pendingSubmission;
+  if(p && typeof p.client_key==='string' && p.client_key.length>=12 &&
+     p.payload?.client_key===p.client_key && Array.isArray(p.payload.lines)){
+    state.pendingSubmission=p;state.orderKey=p.client_key;
+  }
+ }catch{state.cart=[];state.pendingSubmission=null}
+}
+function pendingNotice(){
+ if(!state.pendingSubmission)return '';
+ return `<div class="cloud-pending" role="status"><strong>⚠️ Pedido enviado sin confirmar</strong>
+ <p>No sabemos todavía si el servidor lo recibió. Se conservan los artículos y una clave única para evitar duplicados. No cambies este carrito hasta verificarlo.</p>
+ <div class="cloud-actions"><button class="btn btn-light" data-op="pending-check" ${state.offline?'disabled':''}>Comprobar si llegó</button>
+ <button class="btn" data-op="pending-retry" ${state.offline?'disabled':''}>Verificar y reintentar</button></div></div>`;
+}
+function ensureNoPending(){if(state.pendingSubmission)throw Error('Hay un pedido sin confirmar. Compruébalo antes de modificar el carrito.');}
+async function reconcilePending(){
+ if(!state.pendingSubmission)return false;
+ if(state.offline)throw Error('Necesitas conexión para comprobar el pedido.');
+ const key=state.pendingSubmission.client_key;
+ const result=await api('/businesses/'+encodeURIComponent(state.bid)+'/orders/by-client-key/'+encodeURIComponent(key));
+ if(result.found){completeCheckout(result.order);notice('Pedido #'+String(result.order.folio).padStart(3,'0')+' localizado. No se duplicó.');return true;}
+ return false;
+}
+function completeCheckout(order){
+ state.cart=[];state.orderKey=null;state.pendingSubmission=null;state.customer='';state.expanded='';
+ draftSave();render();
+ if(order)notice('Pedido #'+String(order.folio).padStart(3,'0')+' confirmado · Pagar en Caja');
+}
+function hdr(){return {'Content-Type':'application/json',...(state.token?{Authorization:'Bearer '+state.token}:{})}}
+async function api(path,method='GET',payload){
+ const ctrl=new AbortController();const timeout=setTimeout(()=>ctrl.abort(),14000);
+ try{
+  const res=await fetch('/api'+path,{method,headers:hdr(),body:payload===undefined?undefined:JSON.stringify(payload),signal:ctrl.signal,cache:'no-store'});
+  const d=await res.json().catch(()=>({}));
+  if(res.status===401 && state.token){await logout(false);throw Error('Tu sesión expiró. Inicia sesión nuevamente.');}
+  if(!res.ok){const err=new Error(d.detail||d.error||('Error '+res.status));err.httpStatus=res.status;throw err;}
+  state.offline=false;state.lastSync=new Date().toISOString();return d;
+ }catch(e){if(e instanceof TypeError||e.name==='AbortError')state.offline=true;throw e}
+ finally{clearTimeout(timeout)}
+}
+function displayAuth(){document.body.dataset.role='locked';state.page='login';$('#overlay').innerHTML='';$('#app').innerHTML=`<main class="auth-page"><div class="auth-shell">
+  <div class="auth-promo"><div><div class="auth-mark">✳</div><h1>KiosTap<br><span style="color:#b6ddb9">Tu negocio,</span><br>bien organizado.</h1><p>Una plataforma conectada para el dueño, el personal de caja y cocina.</p></div><div class="auth-features"><div class="auth-feature"><b>✓</b> Acceso por correo y contraseña</div><div class="auth-feature"><b>✓</b> Pedidos compartidos en tiempo real</div><div class="auth-feature"><b>✓</b> Negocios y permisos independientes</div><div class="auth-feature"><b>✓</b> Clientes desde QR sin cuenta</div></div><small style="color:#b2cdbb">KiosTap · Acceso y activación</small></div>
+  <div class="auth-form-box"><div class="eyebrow">ACCESO PROTEGIDO</div><h2>${state.registration?'Registrar un negocio de prueba':'Bienvenido de nuevo'}</h2><p>Tu información se consulta desde el servidor. Ningún empleado puede cambiar de perfil desde esta pantalla.</p>
+    <form id="login-form" class="cloud-form">
+      ${state.registration?`<label>Nombre del negocio<input class="auth-input" name="business_name" required minlength="2" maxlength="100" placeholder="Ej. Café Aurora"></label><label>Enlace del negocio<input class="auth-input" name="slug" pattern="[a-z0-9][a-z0-9-]{2,50}" required placeholder="cafe-aurora"></label><label>Tu nombre<input class="auth-input" name="name" required minlength="2" placeholder="Nombre del dueño"></label>`:''}
+      <label>Correo electrónico<input class="auth-input" type="email" name="email" required autocomplete="username" placeholder="tu@negocio.com"></label>
+      <label>Contraseña<input class="auth-input" type="password" name="password" required minlength="${state.registration?12:1}" autocomplete="${state.registration?'new-password':'current-password'}" placeholder="${state.registration?'Mínimo 12 caracteres':'Tu contraseña personal'}"></label>
+      ${state.registration?'':`<label>Código de autenticación (solo administradores)<input class="auth-input" name="otp" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" placeholder="6 dígitos"></label>`}
+      ${state.registration?`<label class="legal-check"><input type="checkbox" name="accept_terms" value="true" required> Acepto los <a href="/terminos" target="_blank" rel="noopener">Términos del servicio</a></label><label class="legal-check"><input type="checkbox" name="acknowledge_privacy" value="true" required> Confirmo que leí el <a href="/privacidad" target="_blank" rel="noopener">Aviso de privacidad</a></label>`:''}
+      <button type="submit" class="btn">${state.registration?'Crear negocio de prueba':'Entrar a mi espacio →'}</button></form>
+    <div class="cloud-login-extra">${state.production?'':`<button class="btn btn-light" data-op="auth-toggle">${state.registration?'Ya tengo una cuenta':'Registrar negocio de prueba'}</button>`}<button class="btn btn-light" data-op="auth-guest">Soy cliente · pedir por QR</button><a class="btn btn-light" href="/platform/console">Centro administrativo</a></div>
+    <p class="auth-note"><a href="/privacidad" target="_blank" rel="noopener">Aviso de privacidad</a> · <a href="/terminos" target="_blank" rel="noopener">Términos y condiciones</a></p><p class="auth-note">El acceso de dueños y empleados se gestiona en el servidor. Para pruebas públicas usa solo datos ficticios. El administrador general se crea exclusivamente desde el servidor.</p>
+  </div></div></main>`}
+async function login(form){const f=Object.fromEntries(new FormData(form));const response=state.registration?await api('/register','POST',{...f,accept_terms:f.accept_terms==='true',acknowledge_privacy:f.acknowledge_privacy==='true',template:'blank'}):await api('/login','POST',{email:f.email,password:f.password,otp:f.otp||''});state.token=response.token;try{sessionStorage.setItem('mesa-v093-token',state.token);sessionStorage.setItem('ml-cloud-token',state.token)}catch{}await authenticate();notice('Sesión iniciada correctamente')}
+async function authenticate(){const previousBid=state.bid;const me=await api('/me');state.me=me;state.businesses=me.businesses||[];state.role=me.user?.is_platform_admin?'platform':'';
+if(state.role==='platform' && location.protocol!=='file:'){try{sessionStorage.setItem('kt-platform-token',state.token);sessionStorage.removeItem('mesa-v093-token');sessionStorage.removeItem('ml-cloud-token')}catch{} location.replace('/platform/console');return;}
+if(!state.businesses.length){throw Error('Tu cuenta no tiene negocios activos. Pide acceso al dueño.');}
+state.bid=state.businesses.some(b=>b.id===previousBid)?previousBid:state.businesses[0].id;
+state.role=me.user?.is_platform_admin?'platform':business().role;
+state.page=state.role==='platform'?'platform':'services';state.cart=[];draftLoad();await loadModules();await refresh(true);if(state.modules?.orders?.enabled)connect();if(state.pendingSubmission)notice('Recuperamos un envío sin confirmar. Revísalo en Pedidos.',true);}
+async function logout(server=true){const old=state.token;stopLive();state.token=null;state.me=null;state.businesses=[];state.bid='';state.cart=[];state.role='';state.orderKey=null;state.pendingSubmission=null;state.shift=null;state.modules=null;try{sessionStorage.removeItem('mesa-v093-token');sessionStorage.removeItem('ml-cloud-token')}catch{}if(server&&old){try{await fetch('/api/logout',{method:'POST',headers:{Authorization:'Bearer '+old}})}catch{}}displayAuth()}
+function stopLive(){
+ if(state.heartbeat)clearInterval(state.heartbeat);state.heartbeat=null;
+ if(state.reconnectTimer)clearTimeout(state.reconnectTimer);state.reconnectTimer=null;
+ if(state.socket){try{state.socket.close()}catch{}state.socket=null}
+ if(state.poll)clearInterval(state.poll);state.poll=null;
+ state.connected=false;state.onlineCount=0;
+}
+function sound(){
+ if(!state.alertsEnabled)return;
+ try{
+  const ctx=state.audioContext;
+  if(!ctx||ctx.state!=='running')return;
+  for(let n=0;n<2;n++){
+   const oscillator=ctx.createOscillator(),gain=ctx.createGain();
+   oscillator.type='sine';oscillator.frequency.value=n===0?784:988;
+   gain.gain.setValueAtTime(.0001,ctx.currentTime+n*.17);
+   gain.gain.exponentialRampToValueAtTime(.12,ctx.currentTime+n*.17+.012);
+   gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+n*.17+.14);
+   oscillator.connect(gain);gain.connect(ctx.destination);
+   oscillator.start(ctx.currentTime+n*.17);oscillator.stop(ctx.currentTime+n*.17+.16);
+  }
+ }catch{}
+}
+async function activateAlerts(){
+ try{
+  const Ctor=window.AudioContext||window.webkitAudioContext;
+  if(!Ctor)throw Error('Este navegador no permite reproducir avisos');
+  if(!state.audioContext)state.audioContext=new Ctor();
+  await state.audioContext.resume();
+  if(state.audioContext.state!=='running')throw Error('Safari bloqueó el audio: toca nuevamente el botón');
+  state.alertsEnabled=true;sound();render();notice('Avisos sonoros activados en este dispositivo');
+ }catch(e){notice(errText(e),true)}
+}
+function reconnectLater(ws){
+ if(state.socket!==ws||!state.token)return;
+ state.connected=false;state.onlineCount=0;connectionIndicator();
+ if(!navigator.onLine)return;
+ if(state.reconnectTimer)clearTimeout(state.reconnectTimer);
+ const delay=Math.min(30000,1800*Math.pow(1.6,Math.min(state.retries++,7)));
+ state.reconnectTimer=setTimeout(()=>{state.reconnectTimer=null;if(state.socket===ws&&state.token)connect()},delay);
+}
+function connect(){
+ stopLive();
+ if(!state.token||!state.bid)return;
+ const wsPath=(location.protocol==='https:'?'wss://':'ws://')+location.host+'/api/live/'+encodeURIComponent(state.bid);
+ try{
+  const ws=new WebSocket(wsPath);state.socket=ws;
+  ws.onopen=()=>{
+   ws.send(JSON.stringify({token:state.token}));
+   state.heartbeat=setInterval(()=>{if(ws.readyState===WebSocket.OPEN)ws.send('ping')},12000);
+  };
+  ws.onmessage=e=>{
+   let data={};try{data=JSON.parse(e.data)}catch{}
+   if(data.business_id!==state.bid)return;
+   if(data.type==='connected'){
+     state.connected=true;state.retries=0;
+     state.onlineCount=Number(data.payload?.online)||1;connectionIndicator();return;
+   }
+   if(data.type==='pong')return;
+   if(data.type==='presence_changed'){
+     state.onlineCount=Math.max(0,Number(data.payload?.online)||0);
+     connectionIndicator();return;
+   }
+   if(data.type==='order_created'&&can('cashier','owner','platform')){
+     notice('Nueva orden recibida · Caja');sound();
+   }
+   if(data.type==='status_changed'&&data.payload?.status==='paid'&&can('kitchen','owner','platform')){
+     notice('Orden #'+String(data.payload?.folio||'')+' pagada: entra a Cocina');sound();
+   }
+   if(data.type==='status_changed'&&data.payload?.status==='ready'&&can('cashier','owner','platform')){
+     notice('Orden #'+String(data.payload?.folio||'')+' lista para entregar');sound();
+   }
+   refresh(false);
+  };
+  ws.onclose=()=>{
+   if(state.heartbeat){clearInterval(state.heartbeat);state.heartbeat=null}
+   reconnectLater(ws);
+  };
+  ws.onerror=()=>{state.connected=false;connectionIndicator()};
+ }catch{state.connected=false;connectionIndicator()}
+ state.poll=setInterval(()=>{if(!document.hidden&&state.token)refresh(false)},6500);
+}
+function connectionIndicator(){
+ const e=$('#connection');
+ if(e){
+  const lag=state.lastSync?(Date.now()-Date.parse(state.lastSync)):Infinity;
+  const stale=!state.offline&&lag>30000&&!!state.lastSync;
+  e.className='cloud-status '+(state.offline||stale?'offline':!state.connected?'partial':'');
+  e.textContent=state.offline?'● Sin conexión':stale?'● Sin respuesta reciente':state.connected?'● En tiempo real':'● Actualizando…';
+  if(state.lastSync)e.title='Última respuesta del servidor: '+new Date(state.lastSync).toLocaleTimeString('es-MX');
+ }
+ const peers=$('#online-peers');if(peers)peers.textContent=state.connected?state.onlineCount+' pantalla'+(state.onlineCount===1?'':'s')+' en línea':'Sin confirmación en vivo';
+}
+window.addEventListener('online',()=>{state.offline=false;if(state.token&&state.modules?.orders?.enabled)connect();if(state.token){loadModules().then(()=>refresh(true)).catch(()=>refresh(true));}});
+window.addEventListener('offline',()=>{state.offline=true;connectionIndicator();if(state.token)render();notice('Conexión perdida. Tu carrito sigue guardado si el navegador lo permite.',true)});
+async function refresh(renderIt=false){if(!state.token||!state.bid||state.switching||state.refreshing)return;state.refreshing=true;const requestedBid=state.bid;const bid=encodeURIComponent(state.bid);
+  try{
+    const ordering=!!state.modules?.orders?.enabled;
+    const jobs=[ordering?api('/businesses/'+bid+'/products'):Promise.resolve({products:[]}),ordering?api('/businesses/'+bid+'/orders'):Promise.resolve({orders:[]})];
+    if(ordering&&can('owner','cashier','platform'))jobs.push(api('/businesses/'+bid+'/shift'));else jobs.push(Promise.resolve({shift:null}));
+    const [p,o,shift]=await Promise.all(jobs);if(requestedBid!==state.bid)return;state.products=p.products||[];state.orders=o.orders||[];state.shift=shift.shift;state.lastSync=new Date().toISOString();
+    if(state.page==='staff'&&can('owner','platform')){try{state.staff=(await api('/businesses/'+bid+'/staff')).staff||[]}catch{state.staff=[]}}
+    if(state.page==='audit'&&can('owner','platform')){try{state.audit=(await api('/businesses/'+bid+'/audit')).audit||[]}catch{state.audit=[]}}
+    if(state.page==='platform'&&can('platform')){
+      try{state.platformBusinesses=(await api('/platform/businesses')).businesses||[]}catch{}
+      try{state.backupStatus=await api('/platform/backups/status')}catch{state.backupStatus={status:'Sin información'}}
+    }
+    if(renderIt||!document.activeElement?.matches('input,textarea,select'))render();else connectionIndicator();
+  }catch(e){if(!state.offline)notice(errText(e),true);connectionIndicator()}finally{state.refreshing=false}
+}
+async function navigate(page){if(!allowedPages().includes(page)){notice('Este módulo no está contratado o tu perfil no tiene permiso.',true);return;}if(page==='services')await loadModules();state.page=page;state.search='';state.mobile=false;await refresh(true);}
+async function setBusiness(id){if(!state.businesses.some(b=>b.id===id))return;stopLive();state.bid=id;state.role=state.me?.user?.is_platform_admin?'platform':business().role;state.cart=[];draftLoad();state.page=state.role==='platform'?'platform':'services';state.modules=null;await loadModules();if(state.modules?.orders?.enabled)connect();await refresh(true);}
+function pageHeader(kicker,title,description,actions=''){return `<header class="page-head"><div><p class="eyebrow">${esc(kicker)}</p><h1 class="page-title">${esc(title)}</h1><p class="page-desc">${esc(description)}</p></div>${actions?`<div class="page-actions">${actions}</div>`:''}</header>`}
+function blank(icon,title,description){return `<div class="cloud-empty"><span class="emoji">${icon}</span><strong>${title}</strong><p>${description}</p></div>`}
+async function loadModules(){if(!state.bid)return;state.modules=await api('/businesses/'+encodeURIComponent(state.bid)+'/modules');}
+const sharedPages=new Set(['services','staff','settings','audit','platform']);
+function allowedPages(){const p=pages[state.role]||[];return p.filter(k=>state.modules?.orders?.enabled||sharedPages.has(k));}
+function nav(){return allowedPages().map(k=>[k,symbols[k],titles[k]])}
+function serviceCard(active,icon,title,desc,action,button,detail=''){
+return `<article class="module-card ${active?'is-active':'is-locked'}"><div class="module-icon">${icon}</div><div class="module-meta"><span>${active?'ACTIVO':'NO CONTRATADO'}</span></div><h3>${esc(title)}</h3><p>${esc(desc)}</p>${detail?`<p class="module-detail">${esc(detail)}</p>`:''}<button class="btn ${active?'':'btn-light'}" data-op="${action}" ${!action?'disabled':''}>${esc(button)}</button></article>`;
+}
+function servicesPage(){const mod=state.modules||{},flow=mod.flowpass||{},orders=mod.orders||{},owner=can('owner','platform');const date=flow.paid_until?new Date(flow.paid_until).toLocaleDateString('es-MX',{day:'2-digit',month:'long',year:'numeric'}):'';
+ return `<section class="module-hero"><p class="eyebrow">BIENVENIDO A KIOSTAP</p><h1>Tu negocio.<br><em>Tus herramientas.</em></h1><p>Hola, ${esc(state.me?.user?.display_name||'bienvenido')}. Activa y utiliza únicamente los servicios disponibles para ${esc(business().name)}.</p><div class="module-status-line"><span class="module-indicator"></span>${esc(business().name)} · Licencias validadas con el servidor</div></section>
+ <section class="module-plan-strip"><div><span>PLAN CONTRATADO</span><strong>${esc(mod.plan?.name|| (mod.plan?.plan?'Pendiente de renovación':'Licencia anterior / prueba'))}</strong><small>${mod.plan?.paid_until?'Vence '+esc(new Date(mod.plan.paid_until).toLocaleDateString('es-MX')):''} ${mod.plan?.employee_limit!==null&&mod.plan?.employee_limit!==undefined?' · '+mod.plan.employee_limit+' lugares de FlowPass':''}</small></div><a href="/planes?business=${encodeURIComponent(state.bid)}" class="btn btn-light" target="_self">Ver planes y empleados ↗</a></section>
+ <div class="module-section-title"><h2>Tu espacio de trabajo</h2><p>Selecciona la herramienta que necesitas.</p></div><div class="module-grid">
+ ${serviceCard(orders.enabled,'▦','KiosTap Pedidos','Menú QR, comandas, cocina, caja y reportes.',orders.enabled?'open-orders':'','Entrar a pedidos',orders.subscription==='trial'?'Acceso de prueba del sistema original':'')}
+ ${serviceCard(flow.enabled,'◉','FlowPass','Turnos por QR, filas virtuales y control de atención.',flow.enabled?'flowpass-open':'','Abrir FlowPass',flow.enabled?'Vigente hasta '+date:flow.status==='expired'?'Tu licencia venció':'Requiere código de activación')}
+ </div>${owner?`<section class="module-redeem"><div><span class="eyebrow">LICENCIAS Y RENOVACIONES</span><h2>¿Tienes un código de activación?</h2><p>Introduce el código que te entregó KiosTap para activar o renovar el plan completo de tu empresa. El código indica si contrataste FlowPass, KiosTap o ambos.</p></div><form id="module-redeem-form" class="module-redeem-form"><label for="module-license-code">Código de licencia</label><input id="module-license-code" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="100" placeholder="KT-PLAN-XXXXXX-XXXXXX-XXXXXX-XXXXXX" required><button class="btn" type="submit">Activar licencia →</button></form><small>Los códigos son de un solo uso, están vinculados a esta empresa y se verifican online.</small></section>`:`<div class="module-redeem module-for-staff"><strong>¿Necesitas activar FlowPass?</strong><p>Solicita al propietario de tu empresa que introduzca el código de licencia.</p></div>`}`;
+}
+
+function render(){if(!state.token){displayAuth();return;}const b=business();document.documentElement.style.setProperty('--brand',/^#[0-9a-fA-F]{6}$/.test(b.color||'')?b.color:'#177b62');document.body.dataset.role=state.role;
+  if(!allowedPages().includes(state.page))state.page='services';const ns=nav();
+  $('#app').innerHTML=`<div class="app"><div class="backdrop ${state.mobile?'show':''}" data-op="hide-menu"></div><aside class="sidebar ${state.mobile?'open':''}">
+    <div class="logo"><span class="logo-mark">✳</span><div><div class="logo-title">KiosTap</div><div class="logo-sub">Business studio · v0.14</div></div></div>
+    <div class="sb-cap">${can('platform')?'CONTROL GLOBAL':'ESTABLECIMIENTO'}</div>
+    <button class="business-select" data-op="business-picker"><span class="biz-avatar">${esc(b.logo?'🏬':'🍽️')}</span><span style="min-width:0;flex:1"><strong>${esc(b.name)}</strong><small>${esc(can('platform')?'Todos tus establecimientos':'Espacio seguro')}</small></span>${state.businesses.length>1?'⌄':''}</button>
+    <div class="sb-cap" style="margin-top:24px">Tu espacio</div><nav class="nav">${ns.map(([id,icon,name])=>`<button class="nav-item ${state.page===id?'active':''}" data-op="nav" data-page="${id}"><span class="ico">${icon}</span><span>${esc(name)}</span>${id==='cashier'&&state.orders.filter(x=>x.status==='pending').length?`<span class="nav-count">${state.orders.filter(x=>x.status==='pending').length}</span>`:''}</button>`).join('')}</nav>
+    ${state.modules?.orders?.enabled&&can('owner','platform')?`<a class="nav-item" href="/inventario?business=${encodeURIComponent(state.bid)}" style="margin:10px 8px;display:flex;align-items:center;gap:9px;text-decoration:none"><span class="ico">▤</span><span>Inventario y costos ↗</span></a>`:''}
+    ${state.modules?.flowpass?.enabled&&can('owner','cashier','platform')?`<button class="nav-item" data-op="flowpass-open" style="margin:16px 8px 0;border:1px solid #b8e4c64d;border-radius:12px"><span class="ico">◉</span><span>FlowPass · Turnos</span><span style="font-size:9px;opacity:.7">↗</span></button>`:''}<div class="sb-bottom"><div class="local-badge"><span class="dot"></span>Servidor conectado</div><p>La sesión y los permisos se verifican en el servidor, no en este navegador. Guarda tus contraseñas en un lugar seguro.</p></div>
+    </aside><div class="main"><header class="topbar"><div style="display:flex;align-items:center;gap:12px"><button class="icon-btn mobile-toggle" data-op="show-menu" aria-label="Abrir menú">☰</button><div><span class="crumb">KiosTap / ${esc(b.name)}</span><div class="topbar-title">${esc(titles[state.page])}</div></div></div>
+    <div class="topbar-actions"><span id="connection" class="cloud-status">● Conectando…</span><span id="online-peers" class="cloud-peers" title="Sesiones conectadas a este establecimiento">—</span><button class="btn btn-light btn-small cloud-alert-toggle" data-op="enable-alerts" ${state.alertsEnabled?'disabled':''} title="Activar notificaciones sonoras en esta pantalla">${state.alertsEnabled?'♫ Avisos activos':'♫ Activar avisos'}</button><span class="premium-role" title="${esc(roles[state.role])}">${esc(state.me?.user?.display_name||'Usuario')} · ${esc(roles[state.role])}</span><button class="btn btn-light btn-small" data-op="logout">Salir ↗</button></div></header>
+    <main class="container" id="page-content">${state.offline?'<div class="cloud-alert" role="alert">⚠️ Se perdió la conexión con el servidor. Puedes consultar los últimos datos visibles, pero los cambios no se enviarán. Conserva esta pestaña abierta.</div>':''}${location.protocol==='http:'&&!['localhost','127.0.0.1'].includes(location.hostname)?'<div class="cloud-alert" role="alert">⚠️ Modo LAN de pruebas sin cifrar: usa cuentas y datos ficticios. No introduzcas contraseñas reales. Para uso comercial necesitas HTTPS.</div>':''}${!state.draftPersisted?'<div class="cloud-alert" role="alert">⚠️ Safari no permite guardar el borrador en este navegador. No cierres esta pestaña con pedidos pendientes.</div>':''}${content()}</main></div></div>
+    <div class="mobile-bottom">${ns.slice(0,5).map(([id,icon,name])=>`<button data-op="nav" data-page="${id}" class="${state.page===id?'active':''}"><span class="ico">${icon}</span>${esc(name)}</button>`).join('')}</div>`;
+  connectionIndicator();
+}
+function content(){switch(state.page){case 'services':return servicesPage();case 'platform':return platformPage();case 'dashboard':return dashboardPage();case 'orders':return ordersPage();case 'catalog':return catalogPage();case 'cashier':return cashierPage();case 'kitchen':return kitchenPage();case 'history':return historyPage();case 'products':return productsPage();case 'staff':return staffPage();case 'settings':return settingsPage();case 'audit':return auditPage();default:return dashboardPage()}}
+function dashboardPage(){const day=new Date().toLocaleDateString('en-CA');const today=state.orders.filter(x=>x.business_day===day),sold=today.filter(x=>['paid','ready','delivered'].includes(x.status));
+ const total=sold.reduce((s,o)=>s+o.total_cents,0),pending=today.filter(x=>x.status==='pending').length,ready=today.filter(x=>x.status==='ready').length;
+ return pageHeader('OPERACIÓN EN VIVO','Tu negocio en un vistazo','Datos del establecimiento seleccionado, actualizados desde el servidor.',can('owner','platform')?'<button class="btn" data-op="nav" data-page="orders">＋ Nuevo pedido</button>':'')+
+ `<div class="cloud-grid cloud-stats"><div class="card cloud-stat"><span>Ventas cobradas hoy</span><strong>${mxn(total)}</strong><small>Solo órdenes pagadas</small></div><div class="card cloud-stat"><span>Por cobrar</span><strong>${pending}</strong><small>Pedidos en espera</small></div><div class="card cloud-stat"><span>Listos para entregar</span><strong>${ready}</strong><small>Órdenes preparadas</small></div></div><div class="card panel"><h2 class="section-title">Actividad reciente</h2>${state.orders.slice(0,6).map(o=>compactOrder(o)).join('')||blank('🧾','Sin órdenes','Los pedidos del QR y del dueño aparecerán aquí.')}</div>`;}
+function compactOrder(o){return `<div class="compact-row"><div class="mini-icon">🧾</div><div style="flex:1"><strong>Pedido #${String(o.folio).padStart(3,'0')}</strong><small>${stamp(o.created_at)} · ${(o.items||[]).length} productos</small></div><div class="right"><strong class="num">${mxn(o.total_cents)}</strong><div style="margin-top:5px">${status(o.status)}</div></div></div>`}
+function catalogPage(){return pageHeader('MENÚ DEL NEGOCIO','Productos y precios','Consulta todo el catálogo. Este perfil no puede crear ni modificar pedidos.')+`<div class="product-grid">${state.products.map(p=>productCard(p,false)).join('')||blank('🍽️','Sin productos','El dueño aún no agrega artículos.')}</div>`;}
+function productCard(p,allow){const open=allow&&state.expanded===p.id;const total=p.price_cents+(p.extras||[]).filter(x=>state.extraIds.has(x.id)).reduce((s,e)=>s+e.price_cents,0);return `<article class="product cloud-product ${open?'selected':''}" data-id="${esc(p.id)}">
+  <div class="product-main" ${allow&&p.available?'data-op="expand"':''} data-id="${esc(p.id)}"><div class="product-photo">${p.photo?`<img src="${esc(p.photo)}" alt="">`:'<span class="emoji">🍽️</span>'}</div><div class="product-info"><div class="cat-label">${esc(p.category)}</div><strong class="product-name">${esc(p.name)}</strong><p class="product-desc">${esc(p.description)}</p><div class="product-bottom"><strong class="price num">${mxn(p.price_cents)}</strong>${allow?`<button class="btn btn-small" data-op="expand" data-id="${esc(p.id)}" ${!p.available?'disabled':''}>${open?'Cerrar':p.available?'Elegir':'Agotado'}</button>`:`<span class="tiny">${p.available?'Disponible':'Agotado'}</span>`}</div></div></div>
+ ${open?`<div class="product-options"><div class="option-top"><div><span class="eyebrow">PERSONALIZAR</span><h3>${esc(p.name)}</h3></div><button class="option-close" data-op="expand" data-id="${esc(p.id)}">✕</button></div><div class="option-cols"><div class="option-settings"><div class="quantity-line"><strong>Cantidad</strong><div class="cloud-qty"><button data-op="qty-down">−</button><strong>${state.quantity}</strong><button data-op="qty-up">+</button></div></div>${(p.extras||[]).length?`<div class="extras-head"><strong>Extras</strong><small>Personaliza tu pedido</small></div><div class="extra-list">${p.extras.map(e=>`<label class="extra-line"><input type="checkbox" data-extra="${esc(e.id)}" ${state.extraIds.has(e.id)?'checked':''}> ${esc(e.name)} <span class="extra-price">+${mxn(e.price_cents)}</span></label>`).join('')}</div>`:''}</div><div class="option-notes"><label class="opt-label" for="cloud-note">Indicaciones</label><textarea class="field" rows="3" id="cloud-note" placeholder="Sin cebolla, poco hielo..." maxlength="200">${esc(state.note)}</textarea><div class="option-totals"><span>Subtotal</span><strong>${mxn(total*state.quantity)}</strong></div><button class="btn option-add" data-op="cart-add" data-id="${esc(p.id)}">＋ Agregar al carrito</button></div></div></div>`:''}</article>`}
+function ordersPage(){if(!can('owner','platform'))return blank('🔐','Acceso restringido','Los pedidos nuevos los realiza el cliente desde QR o el dueño.');
+ const b=business();return pageHeader('TOMA DE PEDIDOS','Nuevo pedido','Personaliza cada producto desde su tarjeta. El precio lo vuelve a calcular el servidor.',`<button class="btn btn-light" data-op="guest">♢ Abrir menú QR</button>`)+
+ `${pendingNotice()}`+
+ `${state.offline?'<div class="cloud-alert">⚠️ Sin conexión. El borrador se conserva si el navegador permite almacenamiento; no se enviará ninguna orden.</div>':''}`+
+ `<div class="cloud-menu-grid"><section><div class="order-tools"><div class="search"><span class="search-icon">⌕</span><input id="product-search" type="search" placeholder="Buscar productos..." value="${esc(state.search)}"></div></div><div class="product-grid">${state.products.filter(p=>(p.name+' '+p.category).toLowerCase().includes(state.search.toLowerCase())).map(p=>productCard(p,true)).join('')||blank('🍽️','No encontramos productos','Prueba otra búsqueda.')}</div></section>
+ <aside class="card cart"><div class="cart-title"><h3>🛒 Tu carrito</h3><p>Se guarda en este navegador hasta que confirmes el pedido.</p></div><div class="cart-lines">${state.cart.length?state.cart.map((l,i)=>`<div class="cloud-cart-line"><div class="cart-line-body"><strong>${l.quantity} × ${esc(l.name)}</strong><small style="display:block;color:#839786">${esc(l.extras.map(x=>x.name).join(' · '))}${l.note?' · '+esc(l.note):''}</small></div><div class="cart-line-right"><strong>${mxn(l.subtotal)}</strong><button class="link-btn red" data-op="remove" data-index="${i}" ${state.pendingSubmission?'disabled':''}>Quitar</button></div></div>`).join(''):blank('🛒','Carrito vacío','Elige tus productos favoritos.')}</div>
+ <div class="cart-service"><div class="cart-label"><strong>Tipo de servicio</strong></div><div class="service-switch"><button class="${state.mode==='here'?'selected':''}" data-op="mode" data-mode="here" ${state.pendingSubmission?'disabled':''}>🍽️ Comer aquí</button><button class="${state.mode==='takeout'?'selected':''}" data-op="mode" data-mode="takeout" ${state.pendingSubmission?'disabled':''}>🥡 Para llevar</button></div><label class="customer-label">Referencia del pedido</label><input class="customer-input" id="order-customer" maxlength="70" ${state.pendingSubmission?'disabled':''} placeholder="Nombre o mesa (opcional)" value="${esc(state.customer)}"></div>
+ <div class="cart-total"><div class="total-row" style="display:flex;justify-content:space-between;align-items:center"><span>Total</span><strong>${mxn(totalCart())}</strong></div><button class="btn checkout-btn" style="width:100%" data-op="checkout" ${state.cart.length&&!state.offline&&!state.pendingSubmission?'':'disabled'}>Confirmar pedido →</button></div></aside></div>`}
+function cashShift(){const s=state.shift;return `<div class="cash-shift-banner ${!s||s.closed_at?'closed':''}"><span class="cash-shift-avatar">▣</span><div class="cash-shift-details"><span class="cash-eyebrow">TURNO DE CAJA</span><strong>${s&&!s.closed_at?'Turno abierto':'No hay turno activo'}</strong><small>${s&&!s.closed_at?'Efectivo inicial: '+mxn(s.opening_cents):'Abre un turno para registrar cobros.'}</small></div><div class="cash-shift-balance"><span>Esperado ${s&&!s.closed_at?'ahora':'en caja'}</span><strong>${mxn(s&&!s.closed_at?s.expected_cents:0)}</strong></div>${s&&!s.closed_at?`<button class="btn btn-light" data-op="close-shift">Cerrar caja</button>`:`<button class="btn btn-light" data-op="open-shift">Abrir caja</button>`}</div>`}
+function cashierPage(){const pending=state.orders.filter(o=>o.status==='pending');const ready=state.orders.filter(o=>o.status==='ready');return pageHeader('COBRO Y ENTREGA','Control de caja','Cobrar pedidos pendientes es el único paso que los envía a Cocina.','<button class="btn btn-light" data-op="refresh">↻ Actualizar</button>')+
+ cashShift()+`<div class="cloud-grid cloud-stats"><div class="card cloud-stat"><span>Pedidos sin pagar</span><strong>${pending.length}</strong></div><div class="card cloud-stat"><span>Listos para entregar</span><strong>${ready.length}</strong></div><div class="card cloud-stat"><span>Pedidos del día</span><strong>${state.orders.length}</strong></div></div>
+ <div class="two-cols cloud-cash-panel"><section><h2 class="section-title">Pendientes de cobro</h2><div class="cloud-card-list">${pending.map(o=>orderCard(o,'cash')).join('')||blank('✓','Caja al día','No hay órdenes pendientes de pago.')}</div></section><section><h2 class="section-title">Listos para entregar</h2><div class="cloud-card-list">${ready.map(o=>orderCard(o,'pickup')).join('')||blank('🍲','Sin pedidos listos','Cocina aún no ha marcado pedidos listos.')}</div></section></div>`}
+function orderCard(o,kind){const actionable=kind==='cash'&&can('owner','cashier','platform')||kind==='kitchen'&&can('owner','kitchen','platform')||kind==='pickup'&&can('owner','kitchen','platform');
+  const isCash=kind==='cash';const isReady=kind==='pickup';const action=isCash?'paid':isReady?'delivered':'ready';const title=isCash?'Confirmar cobro':isReady?'Entregar pedido':'Marcar listo';
+  return `<article class="cloud-card"><div class="cloud-card-top"><div><h3>Orden #${String(o.folio).padStart(3,'0')}</h3><div class="cloud-card-meta">${stamp(o.created_at)} · ${esc(o.mode==='takeout'?'Para llevar':'Comer aquí')}${o.customer?' · '+esc(o.customer):''}</div></div><div style="text-align:right">${status(o.status)}<div style="font-weight:900;margin-top:8px;font-size:16px">${mxn(o.total_cents)}</div></div></div>
+    <div class="cloud-lines">${(o.items||[]).map(item=>`<div><strong>${item.quantity} × ${esc(item.name)}</strong>${item.extras?.length?' · '+esc(item.extras.map(x=>x.name).join(', ')):''}${item.note?`<p class="cloud-note">✎ ${esc(item.note)}</p>`:''}</div>`).join('')}</div>
+    ${isCash&&actionable?`<div class="cloud-pay-row"><label>Efectivo recibido (MXN)<input type="number" min="0" step="0.01" inputmode="decimal" data-cash-input="${esc(o.id)}" value="${(o.total_cents/100).toFixed(2)}"></label><button class="btn" data-op="paid" data-id="${esc(o.id)}" ${!state.shift||state.shift.closed_at?'disabled':''}>Cobrar</button></div><small class="cloud-card-meta" id="change-${esc(o.id)}">Cambio: ${mxn(0)}</small>`:''}
+    ${!isCash&&actionable?`<div class="cloud-actions"><button class="btn" data-op="status" data-id="${esc(o.id)}" data-status="${action}">${title}</button></div>`:''}
+    ${isCash&&can('owner','platform')?`<button class="link-btn red" data-op="status" data-id="${esc(o.id)}" data-status="cancelled">Cancelar pendiente</button>`:''}
+    ${!actionable?'<div class="cloud-card-meta">Solo lectura: este perfil no puede cambiar el estado.</div>':''}</article>`}
+function kitchenPage(){const preparing=state.orders.filter(o=>o.status==='paid');const ready=state.orders.filter(o=>o.status==='ready');return pageHeader('OPERACIÓN DE COCINA','Tablero de preparación','Solo aparecen órdenes cuyo pago fue confirmado en Caja.',`<button class="btn btn-light" data-op="refresh">↻ Actualizar</button>`)+
+ `<div class="cloud-grid cloud-stats"><div class="card cloud-stat"><span>Por preparar</span><strong>${preparing.length}</strong></div><div class="card cloud-stat"><span>Listos</span><strong>${ready.length}</strong></div><div class="card cloud-stat"><span>Entregados</span><strong>${state.orders.filter(o=>o.status==='delivered').length}</strong></div></div>
+ <div class="two-cols cloud-cash-panel"><section><h2 class="section-title">♨ En preparación</h2><div class="cloud-card-list">${preparing.map(o=>orderCard(o,'kitchen')).join('')||blank('🍳','Cocina al día','Las nuevas órdenes pagadas aparecerán automáticamente.')}</div></section><section><h2 class="section-title">✓ Pedidos listos</h2><div class="cloud-card-list">${ready.map(o=>orderCard(o,'pickup')).join('')||blank('🥡','Todo entregado','Todavía no hay órdenes listas.')}</div></section></div>`}
+function openRefund(id){
+ if(!can('owner','platform'))throw Error('Solo la persona dueña puede devolver dinero.');
+ const order=state.orders.find(x=>x.id===id);
+ if(!order || !['paid','ready','delivered'].includes(order.status))throw Error('Esta orden no admite devolución.');
+ state.editing=id;state.modal='refund';
+ modalForm('Devolución completa · Pedido #'+String(order.folio).padStart(3,'0'),
+ 'Esta operación devuelve '+mxn(order.total_cents)+' en efectivo, la registra en el turno abierto y descuenta las ventas netas. No puede deshacerse.',
+ `<div class="cloud-alert">Debes contar con efectivo suficiente en el turno actual. Solo se admiten devoluciones completas.</div><label>Motivo de la devolución (obligatorio)<textarea class="field" name="reason" minlength="8" maxlength="200" rows="3" required placeholder="Ej. Cliente recibió un producto incorrecto"></textarea></label><label class="extra-line"><input type="checkbox" name="confirmed" value="yes" required> Confirmo que entregaré el efectivo al cliente.</label>`,'Confirmar devolución');
+}
+function historyPage(){const ord=state.orders.filter(o=>[o.folio,o.customer,...o.items.map(i=>i.name)].join(' ').toLowerCase().includes(state.search.toLowerCase()));return pageHeader('TRAZABILIDAD','Historial de pedidos','Consulta órdenes y ventas sin alterar su información.',can('owner','platform')?'<button class="btn btn-light" data-op="export">⇩ Exportar Excel</button>':'')+
+ `<div class="cloud-actionbar"><div class="search"><span class="search-icon">⌕</span><input id="order-search" type="search" placeholder="Buscar folio, cliente o producto…" value="${esc(state.search)}"></div></div><div class="table-wrap"><table class="cloud-table"><thead><tr><th>Orden</th><th>Hora</th><th>Artículos</th><th>Estado</th><th>Total</th></tr></thead><tbody>${ord.map(o=>`<tr><td><strong>#${String(o.folio).padStart(3,'0')}</strong></td><td>${stamp(o.created_at)}</td><td>${esc(o.items.map(x=>x.name).join(' · '))}</td><td>${status(o.status)}</td><td><strong>${mxn(o.total_cents)}</strong>${can('owner','platform')&&['paid','ready','delivered'].includes(o.status)?`<div style="margin-top:8px"><button class="btn btn-small btn-danger" data-op="refund" data-id="${esc(o.id)}" ${!state.shift||state.shift.closed_at?'disabled':''}>↩ Devolver efectivo</button></div>`:''}</td></tr>`).join('')||'<tr><td colspan="5">No hay pedidos con esa búsqueda.</td></tr>'}</tbody></table></div>`}
+function productsPage(){if(!can('owner','cashier','platform'))return blank('🔒','Acceso restringido','No tienes acceso al catálogo.');return pageHeader('MENÚ E INVENTARIO','Administración del catálogo','Agrega productos y extras, cambia precios y disponibilidad.',can('owner','platform')?'<button class="btn" data-op="new-product">＋ Añadir producto</button>':'')+
+ `<div class="table-wrap"><table class="cloud-table"><thead><tr><th>Producto</th><th>Categoría</th><th>Precio</th><th>Disponible</th><th>Editar</th></tr></thead><tbody>${state.products.map(p=>`<tr><td><div class="product-cell"><div class="mini-icon">${p.photo?`<img style="width:100%;height:100%;object-fit:cover" src="${esc(p.photo)}" alt="">`:'🍽️'}</div><div><strong>${esc(p.name)}</strong><small>${esc(p.description||'Sin descripción')}</small></div></div></td><td>${esc(p.category)}</td><td><strong>${mxn(p.price_cents)}</strong></td><td>${can('owner','platform')?`<button class="toggle ${p.available?'on':''}" data-op="availability" data-id="${esc(p.id)}" title="${p.available?'Marcar agotado':'Marcar disponible'}"></button>`:p.available?'Disponible':'Agotado'}</td><td>${can('owner','platform')?`<button class="btn btn-light btn-small" data-op="edit-product" data-id="${esc(p.id)}">Editar</button>`:'Solo lectura'}</td></tr>`).join('')||'<tr><td colspan="5">Aún no hay productos</td></tr>'}</tbody></table></div>`;}
+function staffPage(){
+ if(!can('owner','platform'))return blank('🔒','Acceso denegado','No tienes acceso al personal.');
+ const cap=state.modules?.plan?.kiosk_employee_limit;
+ const used=state.modules?.plan?.kiosk_active_employees??0;
+ const full=Number.isInteger(cap)&&used>=cap;
+ const regular=state.staff.filter(x=>!x.archived);
+ const archived=state.staff.filter(x=>x.archived);
+ const list=state.showArchivedStaff?archived:regular;
+ const button=(op,id,title,kind='btn-light',attr='')=>`<button class="btn ${kind} btn-small" data-op="${op}" data-id="${esc(id)}" ${attr}>${title}</button>`;
+ const rows=list.map(x=>{
+  const active=!!x.active,hasSeat=!!x.kiosk_seat_enabled,retired=!!x.archived;
+  const statusText=retired?'Retirado':!active?'Desactivado':hasSeat?'Acceso KiosTap habilitado':'Sin lugar KiosTap';
+  const controls=x.role==='owner'?'<small>Cuenta propietaria</small>':retired?
+    button('staff-restore',x.id,'Restaurar a inactivos'):
+    `${button('staff-reset',x.id,'Nueva clave')}
+     ${active?(hasSeat?button('kiosk-seat-disable',x.id,'Quitar acceso KiosTap'):button('kiosk-seat-enable',x.id,'Dar acceso KiosTap',full?'btn-light':'btn-light',full?'disabled title="Cupo completo"':'')) :''}
+     ${button('staff-active',x.id,active?'Desactivar cuenta':'Activar cuenta','btn-light',`data-active="${active?'0':'1'}"`)}
+     ${button('staff-archive',x.id,'Retirar del negocio','btn-light')}`;
+  return `<div class="access-row"><div class="access-avatar">${esc(x.display_name?.charAt(0).toUpperCase()||'U')}</div>
+  <div class="access-row-content"><strong>${esc(x.display_name)}</strong><small>${esc(x.email)} · ${esc(roles[x.role]||x.role)}</small><small>${statusText}</small></div>
+  <span class="access-badge ${hasSeat&&active&&!retired?'':'off'}">${statusText}</span>
+  <div class="access-actions" style="flex-wrap:wrap;gap:6px">${controls}</div></div>`;
+ }).join('');
+ return pageHeader('PERSONAL Y SEGURIDAD','Usuarios y contraseñas',
+   `Lugares KiosTap utilizados: ${used} / ${cap??'sin licencia'}. Hay ${regular.filter(x=>x.role!=='owner'&&x.active).length} cuentas de empleados activas en total; algunas pueden no tener acceso a KiosTap. El dueño no consume cupo. FlowPass tiene cupos independientes.`,
+   !full?'<button class="btn" data-op="staff-add">＋ Añadir empleado</button>':'<span class="cloud-alert">Cupo KiosTap completo. Puedes retirar o quitar acceso a un empleado para liberar un lugar.</span>')+
+ `<div class="cloud-alert">No borres las ventas: «Retirar del negocio» quita el acceso y oculta a la persona de la lista normal, pero conserva su historial de operaciones.</div>
+ <div class="cloud-actionbar" style="gap:8px;flex-wrap:wrap">
+ <button class="btn ${state.showArchivedStaff?'btn-light':''}" data-op="staff-tab-active">Personal (${regular.length})</button>
+ <button class="btn ${state.showArchivedStaff?'':'btn-light'}" data-op="staff-tab-archived">Retirados (${archived.length})</button></div>
+ <div class="card panel"><div class="cloud-card-list">${rows||blank('♙',state.showArchivedStaff?'Sin cuentas retiradas':'Sin empleados','Aquí aparecerán las cuentas de este establecimiento.')}</div></div>`;
+}
+function settingsPage(){const b=business();const edit=can('owner','platform');return pageHeader('IDENTIDAD DEL NEGOCIO','Configuración y QR','El dueño personaliza su negocio. Caja puede consultar esta información.')+
+ `<div class="settings-grid"><div class="card panel"><h2 class="section-title">${esc(b.name)}</h2>${edit?`<form id="brand-form" class="cloud-form"><label>Nombre del negocio<input name="name" class="field" maxlength="100" minlength="2" required value="${esc(b.name)}"></label><label>Color principal<input type="color" name="color" value="${esc(b.color||'#177b62')}"></label><button class="btn" type="submit">Guardar cambios</button></form>`:'<p class="cloud-head-note">Consulta de la configuración sin permisos de edición.</p>'}
+ <div class="cloud-actionbar"><button class="btn btn-light" data-op="change-password">🔐 Cambiar mi contraseña</button></div></div>${state.modules?.orders?.enabled?`<div class="card panel"><h2 class="section-title">Menú público por QR</h2><img class="cloud-qr" alt="QR del negocio" src="/api/public/${encodeURIComponent(b.slug)}/qr.png"><p class="cloud-head-note">Comparte el enlace para que el cliente haga su pedido sin registrarse.</p><p><a href="/pedido/${encodeURIComponent(b.slug)}" target="_blank" rel="noopener">Abrir menú del cliente ↗</a></p><p><a href="/espera/${encodeURIComponent(b.slug)}" target="_blank" rel="noopener">Abrir pantalla de espera ↗</a></p></div>`:`<div class="card panel"><h2 class="section-title">Turnos FlowPass</h2><p class="cloud-head-note">El negocio usa FlowPass de forma independiente. Sus clientes se registran desde el QR de FlowPass, no desde el menú de pedidos.</p><p><a href="/flowpass-panel?business=${encodeURIComponent(state.bid)}">Abrir FlowPass ↗</a></p></div>`}</div>`}
+function auditPage(){if(!can('owner','platform'))return blank('🔒','Acceso restringido','No tienes acceso al registro.');return pageHeader('SEGURIDAD INTERNA','Registro de movimientos','Historial de cambios de precios, cobros, empleados y cancelaciones.')+
+ `<div class="table-wrap"><table class="cloud-table"><thead><tr><th>Fecha</th><th>Evento</th><th>Detalles</th></tr></thead><tbody>${state.audit.map(e=>`<tr><td>${esc(new Date(e.created_at).toLocaleString('es-MX'))}</td><td>${esc(e.action)}</td><td>${esc(e.details)}</td></tr>`).join('')||'<tr><td colspan="3">No hay movimientos registrados.</td></tr>'}</tbody></table></div>`}
+function platformPage(){if(!can('platform'))return blank('🔒','Acceso restringido','Solo el administrador general.');return pageHeader('CONTROL CENTRAL','Administrador general','Gestiona todos los negocios de Mesa Lista desde una cuenta especial.',`<a class="btn" href="/platform" target="_blank" rel="noopener">Administrar licencias ↗</a> <button class="btn" data-op="platform-new">＋ Nuevo negocio</button>`)+
+ `<div class="cloud-grid cloud-stats"><div class="card cloud-stat"><span>Negocios registrados</span><strong>${state.platformBusinesses.length}</strong></div><div class="card cloud-stat"><span>Activos</span><strong>${state.platformBusinesses.filter(x=>x.active).length}</strong></div><div class="card cloud-stat"><span>Suspendidos</span><strong>${state.platformBusinesses.filter(x=>!x.active).length}</strong></div></div><div class="card panel"><h2 class="section-title">Establecimientos</h2>${state.platformBusinesses.map(x=>`<div class="platform-row"><span class="biz-avatar">🏬</span><div class="platform-name"><strong>${esc(x.name)}</strong><small>${esc(x.slug)}</small></div><span class="role-chip ${x.active?'':'warn'}">${x.active?'Activo':'Suspendido'}</span><button class="btn btn-light btn-small" data-op="business-switch" data-id="${esc(x.id)}">Entrar</button><button class="btn btn-small ${x.active?'btn-danger':'btn-light'}" data-op="platform-toggle" data-id="${esc(x.id)}" data-active="${x.active?'0':'1'}" data-subscription="${esc(x.subscription)}">${x.active?'Suspender':'Activar'}</button></div>`).join('')||blank('🏬','Aún no hay negocios','Crea el primero desde el panel.')}</div><div class="card panel" style="margin-top:18px">
+ <h2 class="section-title">Protección de datos · respaldos</h2>
+ <p class="cloud-head-note">Solo tú puedes administrar los respaldos. Son copias locales verificadas, no sustituyen una copia remota cifrada.</p>
+ <p><strong>Estado:</strong> ${esc(state.backupStatus?.status||'Sin datos')}</p>
+ <p class="cloud-card-meta">${state.backupStatus?.created_at?'Último respaldo: '+esc(new Date(state.backupStatus.created_at).toLocaleString('es-MX')):'Todavía no hay un respaldo validado.'}</p>
+ <p class="cloud-card-meta">${state.backupStatus?.mirror==='verificado'?'Espejo adicional comprobado.':'No hay espejo externo verificado.'}</p>
+ <button class="btn btn-light" data-op="backup-now">Crear y comprobar respaldo ahora</button></div>`}
+function productEditor(p=null){state.editing=p?.id||null;const extras=(p?.extras||[]).map(x=>x.name+' | '+(x.price_cents/100).toFixed(2)).join('\n');
+ modalForm(p?'Editar producto':'Agregar producto','Los precios se guardan en el servidor y se validan al crear cada pedido.',`<label>Nombre del producto<input class="field" name="name" required maxlength="100" value="${esc(p?.name||'')}"></label><label>Categoría<input class="field" name="category" required maxlength="60" value="${esc(p?.category||'Comidas')}"></label><label>Descripción<input class="field" name="description" maxlength="200" value="${esc(p?.description||'')}"></label><label>Precio (MXN)<input class="field" name="price" type="number" min="0" max="100000" step="0.01" required value="${p?(p.price_cents/100).toFixed(2):''}"></label><label>Extras (uno por línea: nombre | precio)<textarea class="field" name="extras" rows="4" maxlength="1500" placeholder="Queso extra | 12.00">${esc(extras)}</textarea></label><label class="extra-line"><input type="checkbox" name="available" ${p?.available!==false?'checked':''}> Disponible para clientes</label>`,p?'Guardar cambios':'Crear producto');state.modal='product';}
+function staffEditor(){state.modal='staff-add';modalForm('Nuevo empleado','Solo el dueño puede crear cuentas de cajero o cocina. La contraseña debe tener 12 o más caracteres.',`<label>Nombre completo<input class="field" name="name" required maxlength="100"></label><label>Correo para iniciar sesión<input class="field" type="email" name="email" required maxlength="254"></label><label>Rol<select class="field" name="role"><option value="cashier">Cajero · puede cobrar</option><option value="kitchen">Cocina · puede preparar</option></select></label><label>Contraseña inicial<input class="field" type="password" name="password" minlength="12" required autocomplete="new-password"></label>`,'Crear cuenta')}
+function changePassword(){state.modal='change-password';modalForm('Cambiar mi contraseña','Tu nueva contraseña tendrá al menos 12 caracteres. Las demás sesiones de esta cuenta se cerrarán.',`<label>Contraseña actual<input type="password" name="current_password" class="field" required></label><label>Nueva contraseña<input type="password" name="new_password" class="field" minlength="12" required autocomplete="new-password"></label>`,'Actualizar contraseña')}
+function staffReset(id){state.editing=id;state.modal='staff-reset';modalForm('Restablecer contraseña','El empleado deberá usar la nueva clave y sus sesiones anteriores se cerrarán.',`<label>Nueva contraseña<input type="password" class="field" name="new_password" minlength="12" required autocomplete="new-password"></label>`,'Cambiar contraseña')}
+function shiftOpen(){state.modal='shift-open';modalForm('Abrir turno','Registra cuánto efectivo hay al empezar.',`<label>Efectivo inicial (MXN)<input class="field" type="number" name="opening" min="0" step="0.01" required placeholder="500.00"></label>`,'Abrir caja')}
+function shiftClose(){state.modal='shift-close';modalForm('Cerrar turno','Cuenta el efectivo físico al terminar. Se compara con el esperado.',`<div class="cloud-alert">Efectivo esperado: <strong>${mxn(state.shift?.expected_cents||0)}</strong></div><label>Efectivo contado (MXN)<input class="field" type="number" name="counted" min="0" step="0.01" required placeholder="500.00"></label>`,'Cerrar turno')}
+function platformNew(){state.modal='platform-new';modalForm('Registrar establecimiento','Crearás un dueño con su cuenta y negocio independiente. Puedes entregarle estas credenciales de forma privada.',`<label>Nombre del negocio<input class="field" name="business_name" required maxlength="100"></label><label>Identificador del QR (sin espacios)<input class="field" name="slug" pattern="[a-z0-9][a-z0-9-]{2,50}" required></label><label>Nombre del dueño<input class="field" name="name" minlength="2" required></label><label>Correo del dueño<input class="field" type="email" name="email" required></label><label>Contraseña del dueño<input class="field" type="password" name="password" minlength="12" required autocomplete="new-password"></label><label>Plantilla inicial<select class="field" name="template"><option value="blank">Menú vacío</option><option value="cafe">Cafetería</option><option value="tacos">Taquería</option></select></label>`,'Crear negocio')}
+function businessPicker(){if(state.businesses.length===1)return notice('Solo tienes acceso a un negocio.');showModal(`<header><h3>Elegir establecimiento</h3><button class="icon-btn" data-op="close-modal">✕</button></header><div class="modal-body"><div class="cloud-card-list">${state.businesses.map(b=>`<button class="business-select" style="background:${b.id===state.bid?'#e4f2e7':'white'}" data-op="business-switch" data-id="${esc(b.id)}"><span class="biz-avatar">🏬</span><span style="flex:1;text-align:left"><strong>${esc(b.name)}</strong><small>${esc(b.slug)}</small></span>${b.id===state.bid?'✓':''}</button>`).join('')}</div></div>`)}
+async function saveForm(form){const f=Object.fromEntries(new FormData(form));const bid=encodeURIComponent(state.bid);switch(state.modal){
+ case 'product':{const price=pesos(f.price);if(!Number.isInteger(price)||price<0)throw Error('Precio no válido');const extras=String(f.extras||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean).map(x=>{const [name,...rest]=x.split('|');const amount=pesos(rest.join('|').trim());if(!name?.trim()||!Number.isInteger(amount)||amount<0)throw Error('Extras: escribe nombre | precio');return {name:name.trim(),price_cents:amount}});const payload={name:f.name.trim(),category:f.category.trim(),description:f.description?.trim()||'',price_cents:price,available:!!f.available,extras};if(state.editing)await api('/businesses/'+bid+'/products/'+encodeURIComponent(state.editing),'PUT',payload);else await api('/businesses/'+bid+'/products','POST',payload);break;}
+ case 'staff-add':await api('/businesses/'+bid+'/staff','POST',f);break;
+ case 'staff-reset':await api('/businesses/'+bid+'/staff/'+encodeURIComponent(state.editing)+'/reset-password','POST',{new_password:f.new_password});break;
+ case 'change-password':await api('/account/change-password','POST',f);break;
+ case 'shift-open':{const amount=pesos(f.opening);if(!Number.isInteger(amount)||amount<0)throw Error('Monto no válido');await api('/businesses/'+bid+'/shift/open','POST',{opening_cents:amount});break;}
+ case 'refund':{
+  if(f.confirmed!=='yes')throw Error('Confirma la entrega de efectivo.');
+  const response=await api('/businesses/'+bid+'/orders/'+encodeURIComponent(state.editing)+'/refund','POST',{reason:String(f.reason||'').trim()});
+  notice('Devolución registrada: '+mxn(response.refund_cents));break;
+ }
+ case 'shift-close':{const amount=pesos(f.counted);if(!Number.isInteger(amount)||amount<0)throw Error('Monto no válido');const result=await api('/businesses/'+bid+'/shift/close','POST',{counted_cents:amount});notice('Corte realizado. Diferencia: '+mxn(result.difference_cents));break;}
+ case 'platform-new':await api('/platform/businesses','POST',f);await authenticate();break;
+ default:throw Error('Acción desconocida');
+ }
+ closeModal();await refresh(true);notice('Cambios guardados correctamente');}
+async function staffActivate(id,activate){if(!can('owner','platform'))throw Error('No autorizado');await api('/businesses/'+encodeURIComponent(state.bid)+'/staff/'+encodeURIComponent(id)+(activate?'/reactivate':'/deactivate'),'POST');await loadModules();await refresh(true);notice(activate?'Empleado reactivado':'Empleado desactivado')}
+async function platformToggle(id,active,subscription){if(!can('platform'))throw Error('No autorizado');await api('/platform/businesses/'+encodeURIComponent(id),'PUT',{active,subscription});await authenticate();notice('Negocio '+(active?'activado':'suspendido'))}
+async function saveBrand(form){if(!can('owner','platform'))throw Error('No tienes permisos para editar el negocio');const data=Object.fromEntries(new FormData(form));await api('/businesses/'+encodeURIComponent(state.bid)+'/branding','PUT',{name:data.name,color:data.color});const b=business();b.name=data.name;b.color=data.color;render();notice('Cambios guardados')}
+async function updateStatus(id,to,received){const body={status:to};if(to==='paid'){if(!can('owner','cashier','platform'))throw Error('No puedes cobrar');if(!state.shift||state.shift.closed_at)throw Error('Abre la caja antes de cobrar.');if(!Number.isInteger(received)||received<0)throw Error('Escribe el importe recibido');body.received_cents=received;}
+ await api('/businesses/'+encodeURIComponent(state.bid)+'/orders/'+encodeURIComponent(id)+'/status','POST',body);await refresh(true);notice(to==='paid'?'Cobro confirmado; pedido enviado a cocina':to==='ready'?'Pedido listo':'Estado actualizado');}
+async function checkout(){
+ if(!can('owner','platform'))throw Error('No tienes permiso para crear pedidos.');
+ if(!state.cart.length)throw Error('Agrega productos');
+ if(state.offline)throw Error('No hay conexión. Conservaremos el carrito.');
+ if(state.pendingSubmission)throw Error('Primero verifica tu envío pendiente.');
+ if(!state.orderKey)state.orderKey=serial();
+ const payload={client_key:state.orderKey,
+  lines:state.cart.map(x=>({product_id:x.product_id,quantity:x.quantity,extra_ids:x.extra_ids,note:x.note})),
+  customer:state.customer,mode:state.mode};
+ state.pendingSubmission={client_key:state.orderKey,payload,createdAt:new Date().toISOString()};
+ draftSave();render();
+ try{
+  const r=await api('/businesses/'+encodeURIComponent(state.bid)+'/orders','POST',payload);
+  completeCheckout(r.order);await refresh(true);
+ }catch(e){
+  if([400,422].includes(e.httpStatus)){
+    // Rechazo confirmado: el servidor no creó el pedido. Permitir corregir borrador.
+    state.pendingSubmission=null;state.orderKey=null;
+    draftSave();render();throw Error('Pedido rechazado por el servidor. Corrige el carrito: '+errText(e));
+  }
+  draftSave();render();notice('Envío incierto. Comprueba el pedido antes de intentarlo de nuevo.',true);throw e;
+ }
+}
+async function retryPending(){
+ if(!state.pendingSubmission)return;
+ if(await reconcilePending()){await refresh(true);return;}
+ const payload=state.pendingSubmission.payload;
+ const r=await api('/businesses/'+encodeURIComponent(state.bid)+'/orders','POST',payload);
+ completeCheckout(r.order);await refresh(true);
+}
+async function exportExcel(){if(!can('owner','platform'))throw Error('No tienes permiso para exportar');const bid=encodeURIComponent(state.bid);const res=await fetch('/api/businesses/'+bid+'/reports.xlsx',{headers:{Authorization:'Bearer '+state.token}});if(!res.ok)throw Error('No se pudo descargar el reporte');const blob=await res.blob();const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='Mesa_Lista_Reporte.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);}
+async function handler(node){const op=node.dataset.op,id=node.dataset.id;
+ if(op==='close-modal'||op==='dismiss'){closeModal();return}
+ if(op==='auth-toggle'){state.registration=!state.registration;displayAuth();return}
+ if(op==='auth-guest'){notice('Solicita al restaurante su código QR para abrir el menú de clientes.');return}
+ if(op==='logout'){await logout();return}
+ if(op==='enable-alerts'){await activateAlerts();return}
+ if(op==='nav'){await navigate(node.dataset.page);return}
+ if(op==='show-menu'){state.mobile=true;render();return}
+ if(op==='hide-menu'){state.mobile=false;render();return}
+ if(op==='business-picker'){businessPicker();return}
+ if(op==='business-switch'){closeModal();await setBusiness(id);return}
+ if(op==='refresh'){await refresh(true);notice('Datos actualizados');return}
+ if(op==='flowpass-open'){if(!state.modules?.flowpass?.enabled)throw Error('Primero activa tu licencia de FlowPass');window.location.href='/flowpass-panel?business='+encodeURIComponent(state.bid);return}
+ if(op==='open-orders'){if(!state.modules?.orders?.enabled)throw Error('Pedidos no está habilitado para este negocio');await navigate('dashboard');return}
+ if(op==='guest'){window.open('/pedido/'+encodeURIComponent(business().slug),'_blank','noopener');return}
+ if(op==='expand'){state.expanded=state.expanded===id?'':id;state.quantity=1;state.extraIds.clear();state.note='';render();return}
+ if(op==='qty-up'){state.quantity=Math.min(99,state.quantity+1);render();return}
+ if(op==='qty-down'){state.quantity=Math.max(1,state.quantity-1);render();return}
+ if(op==='cart-add'){ensureNoPending();const p=state.products.find(x=>x.id===id);if(!p||!p.available)throw Error('Producto agotado');const extra=(p.extras||[]).filter(x=>state.extraIds.has(x.id));const line={product_id:id,name:p.name,quantity:state.quantity,extra_ids:extra.map(x=>x.id),extras:extra.map(x=>({name:x.name,price_cents:x.price_cents})),note:state.note,subtotal:(p.price_cents+extra.reduce((s,x)=>s+x.price_cents,0))*state.quantity};state.cart.push(line);state.orderKey=null;state.expanded='';draftSave();render();notice('Producto añadido');return}
+ if(op==='remove'){ensureNoPending();state.cart.splice(Number(node.dataset.index),1);state.orderKey=null;draftSave();render();return}
+ if(op==='mode'){ensureNoPending();state.mode=node.dataset.mode;draftSave();render();return}
+ if(op==='pending-check'){if(await reconcilePending())await refresh(true);else notice('No consta en el servidor. Puedes reintentar usando la misma clave.');return}
+ if(op==='pending-retry'){await retryPending();return}
+ if(op==='checkout'){await checkout();return}
+ if(op==='open-shift'){shiftOpen();return}
+ if(op==='close-shift'){shiftClose();return}
+ if(op==='refund'){openRefund(id);return}
+ if(op==='paid'){const val=document.querySelector('[data-cash-input="'+CSS.escape(id)+'"]')?.value;const received=pesos(val);await updateStatus(id,'paid',received);return}
+ if(op==='status'){await updateStatus(id,node.dataset.status);return}
+ if(op==='new-product'){productEditor();return}
+ if(op==='edit-product'){productEditor(state.products.find(x=>x.id===id));return}
+ if(op==='availability'){const p=state.products.find(x=>x.id===id);if(!p||!can('owner','platform'))throw Error('No autorizado');await api('/businesses/'+encodeURIComponent(state.bid)+'/products/'+encodeURIComponent(id),'PUT',{name:p.name,category:p.category,description:p.description,price_cents:p.price_cents,available:!p.available,extras:p.extras||[]});await refresh(true);return}
+ if(op==='staff-tab-active'){state.showArchivedStaff=false;render();return}
+ if(op==='staff-tab-archived'){state.showArchivedStaff=true;render();return}
+ if(op==='staff-archive'){
+  if(!confirm('¿Retirar esta cuenta del negocio? Perderá acceso, se liberarán sus lugares, pero se conservarán ventas y auditoría.'))return;
+  await api('/businesses/'+encodeURIComponent(state.bid)+'/staff/'+encodeURIComponent(id)+'/archive','POST');
+  await loadModules();await refresh(true);notice('Cuenta retirada. Conservamos su historial.');return;
+ }
+ if(op==='staff-restore'){
+  await api('/businesses/'+encodeURIComponent(state.bid)+'/staff/'+encodeURIComponent(id)+'/restore','POST');
+  state.showArchivedStaff=false;await refresh(true);notice('Cuenta restaurada como inactiva. Puedes activarla cuando tengas cupo.');return;
+ }
+ if(op==='kiosk-seat-enable'||op==='kiosk-seat-disable'){
+  await api('/businesses/'+encodeURIComponent(state.bid)+'/kiosk-seats/'+encodeURIComponent(id)+'/'+(op==='kiosk-seat-enable'?'enable':'disable'),'POST');
+  await loadModules();await refresh(true);notice(op==='kiosk-seat-enable'?'Acceso KiosTap habilitado':'Acceso KiosTap retirado');return;
+ }
+ if(op==='staff-add'){staffEditor();return}
+ if(op==='staff-reset'){staffReset(id);return}
+ if(op==='staff-active'){await staffActivate(id,node.dataset.active==='1');return}
+ if(op==='change-password'){changePassword();return}
+ if(op==='backup-now'){
+  if(!can('platform'))throw Error('Solo el administrador general puede crear respaldos.');
+  notice('Se está creando un respaldo verificable…');
+  const result=await api('/platform/backups/run','POST',{});
+  state.backupStatus={status:result.status,created_at:result.created_at,mirror:result.mirror};
+  render();notice('Copia verificada correctamente.');return;
+ }
+ if(op==='platform-new'){platformNew();return}
+ if(op==='platform-toggle'){await platformToggle(id,node.dataset.active==='1',node.dataset.subscription);return}
+ if(op==='export'){await exportExcel();return}
+}
+document.addEventListener('click',async e=>{const node=e.target.closest('[data-op]');if(!node)return;if(node.dataset.op==='dismiss' && node!==e.target)return;e.preventDefault();if(state.locked)return;state.locked=true;try{await handler(node)}catch(error){notice(errText(error),true)}finally{state.locked=false}});
+document.addEventListener('change',e=>{const input=e.target;if(input.hasAttribute('data-extra')){if(input.checked)state.extraIds.add(input.dataset.extra);else state.extraIds.delete(input.dataset.extra);state.note=$('#cloud-note')?.value||'';render();return}});
+document.addEventListener('input',e=>{const input=e.target;if(input.id==='cloud-note'){state.note=input.value;return}if(input.id==='order-customer'){if(state.pendingSubmission)return;state.customer=input.value.slice(0,70);state.orderKey=null;draftSave();return}if(input.id==='product-search'||input.id==='order-search'){state.search=input.value;const start=input.selectionStart;render();const n=$('#'+input.id);n?.focus();try{n?.setSelectionRange(start,start)}catch{}return}if(input.matches('[data-cash-input]')){const o=state.orders.find(x=>x.id===input.dataset.cashInput);const label=$('#change-'+CSS.escape(input.dataset.cashInput));if(o&&label){const paid=pesos(input.value);label.textContent=Number.isFinite(paid)?'Cambio: '+mxn(Math.max(0,paid-o.total_cents)):'Importe no válido';}}});
+document.addEventListener('submit',async e=>{e.preventDefault();if(state.locked)return;state.locked=true;const form=e.target;try{if(form.id==='login-form')await login(form);else if(form.id==='module-redeem-form'){if(!can('owner','platform'))throw Error('Solo el propietario puede activar licencias');const input=form.elements.code;const code=String(input.value).trim();const legacy=code.toUpperCase().startsWith('KT-FP-');const r=legacy?await api('/flowpass/businesses/'+encodeURIComponent(state.bid)+'/redeem-code','POST',{code}):await api('/businesses/'+encodeURIComponent(state.bid)+'/activate-plan','POST',{code});input.value='';await loadModules();state.page='services';await refresh(true);notice(legacy?'FlowPass renovado ('+r.days_added+' días).':'Plan '+r.name+' activado en esta empresa.');}else if(form.id==='cloud-form')await saveForm(form);else if(form.id==='brand-form')await saveBrand(form)}catch(error){notice(errText(error),true)}finally{state.locked=false}});
+window.addEventListener('visibilitychange',()=>{if(!document.hidden&&state.token){loadModules().then(()=>refresh(true)).catch(()=>refresh(true));if(!state.connected&&navigator.onLine&&state.modules?.orders?.enabled)connect()}});
+window.addEventListener('beforeunload',()=>{if(state.token&&state.cart.length)draftSave()});
+async function boot(){
+ try{
+  const response=await fetch('/api/health',{cache:'no-store'});
+  if(response.ok){const result=await response.json();state.production=result.mode==='production';}
+ }catch{}
+ if(state.production){const notice=document.querySelector('#pilot-warning');if(notice)notice.remove();state.registration=false;}
+ let t;try{t=sessionStorage.getItem('mesa-v093-token')}catch{};
+ if(t){state.token=t;try{sessionStorage.setItem('ml-cloud-token',t)}catch{}authenticate().catch(e=>{notice(errText(e),true);logout(false)})}else displayAuth()
+}
+boot();
+})();

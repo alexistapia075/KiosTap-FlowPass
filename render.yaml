@@ -1,0 +1,61 @@
+# KiosTap + FlowPass — proyecto comercial unificado.
+# Despliega desde repositorio git que tenga ESTE archivo en la raíz.
+# Seguridad: sin autorregistro público, sin auto-deploy y con respaldos S3 obligatorios.
+services:
+  - type: web
+    name: kiostap-flowpass
+    runtime: python
+    region: ohio
+    plan: starter
+    rootDir: servidor
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn server:app --host 0.0.0.0 --port $PORT --workers 1 --proxy-headers
+    healthCheckPath: /api/health
+    autoDeployTrigger: 'off'
+    disk:
+      name: kiostap-data
+      mountPath: /var/data
+      sizeGB: 5
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: MESA_PRODUCTION
+        value: '1'
+      - key: MESA_PERSISTENT_VOLUME
+        value: '1'
+      - key: MESA_DATA_DIR
+        value: /var/data
+      - key: MESA_ENABLE_DAILY_BACKUPS
+        value: '1'
+      - key: MESA_ENABLE_PUBLIC_REGISTRATION
+        value: '0'
+      - key: MESA_LEGACY_BEARER_AUTH
+        value: '0'
+      - key: MESA_ALLOW_LEGACY_ORDERS
+        value: '0'
+      - key: MESA_BUSINESS_TIMEZONE
+        value: America/Mexico_City
+      - key: MESA_BACKUP_S3_PREFIX
+        value: kiostap-flowpass
+      - key: MESA_BACKUP_S3_BUCKET
+        sync: false
+      - key: AWS_ACCESS_KEY_ID
+        sync: false
+      - key: AWS_SECRET_ACCESS_KEY
+        sync: false
+      - key: AWS_DEFAULT_REGION
+        sync: false
+      # Uvicorn must trust only the Render proxy address/range (not all clients).
+      # Confirm the trusted proxy range in the real hosting environment.
+      - key: FORWARDED_ALLOW_IPS
+        sync: false
+      - key: MESA_PUBLIC_URL
+        sync: false
+      - key: MESA_PRIVACY_CONTROLLER_NAME
+        sync: false
+      - key: MESA_PRIVACY_CONTACT_EMAIL
+        sync: false
+      - key: MESA_LEGAL_REVIEW_CONFIRMED
+        sync: false
+      - key: MESA_MFA_MASTER_KEY
+        generateValue: true

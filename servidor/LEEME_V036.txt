@@ -1,0 +1,35 @@
+KiosTap + FlowPass v0.36 — CONTRASTE Y TURNOS
+============================================
+Este parche sustituye unicamente:
+  web/flowpass_panel.html
+  web/flowpass_cliente.html
+
+Cambios:
+1. FlowPass: botón «Abrir recepción de turnos» junto al estado Cerrado/Abierto.
+   Se guarda por PUT en la API original; solo el propietario/administrador puede operarlo.
+   «Pausar turnos» detiene nuevos turnos y NO borra los ya tomados.
+2. Tablas de Ventas, controles y textos en fondos claros con colores legibles.
+3. Página pública del iPhone: etiquetas sin fondos blancos, campos oscuros y título menor.
+   Mensaje de recepción cerrada y botón de turnos deshabilitado cuando corresponde.
+
+INSTALACIÓN EN MAC (desde la carpeta «servidor»):
+  1. En la Terminal con uvicorn: Control + C.
+  2. Respalda ambas pantallas:
+     cp web/flowpass_panel.html web/flowpass_panel_pre_v036.html
+     cp web/flowpass_cliente.html web/flowpass_cliente_pre_v036.html
+  3. Descomprime el ZIP desde la carpeta servidor:
+     unzip -o ~/Downloads/KiosTap_v036_Parche_Contraste_y_Turnos.zip -d .
+  4. Inicia el servidor CON la base del piloto ya existente (no ejecutar preparar_piloto):
+     export MESA_DATA_DIR="$PWD/datos_piloto_v028_nuevo"
+     export MESA_PUBLIC_URL="http://$(ipconfig getifaddr en0):8000"
+     python -m uvicorn server:app --host 0.0.0.0 --port 8000
+  5. Actualiza FlowPass en Safari. En Turnos, pulsa «Abrir recepción de turnos».
+     Comprueba que el estado sea «Abierto» y recarga en el iPhone la URL del QR.
+
+PRECAUCIONES:
+- Mac y iPhone han de estar en la misma red Wi-Fi.
+- HTTP local solamente para pruebas con datos ficticios; no abrir puertos al internet.
+- Si no existe el ZIP en Descargas, usa su ruta real.
+- Si antes tenias la caja cerrada, eso no impide recibir turnos; son controles distintos.
+- Enviar este parche NO ejecuta codigo en tu Mac: hay que instalarlo manualmente.
+- La prueba de interfaz se hizo con datos simulados, no en Safari real.

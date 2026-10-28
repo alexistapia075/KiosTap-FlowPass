@@ -1,0 +1,70 @@
+/* KiosTap × FlowPass v0.24 — Optical UI companion to WebGL hero refraction.
+   Intentional: dark FlowPass and light KiosTap remain readable. No decorative graphs. */
+:root{--glass-brand:#228263;--glass-brand-rgb:34,130,99;--glass-ice:#d3fff2;--glass-edge:#9ee9da;--glass-ink:#204339;--glass-radius:19px;--glass-shine:1}
+body[data-prism-product="flowpass"]{--glass-brand:#209c98;--glass-brand-rgb:32,156,152;--glass-ice:#c8fff5;--glass-edge:#7cdeeb;--glass-ink:#103e4a}
+@keyframes glassAurora{0%,100%{background-position:18% 20%}50%{background-position:82% 78%}}
+@keyframes glassAppear{from{opacity:.72;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+/* Stronger dimensionality and clearer independent brand spaces. */
+body:has(.flow-module,.top[data-prism-theme="flowpass"]) .sidebar{background:radial-gradient(ellipse at 0 0,#194b55a8,transparent 62%),linear-gradient(157deg,#102a34,#0b1c29 82%)!important;border-right:1px solid #a9ffff17}
+body:not(:has(.flow-module,.top[data-prism-theme="flowpass"])) .sidebar{background:radial-gradient(ellipse at 0 0,#256c4f62,transparent 60%),linear-gradient(156deg,#122d25,#112720 85%)!important;border-right:1px solid #b0f8cc14}
+body:has(.flow-module) .topbar{background:linear-gradient(120deg,#fafffff7,#f2fbfcf3)}
+body:not(:has(.flow-module)) .topbar{background:linear-gradient(120deg,#fffffffb,#f4fbf6f7)}
+.sidebar .nav button,.sidebar button[data-page],.sidebar .side-link,.mobile-bottom button,.flow-module .fp-page-tools button,.flow-module .fp-fin-tabs button{position:relative;isolation:isolate;transition:background .24s ease,box-shadow .24s ease,transform .23s cubic-bezier(.2,.8,.2,1),color .2s ease;border-radius:13px}
+.sidebar .nav button.active,.sidebar .nav button[aria-current="page"],.sidebar button[data-page].active{background:linear-gradient(114deg,#dcfff4,#aaf1db)!important;color:#164c46!important;box-shadow:inset 0 1px #fff,0 9px 23px #24b59f25,0 1px 0 #38a8966b!important}
+body:not(:has(.flow-module,.top[data-prism-theme="flowpass"])) .sidebar .nav button.active{background:linear-gradient(114deg,#e4fbca,#d2ecad)!important;color:#184a34!important;box-shadow:inset 0 1px #fff,0 9px 23px #0d603032!important}
+.sidebar .nav button:not(.active):hover,.sidebar button[data-page]:not(.active):hover,.sidebar .side-link:hover{background:#ffffff15!important;box-shadow:inset 0 1px #ffffff17;transform:translateX(2px)}
+.flow-module .fp-page-tools button{border:1px solid #e2f0ee!important;box-shadow:inset 0 1px #fff,0 4px 14px #103c4b09}
+.flow-module .fp-page-tools button.on,.flow-module .fp-page-tools button.active{background:linear-gradient(125deg,#d2fff0,#b8f1e9)!important;color:#164f51!important;box-shadow:inset 0 1px #fff,0 8px 18px #3ca79524}
+.mobile-bottom{background:linear-gradient(146deg,#fffffffa,#ebf9f5f4)!important;border-top:1px solid #ffffff!important;box-shadow:0 -9px 32px #1c645d19,inset 0 1px #fff!important;backdrop-filter:blur(18px) saturate(1.25)}
+.mobile-bottom button.active{background:linear-gradient(130deg,#e5fcf0,#d1f6ea);box-shadow:inset 0 1px #fff,0 5px 12px #5db99c1b;border-radius:13px}
+/* Optical glass, but readable opaque cores. Keep class-based opt-in on dynamically rendered cards. */
+.liquid-lens{--mx:70%;--my:20%;position:relative;isolation:isolate;transition:transform .27s cubic-bezier(.18,.78,.18,1),box-shadow .3s ease,filter .3s ease}
+.liquid-lens::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;z-index:2;background:linear-gradient(128deg,#ffffffe0 2%,#c0fff3ab 18%,#96c7ff55 38%,#f8fffec9 60%,#65e9d179 81%,#ffffffee);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;opacity:.94}
+.liquid-lens::after{content:"";position:absolute;inset:-5px;border-radius:inherit;pointer-events:none;z-index:0;opacity:calc(.35 * var(--glass-shine));background:radial-gradient(ellipse 70% 67% at var(--mx) var(--my),#dffffe95,transparent 65%),linear-gradient(115deg,transparent 41%,#dfffff18 52%,transparent 64%);mix-blend-mode:screen;transition:opacity .25s ease}
+.liquid-lens:is(button,a,.fp-service-tile,.fp-action-card,.module-card,.fp-mini){overflow:hidden}
+.liquid-lens:is(button,a,.fp-service-tile,.fp-action-card,.module-card,.fp-mini):hover{transform:translateY(-2px);box-shadow:inset 0 1px #fff,0 12px 26px rgba(var(--glass-brand-rgb),.15)}
+/* panel cores — visual accent without excessive transparency */
+.flow-module .fp-surface,.flow-module .fp-metric,.flow-module .fp-service-tile,.flow-module .fp-action-card,.flow-module .fp-panel,.cloud-card,.cloud-pane,.cloud-stat,.auth-form-box,.module-card{background:linear-gradient(145deg,#ffffff 0%,#f6fdfb 64%,#eaf9f7 100%)!important;border:1px solid #d5eee8!important;box-shadow:inset 0 1px #fff,0 13px 38px #104b5911,0 2px 6px #143e4c08!important}
+body:not(:has(.flow-module)) .cloud-card,body:not(:has(.flow-module)) .cloud-pane,body:not(:has(.flow-module)) .module-card{background:linear-gradient(145deg,#fff 0%,#f5fcf6 67%,#ecf6e7 100%)!important;border-color:#d9e9dc!important}
+body:has(.top.prism-host) .panel,body:has(.top.prism-host) .metric,body:has(.top.prism-host) .fp-fin-panel{background:linear-gradient(147deg,#193842f2,#142a34f6 74%,#1b3a42f6)!important;border:1px solid #91fce62c!important;box-shadow:inset 0 1px #ffffff27,0 15px 33px #0003!important}
+/* Buttons mimic the optical edge / rim of the main shader at low GPU cost. */
+.flow-module button.fp-charge,.flow-module button.fp-primary-small,.flow-module .fp-hero-button,.flow-module .fp-mini,.flow-module .fp-page-tools button,.btn:not(.danger),.auth-form-box .btn,.flow-module .fp-outline-mini{border-radius:13px;transition:transform .2s,box-shadow .2s,filter .2s}
+.flow-module button.fp-charge,.flow-module button.fp-primary-small,.btn:not(.danger):not(.ghost):not(.btn-light){background:linear-gradient(125deg,#207c82,#22a28f 62%,#27846f);box-shadow:inset 0 1px #ffffff69,0 7px 18px #1e89732b;color:#fff}
+body:not(:has(.flow-module)) .btn:not(.danger):not(.ghost):not(.btn-light){background:linear-gradient(120deg,#166f50,#258d61 63%,#1c7353)}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,.liquid-lens:focus-visible{outline:3px solid #66d6ce!important;outline-offset:2px}
+.flow-module input,.flow-module select,.flow-module textarea,.auth-form-box input,.cloud-pane input,.field,.input,.fp-fin-panel input,.fp-fin-panel select{border:1px solid #b6d9d6;box-shadow:inset 0 2px 6px #1a63650a,inset 0 1px #fff;background:#faffff;color:#143c42;transition:border-color .2s,box-shadow .2s}
+.flow-module input:focus,.flow-module select:focus,.flow-module textarea:focus,.cloud-pane input:focus,.field:focus,.fp-fin-panel input:focus{border-color:#45adac;box-shadow:inset 0 2px 6px #1a63650a,0 0 0 3px #71dcdb35}
+body:has(.top.prism-host) input,body:has(.top.prism-host) select,body:has(.top.prism-host) textarea{background:#172b34;color:#f1fcfb;border-color:#38616a}
+body:has(.top.prism-host) input:focus{border-color:#90e7d5;box-shadow:0 0 0 3px #93e9d52c}
+/* Tables and charts: quiet polished axes, crisp highlights, no synthetic metrics. */
+.fp-table,.flow-module table,.cloud-table,.table-wrap{border-color:#d8eeeb;border-radius:14px;overflow:hidden}
+.fp-table tr:hover,.flow-module tbody tr:hover,.cloud-table tbody tr:hover{background:rgba(var(--glass-brand-rgb),.045)}
+.flow-module .fp-bar,.flow-module .fp-bar-fill,.flow-module .chart-bar,.flow-module .fp-chart-bar,.flow-module .fp-trend-bar{border-radius:8px 8px 3px 3px;background-image:linear-gradient(90deg,#a1ffe06e,transparent 31%,#ffffff42 67%,transparent),linear-gradient(180deg,#4dd4c5,#1c8496)!important;box-shadow:inset 1px 0 #ffffff78,0 4px 11px #218ca02a}
+.flow-module svg polyline,.flow-module svg path[class*="line"],.flow-module .chart svg polyline{filter:drop-shadow(0 1px 2px #34b7a085)}
+body:has(.top.prism-host) .fp-fin-panel table tbody tr:hover{background:#ffffff0a}
+/* User-facing graphics preference, accessible and persistent per browser. */
+#kt-glass-prefs{margin-top:12px;width:100%;min-height:43px;padding:10px 12px;background:linear-gradient(120deg,#c9fff317,#89e6ff12);border:1px solid #b2ffed4c;color:#e2fff9;border-radius:13px;display:flex;align-items:center;justify-content:space-between;gap:7px;font:600 11px/1.2 inherit;cursor:pointer;text-align:left;box-shadow:inset 0 1px #ffffff26}
+#kt-glass-prefs strong{font-size:11px;color:#a9ffe6;letter-spacing:.03em}
+#kt-glass-prefs:hover{background:#c9fff326}
+#kt-glass-prefs:focus-visible{outline:2px solid #b7ffed;outline-offset:3px}
+html[data-glass-quality="light"]{--glass-shine:0}
+html[data-glass-quality="light"] .liquid-lens::after{display:none}
+html[data-glass-quality="light"] .liquid-lens{transition:none}
+html[data-glass-quality="light"] .prism-stage canvas{display:none}
+html[data-glass-quality="light"] .prism-stage:not(.prism-fallback){background:radial-gradient(circle at 80% 25%,#a5fff18c,transparent 33%),linear-gradient(130deg,#113541,#236975)}
+html[data-glass-quality="light"] .prism-host[data-prism-theme="kiostap"] .prism-stage{background:radial-gradient(circle at 78% 20%,#87efbe5b,transparent 34%),linear-gradient(130deg,#183c30,#286c4d)}
+@media(max-width:760px){.liquid-lens::after{opacity:.12}.sidebar .nav button:not(.active):hover{transform:none}.flow-module .fp-surface,.flow-module .fp-metric{box-shadow:inset 0 1px #fff,0 6px 22px #164b5610!important}#kt-glass-prefs{min-height:45px}.mobile-bottom button{min-width:0}}
+@media(prefers-reduced-motion:reduce){.liquid-lens,.liquid-lens:hover,.sidebar .nav button{transition:none!important;transform:none!important}.liquid-lens::after{opacity:0!important}html{--glass-shine:0}}
+
+/* Booking checkout: readable white glass with a subtle spectral rim */
+body:has(.hero[data-prism-theme="booking"]) .card,body:has(.hero[data-prism-theme="booking"]) .pick,body:has(.hero[data-prism-theme="booking"]) .date-pick,body:has(.hero[data-prism-theme="booking"]) .slot{background:linear-gradient(143deg,#fff,#f3fdfb 79%,#e7f9f8)!important;border:1px solid #d6ece9!important;box-shadow:inset 0 1px #fff,0 9px 26px #146d7710!important}
+body:has(.hero[data-prism-theme="booking"]) :is(.pick,.date-pick,.slot).selected{border-color:#22a7a0!important;background:linear-gradient(120deg,#e2fdf1,#ddf8fc)!important;box-shadow:inset 0 1px #fff,0 0 0 2px #43b8ae29!important}
+
+/* Calm optical navigation: rim remains visible without mirrored-button noise. */
+.sidebar .liquid-lens::before{opacity:.23}
+.sidebar .liquid-lens::after{opacity:.11}
+.sidebar .liquid-lens.active::before{opacity:.65}
+.sidebar .liquid-lens.active::after{opacity:.05}
+#kt-glass-prefs{flex-shrink:0}
+#kt-glass-prefs span,#kt-glass-prefs strong{white-space:nowrap}
+@media(max-width:760px){.flow-module .fp-page-tools{overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch;flex-wrap:nowrap}.flow-module .fp-page-tools::-webkit-scrollbar{display:none}.flow-module .fp-page-tools button{flex-shrink:0;scroll-snap-align:start}}

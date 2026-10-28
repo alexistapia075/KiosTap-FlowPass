@@ -1,0 +1,45 @@
+/* Prismatic Crystals Liquid Glass v0.23 — KiosTap × FlowPass */
+:root{--prism-kt:#218b64;--prism-fp:#31bdab;--prism-ink:#15373e}
+@keyframes prismAmbient{0%,100%{transform:translate3d(-2%,0,0) scale(1)}50%{transform:translate3d(3%,2%,0) scale(1.08)}}
+.fp-hero.prism-host,.fp-intro.prism-host,.top.prism-host,.auth-promo.prism-host,.hero.prism-host{position:relative;isolation:isolate;overflow:hidden;background:#102b35!important;border:1px solid #a7fbef35;box-shadow:0 24px 75px #071e2e34,inset 0 1px 0 #ffffff36}
+.prism-host[data-prism-theme="kiostap"]{background:#163b31!important;border-color:#b1f8d653}
+.prism-host[data-prism-theme="booking"]{background:#effbf9!important;border-color:#ffffffeb;box-shadow:0 19px 55px #247d9e1b}
+.prism-host .prism-stage{position:absolute;z-index:0;inset:0;pointer-events:none;overflow:hidden;border-radius:inherit}
+.prism-host .prism-stage canvas{display:block;width:100%;height:100%;opacity:.98}
+.prism-host .prism-stage.prism-fallback{background:radial-gradient(circle at 78% 24%,#a3ffe588,transparent 23%),radial-gradient(ellipse at 92% 87%,#3095db99,transparent 48%),linear-gradient(112deg,#102d36,#24625f)}
+.prism-host[data-prism-theme="kiostap"] .prism-stage.prism-fallback{background:radial-gradient(circle at 77% 25%,#a3ffdd88,transparent 29%),linear-gradient(115deg,#123729,#247556)}
+.prism-host[data-prism-theme="booking"] .prism-stage.prism-fallback{background:radial-gradient(circle at 86% 30%,#60edca77,transparent 35%),#eaf8fb}
+.prism-host>*:not(.prism-stage){position:relative;z-index:1}
+.fp-hero.prism-host:after,.fp-intro.prism-host:after{display:none}
+.fp-hero.prism-host h1,.fp-intro.prism-host h1,.top.prism-host h1,.auth-promo.prism-host h1{color:#f7fffe;text-shadow:0 2px 14px #0004}
+.fp-hero.prism-host p,.fp-intro.prism-host p{color:#daefec}
+.fp-hero.prism-host .fp-brow,.fp-intro.prism-host .eyebrow{color:#aaffee}
+/* readable body glass: per-channel optical refraction runs in the hero canvas; these are its low-cost component companions */
+.flow-module .fp-surface,.flow-module .fp-metric,.flow-module .fp-service-tile,.flow-module .fp-action-card,.fp-kpi,.fp-panel,.cloud-card,.cloud-pane,.cloud-stat,.auth-form-box{background:linear-gradient(148deg,#fffffffa 0%,#f9fffff3 51%,#eaf9f5ef 100%);border:1px solid #ffffff;box-shadow:inset 0 1px 0 #fff,0 1px 0 #bedbd3,0 14px 39px #123f4e10,0 1px 4px #1638430c}
+.flow-module .fp-surface,.flow-module .fp-metric,.flow-module .fp-service-tile,.cloud-card,.cloud-pane,.fp-kpi,.fp-panel{backdrop-filter:blur(15px) saturate(1.14);-webkit-backdrop-filter:blur(15px) saturate(1.14)}
+.flow-module .fp-surface,.fp-panel,.cloud-card{position:relative}
+.flow-module .fp-surface:before,.fp-panel:before,.cloud-card:before{content:"";pointer-events:none;position:absolute;inset:0;border-radius:inherit;border:1px solid transparent;background:linear-gradient(135deg,#fff,#c1e9ff3d 28%,#77e6d43f 62%,#fff) border-box;mask:linear-gradient(#fff 0 0) padding-box,linear-gradient(#fff 0 0);mask-composite:exclude;-webkit-mask:linear-gradient(#fff 0 0) padding-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor}
+.flow-module .fp-primary-small,.flow-module .fp-charge,.flow-module .fp-hero-button,.flow-module .fp-mini,.flow-module .fp-page-tools button,.auth-form-box .btn,.cloud-pane .btn,.cloud-card .btn{position:relative;overflow:hidden;box-shadow:inset 0 1px 0 #ffffffa6,0 9px 22px #277e8a17;transition:transform .22s cubic-bezier(.2,.7,.15,1),box-shadow .22s ease,filter .22s ease}
+.flow-module .fp-primary-small:hover,.flow-module .fp-charge:hover,.flow-module .fp-hero-button:hover,.auth-form-box .btn:hover,.cloud-pane .btn:hover{transform:translateY(-2px);filter:saturate(1.08);box-shadow:inset 0 1px 0 #ffffffb6,0 13px 25px #277e8a25}
+.flow-module button:focus-visible,.auth-form-box button:focus-visible,.cloud-pane button:focus-visible{outline:3px solid #60d8d4;outline-offset:3px}
+.fp-hero.prism-host .fp-hero-button{background:linear-gradient(135deg,#faffff,#bcf7ea);color:#0b4548;border:1px solid #fff;font-weight:850}
+.fp-intro.prism-host .btn{background:linear-gradient(140deg,#faffff,#d6f9f4);color:#174a4a}
+/* dark operator panel: translucent enough to show a specular edge but never sacrifice contrast */
+body:has(.top.prism-host) .metric,body:has(.top.prism-host) .panel,body:has(.top.prism-host) .fp-fin-panel{background:linear-gradient(142deg,#19323ceB,#132731f5 70%,#183741ee);border:1px solid #8fdde92b;box-shadow:inset 0 1px 0 #ffffff16,0 18px 44px #0002}
+body:has(.top.prism-host) .fp-fin-tabs button.on{background:linear-gradient(125deg,#d0f6e6,#ade8e3);color:#133c43}
+body:has(.top.prism-host) .top{padding:34px;border-radius:24px;min-height:210px;align-items:center;margin-bottom:18px}
+body:has(.hero.prism-host) .hero{padding:36px;border-radius:26px;min-height:240px;align-items:center}
+body:has(.hero.prism-host) .hero .eyebrow{color:#197d8d}
+body:has(.hero.prism-host) .hero p{color:#536d75}
+body:has(.hero.prism-host) .hero h1{color:#103b49}
+body:has(.hero.prism-host) .card,body:has(.hero.prism-host) .pick,body:has(.hero.prism-host) .date-pick,body:has(.hero.prism-host) .slot{background:linear-gradient(145deg,#fffffff9,#f0faf9f5);border-color:#ffffff;box-shadow:inset 0 1px 0 #fff,0 7px 19px #1367780c}
+body:has(.hero.prism-host) .pick.selected,body:has(.hero.prism-host) .date-pick.selected,body:has(.hero.prism-host) .slot.selected{background:linear-gradient(125deg,#dcf9ee,#e5faff);border-color:#38ae9d}
+@media(max-width:700px){body:has(.hero.prism-host) .hero{padding:24px;min-height:230px}body:has(.top.prism-host) .top{padding:25px 19px}.fp-hero.prism-host{min-height:225px}}
+@media(prefers-reduced-motion:reduce){.flow-module .fp-surface,.cloud-card{backdrop-filter:none;-webkit-backdrop-filter:none}.prism-host .prism-stage{animation:none!important}}
+
+/* Safari without WebGL / reduced GPU: visible sculpted crystal instead of flat glassmorphism */
+.prism-fallback:before,.prism-fallback:after{content:"";position:absolute;display:block;pointer-events:none;z-index:0;box-shadow:inset 2px 2px 5px #ffffff91,inset -9px -11px 19px #042f3b44,0 18px 40px #0524312c}
+.prism-fallback:before{width:35%;height:73%;top:14%;right:9%;border-radius:28px;border:2px solid #ebfffd78;background:radial-gradient(ellipse at 17% 11%,#faffff72,transparent 39%),linear-gradient(142deg,#ffffff2f,#60cbd432 56%,#3682d343);outline:1px solid #8effed55;outline-offset:3px;transform:rotate(-7deg)}
+.prism-fallback:after{width:min(21vw,140px);aspect-ratio:1;top:4%;right:9%;border-radius:50%;border:2px solid #ffffffbb;background:radial-gradient(circle at 27% 22%,#ffffffaa,transparent 34%),radial-gradient(circle at 76% 81%,#3486d47c,transparent 70%);filter:drop-shadow(-2px 0 1px #ff9cbd88) drop-shadow(3px 0 1px #75eaff9e)}
+.prism-host[data-prism-theme="booking"] .prism-fallback:before{background:linear-gradient(135deg,#ffffffbb,#8de2f47a);box-shadow:inset 2px 2px 12px #fff,inset -10px -10px 20px #49babb44,0 20px 44px #317ea219}
+@media(max-width:700px){.prism-fallback:before{width:42%;right:3%;height:54%;top:13%;opacity:.55}.prism-fallback:after{width:92px;right:5%;top:11%;opacity:.75}}

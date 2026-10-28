@@ -1,0 +1,34 @@
+FLOWPASS v0.37 — SALDOS Y PAGOS DE COMISIONES
+===========================================
+Parche incremental para la instalación de KiosTap + FlowPass v0.34/v0.35/v0.36.
+Corrige el saldo mostrado en Comisiones y la habilitación del formulario de pago.
+
+CAMBIOS
+- Los totales, cada profesional y el pago usan la MISMA fuente de saldos:
+  comisión de ventas vigentes menos pagos de comisión efectivamente registrados.
+- El backend calcula la comisión pendiente en centavos y verifica cada pago.
+- Los pagos pueden ser parciales. Evita pagar más del pendiente y las referencias duplicadas.
+- El formulario explica si falta profesional/importe, caja abierta o efectivo.
+- La transferencia y tarjeta se registran manualmente sin abrir caja.
+- Los pagos en efectivo requieren caja abierta y fondos suficientes.
+- Botón "Preparar pago" para trasladar el saldo del profesional al formulario.
+- Las ventas y los importes históricos no se reescriben al instalar el parche.
+
+INSTALACIÓN (Terminal en carpeta servidor, con servidor apagado: Control+C)
+1. Respalda código:
+   cp flowpass_finance.py flowpass_finance_pre_v037.py
+   cp web/flowpass_panel.html web/flowpass_panel_pre_v037.html
+2. Aplica el ZIP dentro de servidor:
+   unzip -o ~/Downloads/KiosTap_v037_Parche_Comisiones_y_Pagos.zip -d .
+3. Inicia usando la misma base de datos de siempre:
+   export MESA_DATA_DIR="$PWD/datos_piloto_v028_nuevo"
+   python -m uvicorn server:app --host 0.0.0.0 --port 8000
+4. Safari: Command+Shift+R → FlowPass → Comisiones.
+
+IMPORTANTE
+- NO ejecutes scripts de preparación del piloto otra vez.
+- Las comisiones no constituyen pagos bancarios automáticos ni nómina fiscal.
+- Si un saldo sigue sin corresponder a las ventas, detén nuevas liquidaciones,
+  resguarda una copia de la base de datos y revisa el detalle por venta.
+- Para probar el QR desde iPhone conserva la configuración MESA_PUBLIC_URL
+  que ya usabas. Este parche no cambia los enlaces QR.

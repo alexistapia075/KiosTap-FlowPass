@@ -1,0 +1,35 @@
+/* Design-layer only. No changes to orders, licensing, payments, auth or booking data. */
+(()=>{'use strict';
+const root=document.documentElement;
+const key='kt_prismatic_quality_v24';
+let quality='full';try{quality=localStorage.getItem(key)==='light'?'light':'full'}catch{}
+if(matchMedia('(prefers-reduced-motion: reduce)').matches)quality='light';
+root.dataset.glassQuality=quality;
+const targetSelector=['body:has(.hero[data-prism-theme=\"booking\"]) .card','body:has(.hero[data-prism-theme=\"booking\"]) .pick','body:has(.hero[data-prism-theme=\"booking\"]) .date-pick','body:has(.hero[data-prism-theme=\"booking\"]) .slot','.flow-module .fp-surface','.flow-module .fp-metric','.flow-module .fp-service-tile','.flow-module .fp-action-card','.flow-module .fp-panel','.flow-module .fp-primary-small','.flow-module .fp-charge','.flow-module .fp-mini','.flow-module .fp-hero-button','.flow-module .fp-page-tools button','.cloud-card','.cloud-pane','.module-card','.auth-form-box','.cash-panel','.product','.panel','.metric','.fp-fin-panel','.sidebar .nav button','.sidebar button[data-page]','.sidebar .side-link'].join(',');
+function sync(){
+ const flow=!!document.querySelector('.flow-module,.fp-hero,.top[data-prism-theme="flowpass"],.hero[data-prism-theme="booking"]');
+ document.body.dataset.prismProduct=flow?'flowpass':'kiostap';
+ // Decorative optics are on glass surfaces, not content or state containers.
+ document.querySelectorAll(targetSelector).forEach(el=>{if(!el.classList.contains('liquid-lens'))el.classList.add('liquid-lens')});
+ const sidebar=document.querySelector('.sidebar');
+ if(sidebar&&!sidebar.querySelector('#kt-glass-prefs')){
+  const b=document.createElement('button');b.id='kt-glass-prefs';b.type='button';b.setAttribute('aria-label','Cambiar intensidad visual del cristal');
+  b.addEventListener('click',()=>{quality=root.dataset.glassQuality==='full'?'light':'full';root.dataset.glassQuality=quality;try{localStorage.setItem(key,quality)}catch{}label(b)});
+  const foot=sidebar.querySelector('.sidefoot');(foot||sidebar).appendChild(b);label(b);
+ }
+}
+function label(b){let full=root.dataset.glassQuality==='full';b.innerHTML='<span>✧ Efecto cristal</span><strong>'+ (full?'Alto':'Ligero') +' ↻</strong>';b.setAttribute('aria-pressed',String(full));b.title=full?'Reducir los efectos visuales':'Activar los efectos visuales completos';}
+let queued=false;
+function schedule(){if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;sync()})}
+const observer=new MutationObserver(schedule);
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{sync();observer.observe(document.body,{childList:true,subtree:true})},{once:true});
+else {sync();observer.observe(document.body,{childList:true,subtree:true})}
+// Pointer light tracks only the active optical surface; no per-card listeners or canvas allocation.
+let target=null,frame=0,x=0,y=0;
+document.addEventListener('pointermove',e=>{
+ if(root.dataset.glassQuality==='light'||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const el=e.target.closest?.('.liquid-lens');if(!el)return;
+ target=el;const rect=el.getBoundingClientRect();x=Math.round(100*(e.clientX-rect.left)/Math.max(rect.width,1));y=Math.round(100*(e.clientY-rect.top)/Math.max(rect.height,1));
+ if(!frame)frame=requestAnimationFrame(()=>{frame=0;if(target&&target.isConnected){target.style.setProperty('--mx',x+'%');target.style.setProperty('--my',y+'%')}});
+},{passive:true});
+})();
