@@ -1,0 +1,138 @@
+/* KiosTap + FlowPass — Visual Experience V3 / enhancement layer.
+   Purpose: refined glass and motion. Never changes any business action or request. */
+:root {
+  --kt-v3-ease:cubic-bezier(.22,1,.36,1);
+  --kt-v3-ease-soft:cubic-bezier(.25,.78,.22,1);
+  --kt-v3-speed:340ms;
+  --kt-v3-surface:rgba(255,255,255,.73);
+}
+/* Interactive crystal: RGB tint is assigned before the class is added, preserving button intent. */
+.kt-glass {
+  --kt-v3-rgb:25,126,97;
+  --kt-v3-ink:#fff;
+  --kt-v3-glow:rgba(13,65,51,.20);
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  box-sizing:border-box;
+  color:var(--kt-v3-ink);
+  border:1px solid rgba(255,255,255,.42);
+  border-radius:var(--kt-v3-radius,14px);
+  background:
+    radial-gradient(ellipse 85% 70% at 23% -12%,rgba(255,255,255,.46),transparent 80%),
+    linear-gradient(145deg,rgba(255,255,255,.22),rgba(255,255,255,.045) 55%,rgba(5,20,18,.13)),
+    linear-gradient(130deg,rgba(var(--kt-v3-rgb),.95),rgba(var(--kt-v3-rgb),.78));
+  -webkit-backdrop-filter:blur(10px) saturate(1.3);
+  backdrop-filter:blur(10px) saturate(1.3);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.54),inset 0 -9px 18px rgba(0,0,0,.045),0 7px 19px var(--kt-v3-glow);
+  transition:transform var(--kt-v3-speed) var(--kt-v3-ease),
+    box-shadow var(--kt-v3-speed) var(--kt-v3-ease-soft),
+    filter 250ms ease,border-color 250ms ease,background-color 250ms ease;
+  -webkit-tap-highlight-color:transparent;
+}
+.kt-glass::before,.kt-glass::after {
+  content:"";pointer-events:none;position:absolute;border-radius:inherit;
+}
+.kt-glass::before {
+  inset:1px;
+  background:linear-gradient(180deg,rgba(255,255,255,.24),rgba(255,255,255,.025) 52%,transparent);
+  opacity:.72;
+}
+.kt-glass::after {
+  width:46%;left:-75%;top:-24%;bottom:-24%;opacity:0;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.48),transparent);
+  transform:skewX(-16deg);transition:left .8s var(--kt-v3-ease),opacity .25s ease;
+}
+@media(hover:hover) and (pointer:fine) {
+  .kt-glass:not(:disabled):not([aria-disabled="true"]):hover {
+    transform:translate3d(0,-2px,0);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.64),0 13px 27px var(--kt-v3-glow),0 0 0 1px rgba(255,255,255,.13);
+    filter:saturate(1.08);
+  }
+  .kt-glass:not(:disabled):hover::after {left:138%;opacity:.9;}
+}
+.kt-glass:not(:disabled):not([aria-disabled="true"]):active {
+  transform:translate3d(0,0,0) scale(.975);
+  box-shadow:inset 0 3px 12px rgba(0,0,0,.10),0 3px 11px var(--kt-v3-glow);
+}
+.kt-glass:focus-visible {outline:3px solid var(--kt-v3-focus,#1b9576)!important;outline-offset:3px!important;}
+.kt-glass:disabled,.kt-glass[aria-disabled="true"],.kt-glass[aria-busy="true"] {opacity:.56;cursor:not-allowed;transform:none!important;filter:none!important;}
+.kt-glass[aria-busy="true"]::after {display:none;}
+/* Subtle neutrals keep dark labels readable and still act like refractive glass. */
+.kt-glass[data-kt-glass="neutral"] {
+  color:var(--kt-v3-ink,#153e34);
+  border-color:rgba(131,171,157,.36);
+  background:radial-gradient(ellipse at 18% -10%,rgba(255,255,255,.99),transparent 79%),
+  linear-gradient(145deg,rgba(255,255,255,.85),rgba(229,246,239,.69) 56%,rgba(209,231,220,.88));
+  box-shadow:inset 0 1px 0 #fff,0 5px 18px rgba(32,77,62,.09);
+}
+/* Dark FlowPass: crystal without white panels. */
+body[data-kt-surface^="flowpass"] .kt-glass[data-kt-glass="neutral"] {
+  border-color:rgba(158,226,212,.29);
+  color:#eafbf4;
+  background:radial-gradient(ellipse at 18% -20%,rgba(255,255,255,.16),transparent 85%),
+    linear-gradient(145deg,rgba(68,122,116,.42),rgba(25,65,65,.63));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 8px 23px rgba(1,17,20,.23);
+}
+body[data-kt-surface="operator"] .nav button.kt-glass[data-kt-glass="neutral"],
+body[data-kt-surface="operator-classic"] .nav button.kt-glass[data-kt-glass="neutral"] {
+  color:#ddf4e9;border-color:rgba(205,255,235,.13);
+  background:linear-gradient(140deg,rgba(255,255,255,.09),rgba(127,209,171,.05));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.10);
+}
+/* Never overwrite status colors with green: semantic tones are assigned on existing button classes. */
+.kt-glass[data-kt-glass="danger"] {--kt-v3-glow:rgba(133,26,47,.22);}
+.kt-glass[data-kt-glass="warning"] {--kt-v3-glow:rgba(125,77,14,.19);}
+.kt-glass[data-kt-glass="info"] {--kt-v3-glow:rgba(21,73,143,.18);}
+/* Consistent transitions on business cards, client products, QR progress, selections. */
+body[data-kt-surface] :is(.cloud-card,.cloud-pane,.cloud-stat,.module-card,.card,.panel,.metric,.product,.order-card,.stat,.slot,.pick,.date-pick,.ticket-details>div) {
+  transition:transform .40s var(--kt-v3-ease),box-shadow .40s var(--kt-v3-ease-soft),border-color .30s ease,opacity .30s ease;
+}
+@media(hover:hover) and (pointer:fine){
+  body[data-kt-surface] :is(.cloud-card,.cloud-pane,.cloud-stat,.module-card,.card,.panel,.metric,.product,.order-card,.stat):hover {transform:translate3d(0,-2px,0);}
+}
+body[data-kt-surface] :is(.modal,.cloud-modal,[role="dialog"]){
+  -webkit-backdrop-filter:blur(22px) saturate(1.25);
+  backdrop-filter:blur(22px) saturate(1.25);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.26),0 30px 75px rgba(12,34,33,.22);
+}
+body[data-kt-surface] :is(input,textarea,select) {
+  transition:border-color .26s ease,background-color .26s ease,box-shadow .3s var(--kt-v3-ease-soft);
+}
+body[data-kt-surface] :is(input,textarea,select):focus-visible {
+  outline:2px solid var(--kt-v3-focus,#168b72);
+  outline-offset:2px;
+}
+/* Compositor-based page arrival (only on a true page change, not every live update). */
+@keyframes kt-v3-appear {from {opacity:.66;transform:translate3d(0,9px,0)}to{opacity:1;transform:none}}
+.kt-v3-enter {animation:kt-v3-appear .45s var(--kt-v3-ease) both;}
+/* Buttons preserve touch target size without forcing layout changes. */
+body[data-kt-surface="customer-order"] button.kt-glass,
+body[data-kt-surface="booking"] button.kt-glass {min-height:42px;}
+body[data-kt-surface="customer-order"] .kt-mobile-cart.kt-glass {
+  background:radial-gradient(ellipse at 17% -20%,rgba(255,255,255,.36),transparent 78%),
+   linear-gradient(125deg,rgba(21,87,65,.92),rgba(29,125,93,.92));
+  color:#fff;min-height:57px;
+  -webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3);
+}
+/* Keyboard, mobile and print safety. */
+@media (max-width:760px) {
+  body[data-kt-surface] .kt-glass {backdrop-filter:blur(7px) saturate(1.14);-webkit-backdrop-filter:blur(7px) saturate(1.14);}
+  /* Keep the audio alert control usable when the operator toolbar is cramped. */
+  body[data-kt-surface="operator"] .topbar-actions .cloud-alert-toggle.kt-glass {
+    flex:0 0 38px!important;width:38px!important;min-width:38px!important;
+    font-size:0!important;text-indent:-9999px;white-space:nowrap;
+  }
+  body[data-kt-surface="operator"] .topbar-actions .cloud-alert-toggle.kt-glass::before {
+    content:"♫";inset:0;display:grid;place-items:center;text-indent:0;
+    color:#fff;font-size:19px;font-weight:700;background:transparent;opacity:1;
+  }
+}
+@media (prefers-reduced-motion:reduce){
+  .kt-v3-enter {animation:none!important;}
+  .kt-glass {transition:none!important;}
+  .kt-glass::after {display:none!important;}
+  body[data-kt-surface] :is(.cloud-card,.cloud-pane,.cloud-stat,.module-card,.card,.panel,.metric,.product,.order-card,.stat,.slot,.pick,.date-pick){transition:none!important;}
+  .kt-glass:hover,.kt-glass:active {transform:none!important;}
+}
+@media print {.kt-v3-enter {animation:none!important}.kt-glass {box-shadow:none!important;filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}

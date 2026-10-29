@@ -11,20 +11,20 @@ const titles={services:'Mis servicios',dashboard:'Vista general',orders:'Tomar p
 const roles={platform:'Administrador general',owner:'Dueño del negocio',cashier:'Cajero · consulta y cobro',kitchen:'Personal de cocina'};
 const pages={platform:['services','platform','dashboard','orders','catalog','cashier','kitchen','history','products','staff','settings','audit'],owner:['services','dashboard','orders','catalog','cashier','kitchen','history','products','staff','settings','audit'],cashier:['services','catalog','cashier','history'],kitchen:['services','kitchen']};
 const symbols={services:'◈',dashboard:'◫',orders:'✚',catalog:'☷',cashier:'▣',kitchen:'♨',history:'▤',products:'⚙',staff:'♙',settings:'◈',audit:'≡',platform:'⌘'};
-const state={modules:null,token:null,me:null,businesses:[],bid:'',role:'',page:'dashboard',products:[],orders:[],staff:[],audit:[],shift:null,platformBusinesses:[],backupStatus:null,expanded:'',quantity:1,note:'',extraIds:new Set(),cart:[],mode:'here',customer:'',orderKey:null,pendingSubmission:null,lastSync:null,draftPersisted:true,editing:null,cashId:'',paidInput:'',modal:null,locked:false,connected:false,offline:!navigator.onLine,mobile:false,search:'',socket:null,poll:null,switching:false,registration:false,showArchivedStaff:false,showPassword:false,tabHidden:false,onlineCount:0,alertsEnabled:false,audioContext:null,heartbeat:null,reconnectTimer:null,retries:0,refreshing:false,production:false};
+const state={modules:null,token:null,me:null,businesses:[],bid:'',role:'',page:'dashboard',products:[],tables:[],tableId:'',orders:[],staff:[],audit:[],shift:null,platformBusinesses:[],backupStatus:null,expanded:'',quantity:1,note:'',extraIds:new Set(),cart:[],mode:'here',customer:'',orderKey:null,pendingSubmission:null,lastSync:null,draftPersisted:true,editing:null,cashId:'',paidInput:'',modal:null,locked:false,connected:false,offline:!navigator.onLine,mobile:false,search:'',socket:null,poll:null,switching:false,registration:false,showArchivedStaff:false,showPassword:false,tabHidden:false,onlineCount:0,alertsEnabled:false,audioContext:null,heartbeat:null,reconnectTimer:null,retries:0,refreshing:false,production:false};
 const can=(...r)=>r.includes(state.role), business=()=>state.businesses.find(x=>x.id===state.bid)||state.businesses[0]||{name:'Mesa Lista',slug:'',color:'#177b62'};
 function notice(msg,bad=false){const root=$('#toast-zone');if(!root)return;const e=document.createElement('div');e.className='toast'+(bad?' error':'');e.textContent=msg;root.append(e);setTimeout(()=>e.remove(),4500)}
 function errText(e){return e?.message||'Error inesperado'}
 function showModal(html){$('#overlay').innerHTML=`<div class="cloud-modal-cover" data-op="dismiss"><div class="cloud-modal" role="dialog" aria-modal="true">${html}</div></div>`}
 function closeModal(){state.modal=null;$('#overlay').innerHTML=''}
 function modalForm(title,description,body,button='Guardar') {showModal(`<header><h3>${esc(title)}</h3><button class="icon-btn" data-op="close-modal">✕</button></header><div class="modal-body"><p class="cloud-head-note">${esc(description)}</p><form id="cloud-form" class="cloud-form">${body}<button class="btn" type="submit">${esc(button)}</button></form></div>`)}
-function status(status){const titles={pending:'Esperando pago',paid:'En preparación',ready:'Lista para entregar',delivered:'Entregado',cancelled:'Cancelado',refunded:'Devuelto'};return `<span class="cloud-pill ${esc(status)}">${esc(titles[status]||status)}</span>`}
+function status(status){const titles={pending:'Esperando pago',paid:'En preparación',ready:'Lista para entregar',delivered:'Entregado',cancelled:'Cancelado',refunded:'Devuelto',split:'Cuenta dividida'};return `<span class="cloud-pill ${esc(status)}">${esc(titles[status]||status)}</span>`}
 function totalCart(){return state.cart.reduce((sum,x)=>sum+x.subtotal,0)}
 function draftKey(){return 'mesa-lista-v093-draft-'+(state.me?.user?.id??'x')+'-'+state.bid}
 function draftSave(){
  try {
   localStorage.setItem(draftKey(),JSON.stringify({cart:state.cart,mode:state.mode,customer:state.customer,
-    orderKey:state.orderKey,pendingSubmission:state.pendingSubmission}));
+    tableId:state.tableId,orderKey:state.orderKey,pendingSubmission:state.pendingSubmission}));
   state.draftPersisted=true;
  }catch {state.draftPersisted=false;}
 }
@@ -33,6 +33,7 @@ function draftLoad(){
  try {
   const d=JSON.parse(localStorage.getItem(draftKey())||'null');
   state.cart=Array.isArray(d?.cart)?d.cart.filter(x=>x.product_id&&Number.isInteger(x.quantity)&&x.quantity>0):[];
+  state.tableId=typeof d?.tableId==='string'?d.tableId:'';
   state.mode=d?.mode==='takeout'?'takeout':'here';
   state.customer=String(d?.customer||'').slice(0,70);
   state.orderKey=typeof d?.orderKey==='string'?d.orderKey:null;
@@ -60,9 +61,9 @@ async function reconcilePending(){
  return false;
 }
 function completeCheckout(order){
- state.cart=[];state.orderKey=null;state.pendingSubmission=null;state.customer='';state.expanded='';
+ state.cart=[];state.orderKey=null;state.pendingSubmission=null;state.customer='';state.tableId='';state.expanded='';
  draftSave();render();
- if(order)notice('Pedido #'+String(order.folio).padStart(3,'0')+' confirmado · Pagar en Caja');
+ if(order){notice('Pedido #'+String(order.folio).padStart(3,'0')+' confirmado · Pagar en Caja');window.KiosTapSound?.emit('order',order.id||order.folio);}
 }
 function hdr(){return {'Content-Type':'application/json',...(state.token?{Authorization:'Bearer '+state.token}:{})}}
 async function api(path,method='GET',payload){
@@ -90,13 +91,13 @@ function displayAuth(){document.body.dataset.role='locked';state.page='login';$(
     <p class="auth-note"><a href="/privacidad" target="_blank" rel="noopener">Aviso de privacidad</a> · <a href="/terminos" target="_blank" rel="noopener">Términos y condiciones</a></p><p class="auth-note">El acceso de dueños y empleados se gestiona en el servidor. Para pruebas públicas usa solo datos ficticios. El administrador general se crea exclusivamente desde el servidor.</p>
   </div></div></main>`}
 async function login(form){const f=Object.fromEntries(new FormData(form));const response=state.registration?await api('/register','POST',{...f,accept_terms:f.accept_terms==='true',acknowledge_privacy:f.acknowledge_privacy==='true',template:'blank'}):await api('/login','POST',{email:f.email,password:f.password,otp:f.otp||''});state.token=response.token;try{sessionStorage.setItem('mesa-v093-token',state.token);sessionStorage.setItem('ml-cloud-token',state.token)}catch{}await authenticate();notice('Sesión iniciada correctamente')}
-async function authenticate(){const previousBid=state.bid;const me=await api('/me');state.me=me;state.businesses=me.businesses||[];state.role=me.user?.is_platform_admin?'platform':'';
+async function authenticate(){const previousBid=state.bid||new URLSearchParams(location.search).get('business');const me=await api('/me');state.me=me;try{const active=localStorage.getItem('kt-offline-session');if(!active?.startsWith(me.user.id+':')){localStorage.setItem('kt-offline-session',me.user.id+':'+serial());sessionStorage.removeItem('kt-offline-context')}}catch{};state.businesses=me.businesses||[];state.role=me.user?.is_platform_admin?'platform':'';
 if(state.role==='platform' && location.protocol!=='file:'){try{sessionStorage.setItem('kt-platform-token',state.token);sessionStorage.removeItem('mesa-v093-token');sessionStorage.removeItem('ml-cloud-token')}catch{} location.replace('/platform/console');return;}
 if(!state.businesses.length){throw Error('Tu cuenta no tiene negocios activos. Pide acceso al dueño.');}
 state.bid=state.businesses.some(b=>b.id===previousBid)?previousBid:state.businesses[0].id;
 state.role=me.user?.is_platform_admin?'platform':business().role;
 state.page=state.role==='platform'?'platform':'services';state.cart=[];draftLoad();await loadModules();await refresh(true);if(state.modules?.orders?.enabled)connect();if(state.pendingSubmission)notice('Recuperamos un envío sin confirmar. Revísalo en Pedidos.',true);}
-async function logout(server=true){const old=state.token;stopLive();state.token=null;state.me=null;state.businesses=[];state.bid='';state.cart=[];state.role='';state.orderKey=null;state.pendingSubmission=null;state.shift=null;state.modules=null;try{sessionStorage.removeItem('mesa-v093-token');sessionStorage.removeItem('ml-cloud-token')}catch{}if(server&&old){try{await fetch('/api/logout',{method:'POST',headers:{Authorization:'Bearer '+old}})}catch{}}displayAuth()}
+async function logout(server=true){try{localStorage.removeItem('kt-offline-session');sessionStorage.removeItem('kt-offline-context')}catch{};const old=state.token;stopLive();clearBusinessData();state.token=null;state.me=null;state.businesses=[];state.bid='';state.cart=[];state.role='';state.orderKey=null;state.pendingSubmission=null;state.shift=null;state.modules=null;try{sessionStorage.removeItem('mesa-v093-token');sessionStorage.removeItem('ml-cloud-token')}catch{}if(server&&old){try{await fetch('/api/logout',{method:'POST',headers:{Authorization:'Bearer '+old}})}catch{}}displayAuth()}
 function stopLive(){
  if(state.heartbeat)clearInterval(state.heartbeat);state.heartbeat=null;
  if(state.reconnectTimer)clearTimeout(state.reconnectTimer);state.reconnectTimer=null;
@@ -197,7 +198,8 @@ async function refresh(renderIt=false){if(!state.token||!state.bid||state.switch
     const ordering=!!state.modules?.orders?.enabled;
     const jobs=[ordering?api('/businesses/'+bid+'/products'):Promise.resolve({products:[]}),ordering?api('/businesses/'+bid+'/orders'):Promise.resolve({orders:[]})];
     if(ordering&&can('owner','cashier','platform'))jobs.push(api('/businesses/'+bid+'/shift'));else jobs.push(Promise.resolve({shift:null}));
-    const [p,o,shift]=await Promise.all(jobs);if(requestedBid!==state.bid)return;state.products=p.products||[];state.orders=o.orders||[];state.shift=shift.shift;state.lastSync=new Date().toISOString();
+    jobs.push(ordering?api('/businesses/'+bid+'/tables'):Promise.resolve({tables:[]}));
+    const [p,o,shift,t]=await Promise.all(jobs);if(requestedBid!==state.bid)return;state.tables=t.tables||[];state.products=p.products||[];state.orders=o.orders||[];state.shift=shift.shift;state.lastSync=new Date().toISOString();
     if(state.page==='staff'&&can('owner','platform')){try{state.staff=(await api('/businesses/'+bid+'/staff')).staff||[]}catch{state.staff=[]}}
     if(state.page==='audit'&&can('owner','platform')){try{state.audit=(await api('/businesses/'+bid+'/audit')).audit||[]}catch{state.audit=[]}}
     if(state.page==='platform'&&can('platform')){
@@ -208,10 +210,11 @@ async function refresh(renderIt=false){if(!state.token||!state.bid||state.switch
   }catch(e){if(!state.offline)notice(errText(e),true);connectionIndicator()}finally{state.refreshing=false}
 }
 async function navigate(page){if(!allowedPages().includes(page)){notice('Este módulo no está contratado o tu perfil no tiene permiso.',true);return;}if(page==='services')await loadModules();state.page=page;state.search='';state.mobile=false;await refresh(true);}
-async function setBusiness(id){if(!state.businesses.some(b=>b.id===id))return;stopLive();state.bid=id;state.role=state.me?.user?.is_platform_admin?'platform':business().role;state.cart=[];draftLoad();state.page=state.role==='platform'?'platform':'services';state.modules=null;await loadModules();if(state.modules?.orders?.enabled)connect();await refresh(true);}
+function clearBusinessData(){state.products=[];state.tables=[];state.tableId='';state.orders=[];state.staff=[];state.audit=[];state.shift=null;state.modules=null;state.cart=[];state.orderKey=null;state.pendingSubmission=null;state.customer='';state.mode='here';state.expanded='';}
+async function setBusiness(id){try{sessionStorage.removeItem('kt-offline-context')}catch{};if(!state.businesses.some(b=>b.id===id))return;stopLive();clearBusinessData();state.bid=id;state.role=state.me?.user?.is_platform_admin?'platform':business().role;state.cart=[];draftLoad();state.page=state.role==='platform'?'platform':'services';state.modules=null;render();await loadModules();if(state.modules?.orders?.enabled)connect();await refresh(true);}
 function pageHeader(kicker,title,description,actions=''){return `<header class="page-head"><div><p class="eyebrow">${esc(kicker)}</p><h1 class="page-title">${esc(title)}</h1><p class="page-desc">${esc(description)}</p></div>${actions?`<div class="page-actions">${actions}</div>`:''}</header>`}
 function blank(icon,title,description){return `<div class="cloud-empty"><span class="emoji">${icon}</span><strong>${title}</strong><p>${description}</p></div>`}
-async function loadModules(){if(!state.bid)return;state.modules=await api('/businesses/'+encodeURIComponent(state.bid)+'/modules');}
+async function loadModules(){const bid=state.bid;if(!bid)return;const modules=await api('/businesses/'+encodeURIComponent(bid)+'/modules');if(state.bid===bid)state.modules=modules;}
 const sharedPages=new Set(['services','staff','settings','audit','platform']);
 function allowedPages(){const p=pages[state.role]||[];return p.filter(k=>state.modules?.orders?.enabled||sharedPages.has(k));}
 function nav(){return allowedPages().map(k=>[k,symbols[k],titles[k]])}
@@ -234,11 +237,12 @@ function render(){if(!state.token){displayAuth();return;}const b=business();docu
     <div class="sb-cap">${can('platform')?'CONTROL GLOBAL':'ESTABLECIMIENTO'}</div>
     <button class="business-select" data-op="business-picker"><span class="biz-avatar">${esc(b.logo?'🏬':'🍽️')}</span><span style="min-width:0;flex:1"><strong>${esc(b.name)}</strong><small>${esc(can('platform')?'Todos tus establecimientos':'Espacio seguro')}</small></span>${state.businesses.length>1?'⌄':''}</button>
     <div class="sb-cap" style="margin-top:24px">Tu espacio</div><nav class="nav">${ns.map(([id,icon,name])=>`<button class="nav-item ${state.page===id?'active':''}" data-op="nav" data-page="${id}"><span class="ico">${icon}</span><span>${esc(name)}</span>${id==='cashier'&&state.orders.filter(x=>x.status==='pending').length?`<span class="nav-count">${state.orders.filter(x=>x.status==='pending').length}</span>`:''}</button>`).join('')}</nav>
+    ${state.modules?.orders?.enabled?`<a class="nav-item" href="/mesas?business=${encodeURIComponent(state.bid)}" style="margin:10px 8px;display:flex;gap:9px;text-decoration:none"><span class="ico">▦</span><span>Mesas y cuentas ↗</span></a><a class="nav-item" href="/instalar">Instalar aplicación ↗</a>${state.role==='owner'?`<button class="nav-item" data-op="offline-prepare">Preparar borrador sin conexión</button>`:''}`:''}
     ${state.modules?.orders?.enabled&&can('owner','platform')?`<a class="nav-item" href="/inventario?business=${encodeURIComponent(state.bid)}" style="margin:10px 8px;display:flex;align-items:center;gap:9px;text-decoration:none"><span class="ico">▤</span><span>Inventario y costos ↗</span></a>`:''}
     ${state.modules?.flowpass?.enabled&&can('owner','cashier','platform')?`<button class="nav-item" data-op="flowpass-open" style="margin:16px 8px 0;border:1px solid #b8e4c64d;border-radius:12px"><span class="ico">◉</span><span>FlowPass · Turnos</span><span style="font-size:9px;opacity:.7">↗</span></button>`:''}<div class="sb-bottom"><div class="local-badge"><span class="dot"></span>Servidor conectado</div><p>La sesión y los permisos se verifican en el servidor, no en este navegador. Guarda tus contraseñas en un lugar seguro.</p></div>
     </aside><div class="main"><header class="topbar"><div style="display:flex;align-items:center;gap:12px"><button class="icon-btn mobile-toggle" data-op="show-menu" aria-label="Abrir menú">☰</button><div><span class="crumb">KiosTap / ${esc(b.name)}</span><div class="topbar-title">${esc(titles[state.page])}</div></div></div>
     <div class="topbar-actions"><span id="connection" class="cloud-status">● Conectando…</span><span id="online-peers" class="cloud-peers" title="Sesiones conectadas a este establecimiento">—</span><button class="btn btn-light btn-small cloud-alert-toggle" data-op="enable-alerts" ${state.alertsEnabled?'disabled':''} title="Activar notificaciones sonoras en esta pantalla">${state.alertsEnabled?'♫ Avisos activos':'♫ Activar avisos'}</button><span class="premium-role" title="${esc(roles[state.role])}">${esc(state.me?.user?.display_name||'Usuario')} · ${esc(roles[state.role])}</span><button class="btn btn-light btn-small" data-op="logout">Salir ↗</button></div></header>
-    <main class="container" id="page-content">${state.offline?'<div class="cloud-alert" role="alert">⚠️ Se perdió la conexión con el servidor. Puedes consultar los últimos datos visibles, pero los cambios no se enviarán. Conserva esta pestaña abierta.</div>':''}${location.protocol==='http:'&&!['localhost','127.0.0.1'].includes(location.hostname)?'<div class="cloud-alert" role="alert">⚠️ Modo LAN de pruebas sin cifrar: usa cuentas y datos ficticios. No introduzcas contraseñas reales. Para uso comercial necesitas HTTPS.</div>':''}${!state.draftPersisted?'<div class="cloud-alert" role="alert">⚠️ Safari no permite guardar el borrador en este navegador. No cierres esta pestaña con pedidos pendientes.</div>':''}${content()}</main></div></div>
+    <main class="container" id="page-content">${state.offline?'<div class="cloud-alert" role="alert">⚠️ Se perdió la conexión con el servidor. Puedes consultar los últimos datos visibles, pero los cambios no se enviarán. Conserva esta pestaña abierta.</div>':''}${location.protocol==='http:'&&!['localhost','127.0.0.1'].includes(location.hostname)?'<div class="cloud-alert" role="alert">⚠️ Modo LAN de pruebas sin cifrar: usa cuentas y datos ficticios. No introduzcas contraseñas reales. Para uso comercial necesitas HTTPS.</div>':''}${!state.draftPersisted?'<div class="cloud-alert" role="alert">⚠️ El navegador no pudo guardar el borrador en este dispositivo. No cierres esta pestaña con pedidos pendientes.</div>':''}${content()}</main></div></div>
     <div class="mobile-bottom">${ns.slice(0,5).map(([id,icon,name])=>`<button data-op="nav" data-page="${id}" class="${state.page===id?'active':''}"><span class="ico">${icon}</span>${esc(name)}</button>`).join('')}</div>`;
   connectionIndicator();
 }
@@ -258,7 +262,7 @@ function ordersPage(){if(!can('owner','platform'))return blank('🔐','Acceso re
  `${state.offline?'<div class="cloud-alert">⚠️ Sin conexión. El borrador se conserva si el navegador permite almacenamiento; no se enviará ninguna orden.</div>':''}`+
  `<div class="cloud-menu-grid"><section><div class="order-tools"><div class="search"><span class="search-icon">⌕</span><input id="product-search" type="search" placeholder="Buscar productos..." value="${esc(state.search)}"></div></div><div class="product-grid">${state.products.filter(p=>(p.name+' '+p.category).toLowerCase().includes(state.search.toLowerCase())).map(p=>productCard(p,true)).join('')||blank('🍽️','No encontramos productos','Prueba otra búsqueda.')}</div></section>
  <aside class="card cart"><div class="cart-title"><h3>🛒 Tu carrito</h3><p>Se guarda en este navegador hasta que confirmes el pedido.</p></div><div class="cart-lines">${state.cart.length?state.cart.map((l,i)=>`<div class="cloud-cart-line"><div class="cart-line-body"><strong>${l.quantity} × ${esc(l.name)}</strong><small style="display:block;color:#839786">${esc(l.extras.map(x=>x.name).join(' · '))}${l.note?' · '+esc(l.note):''}</small></div><div class="cart-line-right"><strong>${mxn(l.subtotal)}</strong><button class="link-btn red" data-op="remove" data-index="${i}" ${state.pendingSubmission?'disabled':''}>Quitar</button></div></div>`).join(''):blank('🛒','Carrito vacío','Elige tus productos favoritos.')}</div>
- <div class="cart-service"><div class="cart-label"><strong>Tipo de servicio</strong></div><div class="service-switch"><button class="${state.mode==='here'?'selected':''}" data-op="mode" data-mode="here" ${state.pendingSubmission?'disabled':''}>🍽️ Comer aquí</button><button class="${state.mode==='takeout'?'selected':''}" data-op="mode" data-mode="takeout" ${state.pendingSubmission?'disabled':''}>🥡 Para llevar</button></div><label class="customer-label">Referencia del pedido</label><input class="customer-input" id="order-customer" maxlength="70" ${state.pendingSubmission?'disabled':''} placeholder="Nombre o mesa (opcional)" value="${esc(state.customer)}"></div>
+ <button class="btn btn-light" data-op="cart-reprice" ${state.pendingSubmission||state.offline?'disabled':''}>Actualizar precios del carrito</button><div class="cart-service"><div class="cart-label"><strong>Tipo de servicio</strong></div><div class="service-switch"><button class="${state.mode==='here'?'selected':''}" data-op="mode" data-mode="here" ${state.pendingSubmission?'disabled':''}>🍽️ Comer aquí</button><button class="${state.mode==='takeout'?'selected':''}" data-op="mode" data-mode="takeout" ${state.pendingSubmission?'disabled':''}>🥡 Para llevar</button></div><label class="customer-label" for="order-table">Mesa</label><select class="customer-input" id="order-table" ${state.mode!=='here'||state.pendingSubmission?'disabled':''}><option value="">Sin mesa</option>${state.tables.filter(t=>t.active).map(t=>`<option value="${esc(t.id)}" ${state.tableId===t.id?'selected':''}>${esc(t.name)}</option>`).join('')}</select><label class="customer-label">Referencia del pedido</label><input class="customer-input" id="order-customer" maxlength="70" ${state.pendingSubmission?'disabled':''} placeholder="Nombre o mesa (opcional)" value="${esc(state.customer)}"></div>
  <div class="cart-total"><div class="total-row" style="display:flex;justify-content:space-between;align-items:center"><span>Total</span><strong>${mxn(totalCart())}</strong></div><button class="btn checkout-btn" style="width:100%" data-op="checkout" ${state.cart.length&&!state.offline&&!state.pendingSubmission?'':'disabled'}>Confirmar pedido →</button></div></aside></div>`}
 function cashShift(){const s=state.shift;return `<div class="cash-shift-banner ${!s||s.closed_at?'closed':''}"><span class="cash-shift-avatar">▣</span><div class="cash-shift-details"><span class="cash-eyebrow">TURNO DE CAJA</span><strong>${s&&!s.closed_at?'Turno abierto':'No hay turno activo'}</strong><small>${s&&!s.closed_at?'Efectivo inicial: '+mxn(s.opening_cents):'Abre un turno para registrar cobros.'}</small></div><div class="cash-shift-balance"><span>Esperado ${s&&!s.closed_at?'ahora':'en caja'}</span><strong>${mxn(s&&!s.closed_at?s.expected_cents:0)}</strong></div>${s&&!s.closed_at?`<button class="btn btn-light" data-op="close-shift">Cerrar caja</button>`:`<button class="btn btn-light" data-op="open-shift">Abrir caja</button>`}</div>`}
 function cashierPage(){const pending=state.orders.filter(o=>o.status==='pending');const ready=state.orders.filter(o=>o.status==='ready');return pageHeader('COBRO Y ENTREGA','Control de caja','Cobrar pedidos pendientes es el único paso que los envía a Cocina.','<button class="btn btn-light" data-op="refresh">↻ Actualizar</button>')+
@@ -266,7 +270,7 @@ function cashierPage(){const pending=state.orders.filter(o=>o.status==='pending'
  <div class="two-cols cloud-cash-panel"><section><h2 class="section-title">Pendientes de cobro</h2><div class="cloud-card-list">${pending.map(o=>orderCard(o,'cash')).join('')||blank('✓','Caja al día','No hay órdenes pendientes de pago.')}</div></section><section><h2 class="section-title">Listos para entregar</h2><div class="cloud-card-list">${ready.map(o=>orderCard(o,'pickup')).join('')||blank('🍲','Sin pedidos listos','Cocina aún no ha marcado pedidos listos.')}</div></section></div>`}
 function orderCard(o,kind){const actionable=kind==='cash'&&can('owner','cashier','platform')||kind==='kitchen'&&can('owner','kitchen','platform')||kind==='pickup'&&can('owner','kitchen','platform');
   const isCash=kind==='cash';const isReady=kind==='pickup';const action=isCash?'paid':isReady?'delivered':'ready';const title=isCash?'Confirmar cobro':isReady?'Entregar pedido':'Marcar listo';
-  return `<article class="cloud-card"><div class="cloud-card-top"><div><h3>Orden #${String(o.folio).padStart(3,'0')}</h3><div class="cloud-card-meta">${stamp(o.created_at)} · ${esc(o.mode==='takeout'?'Para llevar':'Comer aquí')}${o.customer?' · '+esc(o.customer):''}</div></div><div style="text-align:right">${status(o.status)}<div style="font-weight:900;margin-top:8px;font-size:16px">${mxn(o.total_cents)}</div></div></div>
+  return `<article class="cloud-card"><div class="cloud-card-top"><div><h3>Orden #${String(o.folio).padStart(3,'0')}</h3><div class="cloud-card-meta">${stamp(o.created_at)} · ${esc(o.mode==='takeout'?'Para llevar':'Comer aquí')}${o.table_name?' · '+esc(o.table_name):''}${o.customer?' · '+esc(o.customer):''}</div></div><div style="text-align:right">${status(o.status)}<div style="font-weight:900;margin-top:8px;font-size:16px">${mxn(o.total_cents)}</div></div></div>
     <div class="cloud-lines">${(o.items||[]).map(item=>`<div><strong>${item.quantity} × ${esc(item.name)}</strong>${item.extras?.length?' · '+esc(item.extras.map(x=>x.name).join(', ')):''}${item.note?`<p class="cloud-note">✎ ${esc(item.note)}</p>`:''}</div>`).join('')}</div>
     ${isCash&&actionable?`<div class="cloud-pay-row"><label>Efectivo recibido (MXN)<input type="number" min="0" step="0.01" inputmode="decimal" data-cash-input="${esc(o.id)}" value="${(o.total_cents/100).toFixed(2)}"></label><button class="btn" data-op="paid" data-id="${esc(o.id)}" ${!state.shift||state.shift.closed_at?'disabled':''}>Cobrar</button></div><small class="cloud-card-meta" id="change-${esc(o.id)}">Cambio: ${mxn(0)}</small>`:''}
     ${!isCash&&actionable?`<div class="cloud-actions"><button class="btn" data-op="status" data-id="${esc(o.id)}" data-status="${action}">${title}</button></div>`:''}
@@ -361,8 +365,8 @@ async function saveForm(form){const f=Object.fromEntries(new FormData(form));con
 async function staffActivate(id,activate){if(!can('owner','platform'))throw Error('No autorizado');await api('/businesses/'+encodeURIComponent(state.bid)+'/staff/'+encodeURIComponent(id)+(activate?'/reactivate':'/deactivate'),'POST');await loadModules();await refresh(true);notice(activate?'Empleado reactivado':'Empleado desactivado')}
 async function platformToggle(id,active,subscription){if(!can('platform'))throw Error('No autorizado');await api('/platform/businesses/'+encodeURIComponent(id),'PUT',{active,subscription});await authenticate();notice('Negocio '+(active?'activado':'suspendido'))}
 async function saveBrand(form){if(!can('owner','platform'))throw Error('No tienes permisos para editar el negocio');const data=Object.fromEntries(new FormData(form));await api('/businesses/'+encodeURIComponent(state.bid)+'/branding','PUT',{name:data.name,color:data.color});const b=business();b.name=data.name;b.color=data.color;render();notice('Cambios guardados')}
-async function updateStatus(id,to,received){const body={status:to};if(to==='paid'){if(!can('owner','cashier','platform'))throw Error('No puedes cobrar');if(!state.shift||state.shift.closed_at)throw Error('Abre la caja antes de cobrar.');if(!Number.isInteger(received)||received<0)throw Error('Escribe el importe recibido');body.received_cents=received;}
- await api('/businesses/'+encodeURIComponent(state.bid)+'/orders/'+encodeURIComponent(id)+'/status','POST',body);await refresh(true);notice(to==='paid'?'Cobro confirmado; pedido enviado a cocina':to==='ready'?'Pedido listo':'Estado actualizado');}
+async function updateStatus(id,to,received){const body={status:to,expected_revision:state.orders.find(o=>o.id===id)?.revision};if(to==='paid'){if(!can('owner','cashier','platform'))throw Error('No puedes cobrar');if(!state.shift||state.shift.closed_at)throw Error('Abre la caja antes de cobrar.');if(!Number.isInteger(received)||received<0)throw Error('Escribe el importe recibido');body.received_cents=received;}
+ await api('/businesses/'+encodeURIComponent(state.bid)+'/orders/'+encodeURIComponent(id)+'/status','POST',body);window.KiosTapSound?.emit(to==='paid'?'charge':to==='ready'?'ready':'',id+':'+to);await refresh(true);notice(to==='paid'?'Cobro confirmado; pedido enviado a cocina':to==='ready'?'Pedido listo':'Estado actualizado');}
 async function checkout(){
  if(!can('owner','platform'))throw Error('No tienes permiso para crear pedidos.');
  if(!state.cart.length)throw Error('Agrega productos');
@@ -371,9 +375,10 @@ async function checkout(){
  if(!state.orderKey)state.orderKey=serial();
  const payload={client_key:state.orderKey,
   lines:state.cart.map(x=>({product_id:x.product_id,quantity:x.quantity,extra_ids:x.extra_ids,note:x.note})),
-  customer:state.customer,mode:state.mode};
+  customer:state.customer,mode:state.mode,expected_total_cents:totalCart(),table_id:state.mode==='here'?(state.tableId||null):null};
  state.pendingSubmission={client_key:state.orderKey,payload,createdAt:new Date().toISOString()};
  draftSave();render();
+ if(!state.draftPersisted){state.pendingSubmission=null;state.orderKey=null;render();throw Error('No se pudo guardar la clave del envío. Libera espacio o usa otro dispositivo antes de enviar.');}
  try{
   const r=await api('/businesses/'+encodeURIComponent(state.bid)+'/orders','POST',payload);
   completeCheckout(r.order);await refresh(true);
@@ -390,14 +395,32 @@ async function retryPending(){
  if(!state.pendingSubmission)return;
  if(await reconcilePending()){await refresh(true);return;}
  const payload=state.pendingSubmission.payload;
+ try{
  const r=await api('/businesses/'+encodeURIComponent(state.bid)+'/orders','POST',payload);
  completeCheckout(r.order);await refresh(true);
+ }catch(e){if([400,422].includes(e.httpStatus)){state.pendingSubmission=null;state.orderKey=null;draftSave();render();}throw e;}
+
 }
-async function exportExcel(){if(!can('owner','platform'))throw Error('No tienes permiso para exportar');const bid=encodeURIComponent(state.bid);const res=await fetch('/api/businesses/'+bid+'/reports.xlsx',{headers:{Authorization:'Bearer '+state.token}});if(!res.ok)throw Error('No se pudo descargar el reporte');const blob=await res.blob();const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='Mesa_Lista_Reporte.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);}
+async function exportExcel(){if(!can('owner','platform'))throw Error('No tienes permiso para exportar');const bid=encodeURIComponent(state.bid);const res=await fetch('/api/businesses/'+bid+'/reports.xlsx',{headers:{Authorization:'Bearer '+state.token}});if(!res.ok)throw Error('No se pudo descargar el reporte');if(navigator.userAgent.includes('KiosTapAndroid')){location.assign('/api/businesses/'+bid+'/reports.xlsx');return;}const blob=await res.blob();const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='Mesa_Lista_Reporte.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);}
 async function handler(node){const op=node.dataset.op,id=node.dataset.id;
  if(op==='close-modal'||op==='dismiss'){closeModal();return}
  if(op==='auth-toggle'){state.registration=!state.registration;displayAuth();return}
  if(op==='auth-guest'){notice('Solicita al restaurante su código QR para abrir el menú de clientes.');return}
+ if(op==='offline-prepare'){
+ if(state.role!=='owner'||!state.modules?.orders?.enabled)throw Error('No autorizado');
+ const preparedBid=state.bid;const catalogResult=await api('/businesses/'+encodeURIComponent(preparedBid)+'/products');const tableResult=await api('/businesses/'+encodeURIComponent(preparedBid)+'/tables');if(state.bid!==preparedBid)throw Error('Cambió el negocio. Vuelve a preparar el dispositivo.');state.products=catalogResult.products;state.tables=tableResult.tables;draftSave();if(!state.draftPersisted)throw Error('No se puede guardar el borrador en este dispositivo.');
+ if(!('serviceWorker' in navigator))throw Error('Este navegador requiere HTTPS para preparar el modo sin conexión.');
+ await navigator.serviceWorker.register('/sw.js');await navigator.serviceWorker.ready;
+ const session=localStorage.getItem('kt-offline-session')||serial();localStorage.setItem('kt-offline-session',session);
+ const ctx={userId:state.me.user.id,bid:state.bid,name:business().name,session,draftKey:draftKey(),savedAt:Date.now()};
+ localStorage.setItem('kt-offline-catalog-'+ctx.userId+'-'+ctx.bid,JSON.stringify({products:state.products.map(p=>({id:p.id,name:p.name,price_cents:p.price_cents,available:p.available,extras:(p.extras||[]).map(e=>({id:e.id,name:e.name,price_cents:e.price_cents}))})),tables:state.tables.filter(t=>t.active).map(t=>({id:t.id,name:t.name}))}));
+ sessionStorage.setItem('kt-offline-context',JSON.stringify(ctx));location.assign('/sin-conexion');return;
+ }
+ if(op==='cart-reprice'){
+ ensureNoPending();await refresh(true);
+ const updated=state.cart.map(line=>{const p=state.products.find(p=>p.id===line.product_id&&p.available);if(!p)throw Error('Retira del carrito los productos no disponibles.');const extras=(line.extra_ids||[]).map(id=>{const e=(p.extras||[]).find(e=>e.id===id);if(!e)throw Error('Retira los artículos cuyos extras ya no están disponibles.');return e});return {...line,name:p.name,extras:extras.map(e=>({name:e.name,price_cents:e.price_cents})),subtotal:(p.price_cents+extras.reduce((sum,e)=>sum+e.price_cents,0))*line.quantity}});
+ state.cart=updated;state.orderKey=null;draftSave();render();notice('Precios actualizados. Revisa el total antes de enviar.');return;
+ }
  if(op==='logout'){await logout();return}
  if(op==='enable-alerts'){await activateAlerts();return}
  if(op==='nav'){await navigate(node.dataset.page);return}
@@ -412,9 +435,9 @@ async function handler(node){const op=node.dataset.op,id=node.dataset.id;
  if(op==='expand'){state.expanded=state.expanded===id?'':id;state.quantity=1;state.extraIds.clear();state.note='';render();return}
  if(op==='qty-up'){state.quantity=Math.min(99,state.quantity+1);render();return}
  if(op==='qty-down'){state.quantity=Math.max(1,state.quantity-1);render();return}
- if(op==='cart-add'){ensureNoPending();const p=state.products.find(x=>x.id===id);if(!p||!p.available)throw Error('Producto agotado');const extra=(p.extras||[]).filter(x=>state.extraIds.has(x.id));const line={product_id:id,name:p.name,quantity:state.quantity,extra_ids:extra.map(x=>x.id),extras:extra.map(x=>({name:x.name,price_cents:x.price_cents})),note:state.note,subtotal:(p.price_cents+extra.reduce((s,x)=>s+x.price_cents,0))*state.quantity};state.cart.push(line);state.orderKey=null;state.expanded='';draftSave();render();notice('Producto añadido');return}
+ if(op==='cart-add'){ensureNoPending();const p=state.products.find(x=>x.id===id);if(!p||!p.available)throw Error('Producto agotado');const extra=(p.extras||[]).filter(x=>state.extraIds.has(x.id));const line={product_id:id,name:p.name,quantity:state.quantity,extra_ids:extra.map(x=>x.id),extras:extra.map(x=>({name:x.name,price_cents:x.price_cents})),note:state.note,subtotal:(p.price_cents+extra.reduce((s,x)=>s+x.price_cents,0))*state.quantity};state.cart.push(line);state.orderKey=null;state.expanded='';draftSave();render();notice('Producto añadido');window.KiosTapSound?.emit('cart');return}
  if(op==='remove'){ensureNoPending();state.cart.splice(Number(node.dataset.index),1);state.orderKey=null;draftSave();render();return}
- if(op==='mode'){ensureNoPending();state.mode=node.dataset.mode;draftSave();render();return}
+ if(op==='mode'){ensureNoPending();state.mode=node.dataset.mode;if(state.mode==='takeout')state.tableId='';draftSave();render();return}
  if(op==='pending-check'){if(await reconcilePending())await refresh(true);else notice('No consta en el servidor. Puedes reintentar usando la misma clave.');return}
  if(op==='pending-retry'){await retryPending();return}
  if(op==='checkout'){await checkout();return}
@@ -457,12 +480,13 @@ async function handler(node){const op=node.dataset.op,id=node.dataset.id;
  if(op==='export'){await exportExcel();return}
 }
 document.addEventListener('click',async e=>{const node=e.target.closest('[data-op]');if(!node)return;if(node.dataset.op==='dismiss' && node!==e.target)return;e.preventDefault();if(state.locked)return;state.locked=true;try{await handler(node)}catch(error){notice(errText(error),true)}finally{state.locked=false}});
-document.addEventListener('change',e=>{const input=e.target;if(input.hasAttribute('data-extra')){if(input.checked)state.extraIds.add(input.dataset.extra);else state.extraIds.delete(input.dataset.extra);state.note=$('#cloud-note')?.value||'';render();return}});
+document.addEventListener('change',e=>{const input=e.target;if(input.id==='order-table'){ensureNoPending();state.tableId=input.value;state.orderKey=null;draftSave();return;}if(input.hasAttribute('data-extra')){if(input.checked)state.extraIds.add(input.dataset.extra);else state.extraIds.delete(input.dataset.extra);state.note=$('#cloud-note')?.value||'';render();return}});
 document.addEventListener('input',e=>{const input=e.target;if(input.id==='cloud-note'){state.note=input.value;return}if(input.id==='order-customer'){if(state.pendingSubmission)return;state.customer=input.value.slice(0,70);state.orderKey=null;draftSave();return}if(input.id==='product-search'||input.id==='order-search'){state.search=input.value;const start=input.selectionStart;render();const n=$('#'+input.id);n?.focus();try{n?.setSelectionRange(start,start)}catch{}return}if(input.matches('[data-cash-input]')){const o=state.orders.find(x=>x.id===input.dataset.cashInput);const label=$('#change-'+CSS.escape(input.dataset.cashInput));if(o&&label){const paid=pesos(input.value);label.textContent=Number.isFinite(paid)?'Cambio: '+mxn(Math.max(0,paid-o.total_cents)):'Importe no válido';}}});
 document.addEventListener('submit',async e=>{e.preventDefault();if(state.locked)return;state.locked=true;const form=e.target;try{if(form.id==='login-form')await login(form);else if(form.id==='module-redeem-form'){if(!can('owner','platform'))throw Error('Solo el propietario puede activar licencias');const input=form.elements.code;const code=String(input.value).trim();const legacy=code.toUpperCase().startsWith('KT-FP-');const r=legacy?await api('/flowpass/businesses/'+encodeURIComponent(state.bid)+'/redeem-code','POST',{code}):await api('/businesses/'+encodeURIComponent(state.bid)+'/activate-plan','POST',{code});input.value='';await loadModules();state.page='services';await refresh(true);notice(legacy?'FlowPass renovado ('+r.days_added+' días).':'Plan '+r.name+' activado en esta empresa.');}else if(form.id==='cloud-form')await saveForm(form);else if(form.id==='brand-form')await saveBrand(form)}catch(error){notice(errText(error),true)}finally{state.locked=false}});
 window.addEventListener('visibilitychange',()=>{if(!document.hidden&&state.token){loadModules().then(()=>refresh(true)).catch(()=>refresh(true));if(!state.connected&&navigator.onLine&&state.modules?.orders?.enabled)connect()}});
 window.addEventListener('beforeunload',()=>{if(state.token&&state.cart.length)draftSave()});
 async function boot(){
+ if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
  try{
   const response=await fetch('/api/health',{cache:'no-store'});
   if(response.ok){const result=await response.json();state.production=result.mode==='production';}

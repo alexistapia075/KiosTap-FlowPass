@@ -1,0 +1,107 @@
+/* KiosTap × FlowPass · Visual Experience 1.0 · 2026-10-28
+   Progressive enhancement only. No account, payment, license or API logic modified. */
+:root{--kt-ease:cubic-bezier(.2,.8,.2,1);--kt-focus:#087d68;--kt-ice:#dafaf1;--kt-ink:#15392e;--kt-rule:#d9e9e3;--kt-pearl:#f6fbf8}
+@keyframes kt-arrive{from{opacity:.65;transform:translate3d(0,12px,0);filter:blur(2px)}to{opacity:1;transform:none;filter:none}}
+@keyframes kt-lift{from{opacity:.5;transform:translateY(9px) scale(.986)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes kt-breath{0%,100%{transform:translate(-4%,1%) scale(1)}50%{transform:translate(4%,-3%) scale(1.07)}}
+@keyframes kt-sheen{0%{transform:translateX(-155%) skewX(-20deg)}100%{transform:translateX(400%) skewX(-20deg)}}
+@keyframes kt-tap{0%{transform:scale(1)}40%{transform:scale(.97)}100%{transform:scale(1)}}
+@keyframes kt-mark-in{0%{opacity:0;transform:scale(.78) rotate(-9deg)}65%{opacity:1;transform:scale(1.06) rotate(2deg)}100%{transform:scale(1) rotate(0)}}
+@keyframes kt-progress{0%{background-position:100% 0}100%{background-position:0 0}}
+html{scroll-behavior:smooth}*,*::before,*::after{-webkit-tap-highlight-color:transparent}
+:where(button,a,input,select,textarea,[role=button]){touch-action:manipulation}
+:where(button,a,input,select,textarea,[tabindex]):focus-visible{outline:3px solid var(--kt-focus)!important;outline-offset:3px!important}
+button:disabled{cursor:not-allowed;filter:none!important;transform:none!important}
+:where(.btn,.button,.primary,.secondary,.ghost,button){transition:transform .23s var(--kt-ease),box-shadow .23s ease,background-color .22s ease,border-color .22s ease,filter .22s ease}
+:where(.btn,.button,.primary,.secondary,.ghost,button):active:not(:disabled){transform:scale(.975)!important}
+:where(input,select,textarea){transition:border-color .19s ease,background-color .19s ease,box-shadow .19s ease}
+.kt-arrive{animation:kt-arrive .52s var(--kt-ease) both}.kt-tapped{animation:kt-tap .27s ease both}
+.kt-toast{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom));z-index:11000;display:flex;align-items:center;gap:10px;max-width:min(400px,calc(100vw - 36px));padding:12px 18px;border-radius:16px;color:#fff;background:#163c30;box-shadow:0 16px 40px #0b332952;font:700 13px/1.5 -apple-system,BlinkMacSystemFont,'Manrope',sans-serif;pointer-events:none;animation:kt-arrive .35s both}
+.kt-mobile-cart{display:none}
+/* Ambient light and glass, but preserve text legibility and page-specific brand palettes. */
+body[data-kt-surface="operator"],body[data-kt-surface="operator-classic"],body[data-kt-surface="business-control"]{background:#f3f8f4!important;color:var(--kt-ink)}
+body[data-kt-surface="operator"] .app,body[data-kt-surface="operator-classic"] .app{position:relative;isolation:isolate}
+body[data-kt-surface="operator"] .app:before,body[data-kt-surface="operator-classic"] .app:before{content:"";position:fixed;inset:-25%;pointer-events:none;z-index:-1;background:radial-gradient(ellipse at 25% 8%,#d0f8e5 0,transparent 38%),radial-gradient(ellipse at 87% 68%,#d0ecff 0,transparent 39%),radial-gradient(ellipse at 63% 15%,#f8e4ec 0,transparent 29%);filter:blur(40px);opacity:.68;animation:kt-breath 28s ease-in-out infinite}
+body[data-kt-surface="operator"] .topbar,body[data-kt-surface="operator-classic"] .topbar{background:linear-gradient(116deg,#fffffff7,#f8fffbef)!important;backdrop-filter:blur(20px) saturate(1.2);-webkit-backdrop-filter:blur(20px) saturate(1.2);border-bottom:1px solid #dfede5;box-shadow:0 2px 20px #284a3b0b}
+body[data-kt-surface="operator"] .sidebar,body[data-kt-surface="operator-classic"] .sidebar{background:radial-gradient(ellipse at 95% -12%,#397c67 0%,transparent 39%),linear-gradient(168deg,#102f29,#112e34 72%,#101e2c)!important;box-shadow:inset -1px 0 #ffffff10}
+body[data-kt-surface="operator"] :is(.nav-item,.nav button,.side-link),body[data-kt-surface="operator-classic"] .nav button{border-radius:13px;transition:background .18s ease,transform .18s ease,color .18s ease}
+body[data-kt-surface="operator"] :is(.nav-item,.nav button,.side-link):hover,body[data-kt-surface="operator-classic"] .nav button:hover{background:#e5fff01a;transform:translateX(3px)}
+body[data-kt-surface="operator"] :is(.nav-item.active,.nav-item.on,.nav button.active),body[data-kt-surface="operator-classic"] .nav button.active{box-shadow:inset 2px 0 #aaf7d7,0 8px 22px #061b1f2a}
+body[data-kt-surface="operator"] :is(.cloud-card,.cloud-pane,.cloud-stat,.panel,.card,.product,.stat-card,.module-card),body[data-kt-surface="operator-classic"] :is(.card,.stat,.order-card,.product){border-radius:20px;background:linear-gradient(138deg,#fffffff9,#f8fefcf5 56%,#eefaf6f2)!important;border:1px solid #ffffff!important;box-shadow:inset 0 1px 0 #fff,0 0 0 1px #bfded01f,0 13px 38px #1a473014;transition:transform .27s var(--kt-ease),box-shadow .27s ease,border-color .27s ease}
+body[data-kt-surface="operator"] :is(.cloud-card,.cloud-pane,.cloud-stat,.panel,.product,.module-card):hover,body[data-kt-surface="operator-classic"] :is(.card,.stat,.order-card,.product):hover{box-shadow:inset 0 1px 0 #fff,0 0 0 1px #a5d8c261,0 21px 48px #1b47301b;transform:translateY(-2px)}
+body[data-kt-surface="operator"] :is(.cloud-stat,.stat-card,.metric) strong,body[data-kt-surface="operator-classic"] .stat strong{font-variant-numeric:tabular-nums;letter-spacing:-.05em}
+body[data-kt-surface="operator"] :is(.cloud-card,.cloud-pane,.cloud-stat,.cloud-modal,.module-card) h2,body[data-kt-surface="operator"] h1{letter-spacing:-.045em}
+body[data-kt-surface="operator"] :is(.btn,.cloud-pill,.cloud-status),body[data-kt-surface="operator-classic"] .btn{border-radius:12px}
+body[data-kt-surface="operator"] :is(.cloud-modal,.modal),body[data-kt-surface="operator-classic"] .modal{box-shadow:0 38px 90px #102e3463;border:1px solid #ffffffe8;animation:kt-lift .3s var(--kt-ease) both}
+body[data-kt-surface="operator"] :is(.cloud-modal-cover,.modal-layer),body[data-kt-surface="operator-classic"] .modal-layer{backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)}
+body[data-kt-surface="operator"] :is(.cloud-actionbar,.order-tools) :is(input,select),body[data-kt-surface="operator-classic"] input{border:1px solid #ceded5;min-height:44px}
+body[data-kt-surface="operator"] :is(.cloud-actionbar,.order-tools) :is(input,select):focus{border-color:#1b9975;box-shadow:0 0 0 4px #35aa8030}
+body[data-kt-surface="operator"] .product-grid .product:active{transform:scale(.985)}
+body[data-kt-surface="operator"] .cloud-pill.ready{box-shadow:inset 0 0 0 1px #b6e5c5}
+/* Fast, touch-first order QR. No change to the idempotency or checkout logic. */
+body[data-kt-surface="customer-order"]{--kt-focus:#117951;--cream:#f5faf7;--ink:#183e34;--muted:#537268;background:radial-gradient(ellipse at 10% 0%,#daeee4,transparent 38%),radial-gradient(ellipse at 99% 50%,#e1f3ff,transparent 40%),#f7fbf8;color:#143b32}
+body[data-kt-surface="customer-order"] #root>div{max-width:1180px!important;padding-left:clamp(14px,3vw,30px)!important;padding-right:clamp(14px,3vw,30px)!important}
+body[data-kt-surface="customer-order"] header.space{padding:13px 0 25px!important}
+body[data-kt-surface="customer-order"] header.space strong{letter-spacing:-.04em}
+body[data-kt-surface="customer-order"] .hero{position:relative;isolation:isolate;overflow:hidden;min-height:220px;display:flex;flex-direction:column;justify-content:center;padding:clamp(24px,5vw,48px);background:radial-gradient(circle at 84% 26%,#7ef1c660,transparent 35%),linear-gradient(125deg,#103d32,#1b735a 83%);border:1px solid #d2fff442;border-radius:28px;box-shadow:0 22px 58px #0a4a3533;animation:kt-arrive .7s var(--kt-ease) both}
+body[data-kt-surface="customer-order"] .hero:after{content:"";width:240px;height:240px;position:absolute;right:-35px;top:-85px;transform:rotate(-22deg);border-radius:52px;border:1px solid #f3fffd58;background:linear-gradient(142deg,#ffffff4f,#75eaca1c 47%,#1eb7cc22);box-shadow:inset 3px 3px 10px #ffffff44,inset -9px -11px 18px #1e827a32,0 15px 55px #0f222140;pointer-events:none}
+body[data-kt-surface="customer-order"] .hero h1{color:#f7fffb!important;font-size:clamp(30px,4.7vw,52px);letter-spacing:-.06em;line-height:1.05;max-width:600px;position:relative;z-index:1}
+body[data-kt-surface="customer-order"] .hero p{color:#ddf7ed!important;font-size:clamp(14px,1.5vw,17px);line-height:1.65;max-width:590px;position:relative;z-index:1}
+body[data-kt-surface="customer-order"] .split{grid-template-columns:minmax(0,1fr) minmax(290px,350px);align-items:start;gap:22px}
+body[data-kt-surface="customer-order"] .product,body[data-kt-surface="customer-order"] .card{border-radius:20px;background:linear-gradient(130deg,#fff,#f9fffc);border:1px solid #e1efe6;box-shadow:0 12px 35px #244f3b0d;overflow:hidden;transition:transform .2s var(--kt-ease),box-shadow .2s ease,border-color .2s ease}
+body[data-kt-surface="customer-order"] .product:hover,body[data-kt-surface="customer-order"] .card:hover{border-color:#b4dbc8;box-shadow:0 16px 42px #244f3b1a}
+body[data-kt-surface="customer-order"] .product-bar{min-height:86px;gap:14px;padding:15px;cursor:pointer}
+body[data-kt-surface="customer-order"] .product-image{border-radius:14px;overflow:hidden;object-fit:cover;width:70px;height:70px;flex:0 0 70px}
+body[data-kt-surface="customer-order"] .product-info b{font-size:clamp(14px,1.6vw,16px);letter-spacing:-.025em}
+body[data-kt-surface="customer-order"] .product-info small{color:#527167;font-size:12px;line-height:1.55}
+body[data-kt-surface="customer-order"] .product-expand{background:linear-gradient(135deg,#f6fcf8,#ebf9f3);border-top:1px solid #dbefe5;animation:kt-arrive .25s var(--kt-ease) both}
+body[data-kt-surface="customer-order"] #cart-card{position:sticky;top:16px;box-shadow:0 18px 48px #275d4021;border-radius:24px}
+body[data-kt-surface="customer-order"] #cart-card h3{font-size:20px;letter-spacing:-.04em}
+body[data-kt-surface="customer-order"] .btn{min-height:48px;border-radius:13px;font-weight:800;box-shadow:0 8px 20px #21775722}
+body[data-kt-surface="customer-order"] #confirm{position:relative;overflow:hidden;min-height:57px;font-size:15px;box-shadow:0 13px 30px #105b3c41}
+body[data-kt-surface="customer-order"] #confirm:not(:disabled)::after{content:"";position:absolute;left:0;top:0;bottom:0;width:25%;background:linear-gradient(90deg,transparent,#ffffff38,transparent);transform:translateX(-160%) skewX(-20deg);animation:kt-sheen 7s ease-in-out infinite}
+body[data-kt-surface="customer-order"] .field{min-height:45px;font-size:15px}
+body[data-kt-surface="customer-order"] .chip{min-height:40px}
+body[data-kt-surface="customer-order"] .status{font-size:13px;letter-spacing:.02em;padding:9px 14px}
+body[data-kt-surface="customer-order"] .kt-order-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:24px 0 20px;text-align:center}
+body[data-kt-surface="customer-order"] .kt-order-step{font-size:11px;line-height:1.4;color:#536d61;font-weight:730;min-width:0}
+body[data-kt-surface="customer-order"] .kt-order-step>span{display:grid;place-items:center;margin:0 auto 8px;width:38px;height:38px;border:1px solid #d1e3d7;background:#eef5f1;color:#4d7262;border-radius:50%;font-size:15px;transition:background .35s ease,color .35s ease,box-shadow .35s ease}
+body[data-kt-surface="customer-order"] .kt-order-step.done>span{background:#146c51;color:#fff;box-shadow:0 6px 17px #0f654130;border-color:#146c51}
+body[data-kt-surface="customer-order"] .kt-order-step.current>span{background:#d9fbeb;color:#0e644b;border:2px solid #27a977;box-shadow:0 0 0 5px #b9e8d44d}
+body[data-kt-surface="customer-order"] .kt-order-success{width:76px;height:76px;display:grid;place-items:center;margin:0 auto 12px;border-radius:24px;background:linear-gradient(135deg,#c4f3d9,#dffdfa);border:1px solid #a4dfc7;color:#0d6b50;font-size:41px;box-shadow:0 15px 35px #19775922;animation:kt-mark-in .55s var(--kt-ease) both}
+/* FlowPass: queue experience uses a calm teal nocturne, no bright flashes. */
+body[data-kt-surface="flowpass-turn"] .container{animation:kt-arrive .6s var(--kt-ease) both}
+body[data-kt-surface="flowpass-turn"] .card{background:linear-gradient(137deg,#1b4c4a,#143841 60%,#132f37)!important;border:1px solid #9be9dd4f;box-shadow:inset 0 1px 0 #e4ffff2f,0 24px 72px #03161b6b}
+body[data-kt-surface="flowpass-turn"] .card:after{content:"";pointer-events:none;position:absolute;inset:0;border-radius:inherit;border:1px solid #ffffff13}
+body[data-kt-surface="flowpass-turn"] .ticket-number{text-shadow:0 6px 36px #31ffd057;animation:kt-mark-in .5s var(--kt-ease) both}
+body[data-kt-surface="flowpass-turn"] .ticket-details>div{border:1px solid #72d6c342;background:#0d2b31c9}
+body[data-kt-surface="flowpass-turn"] .button{position:relative;overflow:hidden;box-shadow:0 14px 31px #18c8aa30;min-height:56px}
+body[data-kt-surface="flowpass-turn"] .button:not(:disabled):after{content:"";position:absolute;inset:0;width:27%;background:linear-gradient(90deg,transparent,#ffffff60,transparent);animation:kt-sheen 8s infinite}
+body[data-kt-surface="flowpass-turn"] .ticket-status{transition:background .3s ease,border-color .3s ease;box-shadow:0 0 0 5px #34c8af10}
+body[data-kt-surface="flowpass-turn"] :is(input,select){min-height:54px}
+/* Booking: step cards and selections should feel tactile. */
+body[data-kt-surface="booking"]{background:radial-gradient(ellipse at 10% 2%,#e4fbf0,transparent 39%),radial-gradient(ellipse at 100% 30%,#e0f5ff,transparent 35%),#f7fbf8}
+body[data-kt-surface="booking"] .hero{border-radius:28px;box-shadow:0 20px 48px #196c6b1c}
+body[data-kt-surface="booking"] .card{border-radius:23px;box-shadow:inset 0 1px 0 #fff,0 14px 44px #184c5812}
+body[data-kt-surface="booking"] :is(.pick,.date-pick,.slot){transition:transform .22s var(--kt-ease),border-color .22s ease,box-shadow .22s ease,background .22s ease}
+body[data-kt-surface="booking"] :is(.pick,.date-pick,.slot):hover:not(:disabled){transform:translateY(-2px);box-shadow:0 8px 22px #20877921}
+body[data-kt-surface="booking"] :is(.pick,.date-pick,.slot).selected{box-shadow:0 0 0 3px #3da99536,0 10px 27px #19695a1c!important}
+body[data-kt-surface="booking"] #view>:first-child{animation:kt-arrive .38s var(--kt-ease) both}
+body[data-kt-surface="booking"] .progress .step.on{background:linear-gradient(90deg,#168d80,#5acda5)}
+body[data-kt-surface="booking"] .receipt-icon{animation:kt-mark-in .6s var(--kt-ease) both}
+/* FlowPass business interface retains its dark high contrast identity. */
+body[data-kt-surface="flowpass-operator"] .panel,body[data-kt-surface="flowpass-operator"] .metric{border-radius:20px;box-shadow:inset 0 1px 0 #ffffff20,0 16px 40px #0003;transition:transform .25s ease,box-shadow .25s ease}
+body[data-kt-surface="flowpass-operator"] .panel:hover,body[data-kt-surface="flowpass-operator"] .metric:hover{transform:translateY(-2px);box-shadow:inset 0 1px 0 #ffffff24,0 20px 50px #0004}
+body[data-kt-surface="flowpass-operator"] .top{box-shadow:0 22px 55px #0003}
+body[data-kt-surface="flowpass-operator"] :is(.button,.primary){border-radius:12px;min-height:44px}
+/* Operational and accessibility safety */
+@media(max-width:760px){body[data-kt-surface="operator"] .cloud-grid{gap:10px}body[data-kt-surface="operator"] :is(.cloud-card,.cloud-pane){padding:16px}body[data-kt-surface="operator"] .topbar{backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}body[data-kt-surface="customer-order"] .split{grid-template-columns:minmax(0,1fr)}body[data-kt-surface="customer-order"] .hero{min-height:205px}body[data-kt-surface="customer-order"] .hero:after{opacity:.48;width:190px}body[data-kt-surface="customer-order"] #cart-card{position:static}body[data-kt-surface="customer-order"] .kt-mobile-cart{display:flex;align-items:center;justify-content:space-between;gap:14px;position:fixed;bottom:calc(12px + env(safe-area-inset-bottom));left:12px;right:12px;z-index:50;width:calc(100% - 24px);min-height:56px;border:1px solid #93d4b9;border-radius:17px;padding:10px 18px;color:#fff;background:linear-gradient(125deg,#144e3b,#19785c);box-shadow:0 14px 37px #0a44364b;font-weight:820;font-size:14px}body[data-kt-surface="customer-order"] .kt-mobile-cart small{font-weight:620;color:#d5f7e7}body[data-kt-surface="customer-order"] .kt-mobile-cart[hidden]{display:none!important}body[data-kt-surface="customer-order"] #root>div{padding-bottom:140px!important}}
+@media(max-width:420px){body[data-kt-surface="customer-order"] .product-bar{padding:12px;gap:9px}body[data-kt-surface="customer-order"] .product-image{width:56px;height:56px;flex-basis:56px}body[data-kt-surface="customer-order"] .kt-order-step{font-size:10px}body[data-kt-surface="customer-order"] .kt-order-step>span{width:33px;height:33px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}body[data-kt-surface="operator"] .app:before,body[data-kt-surface="operator-classic"] .app:before{animation:none!important}body[data-kt-surface="customer-order"] #confirm::after{display:none!important}}
+@media print{.kt-mobile-cart,.kt-toast{display:none!important}*,*::before,*::after{animation:none!important;transition:none!important}body{background:#fff!important}}
+/* Keep pilot notice visible but never in front of the mobile customer's cart CTA. */
+@media(max-width:760px){
+  body[data-kt-surface="customer-order"] aside[aria-label="Aviso de prueba"]{bottom:calc(83px + env(safe-area-inset-bottom))!important;right:12px!important;max-width:calc(100vw - 24px)!important}
+  body[data-kt-surface="operator"] .app:before,body[data-kt-surface="operator-classic"] .app:before{animation:none;filter:blur(26px);opacity:.46}
+}
+body[data-kt-surface="flowpass-turn"],body[data-kt-surface="flowpass-operator"]{--kt-focus:#adf7dd}

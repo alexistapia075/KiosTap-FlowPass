@@ -5,6 +5,7 @@ from collections import defaultdict, deque
 from backup_manager import create_backup, inspect_archive
 from reliability_core import order_request_fingerprint
 from inventory_core import create_schema as create_inventory_schema, require_stock as settle_inventory, profitability as inventory_profitability
+from restaurant_operations import schema as restaurant_schema, resolve_table, attach_restaurant
 from operations import operating_mode, verify_production_config
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
@@ -59,6 +60,10 @@ async def enforce_cookie_csrf(req:Request, call_next):
     legacy_api_client=(operating_mode() != 'production' and os.getenv('MESA_LEGACY_BEARER_AUTH','1')=='1'
                        and req.headers.get('Authorization','').startswith('Bearer ')
                        and req.headers.get('Authorization','').removeprefix('Bearer ').strip()!='cookie-session')
+    if unsafe and path in ('/api/login','/api/register') and req.headers.get('Origin'):
+        origin=urlsplit(req.headers['Origin'])
+        if origin.scheme!=req.url.scheme or origin.netloc.lower()!=req.url.netloc.lower():
+            return JSONResponse({'detail':'Origen de solicitud no permitido'},status_code=403)
     if unsafe and path.startswith('/api/') and not exempt and req.cookies.get('kt_session') and not legacy_api_client:
         session=req.cookies['kt_session']
         supplied=req.headers.get('X-CSRF-Token','')
@@ -79,7 +84,7 @@ async def restrict_orders_addon(req: Request, call_next):
     """FlowPass-only businesses cannot reach the ordering APIs by bypassing the UI."""
     parts = req.url.path.split('/')
     # /api/businesses/{bid}/orders|products|shift|reports...
-    if len(parts)>4 and parts[1:3]==['api','businesses'] and parts[4] in ('orders','products','shift','reports','reports.xlsx','inventory','profitability'):
+    if len(parts)>4 and parts[1:3]==['api','businesses'] and parts[4] in ('orders','products','shift','reports','reports.xlsx','inventory','profitability','tables'):
         with connection() as con:
             row=con.execute('SELECT subscription FROM businesses WHERE id=?',(parts[3],)).fetchone()
         if row and row['subscription']=='flowpass_only':
@@ -188,6 +193,7 @@ def setup():
         # Permite exactamente una devolución por pedido, aun con reintentos simultáneos.
         con.execute("CREATE UNIQUE INDEX IF NOT EXISTS ix_one_refund_per_order ON cash_events(business_id,order_id) WHERE kind='refund'")
         create_inventory_schema(con)
+        restaurant_schema(con)
 setup()
 
 def now(): return datetime.now(timezone.utc).isoformat()
@@ -254,7 +260,7 @@ def require_business(req:Request, business_id:str, roles=None):
     # editing buttons or keeping a stale token after a downgrade.
     path=req.url.path
     segment=path.split('/')[4] if path.startswith('/api/businesses/'+business_id+'/') and len(path.split('/'))>4 else ''
-    if role!='owner' and segment in ('products','orders','shift','reports','reports.xlsx','connections','audit','inventory','profitability'):
+    if role!='owner' and segment in ('products','orders','shift','reports','reports.xlsx','connections','audit','inventory','profitability','tables'):
         with connection() as gate:
             if gate.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='kiosk_staff_seats'").fetchone():
                 license=gate.execute('SELECT plan FROM commercial_licenses WHERE business_id=?',(business_id,)).fetchone()
@@ -280,7 +286,7 @@ def audit(con,bid,actor,action,details=None,oid=None):
 
 def expire_pending(con,bid):
     deadline=(datetime.now(timezone.utc)-timedelta(minutes=15)).isoformat()
-    rows=con.execute("SELECT id FROM orders WHERE business_id=? AND status='pending' AND created_at<?",(bid,deadline)).fetchall()
+    rows=con.execute("SELECT id FROM orders WHERE business_id=? AND status='pending' AND table_id IS NULL AND parent_order_id IS NULL AND created_at<?",(bid,deadline)).fetchall()
     for row in rows:
         con.execute("UPDATE orders SET status='cancelled',updated_at=? WHERE id=? AND status='pending'",(now(),row['id']))
         audit(con,bid,None,'auto_cancel',{'reason':'15 minutos sin pago'},row['id'])
@@ -289,6 +295,7 @@ def expire_pending(con,bid):
 def order_json(o,include_tracking=False):
     x=serialize(o);x['items']=json.loads(x['items']);x['public_order']=bool(x['public_order']);
     if x.get('refunded_at'):x['status']='refunded'
+    if x.get('split_at'):x['status']='split'
     for key in ('tracking_hash','device_hash','ip_hash','client_key'):x.pop(key,None)
     if not include_tracking:x.pop('customer',None) if x['public_order'] else None
     return x
@@ -324,11 +331,14 @@ class OrderLine(BaseModel):
     extra_ids:list[str]=Field(default_factory=list,max_length=8)
     note:str=Field(default='',max_length=200)
 class OrderData(BaseModel):
+    expected_total_cents:int|None=Field(default=None,ge=0,le=1000000000)
+    table_id:str|None=Field(default=None,max_length=80)
     lines:list[OrderLine]=Field(min_length=1,max_length=30)
     customer:str=Field(default='',max_length=70)
     mode:str=Field(default='here',pattern='^(here|takeout)$')
     client_key:str=Field(min_length=12,max_length=80)
 class ChangeStatus(BaseModel):
+    expected_revision:int|None=Field(default=None,ge=0)
     status:str=Field(pattern='^(paid|ready|delivered|cancelled)$')
     received_cents:int|None=Field(default=None,ge=0,le=100000000)
 class FullCashRefund(BaseModel):
@@ -516,7 +526,10 @@ def edit_product(req:Request,bid:str,pid:str,data:ProductData):
         for e in data.extras:
             title=str(e.get('name','')).strip()[:80];price=e.get('price_cents',0)
             if not title or type(price)!=int or not 0<=price<=500000:fail(400,'Extra inválido')
-            extras.append({'id':str(e.get('id') or tid())[:80], 'name':title,'price_cents':price})
+            extra_id=str(e.get('id') or tid())
+            if not re.fullmatch(r'[a-zA-Z0-9_-]{1,80}',extra_id):fail(422,'Identificador de extra inválido')
+            if any(x['id']==extra_id for x in extras):fail(422,'Identificador de extra duplicado')
+            extras.append({'id':extra_id, 'name':title,'price_cents':price})
         con.execute('UPDATE products SET name=?,category=?,description=?,price_cents=?,available=?,extras=?,updated_at=? WHERE id=? AND business_id=?',
             (data.name.strip(),data.category.strip(),data.description.strip(),data.price_cents,int(data.available),json.dumps(extras),now(),pid,bid))
         audit(con,bid,actor['id'],'product_updated',{'product_id':pid,'old_price_cents':old['price_cents'],'new_price_cents':data.price_cents})
@@ -630,12 +643,16 @@ async def create_order(bid,data,public=False,device_hash=None,ip_hash=None, acto
             cap=con.execute("SELECT COUNT(*) FROM orders WHERE business_id=? AND public_order=1 AND device_hash=? AND status='pending'",(bid,device_hash)).fetchone()[0]
             ipcap=con.execute("SELECT COUNT(*) FROM orders WHERE business_id=? AND public_order=1 AND ip_hash=? AND status='pending'",(bid,ip_hash)).fetchone()[0]
             if cap>=3 or ipcap>=20:fail(429,'Hay demasiados pedidos sin pagar desde este dispositivo o red')
+        table=resolve_table(con,bid,data.table_id,data.mode)
         items,total=snapshot_lines(con,bid,data.lines)
+        if data.expected_total_cents is not None and data.expected_total_cents!=total:
+            fail(422,'Los precios cambiaron. Actualiza los precios del carrito y revisa el total antes de enviar.')
         business_day=datetime.now(BUSINESS_TIMEZONE).strftime('%Y-%m-%d')
         folio=con.execute('SELECT COALESCE(MAX(folio),0)+1 FROM orders WHERE business_id=? AND business_day=?',(bid,business_day)).fetchone()[0]
         oid=tid();ts=now()
         con.execute('INSERT INTO orders(id,business_id,folio,business_day,status,items,total_cents,mode,customer,public_order,device_hash,ip_hash,tracking_hash,client_key,created_at,updated_at,request_hash) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
             (oid,bid,folio,business_day,'pending',json.dumps(items,ensure_ascii=False),total,data.mode,data.customer.strip(),int(public),device_hash,ip_hash,digest(token) if token else None,data.client_key,ts,ts,request_hash))
+        con.execute('UPDATE orders SET table_id=?,table_name=? WHERE id=?',(table['id'] if table else None,table['name'] if table else None,oid))
         audit(con,bid,None if public else actor_id,'order_created',{'public':public,'total_cents':total},oid)
         order=order_json(con.execute('SELECT * FROM orders WHERE id=?',(oid,)).fetchone())
     await send_live(bid,'order_created',{'id':oid,'folio':folio,'status':'pending'})
@@ -683,6 +700,7 @@ async def change_status(req:Request,bid:str,oid:str,data:ChangeStatus):
         con.execute('BEGIN IMMEDIATE')
         order=con.execute('SELECT * FROM orders WHERE business_id=? AND id=?',(bid,oid)).fetchone()
         if not order:fail(404,'Pedido no encontrado')
+        if data.expected_revision is not None and order['revision']!=data.expected_revision:fail(409,'El pedido cambió. Actualiza antes de cobrar o cambiar su estado')
         if order['refunded_at']:fail(409,'Este pedido ya fue devuelto')
         if member['role'] not in allowed.get(order['status'],{}).get(data.status,[]):fail(409,'Cambio no permitido o sin permisos')
         if data.status=='paid' and data.received_cents is None:
@@ -691,7 +709,7 @@ async def change_status(req:Request,bid:str,oid:str,data:ChangeStatus):
             fail(400,'Dinero recibido insuficiente')
         if data.status=='paid' and not con.execute('SELECT 1 FROM shifts WHERE business_id=? AND closed_at IS NULL',(bid,)).fetchone():fail(409,'Debes abrir turno de caja antes de cobrar')
         ts=now();column={'paid':'paid_at','ready':'ready_at','delivered':'delivered_at'}.get(data.status)
-        con.execute('UPDATE orders SET status=?,updated_at=?'+((','+column+'=?') if column else '')+' WHERE id=? AND business_id=?',
+        con.execute('UPDATE orders SET status=?,updated_at=?,revision=revision+1'+((','+column+'=?') if column else '')+' WHERE id=? AND business_id=?',
                     ((data.status,ts,ts,oid,bid) if column else (data.status,ts,oid,bid)))
         if data.status=='paid':
             # Atomic with changing order status and cash ledger; no partial payments/stock.
@@ -765,9 +783,16 @@ def public_tracking(slug:str,oid:str,token:str=''):
     if len(token)<30:fail(403,'Código de seguimiento inválido')
     with connection() as con:
         con.execute('BEGIN IMMEDIATE');expire_pending(con,b['id'])
-        order=con.execute('SELECT id,folio,status,total_cents,tracking_hash,created_at,refunded_at FROM orders WHERE id=? AND business_id=? AND public_order=1',(oid,b['id'])).fetchone()
+        order=con.execute('SELECT id,folio,status,total_cents,tracking_hash,created_at,refunded_at,split_at FROM orders WHERE id=? AND business_id=? AND public_order=1',(oid,b['id'])).fetchone()
     if not order or not order['tracking_hash'] or not hmac.compare_digest(order['tracking_hash'],digest(token)):fail(404,'Seguimiento no encontrado')
-    return {'folio':order['folio'],'status':'refunded' if order['refunded_at'] else order['status'],'total_cents':order['total_cents'],'created_at':order['created_at']}
+    result={'folio':order['folio'],'status':'refunded' if order['refunded_at'] else order['status'],'total_cents':order['total_cents'],'created_at':order['created_at']}
+    if order['split_at']:
+        with connection() as con:
+            children=con.execute('SELECT folio,status,total_cents,refunded_at FROM orders WHERE business_id=? AND parent_order_id=? ORDER BY folio',(b['id'],oid)).fetchall()
+        result['status']='split'
+        result['accounts']=[{'folio':r['folio'],'status':'refunded' if r['refunded_at'] else r['status'],'total_cents':r['total_cents']} for r in children]
+        result['total_cents']=sum(r['total_cents'] for r in children)
+    return result
 
 @app.get('/api/public/{slug}/board')
 def waiting_screen(slug:str):
@@ -777,9 +802,12 @@ def waiting_screen(slug:str):
     return {'business':b['name'],'ready':[r['folio'] for r in rows if r['status']=='ready'],'preparing':[r['folio'] for r in rows if r['status']=='paid']}
 
 @app.get('/api/public/{slug}/qr.png')
-def qr(slug:str,req:Request):
-    public_business(slug)
+def qr(slug:str,req:Request,table:str|None=None):
+    b=public_business(slug)
+    if table:
+        with connection() as con:resolve_table(con,b['id'],table)
     url=(PUBLIC_BASE_URL or str(req.base_url).rstrip('/'))+'/pedido/'+quote(slug)
+    if table:url+='?table='+quote(table,safe='')
     im=qrcode.make(url)
     stream=io.BytesIO();im.save(stream,format='PNG')
     return Response(stream.getvalue(),media_type='image/png',headers={'Cache-Control':'no-store'})
@@ -1279,6 +1307,31 @@ def health():
 def root():return FileResponse(WEB/'premium_online.html')
 @app.get('/cloud')
 def cloud():return FileResponse(WEB/'premium_online.html')
+
+@app.get('/visual_feedback_v4.css')
+def visual_feedback_v4_css():
+    return FileResponse(WEB/'visual_feedback_v4.css',media_type='text/css',headers={'Cache-Control':'public, max-age=300'})
+
+@app.get('/visual_feedback_v4.js')
+def visual_feedback_v4_js():
+    return FileResponse(WEB/'visual_feedback_v4.js',media_type='application/javascript',headers={'Cache-Control':'public, max-age=300'})
+
+@app.get('/visual_experience_v3.css')
+def visual_v3_css():
+    return FileResponse(WEB/'visual_experience_v3.css',media_type='text/css',headers={'Cache-Control':'public, max-age=300'})
+
+@app.get('/visual_experience_v3.js')
+def visual_v3_js():
+    return FileResponse(WEB/'visual_experience_v3.js',media_type='application/javascript',headers={'Cache-Control':'public, max-age=300'})
+
+@app.get('/visual_experience_v1.css')
+def visual_experience_css():
+    return FileResponse(WEB/'visual_experience_v1.css', media_type='text/css', headers={'Cache-Control':'public, max-age=300'})
+
+@app.get('/visual_experience_v1.js')
+def visual_experience_js():
+    return FileResponse(WEB/'visual_experience_v1.js', media_type='application/javascript', headers={'Cache-Control':'public, max-age=300'})
+
 @app.get('/premium.css')
 def premium_css():return FileResponse(WEB/'premium.css',media_type='text/css')
 @app.get('/prismatic_glass.css')
@@ -1317,8 +1370,14 @@ def inventory_dashboard():return FileResponse(WEB/'inventario.html')
 def commercial_page():return FileResponse(WEB/'planes.html')
 @app.get('/manifest.webmanifest')
 def manifest():return FileResponse(WEB/'manifest.webmanifest')
+@app.get('/instalar')
+def install_page():return FileResponse(WEB/'instalar.html')
+@app.get('/sin-conexion')
+def offline_page():return FileResponse(WEB/'offline.html',headers={'Cache-Control':'no-cache'})
+@app.get('/offline.js')
+def offline_script():return FileResponse(WEB/'offline.js',media_type='application/javascript',headers={'Cache-Control':'no-cache'})
 @app.get('/sw.js')
-def worker():return FileResponse(WEB/'sw.js',media_type='application/javascript')
+def worker():return FileResponse(WEB/'sw.js',media_type='application/javascript',headers={'Cache-Control':'no-cache'})
 @app.get('/privacidad')
 def privacy():return FileResponse(WEB/'privacidad.html')
 @app.get('/terminos')
@@ -1413,3 +1472,8 @@ attach_plan_management(app,connection,platform_auth)
 # v0.32 - administrator-only finances, dossiers and alerts.
 from business_control import attach_business_control
 attach_business_control(app, connection, platform_auth, audit, now)
+
+attach_restaurant(app,connection,require_business,public_business,audit,now,order_json,snapshot_lines,OrderLine,send_live,TRACK_KEY,BUSINESS_TIMEZONE,WEB)
+
+@app.get("/restaurant_ui.js")
+def restaurant_ui():return FileResponse(WEB/"restaurant_ui.js",media_type="application/javascript")

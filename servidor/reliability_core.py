@@ -26,5 +26,10 @@ def order_request_fingerprint(order, secret: bytes) -> str:
             for line in order.lines
         ],
     }
+    # Preserve historical fingerprints for requests without a table.
+    if getattr(order,'table_id',None):content['table_id']=order.table_id
+    if getattr(order,'expected_total_cents',None) is not None:
+        content['version']=2
+        content['expected_total_cents']=order.expected_total_cents
     encoded = json.dumps(content,sort_keys=True,ensure_ascii=False,separators=(',', ':')).encode('utf-8')
     return hmac.new(secret,encoded,hashlib.sha256).hexdigest()

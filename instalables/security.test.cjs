@@ -1,0 +1,6 @@
+const {test}=require('node:test'),assert=require('node:assert/strict');
+const {origin}=require('./configure.cjs'),{sameOrigin,external,download}=require('./desktop/policy.cjs');
+test('reject unsafe deployment origins',()=>{for(const value of ['http://business.example','https://a:b@business.example','https://business.example/path','https://business.example/?key=x','file:///etc/passwd','https://localhost','https://business.example:444'])assert.throws(()=>origin(value));assert.equal(origin('https://business.example/'),'https://business.example')});
+test('navigation stays in exact origin',()=>{assert(sameOrigin('https://business.example/cloud','https://business.example'));for(const value of ['https://business.example.evil.invalid/','https://evil.invalid','javascript:alert(1)','file:///etc/passwd','https://a:b@business.example','http://business.example'])assert(!sameOrigin(value,'https://business.example'));assert(external('https://wa.me/123'));assert(!external('https://wa.me.evil.invalid'));assert(!external('file:///bin/sh'));});
+
+test("downloads accept only own HTTPS and blob origin",()=>{assert(download("blob:https://business.example/id","https://business.example"));assert(!download("blob:https://evil.invalid/id","https://business.example"));assert(!download("file:///etc/passwd","https://business.example"))});

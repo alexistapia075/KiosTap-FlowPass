@@ -14,7 +14,7 @@ def check(filename):
             basename=parts[-1].lower()
             if ('data' in parts or '__pycache__' in parts or '.pytest_cache' in parts
                 or basename.endswith(('.sqlite','.sqlite3','.db','.env','.pem','.key','.p12'))
-                or basename.startswith('.env') or basename in ('tracking_secret.bin','mfa_master_key.bin')):
+                or (basename.startswith('.env') and basename!='.env.example') or basename in ('tracking_secret.bin','mfa_master_key.bin')):
                 bad.append(name)
         if bad: raise RuntimeError('El paquete contiene archivos privados: '+', '.join(bad[:5]))
         assert z.testzip() is None,'ZIP corrupto'

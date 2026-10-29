@@ -1,3 +1,5 @@
+> Estado vigente, pruebas y bloqueadores: `ESTADO_ACTUAL.md`. Este documento conserva la guía de despliegue; las funciones de fases 2–3 se detallan allí.
+
 # KiosTap + FlowPass — candidata integrada de despliegue (RC)
 
 Esta es **la aplicación comercial v0.45 original** con mejoras verificadas. No es la demo v0.62; utiliza los mismos usuarios, negocios, licencias, pedidos, caja y servicios FlowPass de la versión comercial. El nuevo inventario usa `business_id` en todas sus tablas y registra costos históricos cuando se cobra un pedido en efectivo.

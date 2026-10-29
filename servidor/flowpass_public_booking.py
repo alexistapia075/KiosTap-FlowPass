@@ -19,6 +19,7 @@ class PublicBooking(BaseModel):
     day: date
     start_time: str
     client_key: str = Field(min_length=16,max_length=100,pattern=r'^[a-zA-Z0-9_-]+$')
+    retry_secret: str = Field(default="", max_length=128, pattern=r"^(?:[a-zA-Z0-9_-]{32,128})?$")
     contact_phone: str = Field(default="",max_length=20)
     reminder_consent: bool = False
 
@@ -32,6 +33,8 @@ def attach_public_booking(app, connection, public_business, require_license, aud
             db.execute('ALTER TABLE fp_appointments ADD COLUMN public_client_key TEXT')
         db.execute('CREATE UNIQUE INDEX IF NOT EXISTS ix_fp_public_booking_key ON fp_appointments(business_id, public_client_key) WHERE public_client_key IS NOT NULL')
         for name, definition in (
+            ('public_retry_hash', 'TEXT'),
+            ('public_request_hash', 'TEXT'),
             ('confirmation_state', "TEXT NOT NULL DEFAULT 'pending'"),
             ('confirmed_at', 'TEXT'),
             ('contact_phone', "TEXT NOT NULL DEFAULT ''"),
@@ -114,7 +117,7 @@ def attach_public_booking(app, connection, public_business, require_license, aud
 
     @app.post('/api/flowpass/public/{slug}/booking/reservations',status_code=201)
     def book(slug:str,body:PublicBooking,request:Request):
-        b=business(slug);day_range(body.day)
+        b=business(slug)
         if body.customer.strip()!=body.customer or len(body.customer.strip())<2:
             raise HTTPException(422,'Escribe un nombre válido')
         if len(body.customer.strip().split())>9:raise HTTPException(422,'Nombre demasiado largo')
@@ -130,6 +133,23 @@ def attach_public_booking(app, connection, public_business, require_license, aud
             raise HTTPException(422,'Selecciona uno de los horarios disponibles')
         with connection() as db:
             db.execute('BEGIN IMMEDIATE')
+            # Retry proof is separate from the public idempotency identifier.
+            payload=body.model_dump(mode='json',exclude={'retry_secret'})
+            fingerprint=hashlib.sha256(json.dumps(payload,sort_keys=True,separators=(',',':')).encode()).hexdigest()
+            proof=hashlib.sha256(body.retry_secret.encode()).hexdigest() if body.retry_secret else None
+            token=(hmac.new(body.retry_secret.encode(),('booking:'+b['id']+':'+body.client_key).encode(),hashlib.sha256).hexdigest()
+                   if body.retry_secret else secrets.token_urlsafe(36))
+            previous=db.execute('SELECT * FROM fp_appointments WHERE business_id=? AND public_client_key=?',(b['id'],body.client_key)).fetchone()
+            if previous:
+                if not proof or not previous['public_retry_hash'] or not hmac.compare_digest(proof,previous['public_retry_hash']):
+                    raise HTTPException(409,'Ya recibimos esta solicitud. Consulta tu comprobante guardado.')
+                if not hmac.compare_digest(fingerprint,previous['public_request_hash'] or ''):
+                    raise HTTPException(409,'La solicitud pendiente tiene otros datos; recupera primero su comprobante.')
+                pro=db.execute('SELECT name FROM fp_professionals WHERE business_id=? AND id=?',(b['id'],previous['professional_id'])).fetchone()
+                return {'id':previous['id'],'token':token,'status':previous['status'],'day':previous['local_day'],
+                        'time':previous['local_time'],'service':previous['service_name'],'professional':pro['name'] if pro else '',
+                        'business':b['name'],'confirmation_state':previous['confirmation_state'],'reminder_consent':bool(previous['reminder_consent'])}
+            day_range(body.day)
             services,pros=catalog(db,b['id'])
             svc=next((x for x in services if x['id']==body.service_id),None)
             pro=next((x for x in pros if x['id']==body.professional_id),None)
@@ -143,10 +163,11 @@ def attach_public_booking(app, connection, public_business, require_license, aud
                 raise HTTPException(409,'El profesional tiene un descanso o ausencia')
             if occupied(db,b['id'],body.professional_id,start,end):
                 raise HTTPException(409,'Ese horario acaba de reservarse. Selecciona otro.')
-            token=secrets.token_urlsafe(36);digest=hashlib.sha256(token.encode()).hexdigest()
+            digest=hashlib.sha256(token.encode()).hexdigest()
             aid=str(uuid4());ts=now()
             db.execute('''INSERT INTO fp_appointments(id,business_id,professional_id,customer,service_id,service_name,start_utc,end_utc,local_day,local_time,note,status,created_at,updated_at,public_token_hash,public_client_key,contact_phone,reminder_consent)
               VALUES(?,?,?,?,?,?,?,?,?,?,?,'booked',?,?,?,?,?,?)''',(aid,b['id'],body.professional_id,body.customer,svc['id'],svc['name'],start,end,str(body.day),clk,'',ts,ts,digest,body.client_key,phone,int(body.reminder_consent)))
+            db.execute('UPDATE fp_appointments SET public_retry_hash=?,public_request_hash=? WHERE id=?',(proof,fingerprint,aid))
             audit(db,b['id'],None,'flowpass_public_booking',{'appointment_id':aid,'day':str(body.day)})
         return {'id':aid,'token':token,'status':'booked','day':str(body.day),'time':clk,
                 'service':svc['name'],'professional':pro['name'],'business':b['name'],'confirmation_state':'pending','reminder_consent':bool(body.reminder_consent)}

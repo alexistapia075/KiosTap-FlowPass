@@ -1,0 +1,15 @@
+{
+  "scope": "localhost synthetic data, not Render capacity",
+  "requests": 144,
+  "concurrency": 8,
+  "elapsed_seconds": 0.881,
+  "requests_per_second": 163.39,
+  "p50_ms": 38.2,
+  "p95_ms": 142.0,
+  "max_ms": 151.99,
+  "statuses": {
+    "200": 144
+  },
+  "unique_orders_created": 24,
+  "database_integrity": "ok"
+}

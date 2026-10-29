@@ -1,0 +1,19 @@
+{
+  "name": "kiostap-flowpass-desktop",
+  "version": "0.45.3",
+  "private": true,
+  "description": "Cliente de escritorio del servidor comercial KiosTap + FlowPass",
+  "author": "KiosTap",
+  "main": "main.cjs",
+  "scripts": {"start":"electron .", "pack":"electron-builder --dir", "dist":"electron-builder --publish never", "test":"node --test ../security.test.cjs"},
+  "devDependencies": {"electron":"45.1.0", "electron-builder":"26.18.0"},
+  "build": {
+    "appId":"com.kiostap.flowpass", "productName":"KiosTap FlowPass", "asar":true,
+    "files":["main.cjs","policy.cjs","server.json"],
+    "directories":{"output":"dist"},
+    "win":{"target":["nsis"]},
+    "nsis":{"oneClick":false,"allowToChangeInstallationDirectory":true,"perMachine":false},
+    "mac":{"target":["dmg","zip"],"category":"public.app-category.business","hardenedRuntime":true},
+    "linux":{"target":["AppImage"]}
+  }
+}

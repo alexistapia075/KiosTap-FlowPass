@@ -32,7 +32,7 @@ def test_production_rejects_ephemeral_and_missing_backup(monkeypatch,tmp_path):
         verify_production_config(tmp_path)
     monkeypatch.setenv('MESA_BACKUP_S3_BUCKET','test-bucket')
     # pytest crea tmp_path bajo /tmp; un disco de producción nunca debería estar ahí.
-    with tempfile.TemporaryDirectory(prefix='mesa-prodtest-', dir='/mnt/data') as path:
+    with tempfile.TemporaryDirectory(prefix='mesa-prodtest-', dir=Path(__file__).resolve().parents[1]) as path:
         monkeypatch.setenv('MESA_DATA_DIR',path)
         monkeypatch.setattr('operations.os.path.ismount',lambda p:True)
         verify_production_config(Path(path))

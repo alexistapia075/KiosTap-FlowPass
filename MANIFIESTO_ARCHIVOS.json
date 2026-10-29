@@ -1,574 +1,181 @@
 {
-  "files": [
-    {
-      "path": ".env.example",
-      "sha256": "5e2c80ce4083abaa94cac5ba6be13a7057491798b7b86b0902f5bdc0ab0dd650",
-      "bytes": 810
-    },
-    {
-      "path": ".gitignore",
-      "sha256": "4b6e3ec1c050993c7282bf7f3533eb06fadbaf5959c1ff963dac9fe99eefe691",
-      "bytes": 256
-    },
-    {
-      "path": "CHECKLIST_PARA_PUBLICAR.md",
-      "sha256": "d9e0a832bc324b49ba1677e515239e3a54bb572c9e8cafc9a5c7b23cfc073f97",
-      "bytes": 2761
-    },
-    {
-      "path": "README_DESPLIEGUE.md",
-      "sha256": "4d4a2f685986a89d4a3b5e2dc7d8839796a6cdd71547c25e3f5a2e73f1d5a7ac",
-      "bytes": 5242
-    },
-    {
-      "path": "RESULTADOS_PRUEBAS.md",
-      "sha256": "8b351cf3e8920547a813aee64f76d13fc7ff99ddcc66bc9a23fb3e4fe5f48a1d",
-      "bytes": 2469
-    },
-    {
-      "path": "render.yaml",
-      "sha256": "989c8196ec4e1d4be97c8de8bdf7f73c8cec4a5454faf918b670b2721404cc57",
-      "bytes": 1931
-    },
-    {
-      "path": "servidor/LEEME_COMISIONES_V037.txt",
-      "sha256": "901dfe339528ac4f7d8edd7a5ccdfcb5ed572ae1fa9ba16fd4c227060adad24e",
-      "bytes": 1956
-    },
-    {
-      "path": "servidor/LEEME_V036.txt",
-      "sha256": "1dd0796dc6fc3ed57abc5da7e05255b548d57bba04069748a5877684ba5cb392",
-      "bytes": 1980
-    },
-    {
-      "path": "servidor/LEEME_v035.txt",
-      "sha256": "8ac13805b6206d4ade2136265c942430b43583d31ef1ef1faf45bc7aaf5f21da",
-      "bytes": 2254
-    },
-    {
-      "path": "servidor/activation_codes.py",
-      "sha256": "1c04b3f4943198ca14934912c9d54d1226dc3087f6ea0b6630afa99ab1887eab",
-      "bytes": 9645
-    },
-    {
-      "path": "servidor/admin_mfa.py",
-      "sha256": "60183bf9edec47b7a1bedfedd9322123b562fb2a403151adef631b25254d3a01",
-      "bytes": 3328
-    },
-    {
-      "path": "servidor/backup_manager.py",
-      "sha256": "ad25faf89969dfee23eb285b29e2b729c449c442191344b2f8a41a09fd117732",
-      "bytes": 6465
-    },
-    {
-      "path": "servidor/business_control.py",
-      "sha256": "42b6f6ed85a892d94a914991a6dda4a7f9a22e4cd4c47ade758d564b6a82bb9f",
-      "bytes": 13429
-    },
-    {
-      "path": "servidor/commercial_console.py",
-      "sha256": "7bf223efbf26a10827d28f9c3d1c7f3bb5c7fbc52fa49f37ee8cb75b53eec3d8",
-      "bytes": 9764
-    },
-    {
-      "path": "servidor/commercial_plans.py",
-      "sha256": "07a63aca6417676585b76f234989fc716625f3b05814eb72d22629a59b02f715",
-      "bytes": 28671
-    },
-    {
-      "path": "servidor/cookie_session.py",
-      "sha256": "08f4d7ecaaa14d71b100e6241de5678db8dd475fd376e5135f5c2e328ab7125c",
-      "bytes": 1112
-    },
-    {
-      "path": "servidor/feature_access.py",
-      "sha256": "75d779295ef7a48e525b2b677c2a3bc1f404712dd7ac88ba742d272c49f1319b",
-      "bytes": 7246
-    },
-    {
-      "path": "servidor/flowpass_appointments.py",
-      "sha256": "6d3074d9ccac8f589655dadd7fd4211d4e6f6d797b2cecfe1c49a776aa3d21e5",
-      "bytes": 21132
-    },
-    {
-      "path": "servidor/flowpass_finance.py",
-      "sha256": "0a4470e774b7fc1032ec33ba76527ca50764e2bac5806c34b181b75c598117d2",
-      "bytes": 36504
-    },
-    {
-      "path": "servidor/flowpass_module.py",
-      "sha256": "01957b00fc21ace83af8280ee105c5ad280c1e37630096caea6d4e5bb01f10b2",
-      "bytes": 17995
-    },
-    {
-      "path": "servidor/flowpass_public_booking.py",
-      "sha256": "baa9e99c29c88d014c57c1625cea1fe3d9e56cc79eeb66faf649373bfbff497a",
-      "bytes": 13224
-    },
-    {
-      "path": "servidor/flowpass_reminders.py",
-      "sha256": "fe9e7869b7906cfd6e20e07097fe9589ae6d363b12bc7fd18605d19f6f3fb7a1",
-      "bytes": 9555
-    },
-    {
-      "path": "servidor/inventory_core.py",
-      "sha256": "1f26b112a51ee5c13307f39c78c9a1952474d24e1685e43d43e2033164c919b9",
-      "bytes": 6218
-    },
-    {
-      "path": "servidor/operations.py",
-      "sha256": "57c9994efff1f0553cfc5e5d3d6a95811d323f036d97efe72aca137e909b8716",
-      "bytes": 1706
-    },
-    {
-      "path": "servidor/plan_catalog_admin.py",
-      "sha256": "083e9400719d1a92d2b4c6d92f02e9df5d3fbd341ddced1ebc8d64146d8a9a77",
-      "bytes": 7868
-    },
-    {
-      "path": "servidor/pytest.ini",
-      "sha256": "c793427ed6a32c472b469f7535a2a1f28b76bdc0bfd1ad1a3ee6a62392132199",
-      "bytes": 131
-    },
-    {
-      "path": "servidor/reliability_core.py",
-      "sha256": "3b4174d17159bba0a894f094b2d97310d15ac9b804ff77eba0a3201aacdfa9fc",
-      "bytes": 1195
-    },
-    {
-      "path": "servidor/remote_backups.py",
-      "sha256": "ab54ebd5147aafc65303ebdc0769a1032210897aa5cc8503ba9fe6776910f917",
-      "bytes": 2354
-    },
-    {
-      "path": "servidor/requirements-test.txt",
-      "sha256": "da81696fe67c40c761f2b473d1a208395047aa959bda21917282bcc230747c38",
-      "bytes": 62
-    },
-    {
-      "path": "servidor/requirements.txt",
-      "sha256": "6cd60f0681e34e3888c446f180f4adcb822e4330e5a63e2caad47b8413049fdd",
-      "bytes": 251
-    },
-    {
-      "path": "servidor/scripts/backup_manual.py",
-      "sha256": "72b58f61ef250c3b482514c88e8fc0891d1652b1f73faeab7214ddf49e217b91",
-      "bytes": 167
-    },
-    {
-      "path": "servidor/scripts/create_platform_admin.py",
-      "sha256": "0eed9d5827ee41c989b2ba2d266f64ba75d5114c4a378dcc3009b832d8601e56",
-      "bytes": 1538
-    },
-    {
-      "path": "servidor/scripts/diagnostico_local.py",
-      "sha256": "16b286b9e31f8d3d0cc52c09aad4adac57086409dbac25a6ce6e7855843dbf0d",
-      "bytes": 2516
-    },
-    {
-      "path": "servidor/scripts/enroll_platform_mfa.py",
-      "sha256": "22a8a53f9ea1584d0f1e242bb84e3099faa6f99126779741e57819ea77fca805",
-      "bytes": 2170
-    },
-    {
-      "path": "servidor/scripts/preparar_piloto.py",
-      "sha256": "d2fa71b6101a19af94f6c7deb68d22795556113a20f5fee5f30ff59eaf48eb55",
-      "bytes": 3989
-    },
-    {
-      "path": "servidor/scripts/restore_backup.py",
-      "sha256": "8cc11e02490327711f6698b024d5a9859178e5eb888215588b4f96a32094295e",
-      "bytes": 4084
-    },
-    {
-      "path": "servidor/scripts/run_checks.py",
-      "sha256": "cd190c7650bb1663cb971d2fa65e1691d2ede76e3ea6748774b2e27e7b57b5dd",
-      "bytes": 1591
-    },
-    {
-      "path": "servidor/scripts/run_release_checks.py",
-      "sha256": "b0254914319505361fa3ffcc9eb4c0584e4338c9a146cd531489b5393484eddb",
-      "bytes": 1223
-    },
-    {
-      "path": "servidor/scripts/verificar_modulos_finales.py",
-      "sha256": "90dea678c233c6f10df3fe965f7a4dd61a297ad72d0b87352a41982a891dea16",
-      "bytes": 1984
-    },
-    {
-      "path": "servidor/scripts/verify_backup.py",
-      "sha256": "ff868d77f5721cde2770e8d432956c4fdcf924598ed7b63e2d410f81e4316c96",
-      "bytes": 594
-    },
-    {
-      "path": "servidor/scripts/verify_package_v045.py",
-      "sha256": "e28b201bbe6130316a6d748841df0b19fe558c678b3825feab3f1f2c1fb3521c",
-      "bytes": 1147
-    },
-    {
-      "path": "servidor/scripts/verify_restore_drill_v045.py",
-      "sha256": "367c642f1ca2ffd9dce7404de0e0bfdda5430ade8f65b5a6adba144b7bc25fe0",
-      "bytes": 2723
-    },
-    {
-      "path": "servidor/security_controls.py",
-      "sha256": "a9f259f7dbe574b956a6e34635b7785bb0115cfb4642fc0596cd85088b7dfaa1",
-      "bytes": 3121
-    },
-    {
-      "path": "servidor/server.py",
-      "sha256": "edf2cd4acc1e22d1757d8c21125b37afd634c78ccb806c7d98ded031d0d8b125",
-      "bytes": 89246
-    },
-    {
-      "path": "servidor/tests/test_activation_codes.py",
-      "sha256": "7c61ad85ce24e551f677c24f616a862f8cb60cb0dc9629d3d7c632b4993d21dd",
-      "bytes": 5209
-    },
-    {
-      "path": "servidor/tests/test_flowpass.py",
-      "sha256": "7fb11dc1c2e4ded5841193ab58b4f9d12e308d8e38e1745b752da6ae09650554",
-      "bytes": 8740
-    },
-    {
-      "path": "servidor/tests/test_flowpass_appointments_v019.py",
-      "sha256": "4837950e9b03a955a88059922422052285d607f98edcc4ee3bb68cdc5531000f",
-      "bytes": 4901
-    },
-    {
-      "path": "servidor/tests/test_flowpass_checkout_v018.py",
-      "sha256": "72a8c6cb05c2cdddf36771bab68447ea8ecb95606b320c71a2adf9c720919fd8",
-      "bytes": 4919
-    },
-    {
-      "path": "servidor/tests/test_flowpass_confirm_reminders_v022.py",
-      "sha256": "3217293a760b39b473d0df4cfa5bf55f2d797c247ef8c00415d3665780d366e0",
-      "bytes": 5269
-    },
-    {
-      "path": "servidor/tests/test_flowpass_finance.py",
-      "sha256": "d1927d1f73695da9be333776a3600bec9ed9f98a1a2ee430ae33d443cf7bdbf2",
-      "bytes": 5586
-    },
-    {
-      "path": "servidor/tests/test_flowpass_public_booking_v020.py",
-      "sha256": "7e2c7701a70dd9d60fce6d0718008f53c858bfc3a7f984b9897e5d3b92bec5e3",
-      "bytes": 5292
-    },
-    {
-      "path": "servidor/tests/test_flowpass_reminder_queue_v023.py",
-      "sha256": "2b56e00604a8b4030dc8e95a44f5e37cf56c201c95d2aab18e058e753e0ae6a8",
-      "bytes": 2338
-    },
-    {
-      "path": "servidor/tests/test_flowpass_staff_v021.py",
-      "sha256": "0d8e8ef0312b98c6161a8a237dcf9ef045653c10c546824123b8c6a8954d98dc",
-      "bytes": 6158
-    },
-    {
-      "path": "servidor/tests/test_flowpass_ticket_checkout.py",
-      "sha256": "e76ecd151a8ef44194fd006e1c4c72e58f09caa00c71d2d08402cc3620f9c519",
-      "bytes": 4392
-    },
-    {
-      "path": "servidor/tests/test_flowpass_v025_operations.py",
-      "sha256": "cc2a471b38b68c4e2b93eb633c5afd96a74f0b24178a174c9a0fef800521dbef",
-      "bytes": 4974
-    },
-    {
-      "path": "servidor/tests/test_prismatic_ui_v024.py",
-      "sha256": "3f992267340e6248ef40b9ec936cff09cb5b83f85f1f35da79e2827441ab5df5",
-      "bytes": 1427
-    },
-    {
-      "path": "servidor/tests/test_release_deploy_gates.py",
-      "sha256": "fa89b3410d23593b7d7fba884d184948c9fa8b84ef891e0ae7bdafe2d1dd5e41",
-      "bytes": 2298
-    },
-    {
-      "path": "servidor/tests/test_release_integrated_inventory.py",
-      "sha256": "f5a3451715065ec11f12b8f30d29d4f6ce430cb6e8577f29882b6b957cf556df",
-      "bytes": 7026
-    },
-    {
-      "path": "servidor/tests/test_release_inventory_details.py",
-      "sha256": "cd764e15e24f57889db2021f01260141839e0e0d97c19061be15c07bdfd057d9",
-      "bytes": 1231
-    },
-    {
-      "path": "servidor/tests/test_v010_cash_integrity.py",
-      "sha256": "5ed665bd05d74a1a5aa6125864eb02aecbf573f47a1fb6206d47a32ed89755c8",
-      "bytes": 4545
-    },
-    {
-      "path": "servidor/tests/test_v010_operations.py",
-      "sha256": "3df3223ef129df78de7284c71e1fc27261755550f69e87c212458167a3fafc8e",
-      "bytes": 5620
-    },
-    {
-      "path": "servidor/tests/test_v010_refunds.py",
-      "sha256": "c963bda18fa192ee74732f226dfd83b155274c00c1ca0ecc812d018d6ab4557d",
-      "bytes": 7128
-    },
-    {
-      "path": "servidor/tests/test_v010_restart_persistence.py",
-      "sha256": "a4d7ccc133d794043a416f2575b745059ff1f48b94b6a4fbc0e9bea4ae466c95",
-      "bytes": 2220
-    },
-    {
-      "path": "servidor/tests/test_v026_commercial_plans.py",
-      "sha256": "00c60a6e1d37028d813502af38ec798a69ef1de8fa375775e3bb339a93ca9038",
-      "bytes": 7869
-    },
-    {
-      "path": "servidor/tests/test_v027_commercial_console.py",
-      "sha256": "8f68ca114ee10413d7618b4260a7dcdec88227f81dcec5cebb92d9729e35b41d",
-      "bytes": 5090
-    },
-    {
-      "path": "servidor/tests/test_v028_piloto_comercial.py",
-      "sha256": "5be6c3b9c2a3c8c42226adc48d23d9cd3866783c88a3a9657094ee680e223a4f",
-      "bytes": 5934
-    },
-    {
-      "path": "servidor/tests/test_v030_private_plans.py",
-      "sha256": "4e070ff4b22cb0036f72d932e19cd9be9fce87d3afd45dedd147e6efae6aa34a",
-      "bytes": 4622
-    },
-    {
-      "path": "servidor/tests/test_v032_business_control.py",
-      "sha256": "8ad6f606b60f5f3997455a635ff3e8a41c58e073dcaac56f27be44c11cea75e3",
-      "bytes": 6026
-    },
-    {
-      "path": "servidor/tests/test_v034_payroll_expenses.py",
-      "sha256": "7a46e47fdf3bef7d66e6b69f738086159668ca4fc44d91cf1e91d920e894d888",
-      "bytes": 3792
-    },
-    {
-      "path": "servidor/tests/test_v037_commission_balances.py",
-      "sha256": "715752fa9fc932ae44058a843e4b9fb34f9be185ae58263ab4891d6bcef27296",
-      "bytes": 3845
-    },
-    {
-      "path": "servidor/tests/test_v039_edit_kiosk_caps.py",
-      "sha256": "7345b1cdda714b6dd3e613b53e444e606a86318697b24e309630ec8782c66d5e",
-      "bytes": 2640
-    },
-    {
-      "path": "servidor/tests/test_v039_kios_security.py",
-      "sha256": "a05a793a398628e7698393baae9df146be2949f19dbaa076356bb88f20e4da81",
-      "bytes": 4481
-    },
-    {
-      "path": "servidor/tests/test_v040_staff_archive.py",
-      "sha256": "03f2988c487c68f10af24a8fbe991cb78565a0f6608bc2450131e6eb01142626",
-      "bytes": 4185
-    },
-    {
-      "path": "servidor/tests/test_v041_business_staff_dashboard.py",
-      "sha256": "29030d096bca30c13b4bc8eed8eb9327e691942026eae4c7f87f4189491c1a5e",
-      "bytes": 4225
-    },
-    {
-      "path": "servidor/tests/test_v042_security_privacy.py",
-      "sha256": "364caca7b2abbf5da6044565c36ac39c8547118f7065f55689b88c5d8b5c088d",
-      "bytes": 3512
-    },
-    {
-      "path": "servidor/tests/test_v043_admin_mfa.py",
-      "sha256": "0c206313872b9517120192ce722a057122d1b5b08d3d2fd46bdc8aa3baae7c3b",
-      "bytes": 4469
-    },
-    {
-      "path": "servidor/tests/test_v044_cookie_csrf.py",
-      "sha256": "27ec2fc38e0af2a1d4860de29ca2254de710ca2212c21005fcb8e70fc98d29c4",
-      "bytes": 2543
-    },
-    {
-      "path": "servidor/tests/test_v045_reliability.py",
-      "sha256": "6113e52f5547f1c2162ae3b7d9bc0345f5a2e83a7d88b931e10f5330572bc80f",
-      "bytes": 8040
-    },
-    {
-      "path": "servidor/tests/test_v093_security.py",
-      "sha256": "964629811a06d5fe12e88b2b3fc73cf18b6be69a3f1f0bd14594e12997fbbabe",
-      "bytes": 6640
-    },
-    {
-      "path": "servidor/tests/test_v094_resilience.py",
-      "sha256": "b26d1b001ce951891bcac5a878a8f03b35404b6c4751eeb2720bafd4ba54ba8d",
-      "bytes": 4729
-    },
-    {
-      "path": "servidor/tests/test_v095_live.py",
-      "sha256": "f57694afd6822fa74bb23e2d622f32a3960079649a8161aec6c80f79fdbc8d3f",
-      "bytes": 5221
-    },
-    {
-      "path": "servidor/tests/test_welcome_modules.py",
-      "sha256": "577f6dafc0b30c92ddcf11067de8c947d9af1cc88f7b1cccdad02e0f5469659f",
-      "bytes": 4273
-    },
-    {
-      "path": "servidor/web/business_control.html",
-      "sha256": "2a4c0ce1f598f8d2b4725269f6b971503e9da44d91f610ad4ea5c475d608c4cb",
-      "bytes": 37160
-    },
-    {
-      "path": "servidor/web/cloud.html",
-      "sha256": "647164efe096c835f318b77a93e46c7e934cc3a6ea4e3c60752c2dd7a7d69f4a",
-      "bytes": 43637
-    },
-    {
-      "path": "servidor/web/commercial_console.html",
-      "sha256": "f3efbef65c10e1d87e6f0c53ab7b89cbaff7bc5896cd9a81abf8804bb7ebd3be",
-      "bytes": 35989
-    },
-    {
-      "path": "servidor/web/cookie_auth_v044.js",
-      "sha256": "e925c08fda26317a425bd750333d751acd8875015820e6b77268f5b1822cf662",
-      "bytes": 1704
-    },
-    {
-      "path": "servidor/web/demo_adapter.js",
-      "sha256": "0bfc635521cc2366db26582049b5440c09815be6a0eb03b8d4ca73c18a1c26a2",
-      "bytes": 12175
-    },
-    {
-      "path": "servidor/web/demo_v08.html",
-      "sha256": "339938dca0db9f708e9ac452170a370a95877d54a9d46b7d12084409a2eec81a",
-      "bytes": 175909
-    },
-    {
-      "path": "servidor/web/espera.html",
-      "sha256": "ac82d9895329f88827fc7615ac69a16ffcce268b44de3604c9fc93f97ab51a16",
-      "bytes": 10574
-    },
-    {
-      "path": "servidor/web/flowpass_cliente.html",
-      "sha256": "8a6b07a00d26a3ae1ead3ad12a7a9892fc74e4076c0b818e1afa4bd27ea4b6bf",
-      "bytes": 17051
-    },
-    {
-      "path": "servidor/web/flowpass_panel.html",
-      "sha256": "eb7b13927f615231ba849448f14c230af294c45e54c9a17b6259e8cb9fb3020f",
-      "bytes": 113845
-    },
-    {
-      "path": "servidor/web/flowpass_reservar.html",
-      "sha256": "f61d5a0e18c437205d5461a8c2593be76ac4360955a5edd5418e22ef7abaf541",
-      "bytes": 24549
-    },
-    {
-      "path": "servidor/web/icon-192.png",
-      "sha256": "ef068dc709af6e1243a4e0abedeeed85454a9d7c95af856c0145e8868e75d0c4",
-      "bytes": 900
-    },
-    {
-      "path": "servidor/web/icon-512.png",
-      "sha256": "f9e95106da07846a1f674e464e1b99dc42d58a963d254d15f3a8eb3cf58e145d",
-      "bytes": 2628
-    },
-    {
-      "path": "servidor/web/index.html",
-      "sha256": "532a6b7ef2387975e3c34aebb2ced8fc7575e63501ac4343f58e52df9c761325",
-      "bytes": 65402
-    },
-    {
-      "path": "servidor/web/inventario.html",
-      "sha256": "1ef3bc28eec39c72ee233b693f7f2296c2fa795325ae7559fbb582e5842b9402",
-      "bytes": 9441
-    },
-    {
-      "path": "servidor/web/manifest.webmanifest",
-      "sha256": "d6d61d7abac1f22132e7a5410db34d3bf06bce2293333f05952255ef2e18da7b",
-      "bytes": 335
-    },
-    {
-      "path": "servidor/web/mesa.css",
-      "sha256": "adaea07d0a9ecf3368de2c60efd85664733ac37161be96348428e9dd987493cb",
-      "bytes": 8405
-    },
-    {
-      "path": "servidor/web/pedido.html",
-      "sha256": "a2f084be28de80766ca982d99509a569a07330b139366bb40093cf9a440a105f",
-      "bytes": 21503
-    },
-    {
-      "path": "servidor/web/piloto.html",
-      "sha256": "ca7e8e8b7ea26a41221e414544ffcec3fce29cb7952e95111c1f88c5a1a9f90c",
-      "bytes": 4349
-    },
-    {
-      "path": "servidor/web/planes.html",
-      "sha256": "25cb85776b63ae4ffe12417aa5e6b00f42a1d39d5b71f4530c1d8c393b6d8618",
-      "bytes": 18977
-    },
-    {
-      "path": "servidor/web/platform.html",
-      "sha256": "74ad782de9f0ad2127ab0e134612feb2caec534d39c374d01109917054aacaa6",
-      "bytes": 24604
-    },
-    {
-      "path": "servidor/web/platform_plans.html",
-      "sha256": "b7152ce5eb23ef7aea23071c3f9c961d42b03bf704049913bc943ae4f6739a6c",
-      "bytes": 16313
-    },
-    {
-      "path": "servidor/web/premium.css",
-      "sha256": "1f6acf3617c5135b95bb9cf867016357ba28a35f1de32ec64747c8f76cdfce13",
-      "bytes": 53474
-    },
-    {
-      "path": "servidor/web/premium_online.html",
-      "sha256": "13cf24573f073187f61b22488def67b5683b3a85a4f93c70ca75e311b826b8ac",
-      "bytes": 17326
-    },
-    {
-      "path": "servidor/web/premium_online.js",
-      "sha256": "c63c987ef465d19d860a2c6d3e746f8c76919a1e5eaa29202479699e2bf7e6f7",
-      "bytes": 72888
-    },
-    {
-      "path": "servidor/web/prismatic_glass.css",
-      "sha256": "3180beb2fba85b41db2153783e39044c983325c111d4b39bb9b1ce870987438b",
-      "bytes": 7117
-    },
-    {
-      "path": "servidor/web/prismatic_glass.js",
-      "sha256": "19798dd9d42eb30f06e364d8ab96668fe4c752d829bb86965dec8b971503c3f7",
-      "bytes": 10420
-    },
-    {
-      "path": "servidor/web/prismatic_ui_v24.css",
-      "sha256": "35d99134ff75e745e6291ab9b09661bd73b86e5cc16ae9ef64c96550702c8586",
-      "bytes": 11118
-    },
-    {
-      "path": "servidor/web/prismatic_ui_v24.js",
-      "sha256": "efdebef1385bca309ccb31d529c41b32079a1b88358d08e7849291e12e04c186",
-      "bytes": 3489
-    },
-    {
-      "path": "servidor/web/privacidad.html",
-      "sha256": "f669e1b396b3aa0f843d82fc8a1f235bf0911fc4dc8994d0c70fc049a2b8bbbb",
-      "bytes": 3731
-    },
-    {
-      "path": "servidor/web/sw.js",
-      "sha256": "8838de888524cf76b576837e33dfcb16a9c76e94cea46ffd14e761c723a726f1",
-      "bytes": 873
-    },
-    {
-      "path": "servidor/web/terminos.html",
-      "sha256": "e33e3e10be2a297374e2f9fe6e93b826d011c3b905afc842a5499d5be574a885",
-      "bytes": 2936
-    },
-    {
-      "path": "servidor/web/unified_app.js",
-      "sha256": "ec77d8912c8b78a0a14a7fb87c3bb5436f44334005b10bd38ae787993e675dfd",
-      "bytes": 54691
-    }
-  ]
+  ".env.example": "5e2c80ce4083abaa94cac5ba6be13a7057491798b7b86b0902f5bdc0ab0dd650",
+  ".github/workflows/build-installers.yml": "a0f4a3161c8f39b7a2dc5f39e596f41a868f79183db9ca850b9a4c450f750726",
+  ".gitignore": "b2971ed748b0bdae88da31e42d8756815caa101d46f9364798af03a4d403d2f6",
+  "ACTUALIZACION_AUDIO_CARRITO.md": "aba0eeca9d7762bb8e3a1f1c53d56c940e8f0adc658be89142390444cb967e22",
+  "ACTUALIZACION_VISUAL.md": "e064ba495649d488d1eff238c0c0eb127830bdd3d0a0af04fd2b31d7c2723ddb",
+  "ACTUALIZACION_VISUAL_V4.md": "388becfb49def9619bd3f174fb638c5db53e9942075eaf12e1e311012868a10f",
+  "CHECKLIST_PARA_PUBLICAR.md": "d9e0a832bc324b49ba1677e515239e3a54bb572c9e8cafc9a5c7b23cfc073f97",
+  "ESTADO_ACTUAL.md": "71c4827266c3e29b839369f33af681d0893ab152689852e342e13bfa3f41b58a",
+  "MEJORAS_VISUALES_V3.md": "f36ef5368101438a362401cf6d48a42aa77961a27e0b8e6e6b4d19f261a6a135",
+  "README_DESPLIEGUE.md": "f7b60f6f6913f2e05ee64ebdd06d5158be20ba7b0d6a765f4764b8286d219397",
+  "RESULTADOS_PRUEBAS.md": "8b351cf3e8920547a813aee64f76d13fc7ff99ddcc66bc9a23fb3e4fe5f48a1d",
+  "RESULTADOS_UI_VISUAL.md": "738cc63a34a49c87143ff5767e4537636e02e8b9d9ac33a2f9475f24987ea399",
+  "informes/AUDITORIA_Y_PLAN_DE_CIERRE.md": "48373021de726b93a51885f64d4c904343bcda9d0f67ec195bf6941063f6579f",
+  "informes/auditoria_dependencias_corregida_fase_3.json": "323315bb390575b122ee082fbecdd2c4484a792720181738d3cea9872372af97",
+  "informes/auditoria_dependencias_fase_3.json": "ef89a3f0413eac487a8f73d3afa095acbadba00c20a0a69a1fcabddb238bb96b",
+  "informes/auditoria_desktop_fase_3.json": "92c3fbb0fb3abc1a14870d3496c6858415170746475b3239b1b0717afeb57005",
+  "informes/compilacion_android_fase_3.txt": "1a4cd02ee2fca4825b2a506d07a4ddc4000113c229d2f52543313fcb9fb94868",
+  "informes/lint_android_fase_3.json": "3975c2f0eb1b1c06b581a81f376b70b191ba9a072c3e0456f515326cf7d301d0",
+  "informes/prueba_carga_fase_3.json": "7217064f05ce950fa74855420067750468abf26365a4ad5696fbd75fc1bec684",
+  "informes/pruebas_fase_1.txt": "0e478f9ba0b8b204b66c51d65b4472baf4250a2fa6e1bc644fb7cdb96e045472",
+  "informes/pruebas_fase_2.txt": "7be9ce356b54f43e00cc35a9a9fabaf94c00cef442e8b746502d831775772196",
+  "informes/pruebas_fase_3.txt": "db6fc3d89b66d50998ffc528c478f2ece5d56fd38400976ecd8a9e77f60b153e",
+  "informes/pruebas_fase_3_actualizadas.txt": "55548c201ffe4993fbc2fb333e78e336486d5cdfe2091b5ab77034296d110691",
+  "informes/pruebas_instalables_fase_3.txt": "bdf791b42fa189323aba000e5e85b0fc1092ba64759486eee0bbdbf2d23a243d",
+  "informes/pruebas_navegador_fase_2.txt": "f37e628152fff025c8de396ce1f7559524f729a18b88f1443cbd252de4b3755c",
+  "informes/pruebas_navegador_fase_3.txt": "a954d29f3e4f5d79c96a5f3db36582da1cfb1959e342c6dfaf196eae82874635",
+  "instalables/README.md": "4aa92e847d64856c7de24cf5fcc9ba60a7b4bd49d6759569f27b661747a57309",
+  "instalables/android/app/build.gradle": "f7b622a5f2dc39fb5b1a41dd074447fc53aa333077fc5008a82c028d177e1e36",
+  "instalables/android/app/src/main/AndroidManifest.xml": "fdbb34678646c05d3f9e48576a73722ca9cbf2ed10855655f033fbdfa7167b2a",
+  "instalables/android/app/src/main/java/com/kiostap/flowpass/MainActivity.java": "d05a302f2b2a28fa49f10af1c640e3680514633ecf58e82fd7dadf49d4de7e48",
+  "instalables/android/app/src/main/res/drawable/app_icon.png": "ef068dc709af6e1243a4e0abedeeed85454a9d7c95af856c0145e8868e75d0c4",
+  "instalables/android/app/src/main/res/values/strings.xml": "5585c50a1439b7317f8cd8094f543c736bcd0a8a531f32be6a3f3f29c6533cb9",
+  "instalables/android/app/src/main/res/xml/data_extraction_rules.xml": "8ce8d234dbb2d744aa442c0ae5f32f7f7138c3149a8d64b8b6026ea443f2947d",
+  "instalables/android/build.gradle": "048ecfefe09971849fc8c9326de9d0e8af7e50e371aed980e2e1617124bb969f",
+  "instalables/android/gradle.properties": "4667473ab79d19d7b6d3f7c341c798a60b413fa3aa08587ce81809a58c797904",
+  "instalables/android/settings.gradle": "44ac2fa212d16bb4207a453ff9ec158d4a086703bd03a0ad2dce0f6aef0f150d",
+  "instalables/configure.cjs": "3c8ef6dc66613ab2b82fef035522c7f1bd3502ac3df04bc2466074250c579f40",
+  "instalables/desktop/main.cjs": "3112aea3ca5849619c035ce719f64da4494316c2d2ceb02ed97ebeced1141465",
+  "instalables/desktop/package-lock.json": "c338fe79f1f147a833b42fa46190dad940a92df7037cd3a944eb3c2bdee0dc2b",
+  "instalables/desktop/package.json": "be817b6ab53c2347964cc61000c500cee1e9c11e9e1147372c9172e8be55807c",
+  "instalables/desktop/policy.cjs": "31a26ebdce96c079c140bde4a8b84014076cee82fd5fc0c1fc22769d12519716",
+  "instalables/security.test.cjs": "58d64cc080327de319d07a0b2d3a1ce5641c8b38685c2909ea3c6e42d13416c3",
+  "render.yaml": "989c8196ec4e1d4be97c8de8bdf7f73c8cec4a5454faf918b670b2721404cc57",
+  "servidor/LEEME_COMISIONES_V037.txt": "901dfe339528ac4f7d8edd7a5ccdfcb5ed572ae1fa9ba16fd4c227060adad24e",
+  "servidor/LEEME_V036.txt": "1dd0796dc6fc3ed57abc5da7e05255b548d57bba04069748a5877684ba5cb392",
+  "servidor/LEEME_v035.txt": "8ac13805b6206d4ade2136265c942430b43583d31ef1ef1faf45bc7aaf5f21da",
+  "servidor/activation_codes.py": "1c04b3f4943198ca14934912c9d54d1226dc3087f6ea0b6630afa99ab1887eab",
+  "servidor/admin_mfa.py": "60183bf9edec47b7a1bedfedd9322123b562fb2a403151adef631b25254d3a01",
+  "servidor/backup_manager.py": "ad25faf89969dfee23eb285b29e2b729c449c442191344b2f8a41a09fd117732",
+  "servidor/browser_tests/README.md": "ca920bd5bcd9a07eafb699bee18ebd4f67f81ea3a869eee5ed60265841b54439",
+  "servidor/browser_tests/operations.cjs": "44966acb769c03396dc2ff9d2742ab1a77d155bf496d8006155b6eb3b358aa35",
+  "servidor/browser_tests/package-lock.json": "dcb3c0940de3efec3ff0543b3461ce9c2af266a07562a7389132b61fe7276ecf",
+  "servidor/browser_tests/package.json": "16b13efdf64ce29e739066e80cf4d61f76757c2d67e31667c5778170a52024dd",
+  "servidor/business_control.py": "42b6f6ed85a892d94a914991a6dda4a7f9a22e4cd4c47ade758d564b6a82bb9f",
+  "servidor/commercial_console.py": "7bf223efbf26a10827d28f9c3d1c7f3bb5c7fbc52fa49f37ee8cb75b53eec3d8",
+  "servidor/commercial_plans.py": "07a63aca6417676585b76f234989fc716625f3b05814eb72d22629a59b02f715",
+  "servidor/constraints.txt": "1e1a8bb0e2bf0bf1cf4a3424768e2af02fbfdeccf4af1f076fc17a7e161682c8",
+  "servidor/cookie_session.py": "08f4d7ecaaa14d71b100e6241de5678db8dd475fd376e5135f5c2e328ab7125c",
+  "servidor/feature_access.py": "75d779295ef7a48e525b2b677c2a3bc1f404712dd7ac88ba742d272c49f1319b",
+  "servidor/flowpass_appointments.py": "6d3074d9ccac8f589655dadd7fd4211d4e6f6d797b2cecfe1c49a776aa3d21e5",
+  "servidor/flowpass_finance.py": "0a4470e774b7fc1032ec33ba76527ca50764e2bac5806c34b181b75c598117d2",
+  "servidor/flowpass_module.py": "01957b00fc21ace83af8280ee105c5ad280c1e37630096caea6d4e5bb01f10b2",
+  "servidor/flowpass_public_booking.py": "cb1cf3a128fc934e8d870d0656aab8bc5a70474fe4bcb302dde0377d6427e074",
+  "servidor/flowpass_reminders.py": "fe9e7869b7906cfd6e20e07097fe9589ae6d363b12bc7fd18605d19f6f3fb7a1",
+  "servidor/inventory_core.py": "1f26b112a51ee5c13307f39c78c9a1952474d24e1685e43d43e2033164c919b9",
+  "servidor/operations.py": "57c9994efff1f0553cfc5e5d3d6a95811d323f036d97efe72aca137e909b8716",
+  "servidor/plan_catalog_admin.py": "083e9400719d1a92d2b4c6d92f02e9df5d3fbd341ddced1ebc8d64146d8a9a77",
+  "servidor/pytest.ini": "c793427ed6a32c472b469f7535a2a1f28b76bdc0bfd1ad1a3ee6a62392132199",
+  "servidor/reliability_core.py": "6079a88dee17d058c0cb3ac2c45db3579fdb6e04ad3bbb75b2bf59395f4a4eca",
+  "servidor/remote_backups.py": "ab54ebd5147aafc65303ebdc0769a1032210897aa5cc8503ba9fe6776910f917",
+  "servidor/requirements-test.txt": "da81696fe67c40c761f2b473d1a208395047aa959bda21917282bcc230747c38",
+  "servidor/requirements.txt": "dc12d664aee3b022848000aedecd7827b05ff63b3ebd79e564bf41f190f8f087",
+  "servidor/restaurant_operations.py": "b54a31954b66b911d27a364356ad5ab9246cd1656c1ac11db9ac7bb744fdc524",
+  "servidor/scripts/backup_manual.py": "72b58f61ef250c3b482514c88e8fc0891d1652b1f73faeab7214ddf49e217b91",
+  "servidor/scripts/build_release.py": "a79aacd6aa17538ae8383dda3756ba718c8f48525c3a365f0592434786ee076c",
+  "servidor/scripts/create_platform_admin.py": "0eed9d5827ee41c989b2ba2d266f64ba75d5114c4a378dcc3009b832d8601e56",
+  "servidor/scripts/diagnostico_local.py": "16b286b9e31f8d3d0cc52c09aad4adac57086409dbac25a6ce6e7855843dbf0d",
+  "servidor/scripts/enroll_platform_mfa.py": "22a8a53f9ea1584d0f1e242bb84e3099faa6f99126779741e57819ea77fca805",
+  "servidor/scripts/preparar_piloto.py": "d2fa71b6101a19af94f6c7deb68d22795556113a20f5fee5f30ff59eaf48eb55",
+  "servidor/scripts/restore_backup.py": "8cc11e02490327711f6698b024d5a9859178e5eb888215588b4f96a32094295e",
+  "servidor/scripts/run_browser_checks.py": "1a8c692470f6ced075f06d24905f3cf8a67198d152c788945b6254aeca953d8c",
+  "servidor/scripts/run_checks.py": "cd190c7650bb1663cb971d2fa65e1691d2ede76e3ea6748774b2e27e7b57b5dd",
+  "servidor/scripts/run_load_checks.py": "9b2460b3b7f920eae02548d62da22c269cdeabddd471f71765832926c6b06c9f",
+  "servidor/scripts/run_release_checks.py": "b0254914319505361fa3ffcc9eb4c0584e4338c9a146cd531489b5393484eddb",
+  "servidor/scripts/verificar_modulos_finales.py": "90dea678c233c6f10df3fe965f7a4dd61a297ad72d0b87352a41982a891dea16",
+  "servidor/scripts/verify_backup.py": "ff868d77f5721cde2770e8d432956c4fdcf924598ed7b63e2d410f81e4316c96",
+  "servidor/scripts/verify_package_v045.py": "161d2acd8a606ae6501243cf3eb0d2c5a1f322b1f2cb3a296d0be2e3089d962e",
+  "servidor/scripts/verify_restore_drill_v045.py": "367c642f1ca2ffd9dce7404de0e0bfdda5430ade8f65b5a6adba144b7bc25fe0",
+  "servidor/security_controls.py": "a9f259f7dbe574b956a6e34635b7785bb0115cfb4642fc0596cd85088b7dfaa1",
+  "servidor/server.py": "2c7b4347faae5a8b56d015c2f1e8027859cab55267431b07134ebd60347c8679",
+  "servidor/tests/test_activation_codes.py": "7c61ad85ce24e551f677c24f616a862f8cb60cb0dc9629d3d7c632b4993d21dd",
+  "servidor/tests/test_cart_sound_v41.py": "579e8550e7758703cbcba2a1a11b20ba7990c483aec6a0de8aa8dff4db398097",
+  "servidor/tests/test_flowpass.py": "7fb11dc1c2e4ded5841193ab58b4f9d12e308d8e38e1745b752da6ae09650554",
+  "servidor/tests/test_flowpass_appointments_v019.py": "4837950e9b03a955a88059922422052285d607f98edcc4ee3bb68cdc5531000f",
+  "servidor/tests/test_flowpass_checkout_v018.py": "72a8c6cb05c2cdddf36771bab68447ea8ecb95606b320c71a2adf9c720919fd8",
+  "servidor/tests/test_flowpass_confirm_reminders_v022.py": "3217293a760b39b473d0df4cfa5bf55f2d797c247ef8c00415d3665780d366e0",
+  "servidor/tests/test_flowpass_finance.py": "d1927d1f73695da9be333776a3600bec9ed9f98a1a2ee430ae33d443cf7bdbf2",
+  "servidor/tests/test_flowpass_public_booking_v020.py": "7e2c7701a70dd9d60fce6d0718008f53c858bfc3a7f984b9897e5d3b92bec5e3",
+  "servidor/tests/test_flowpass_reminder_queue_v023.py": "2b56e00604a8b4030dc8e95a44f5e37cf56c201c95d2aab18e058e753e0ae6a8",
+  "servidor/tests/test_flowpass_staff_v021.py": "0d8e8ef0312b98c6161a8a237dcf9ef045653c10c546824123b8c6a8954d98dc",
+  "servidor/tests/test_flowpass_ticket_checkout.py": "e76ecd151a8ef44194fd006e1c4c72e58f09caa00c71d2d08402cc3620f9c519",
+  "servidor/tests/test_flowpass_v025_operations.py": "cc2a471b38b68c4e2b93eb633c5afd96a74f0b24178a174c9a0fef800521dbef",
+  "servidor/tests/test_launch_hardening.py": "4f291d68a471ff17d4a013de83d908db090a2762a48a6828c824ce444ee60614",
+  "servidor/tests/test_offline_quotes.py": "4464092361377c6e2700df915088c84b06e85bdba595648d68d4bae41a8209b3",
+  "servidor/tests/test_prismatic_ui_v024.py": "3f992267340e6248ef40b9ec936cff09cb5b83f85f1f35da79e2827441ab5df5",
+  "servidor/tests/test_release_deploy_gates.py": "fa89b3410d23593b7d7fba884d184948c9fa8b84ef891e0ae7bdafe2d1dd5e41",
+  "servidor/tests/test_release_integrated_inventory.py": "f5a3451715065ec11f12b8f30d29d4f6ce430cb6e8577f29882b6b957cf556df",
+  "servidor/tests/test_release_inventory_details.py": "cd764e15e24f57889db2021f01260141839e0e0d97c19061be15c07bdfd057d9",
+  "servidor/tests/test_release_package_security.py": "5044ff90d8583efd8d01a38b6b9d627013d87a6bb5a7639398fde406ce0d46ab",
+  "servidor/tests/test_restaurant_operations.py": "408d1da3d6a2605fb5cdf25570f4e5068b899a4e9bbab4e3f57bf04ad17fc3b5",
+  "servidor/tests/test_v010_cash_integrity.py": "5ed665bd05d74a1a5aa6125864eb02aecbf573f47a1fb6206d47a32ed89755c8",
+  "servidor/tests/test_v010_operations.py": "4d4a3ebb22bd701ff0204faa2a844809e53cd9bbac473d45ca74b870f44c7a24",
+  "servidor/tests/test_v010_refunds.py": "c963bda18fa192ee74732f226dfd83b155274c00c1ca0ecc812d018d6ab4557d",
+  "servidor/tests/test_v010_restart_persistence.py": "a4d7ccc133d794043a416f2575b745059ff1f48b94b6a4fbc0e9bea4ae466c95",
+  "servidor/tests/test_v026_commercial_plans.py": "00c60a6e1d37028d813502af38ec798a69ef1de8fa375775e3bb339a93ca9038",
+  "servidor/tests/test_v027_commercial_console.py": "8f68ca114ee10413d7618b4260a7dcdec88227f81dcec5cebb92d9729e35b41d",
+  "servidor/tests/test_v028_piloto_comercial.py": "5be6c3b9c2a3c8c42226adc48d23d9cd3866783c88a3a9657094ee680e223a4f",
+  "servidor/tests/test_v030_private_plans.py": "4e070ff4b22cb0036f72d932e19cd9be9fce87d3afd45dedd147e6efae6aa34a",
+  "servidor/tests/test_v032_business_control.py": "8ad6f606b60f5f3997455a635ff3e8a41c58e073dcaac56f27be44c11cea75e3",
+  "servidor/tests/test_v034_payroll_expenses.py": "7a46e47fdf3bef7d66e6b69f738086159668ca4fc44d91cf1e91d920e894d888",
+  "servidor/tests/test_v037_commission_balances.py": "715752fa9fc932ae44058a843e4b9fb34f9be185ae58263ab4891d6bcef27296",
+  "servidor/tests/test_v039_edit_kiosk_caps.py": "7345b1cdda714b6dd3e613b53e444e606a86318697b24e309630ec8782c66d5e",
+  "servidor/tests/test_v039_kios_security.py": "a05a793a398628e7698393baae9df146be2949f19dbaa076356bb88f20e4da81",
+  "servidor/tests/test_v040_staff_archive.py": "03f2988c487c68f10af24a8fbe991cb78565a0f6608bc2450131e6eb01142626",
+  "servidor/tests/test_v041_business_staff_dashboard.py": "29030d096bca30c13b4bc8eed8eb9327e691942026eae4c7f87f4189491c1a5e",
+  "servidor/tests/test_v042_security_privacy.py": "364caca7b2abbf5da6044565c36ac39c8547118f7065f55689b88c5d8b5c088d",
+  "servidor/tests/test_v043_admin_mfa.py": "0c206313872b9517120192ce722a057122d1b5b08d3d2fd46bdc8aa3baae7c3b",
+  "servidor/tests/test_v044_cookie_csrf.py": "27ec2fc38e0af2a1d4860de29ca2254de710ca2212c21005fcb8e70fc98d29c4",
+  "servidor/tests/test_v045_reliability.py": "6113e52f5547f1c2162ae3b7d9bc0345f5a2e83a7d88b931e10f5330572bc80f",
+  "servidor/tests/test_v093_security.py": "964629811a06d5fe12e88b2b3fc73cf18b6be69a3f1f0bd14594e12997fbbabe",
+  "servidor/tests/test_v094_resilience.py": "b26d1b001ce951891bcac5a878a8f03b35404b6c4751eeb2720bafd4ba54ba8d",
+  "servidor/tests/test_v095_live.py": "f57694afd6822fa74bb23e2d622f32a3960079649a8161aec6c80f79fdbc8d3f",
+  "servidor/tests/test_visual_experience_v1.py": "c75f14e2ac94b05fe15361678e3669733fbc260102ec927843eb5e5f8969d607",
+  "servidor/tests/test_visual_experience_v3.py": "d2b7898378cd5850604e50907686a5fb61c33c3860b6f652bcb1f66855b317b7",
+  "servidor/tests/test_visual_feedback_v4.py": "e342b5223588c4e234cfc593b4091aa9516854b23ac208bb81263b677e7d1519",
+  "servidor/tests/test_welcome_modules.py": "577f6dafc0b30c92ddcf11067de8c947d9af1cc88f7b1cccdad02e0f5469659f",
+  "servidor/web/business_control.html": "54b302a484153d06731f511bff1d8a2652b5597f7144912827acaa32eff18380",
+  "servidor/web/cloud.html": "8b79bf28ca5cab9659cfae37f43be4a30349e603442d46c775a12065bb415d6f",
+  "servidor/web/commercial_console.html": "307cf920f28306361f8a6ba2a65692bbdecebc39d3dae18ee7687472191814a2",
+  "servidor/web/cookie_auth_v044.js": "e925c08fda26317a425bd750333d751acd8875015820e6b77268f5b1822cf662",
+  "servidor/web/demo_adapter.js": "0bfc635521cc2366db26582049b5440c09815be6a0eb03b8d4ca73c18a1c26a2",
+  "servidor/web/demo_v08.html": "339938dca0db9f708e9ac452170a370a95877d54a9d46b7d12084409a2eec81a",
+  "servidor/web/espera.html": "8e1600fa7052687026da77dcd2cfcb608306579b2bf466aed82c1ccf237eeeab",
+  "servidor/web/flowpass_cliente.html": "99f67b0f6ee668d516ca85520f2f25e64e4843220c84278f3e5ee5ba1ceec6c4",
+  "servidor/web/flowpass_panel.html": "09617dfc2ff857a587d4d1532a54db2eb7871c565f1226c8857235832b320c6f",
+  "servidor/web/flowpass_reservar.html": "979b8b12fc4bff7535fdfff0ae8baf3699c998be5319bbac76a3a1ce6368a5a7",
+  "servidor/web/icon-192.png": "ef068dc709af6e1243a4e0abedeeed85454a9d7c95af856c0145e8868e75d0c4",
+  "servidor/web/icon-512.png": "f9e95106da07846a1f674e464e1b99dc42d58a963d254d15f3a8eb3cf58e145d",
+  "servidor/web/index.html": "5961e3f9ff6f724be5a870f92902482f09504921e62feeaeda5e770dd780f827",
+  "servidor/web/instalar.html": "3cf9a490fb3589ddf0ae990b4a689066ef1fb07ea02b254a790ea754e45d9d53",
+  "servidor/web/inventario.html": "8c4e1a7756c9ef2279181d1d801034e8e8d7cb72f7ec440483726cf4e8c0d01e",
+  "servidor/web/manifest.webmanifest": "d7d56b41e715c374eda76b8b6a6f71fdb89d5781498d048df1959dad3fdf68db",
+  "servidor/web/mesa.css": "adaea07d0a9ecf3368de2c60efd85664733ac37161be96348428e9dd987493cb",
+  "servidor/web/mesas.html": "7cc8f48af748a96f2e100716d63f0ea39101b8accc8782e9609b58596a9b63c9",
+  "servidor/web/offline.html": "caaeed6925265b3ac166ab6a844943d976a3480994b855274bdce24ea2f090f4",
+  "servidor/web/offline.js": "8dbd85e172d8cda846935770d6ea8420bea48488afb9c4083b23a1ceef9679d3",
+  "servidor/web/pedido.html": "aa6a5175b30998eb22efd28c5f6910e5bb4c7eda528eabee2a18c890ee303b42",
+  "servidor/web/piloto.html": "ca7e8e8b7ea26a41221e414544ffcec3fce29cb7952e95111c1f88c5a1a9f90c",
+  "servidor/web/planes.html": "86beca80848d877fc709143a27834500fce5d275e4ab33ae6813159ecfb26d44",
+  "servidor/web/platform.html": "2262b1c0838dbd8e6b8cce183e889c9de0dfef3f5c0b88ff8b41183caca00b58",
+  "servidor/web/platform_plans.html": "0fa736b762b17e127c871e8608df4a6fb57f2c67cd860544e123d39eada8ebc9",
+  "servidor/web/premium.css": "1f6acf3617c5135b95bb9cf867016357ba28a35f1de32ec64747c8f76cdfce13",
+  "servidor/web/premium_online.html": "1f975eaf2a0e64338d9129731299daf7769d65d656dac1402dda9bc551841917",
+  "servidor/web/premium_online.js": "64a1ece562122f8f762894d2e202f83db2cc84cecb4477a4472eb7fcfaea293c",
+  "servidor/web/prismatic_glass.css": "3180beb2fba85b41db2153783e39044c983325c111d4b39bb9b1ce870987438b",
+  "servidor/web/prismatic_glass.js": "19798dd9d42eb30f06e364d8ab96668fe4c752d829bb86965dec8b971503c3f7",
+  "servidor/web/prismatic_ui_v24.css": "35d99134ff75e745e6291ab9b09661bd73b86e5cc16ae9ef64c96550702c8586",
+  "servidor/web/prismatic_ui_v24.js": "efdebef1385bca309ccb31d529c41b32079a1b88358d08e7849291e12e04c186",
+  "servidor/web/privacidad.html": "f669e1b396b3aa0f843d82fc8a1f235bf0911fc4dc8994d0c70fc049a2b8bbbb",
+  "servidor/web/restaurant_ui.js": "4fc41fc51af5218737a7d9aaf7a20f164e3a8ff4b90e790ee2ee1c5a65d375e5",
+  "servidor/web/sw.js": "edbfff839e64565efbc6fbb52a492a83aa35d2c37e968b38baef1a6ada665230",
+  "servidor/web/terminos.html": "e33e3e10be2a297374e2f9fe6e93b826d011c3b905afc842a5499d5be574a885",
+  "servidor/web/unified_app.js": "ec77d8912c8b78a0a14a7fb87c3bb5436f44334005b10bd38ae787993e675dfd",
+  "servidor/web/visual_experience_v1.css": "13085f3b1692db5a43fcee2d18103b8c10dc9bc62f54891cc2dbd444b3b965ad",
+  "servidor/web/visual_experience_v1.js": "96921d9ebcb25b9ec61c7dd428913b90c446ec4f0aba115b94099a3ed8a449c0",
+  "servidor/web/visual_experience_v3.css": "76c44bed77ca59c36379633897ecafa340798c2f324d9dbb10e39417632070f6",
+  "servidor/web/visual_experience_v3.js": "7a5c2fb1656eb7c2041c014487340eb9cb4b6fb4198a49c55ce0d83d1c991a8a",
+  "servidor/web/visual_feedback_v4.css": "b5aa0d0b60a0f51991dc0515ce597feb90d135aa45e2b63e3b54296dd0993924",
+  "servidor/web/visual_feedback_v4.js": "2f03c3852f1eea2f5b2be4c4993f66ab9767a1669a1cc361450efbc1d3304426"
 }

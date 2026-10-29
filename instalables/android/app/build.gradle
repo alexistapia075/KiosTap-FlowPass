@@ -1,0 +1,19 @@
+plugins { id 'com.android.application' }
+if (!file('src/main/res/values/server.xml').exists()) { throw new GradleException('Ejecuta KIOSTAP_URL=https://dominio-comercial node instalables/configure.cjs desde la raíz.') }
+android {
+ namespace 'com.kiostap.flowpass'
+ compileSdk 35
+ defaultConfig { applicationId 'com.kiostap.flowpass'; minSdk 26; targetSdk 35; versionCode 453; versionName '0.45.3' }
+ signingConfigs {
+  release {
+   if (System.getenv('ANDROID_KEYSTORE')) {
+    storeFile file(System.getenv('ANDROID_KEYSTORE'))
+    storePassword System.getenv('ANDROID_STORE_PASSWORD')
+    keyAlias System.getenv('ANDROID_KEY_ALIAS')
+    keyPassword System.getenv('ANDROID_KEY_PASSWORD')
+   }
+  }
+ }
+ buildTypes { release { minifyEnabled false; if (System.getenv('ANDROID_KEYSTORE')) signingConfig signingConfigs.release } }
+ compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}

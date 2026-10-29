@@ -1,0 +1,2 @@
+{"tables":true,"table_selector":true,"qr_print":true,"edit":true,"split":true,"cash_cents":6170,"stock_milli":5000,"qr_mobile":true,"booking_lost_response_reload":true,"mobile_overflow":false,"page_errors":[]}
+Browser recovery created exactly one FlowPass appointment.

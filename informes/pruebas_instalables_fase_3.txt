@@ -1,0 +1,11 @@
+✔ reject unsafe deployment origins (1.086483ms)
+✔ navigation stays in exact origin (0.248055ms)
+✔ downloads accept only own HTTPS and blob origin (0.223297ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 90.45346
