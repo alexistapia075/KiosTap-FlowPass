@@ -34,9 +34,9 @@ async def apply_security_policy(request: Request, call_next, production: bool):
 
 
 def verify_public_launch_prerequisites(environment):
-    """Fail closed on legally incomplete or unencrypted commercial deployments.
+    """Verify technical launch prerequisites without asserting legal certification.
 
-    Passing this configuration check is NOT a certification of legal compliance.
+    Passing this configuration check is NOT a certification of legal compliance.\n    Legal review remains necessary independently of service startup.
     """
     missing = []
     if not (environment.get('MESA_PUBLIC_URL') or environment.get('RENDER_EXTERNAL_URL') or '').startswith('https://'):
@@ -53,7 +53,5 @@ def verify_public_launch_prerequisites(environment):
         raw = b''
     if len(raw)!=32:
         missing.append('MESA_MFA_MASTER_KEY (32 bytes aleatorios, fuera del respaldo)')
-    if environment.get('MESA_LEGAL_REVIEW_CONFIRMED') != '1':
-        missing.append('MESA_LEGAL_REVIEW_CONFIRMED=1 (solo tras revisión profesional real)')
     if missing:
-        raise RuntimeError('Bloqueado el lanzamiento comercial: ' + '; '.join(missing))
+        raise RuntimeError('Faltan requisitos técnicos de seguridad: ' + '; '.join(missing))
