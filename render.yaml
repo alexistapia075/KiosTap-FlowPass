@@ -9,7 +9,7 @@ services:
     plan: starter
     rootDir: servidor
     buildCommand: pip install -r requirements.txt
-    startCommand: uvicorn server:app --host 0.0.0.0 --port $PORT --workers 1 --proxy-headers
+    startCommand: uvicorn render_gateway:app --host 0.0.0.0 --port $PORT --workers 1 --no-proxy-headers
     healthCheckPath: /api/health
     autoDeployTrigger: 'off'
     disk:
@@ -45,10 +45,8 @@ services:
         sync: false
       - key: AWS_DEFAULT_REGION
         sync: false
-      # Uvicorn must trust only the Render proxy address/range (not all clients).
-      # Confirm the trusted proxy range in the real hosting environment.
-      - key: FORWARDED_ALLOW_IPS
-        sync: false
+      # No se confía en encabezados de IP enviados por el cliente.
+      # Render termina TLS y la puerta de entrada adapta el esquema interno.
       # La URL pública se detecta automáticamente de RENDER_EXTERNAL_URL.
       # MESA_PUBLIC_URL sigue disponible como override en Environment para dominio propio.
       - key: MESA_PRIVACY_CONTROLLER_NAME
