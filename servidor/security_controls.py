@@ -39,7 +39,7 @@ def verify_public_launch_prerequisites(environment):
     Passing this configuration check is NOT a certification of legal compliance.
     """
     missing = []
-    if not environment.get('MESA_PUBLIC_URL', '').startswith('https://'):
+    if not (environment.get('MESA_PUBLIC_URL') or environment.get('RENDER_EXTERNAL_URL') or '').startswith('https://'):
         missing.append('MESA_PUBLIC_URL debe utilizar https://')
     if not environment.get('MESA_PRIVACY_CONTROLLER_NAME', '').strip():
         missing.append('MESA_PRIVACY_CONTROLLER_NAME')

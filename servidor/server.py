@@ -40,7 +40,7 @@ if not TRACK_KEY_FILE.exists():
     except OSError: pass
 TRACK_KEY=TRACK_KEY_FILE.read_bytes()
 PLATFORM_KEY = os.getenv('MESA_PLATFORM_KEY', '')
-PUBLIC_BASE_URL = os.getenv('MESA_PUBLIC_URL', '').rstrip('/')
+PUBLIC_BASE_URL = (os.getenv('MESA_PUBLIC_URL') or os.getenv('RENDER_EXTERNAL_URL') or '').rstrip('/')
 BUSINESS_TIMEZONE=ZoneInfo(os.getenv('MESA_BUSINESS_TIMEZONE','America/Mexico_City'))
 app = FastAPI(title='KiosTap + FlowPass — API', docs_url='/api/docs' if operating_mode() != 'production' else None, openapi_url='/openapi.json' if operating_mode() != 'production' else None)
 app.mount('/uploads', StaticFiles(directory=str(MEDIA)), name='uploads')

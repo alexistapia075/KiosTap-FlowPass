@@ -49,8 +49,8 @@ services:
       # Confirm the trusted proxy range in the real hosting environment.
       - key: FORWARDED_ALLOW_IPS
         sync: false
-      - key: MESA_PUBLIC_URL
-        sync: false
+      # La URL pública se detecta automáticamente de RENDER_EXTERNAL_URL.
+      # MESA_PUBLIC_URL sigue disponible como override en Environment para dominio propio.
       - key: MESA_PRIVACY_CONTROLLER_NAME
         sync: false
       - key: MESA_PRIVACY_CONTACT_EMAIL
