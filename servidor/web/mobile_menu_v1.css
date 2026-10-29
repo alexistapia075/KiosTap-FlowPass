@@ -1,0 +1,31 @@
+/* Mobile usability patch — preserve product colors, no data/business logic changes. */
+@media (max-width: 760px) {
+  body[data-kt-surface] .mobile-toggle {
+    min-width: 48px !important; width: 48px !important; min-height: 48px !important;
+    display: inline-flex !important; align-items: center; justify-content: center;
+    flex: 0 0 48px; font-size: 23px !important; line-height: 1 !important;
+    touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+    position: relative; z-index: 5;
+  }
+  body[data-kt-surface] :is(.topbar,.topbar-actions) {min-width:0;max-width:100%}
+  body[data-kt-surface] .topbar {
+    gap: 10px !important; flex-wrap: wrap !important;
+    padding: 10px 12px !important;
+  }
+  body[data-kt-surface] .topbar > div {min-width:0;max-width:100%}
+  body[data-kt-surface] .topbar-title,
+  body[data-kt-surface] .crumb {overflow-wrap:anywhere;line-height:1.35}
+  body[data-kt-surface] .topbar-actions {
+    display:flex;flex-wrap:wrap;gap:7px!important;align-items:center;
+  }
+  body[data-kt-surface] :is(.cloud-grid,.cloud-pane,.cloud-card,.cloud-stat,.order-card,.panel,.card) {
+    min-width:0;max-width:100%;overflow-wrap:break-word;
+  }
+  body[data-kt-surface] :is(input,select,textarea){max-width:100%;font-size:16px}
+  body[data-kt-surface] :is(button,[role="button"]){touch-action:manipulation}
+  body[data-kt-surface] :is(.cloud-card-meta,.cloud-head-note,.order-meta,.crumb){
+    opacity:1;line-height:1.5;
+  }
+  /* Keep menu overlay from obscuring the hamburger when the drawer is closed. */
+  body[data-kt-surface] .backdrop:not(.show){pointer-events:none!important}
+}
