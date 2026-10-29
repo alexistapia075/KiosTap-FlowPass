@@ -1,0 +1,42 @@
+/* KiosTap — mobile accessibility and compositing fallback, 2026-10-29.
+   Visual-only: never changes forms, payment requests or business permissions. */
+@media (max-width: 760px) {
+  /* iOS Safari: avoid nested, large-radius backdrop filters while scrolling. */
+  body[data-kt-surface] :is(.cloud-card,.cloud-pane,.cloud-stat,.module-card,.card,.panel,.metric,.order-card,.stat,.modal,.cloud-modal,[role="dialog"]) {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    animation: none !important;
+    transition: border-color .14s ease, opacity .14s ease !important;
+  }
+  body[data-kt-surface] :is(.cloud-card,.cloud-pane,.cloud-stat,.module-card,.card,.panel,.metric,.order-card,.stat) {
+    transform: none !important;
+  }
+  /* Keep a light frosted surface but avoid translucent text-on-background. */
+  body[data-kt-surface="operator"] :is(.cloud-card,.cloud-pane,.cloud-stat,.order-card),
+  body[data-kt-surface="operator-classic"] :is(.cloud-card,.cloud-pane,.cloud-stat,.order-card) {
+    background-color: #f7fbf9 !important;
+    color: #193b31 !important;
+  }
+  body[data-kt-surface="operator"] :is(.cloud-card-meta,.cloud-head-note,.cloud-stat span,.cloud-stat small,.order-meta),
+  body[data-kt-surface="operator-classic"] :is(.cloud-card-meta,.cloud-head-note,.cloud-stat span,.cloud-stat small,.order-meta) {
+    color: #405e54 !important;
+    opacity: 1 !important;
+  }
+  body[data-kt-surface] :is(input,select,textarea) {
+    font-size: max(16px, 1rem);
+  }
+  body[data-kt-surface] :is(button,input,select,textarea) {
+    touch-action: manipulation;
+  }
+  body[data-kt-surface] .kt-v4-audio {
+    max-width: 144px;
+    font-size: 12px !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-kt-surface] *, body[data-kt-surface] *::before, body[data-kt-surface] *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}
