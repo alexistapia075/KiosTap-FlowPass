@@ -1,7 +1,14 @@
 """Transport adapter security regression tests: isolated from commercial credentials."""
 import os
 from unittest.mock import patch
-from render_gateway import RenderEdgeAdapter, _is_render_edge
+import sys
+from types import ModuleType
+
+# Import the edge adapter without booting the real application or touching its database.
+_fake_server = ModuleType('server')
+_fake_server.app = object()
+with patch.dict(sys.modules, {'server': _fake_server}):
+    from render_gateway import RenderEdgeAdapter, _is_render_edge
 
 
 def test_edge_detection_requires_render_and_https():
