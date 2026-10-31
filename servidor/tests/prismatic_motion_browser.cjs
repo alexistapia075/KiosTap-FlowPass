@@ -1,7 +1,8 @@
-const { chromium } = require('playwright');
+const { chromium, webkit } = require('playwright');
 const assert = require('node:assert/strict');
 (async () => {
- const browser = await chromium.launch({headless:true});
+ for (const engine of [chromium, webkit]) {
+ const browser = await engine.launch({headless:true});
  try {
   const page = await browser.newPage({reducedMotion:'no-preference'});
   await page.goto('http://127.0.0.1:8765/premium_online.html', {waitUntil:'domcontentloaded'});
@@ -38,4 +39,5 @@ const assert = require('node:assert/strict');
   assert.equal(name,'none','Reduced motion must disable animation');
   console.log('Browser motion smoke tests passed');
  } finally {await browser.close()}
+ }
 })().catch(e=>{console.error(e);process.exitCode=1});
