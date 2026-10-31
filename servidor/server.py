@@ -1345,7 +1345,7 @@ def prismatic_ui_v24_js():return FileResponse(WEB/'prismatic_ui_v24.js',media_ty
 @app.get('/cookie_auth_v044.js')
 def cookie_auth_script():return FileResponse(WEB/'cookie_auth_v044.js',media_type='application/javascript',headers={'Cache-Control':'no-store'})
 @app.get('/premium_online.js')
-def premium_online_js():return FileResponse(WEB/'premium_online.js',media_type='application/javascript')
+def premium_online_js():return FileResponse(WEB/'premium_online.js',media_type='application/javascript',headers={'Cache-Control':'no-cache, must-revalidate'})
 @app.get('/demo-clasica')
 @app.get('/demo-premium')
 def classic():return FileResponse(WEB/'demo_v08.html')
