@@ -1441,6 +1441,10 @@ def startup():
     if os.getenv('MESA_ENABLE_DAILY_BACKUPS','1')=='1':
         threading.Thread(target=backup_loop,daemon=True,name='mesa-daily-backup').start()
 
+@app.get('/kiostap-logo-official-64.png')
+def kiostap_official_logo():
+    return FileResponse(WEB/'kiostap-logo-official-64.png',media_type='image/png',headers={'Cache-Control':'public, max-age=3600'})
+
 @app.get('/kiostap-logo-symbol.jpg')
 def official_brand_symbol():
     return FileResponse(WEB/'kiostap-logo-symbol.jpg',media_type='image/jpeg',headers={'Cache-Control':'public, max-age=3600'})
