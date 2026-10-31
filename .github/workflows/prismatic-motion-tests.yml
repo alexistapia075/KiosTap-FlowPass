@@ -1,0 +1,26 @@
+name: Prismatic Motion safety checks
+on:
+  pull_request:
+    paths:
+      - 'servidor/web/prismatic_motion_v1.css'
+      - 'servidor/web/prismatic_motion_v1.js'
+      - 'servidor/tests/test_prismatic_motion.py'
+      - '.github/workflows/prismatic-motion-tests.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'servidor/web/prismatic_motion_v1.css'
+      - 'servidor/web/prismatic_motion_v1.js'
+      - 'servidor/tests/test_prismatic_motion.py'
+jobs:
+  test-motion:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run visual motion regression checks
+        run: python -m unittest discover -s servidor/tests -p 'test_prismatic_motion.py' -v
