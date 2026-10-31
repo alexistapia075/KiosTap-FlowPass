@@ -1308,6 +1308,14 @@ def root():return FileResponse(WEB/'premium_online.html')
 @app.get('/cloud')
 def cloud():return FileResponse(WEB/'premium_online.html')
 
+@app.get('/prismatic_motion_v1.css')
+def prismatic_motion_css():
+    return FileResponse(WEB/'prismatic_motion_v1.css',media_type='text/css',headers={'Cache-Control':'public, max-age=300'})
+
+@app.get('/prismatic_motion_v1.js')
+def prismatic_motion_js():
+    return FileResponse(WEB/'prismatic_motion_v1.js',media_type='application/javascript',headers={'Cache-Control':'public, max-age=300'})
+
 @app.get('/visual_feedback_v4.css')
 def visual_feedback_v4_css():
     return FileResponse(WEB/'visual_feedback_v4.css',media_type='text/css',headers={'Cache-Control':'public, max-age=300'})
