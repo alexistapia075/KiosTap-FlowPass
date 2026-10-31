@@ -1,1 +1,16 @@
-/* Prismatic Motion temporarily disabled while investigating loading issue. */
+/* Prismatic Motion — safe CSS-only pilot. No JS listeners, observers, or delayed interactions. */
+@media (prefers-reduced-motion: no-preference) {
+  body[data-kt-surface] :is(.cloud-modal,.modal,[role="dialog"],.delivery-card) {
+    animation: kt-safe-dialog 180ms cubic-bezier(.2,.8,.2,1) both;
+  }
+  body[data-kt-surface] :is(button,a,[role="button"]):not(:disabled):active {
+    filter: brightness(.96);
+  }
+}
+@keyframes kt-safe-dialog {
+  from {opacity:.8;transform:translateY(6px)}
+  to {opacity:1;transform:translateY(0)}
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-kt-surface] :is(.cloud-modal,.modal,[role="dialog"],.delivery-card) {animation:none!important}
+}
