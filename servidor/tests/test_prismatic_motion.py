@@ -15,7 +15,7 @@ class PrismaticMotionTests(unittest.TestCase):
         self.assertIn("prefers-reduced-motion: reduce", css)
         self.assertIn("animation:none!important", css)
         self.assertIn("180ms", css)
-        self.assertIn('[role="dialog"]', css)
+        self.assertIn('#overlay .cloud-modal[role="dialog"]', css)\n        self.assertIn('.modal-layer .modal', css)\n        self.assertIn('translate:0 6px', css)
 
     def test_no_global_page_transition(self):
         css = (WEB / "prismatic_motion_v1.css").read_text(encoding="utf-8")
