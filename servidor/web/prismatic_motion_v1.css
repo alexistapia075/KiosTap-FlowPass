@@ -1,15 +1,1 @@
-/* Prismatic Motion v1 — progressive enhancement, never block business actions. */
-:root{--kt-motion-fast:150ms;--kt-motion-normal:240ms;--kt-motion-ease:cubic-bezier(.22,1,.36,1)}
-body[data-kt-surface] :is(button,a,[role="button"]){-webkit-tap-highlight-color:transparent;touch-action:manipulation}
-body[data-kt-surface] :is(button,a,[role="button"]):not(:disabled):active{filter:brightness(.98)}
-body[data-kt-surface] :is(button,a,[role="button"]):focus-visible{outline:2px solid #208c73!important;outline-offset:3px}
-@keyframes kt-motion-reveal{from{opacity:0;transform:translate3d(0,9px,0) scale(.992)}to{opacity:1;transform:none}}
-@keyframes kt-motion-sheet{from{opacity:0;transform:translate3d(0,12px,0) scale(.975)}to{opacity:1;transform:none}}
-@keyframes kt-motion-success{0%{transform:scale(.96);opacity:.6}100%{transform:scale(1);opacity:1}}
-body[data-kt-surface] .kt-motion-enter{animation:kt-motion-reveal var(--kt-motion-normal) var(--kt-motion-ease) both}
-body[data-kt-surface] .kt-motion-dialog-enter{animation:kt-motion-sheet 220ms var(--kt-motion-ease) both}
-body[data-kt-surface] .kt-motion-confirm{animation:kt-motion-success 280ms var(--kt-motion-ease) both}
-body[data-kt-surface] :is(button,a,[role="button"]).kt-motion-pressed{transform:scale(.985);transition:transform 100ms ease}
-body[data-kt-surface] :is(.cloud-modal,.modal,[role="dialog"],.delivery-card).kt-motion-dialog-enter{transform-origin:center top}
-@media(max-width:760px){body[data-kt-surface] .kt-motion-dialog-enter{animation-duration:190ms}body[data-kt-surface] .kt-motion-enter{animation-duration:190ms}}
-@media(prefers-reduced-motion:reduce){body[data-kt-surface] :is(.kt-motion-enter,.kt-motion-dialog-enter,.kt-motion-confirm){animation:none!important}body[data-kt-surface] .kt-motion-pressed{transform:none!important}}
+/* Prismatic Motion temporarily disabled while investigating loading issue. */
