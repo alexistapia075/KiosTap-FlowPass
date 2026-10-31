@@ -211,7 +211,32 @@ body[data-kt-surface="flowpass-operator"] .fp-fin-tabs .fp-fin-tab {display:inli
  body[data-kt-surface="flowpass-operator"] .fp-fin-tabs :is(button,.fp-fin-tab) {white-space:normal!important;text-align:center;justify-content:center;min-width:0;padding:11px 6px!important;font-size:12px!important;line-height:1.25}
 }
 @media(max-width:390px) {body[data-kt-surface="flowpass-operator"] .fp-fin-tabs {grid-template-columns:repeat(2,minmax(0,1fr))}}
-</style></head><body data-kt-surface="flowpass-operator" class="fp-ui-v31"><div class="layout"><aside class="sidebar"><div class="brand">Flow<i>Pass</i><small>by KiosTap · corrección v0.35</small></div><a class="side-link" href="/">← Mis servicios</a><p>FlowPass · Turnos, cobros y caja independiente para negocios de servicios.</p></aside><main class="main" id="app"><div class="top" data-prism-theme="flowpass"><div><div class="eyebrow">ATENCIÓN EN TIEMPO REAL</div><h1>Control de turnos<span style="color:#9fe7c5">.</span></h1><p class="muted">Menos filas físicas. Más claridad para tus clientes.</p></div><div class="controls"><select id="business" aria-label="Elegir establecimiento"><option>Conectando…</option></select><span class="badge off" id="status">Cargando</span><button id="queue-toggle" class="fp-v36-toggle" type="button" hidden>Activar turnos</button><button id="refresh">↻ Actualizar</button></div></div><div id="auth" class="panel hidden"><h2>Accede a FlowPass</h2><p class="muted">Inicia sesión en KiosTap para gestionar tus turnos. También puedes registrar un negocio que solo use FlowPass.</p><a class="button primary" href="/">Iniciar sesión o registrarme</a></div><div id="license" class="panel hidden" role="status" style="border:1px solid #d6b77c55;background:linear-gradient(135deg,#2b2920,#17272c);padding:30px;margin-top:24px"><div class="eyebrow" style="color:#f2dba5">ACTIVACIÓN FLOWPASS</div><h2 style="font-size:30px;margin-top:10px">Activa FlowPass en este negocio</h2><p id="license-reason" class="muted">Tu negocio necesita una suscripción vigente de FlowPass. Puedes contratarlo sin usar los pedidos de KiosTap.</p><p class="muted">Contacta al administrador de KiosTap para contratar o renovar el servicio. Cuando se registre un pago comprobado, el acceso se activará para todo el equipo autorizado.</p><form id="redeem-form" style="margin-top:20px;padding:20px;border:1px solid #ffffff22;border-radius:16px;background:#101d22">
+<style id="fp-contrast-v37">
+/* Los estilos glass marcan los botones con data-kt-glass y sobreescriben color.
+   Esta regla posterior da prioridad al contraste de las pestañas de FlowPass. */
+body[data-kt-surface="flowpass-operator"] .fp-fin-tabs button.kt-glass[data-kt-glass],
+body[data-kt-surface="flowpass-operator"] .fp-fin-tabs a.kt-glass[data-kt-glass],
+body[data-kt-surface="flowpass-operator"] .fp-fin-tabs button,
+body[data-kt-surface="flowpass-operator"] .fp-fin-tabs a.fp-fin-tab {
+  color:#123d35!important;-webkit-text-fill-color:#123d35!important;
+  opacity:1!important;text-shadow:none!important;
+  background:#f1fcf8!important;border-color:#9acdbb!important;
+}
+body[data-kt-surface="flowpass-operator"] .fp-fin-tabs button.on.kt-glass,
+body[data-kt-surface="flowpass-operator"] .fp-fin-tabs button.on{
+  background:#bcefe0!important;color:#104738!important;
+  -webkit-text-fill-color:#104738!important;border-color:#49ae91!important;
+}
+body[data-kt-surface="flowpass-operator"] .fp-fin-tabs button:disabled {
+  color:#526c64!important;-webkit-text-fill-color:#526c64!important;
+  opacity:.78!important;
+}
+body[data-kt-surface="flowpass-operator"] .panel button:disabled,
+body[data-kt-surface="flowpass-operator"] button.primary:disabled{
+ color:#335d53!important;-webkit-text-fill-color:#335d53!important;
+ background:#ddf5ec!important;opacity:.83!important;
+}
+</style></style></head><body data-kt-surface="flowpass-operator" class="fp-ui-v31"><div class="layout"><aside class="sidebar"><div class="brand">Flow<i>Pass</i><small>by KiosTap · corrección v0.35</small></div><a class="side-link" href="/">← Mis servicios</a><p>FlowPass · Turnos, cobros y caja independiente para negocios de servicios.</p></aside><main class="main" id="app"><div class="top" data-prism-theme="flowpass"><div><div class="eyebrow">ATENCIÓN EN TIEMPO REAL</div><h1>Control de turnos<span style="color:#9fe7c5">.</span></h1><p class="muted">Menos filas físicas. Más claridad para tus clientes.</p></div><div class="controls"><select id="business" aria-label="Elegir establecimiento"><option>Conectando…</option></select><span class="badge off" id="status">Cargando</span><button id="queue-toggle" class="fp-v36-toggle" type="button" hidden>Activar turnos</button><button id="refresh">↻ Actualizar</button></div></div><div id="auth" class="panel hidden"><h2>Accede a FlowPass</h2><p class="muted">Inicia sesión en KiosTap para gestionar tus turnos. También puedes registrar un negocio que solo use FlowPass.</p><a class="button primary" href="/">Iniciar sesión o registrarme</a></div><div id="license" class="panel hidden" role="status" style="border:1px solid #d6b77c55;background:linear-gradient(135deg,#2b2920,#17272c);padding:30px;margin-top:24px"><div class="eyebrow" style="color:#f2dba5">ACTIVACIÓN FLOWPASS</div><h2 style="font-size:30px;margin-top:10px">Activa FlowPass en este negocio</h2><p id="license-reason" class="muted">Tu negocio necesita una suscripción vigente de FlowPass. Puedes contratarlo sin usar los pedidos de KiosTap.</p><p class="muted">Contacta al administrador de KiosTap para contratar o renovar el servicio. Cuando se registre un pago comprobado, el acceso se activará para todo el equipo autorizado.</p><form id="redeem-form" style="margin-top:20px;padding:20px;border:1px solid #ffffff22;border-radius:16px;background:#101d22">
   <label for="activation-code" style="display:block;margin-bottom:8px;font-size:13px;font-weight:700">¿Ya tienes tu código de activación?</label>
   <div style="display:flex;gap:10px;flex-wrap:wrap"><input id="activation-code" type="text" maxlength="100" autocomplete="off" spellcheck="false" autocapitalize="characters" placeholder="KT-FP-XXXXXX-XXXXXX-XXXXXX-XXXXXX" aria-label="Código de activación FlowPass" required style="min-width:230px;flex:1;background:#0d171d;color:#eafff8;border:1px solid #4a6b63;border-radius:12px;padding:13px;font-size:14px;letter-spacing:.025em"><button type="submit" class="primary">Activar licencia</button></div>
   <small style="display:block;color:#9bb7ae;margin-top:9px">El código es exclusivo de esta empresa. Únicamente el propietario o el administrador pueden activarlo.</small>
