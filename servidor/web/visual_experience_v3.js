@@ -68,16 +68,23 @@
     frame=requestAnimationFrame(()=>{frame=0;const batch=[...pending];pending.clear();batch.forEach(decorate);});
   });
   observer.observe(body,{childList:true,subtree:true});
-  // Re-entrance only on recognized navigation clicks, never on live polling.
-  if(!reduced)body.addEventListener('click',event=>{
-    const trigger=event.target.closest('[data-page],.nav button,.side-link');
-    if(!trigger||trigger.hasAttribute('disabled'))return;
-    setTimeout(()=>{
-      const view=document.querySelector('#screen,#view,#app .content,#app main,.main .content');
-      if(!view)return;
+  // Transiciones sin retrasar navegación ni reconstruir vistas: observar nodos nuevos.
+  let viewFrame=0;
+  const viewObserver=new MutationObserver(records=>{
+    let changed=false;
+    for(const rec of records) {
+      if(rec.type==='childList'&&rec.addedNodes.length&&
+        (rec.target.id==='screen'||rec.target.id==='view'||rec.target.id==='app')) changed=true;
+    }
+    if(!changed||reduced||viewFrame)return;
+    viewFrame=requestAnimationFrame(()=>{
+      viewFrame=0;
+      const view=document.querySelector('#screen,#view,#app .content,#app main');
+      if(!view||view.matches('[hidden]'))return;
       view.classList.remove('kt-v3-enter');
-      void view.offsetWidth;
-      view.classList.add('kt-v3-enter');
-    },65);
-  },{passive:true});
+      requestAnimationFrame(()=>view.classList.add('kt-v3-enter'));
+    });
+  });
+  viewObserver.observe(body,{childList:true,subtree:true});
+
 })();
