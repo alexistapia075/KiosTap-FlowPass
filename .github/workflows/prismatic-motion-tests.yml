@@ -29,10 +29,10 @@ jobs:
       - name: Install browser for smoke testing
         run: |
           npm install --no-save --no-package-lock playwright@1.56.1
-          npx playwright install --with-deps chromium
+          npx playwright install --with-deps chromium webkit
       - name: Run visual motion regression checks
         run: python -m unittest discover -s servidor/tests -p 'test_prismatic_motion.py' -v
-      - name: Test window animations in Chromium
+      - name: Test window animations in Chromium and WebKit
         run: |
           (cd servidor/web && python -m http.server 8765 --bind 127.0.0.1) &
           node servidor/tests/prismatic_motion_browser.cjs
