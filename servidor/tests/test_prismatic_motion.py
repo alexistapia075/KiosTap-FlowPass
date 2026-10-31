@@ -19,6 +19,13 @@ class PrismaticMotionTests(unittest.TestCase):
         self.assertIn('.modal-layer .modal', css)
         self.assertIn('translate:0 6px', css)
 
+    def test_safe_extended_effects(self):
+        css = (WEB / "prismatic_motion_v1.css").read_text(encoding="utf-8")
+        for expected in ("kt-v3-screen-in", "kt-v3-pop", ".auth-shell", ".fp-fin-page", ".nav-item"):
+            self.assertIn(expected, css)
+        self.assertNotIn("pointer-events:none", css)
+        self.assertNotIn("transition:all", css)
+
     def test_no_global_page_transition(self):
         css = (WEB / "prismatic_motion_v1.css").read_text(encoding="utf-8")
         for selector in ("#screen", "#view", ".fp-fin-page", ".main", ".layout"):
