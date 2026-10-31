@@ -1,6 +1,7 @@
-/* Prismatic Motion — safe CSS-only pilot. No JS listeners, observers, or delayed interactions. */
+/* Prismatic Motion V2 — piloto seguro: CSS puro, sin interceptar eventos.
+   Solo anima dialogs visibles: no afecta caja, pedidos, navegación o login. */
 @media (prefers-reduced-motion: no-preference) {
-  body[data-kt-surface] :is(.cloud-modal,.modal,[role="dialog"],.delivery-card) {
+  body[data-kt-surface] :is(.cloud-modal,.modal,[role="dialog"]):not([hidden]):not([aria-hidden="true"]) {
     animation: kt-safe-dialog 180ms cubic-bezier(.2,.8,.2,1) both;
   }
   body[data-kt-surface] :is(button,a,[role="button"]):not(:disabled):active {
@@ -12,5 +13,7 @@
   to {opacity:1;transform:translateY(0)}
 }
 @media (prefers-reduced-motion: reduce) {
-  body[data-kt-surface] :is(.cloud-modal,.modal,[role="dialog"],.delivery-card) {animation:none!important}
+  body[data-kt-surface] :is(.cloud-modal,.modal,[role="dialog"]) {
+    animation:none!important;
+  }
 }
