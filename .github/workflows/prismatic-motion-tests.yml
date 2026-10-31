@@ -15,7 +15,7 @@ on:
       - 'servidor/tests/test_prismatic_motion.py'
 jobs:
   test-motion:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
     steps:
