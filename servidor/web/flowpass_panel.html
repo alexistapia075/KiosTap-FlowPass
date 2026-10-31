@@ -236,6 +236,103 @@ body[data-kt-surface="flowpass-operator"] button.primary:disabled{
  color:#335d53!important;-webkit-text-fill-color:#335d53!important;
  background:#ddf5ec!important;opacity:.83!important;
 }
+<style id="fp-polish-v38">
+/* FlowPass V38: typography, rhythm, contrast and responsive layout. */
+body[data-kt-surface="flowpass-operator"]{
+ --fp-radius:22px;--fp-ink:#123b36;--fp-sub:#486760;
+ -webkit-font-smoothing:antialiased;
+}
+body[data-kt-surface="flowpass-operator"] .main{min-width:0}
+body[data-kt-surface="flowpass-operator"] .top h1{
+ letter-spacing:-.045em;line-height:1.08;text-wrap:balance;
+}
+body[data-kt-surface="flowpass-operator"] .fp-fin-tabs{
+ gap:9px;padding:18px 0 22px;margin-bottom:18px;
+}
+body[data-kt-surface="flowpass-operator"] .fp-fin-tabs :is(button,.fp-fin-tab){
+ border-radius:14px!important;min-height:46px;
+ font-weight:760!important;letter-spacing:.005em;
+ transition:background .18s ease,border-color .18s ease,box-shadow .18s ease!important;
+}
+body[data-kt-surface="flowpass-operator"] .fp-fin-tabs button.on{
+ box-shadow:inset 0 1px 0 #ffffffbf,0 5px 14px #135d4930!important;
+}
+body[data-kt-surface="flowpass-operator"] .metrics{
+ gap:14px;margin:24px 0;
+}
+body[data-kt-surface="flowpass-operator"] .metric{
+ min-width:0;border-radius:var(--fp-radius);
+}
+body[data-kt-surface="flowpass-operator"] .metric strong{
+ font-variant-numeric:tabular-nums;letter-spacing:-.045em;
+}
+body[data-kt-surface="flowpass-operator"] .panel{
+ min-width:0;border-radius:var(--fp-radius);
+}
+body[data-kt-surface="flowpass-operator"] :is(.metric,.panel,.fp-fin-panel){
+ overflow-wrap:break-word;
+}
+body[data-kt-surface="flowpass-operator"] :is(input,select,textarea){
+ max-width:100%;min-height:42px;
+}
+body[data-kt-surface="flowpass-operator"] :is(button,a,[role="button"]){
+ touch-action:manipulation;
+}
+body[data-kt-surface="flowpass-operator"] :is(button,a,[role="button"]):focus-visible{
+ outline:3px solid #37b598!important;outline-offset:3px!important;
+}
+@media(max-width:1050px){
+ body[data-kt-surface="flowpass-operator"] .metrics{
+  grid-template-columns:repeat(2,minmax(0,1fr));
+ }
+}
+@media(max-width:760px){
+ body[data-kt-surface="flowpass-operator"] .layout{display:block!important}
+ body[data-kt-surface="flowpass-operator"] .sidebar{
+  position:relative!important;min-height:0!important;
+  padding:18px 18px 14px!important;gap:12px!important;
+ }
+ body[data-kt-surface="flowpass-operator"] .sidebar p{display:none}
+ body[data-kt-surface="flowpass-operator"] .main{padding:0!important}
+ body[data-kt-surface="flowpass-operator"] .top h1{
+  font-size:clamp(30px,8.5vw,45px)!important;
+ }
+ body[data-kt-surface="flowpass-operator"] .fp-fin-tabs{
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  gap:7px!important;
+ }
+ body[data-kt-surface="flowpass-operator"] .fp-fin-tabs :is(button,.fp-fin-tab){
+  min-height:50px;padding:10px 6px!important;
+  font-size:12px!important;line-height:1.3;
+ }
+ body[data-kt-surface="flowpass-operator"] .metrics{
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px;
+ }
+ body[data-kt-surface="flowpass-operator"] .metric{padding:16px!important}
+ body[data-kt-surface="flowpass-operator"] .metric strong{
+  font-size:clamp(30px,8vw,43px)!important;
+ }
+ body[data-kt-surface="flowpass-operator"] .metric :is(span,small){
+  font-size:12px!important;line-height:1.45;
+ }
+ body[data-kt-surface="flowpass-operator"] .kt-v4-audio{
+  bottom:calc(18px + env(safe-area-inset-bottom))!important;
+  right:12px!important;top:auto!important;max-width:132px;
+ }
+ body[data-kt-surface="flowpass-operator"] :is(input,select,textarea){
+  font-size:16px!important;
+ }
+}
+@media(max-width:380px){
+ body[data-kt-surface="flowpass-operator"] .fp-fin-tabs{
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+ }
+}
+@media(prefers-reduced-motion:reduce){
+ body[data-kt-surface="flowpass-operator"] .fp-fin-tabs :is(button,.fp-fin-tab){
+  transition:none!important;
+ }
+}
 </style></head><body data-kt-surface="flowpass-operator" class="fp-ui-v31"><div class="layout"><aside class="sidebar"><div class="brand">Flow<i>Pass</i><small>by KiosTap · corrección v0.35</small></div><a class="side-link" href="/">← Mis servicios</a><p>FlowPass · Turnos, cobros y caja independiente para negocios de servicios.</p></aside><main class="main" id="app"><div class="top" data-prism-theme="flowpass"><div><div class="eyebrow">ATENCIÓN EN TIEMPO REAL</div><h1>Control de turnos<span style="color:#9fe7c5">.</span></h1><p class="muted">Menos filas físicas. Más claridad para tus clientes.</p></div><div class="controls"><select id="business" aria-label="Elegir establecimiento"><option>Conectando…</option></select><span class="badge off" id="status">Cargando</span><button id="queue-toggle" class="fp-v36-toggle" type="button" hidden>Activar turnos</button><button id="refresh">↻ Actualizar</button></div></div><div id="auth" class="panel hidden"><h2>Accede a FlowPass</h2><p class="muted">Inicia sesión en KiosTap para gestionar tus turnos. También puedes registrar un negocio que solo use FlowPass.</p><a class="button primary" href="/">Iniciar sesión o registrarme</a></div><div id="license" class="panel hidden" role="status" style="border:1px solid #d6b77c55;background:linear-gradient(135deg,#2b2920,#17272c);padding:30px;margin-top:24px"><div class="eyebrow" style="color:#f2dba5">ACTIVACIÓN FLOWPASS</div><h2 style="font-size:30px;margin-top:10px">Activa FlowPass en este negocio</h2><p id="license-reason" class="muted">Tu negocio necesita una suscripción vigente de FlowPass. Puedes contratarlo sin usar los pedidos de KiosTap.</p><p class="muted">Contacta al administrador de KiosTap para contratar o renovar el servicio. Cuando se registre un pago comprobado, el acceso se activará para todo el equipo autorizado.</p><form id="redeem-form" style="margin-top:20px;padding:20px;border:1px solid #ffffff22;border-radius:16px;background:#101d22">
   <label for="activation-code" style="display:block;margin-bottom:8px;font-size:13px;font-weight:700">¿Ya tienes tu código de activación?</label>
   <div style="display:flex;gap:10px;flex-wrap:wrap"><input id="activation-code" type="text" maxlength="100" autocomplete="off" spellcheck="false" autocapitalize="characters" placeholder="KT-FP-XXXXXX-XXXXXX-XXXXXX-XXXXXX" aria-label="Código de activación FlowPass" required style="min-width:230px;flex:1;background:#0d171d;color:#eafff8;border:1px solid #4a6b63;border-radius:12px;padding:13px;font-size:14px;letter-spacing:.025em"><button type="submit" class="primary">Activar licencia</button></div>
