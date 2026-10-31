@@ -25,7 +25,7 @@
 @keyframes kt-v3-highlight {from{box-shadow:0 0 0 0 rgba(24,160,117,.22)}to{box-shadow:0 0 0 8px rgba(24,160,117,0)}}
 @media (prefers-reduced-motion: no-preference) {
  /* KiosTap section content is recreated by its existing navigation renderer. */
- body[data-kt-surface] #app .main > :is(.page,.page-body,.content,.workspace,section:not(.modal)) {
+ body[data-kt-surface] #app .main > #page-content {
    animation:kt-v3-screen-in 230ms cubic-bezier(.22,1,.36,1) both;
  }
  /* FlowPass uses hidden/display toggling for its finance tabs. */
