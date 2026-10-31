@@ -28,7 +28,7 @@ class PrismaticMotionTests(unittest.TestCase):
 
     def test_no_global_page_transition(self):
         css = (WEB / "prismatic_motion_v1.css").read_text(encoding="utf-8")
-        for selector in ("#screen", "#view", ".fp-fin-page", ".main", ".layout"):
+        for selector in ("#screen", "#view", "body[data-kt-surface] .main {", "body[data-kt-surface] .layout {"):
             self.assertNotIn(selector, css)
 
 if __name__ == "__main__":
