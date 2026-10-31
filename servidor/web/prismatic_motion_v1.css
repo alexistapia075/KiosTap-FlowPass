@@ -1,7 +1,8 @@
-/* Prismatic Motion V2 — piloto seguro: CSS puro, sin interceptar eventos.
-   Solo anima dialogs visibles: no afecta caja, pedidos, navegación o login. */
+/* Prismatic Motion V2 — ventanas de KiosTap, solo CSS y sin listeners. */
 @media (prefers-reduced-motion: no-preference) {
-  body[data-kt-surface] :is(.cloud-modal,.modal,[role="dialog"]):not([hidden]):not([aria-hidden="true"]) {
+  body[data-kt-surface] #overlay .cloud-modal[role="dialog"],
+  body[data-kt-surface] .modal-layer .modal,
+  body[data-kt-surface] [role="dialog"].fp-dialog {
     animation: kt-safe-dialog 180ms cubic-bezier(.2,.8,.2,1) both;
   }
   body[data-kt-surface] :is(button,a,[role="button"]):not(:disabled):active {
@@ -9,11 +10,11 @@
   }
 }
 @keyframes kt-safe-dialog {
-  from {opacity:.8;transform:translateY(6px)}
-  to {opacity:1;transform:translateY(0)}
+  from {opacity:.8;translate:0 6px}
+  to {opacity:1;translate:0 0}
 }
 @media (prefers-reduced-motion: reduce) {
-  body[data-kt-surface] :is(.cloud-modal,.modal,[role="dialog"]) {
-    animation:none!important;
-  }
+  body[data-kt-surface] #overlay .cloud-modal,
+  body[data-kt-surface] .modal-layer .modal,
+  body[data-kt-surface] [role="dialog"].fp-dialog {animation:none!important}
 }
