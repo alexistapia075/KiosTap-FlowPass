@@ -247,3 +247,14 @@ body.kitchen-focus .kitchen-stage{min-height:calc(100dvh - 160px)}
 .kt-staff-module-item:has(input:checked){border-color:#67b79b;background:#e8f9ef}
 .kt-staff-module-item:focus-within{outline:2px solid #178e6c;outline-offset:2px}
 @media(max-width:530px){.kt-staff-module-list{grid-template-columns:1fr}}
+
+/* Sidebar on iOS: scroll the drawer itself, never the page beneath it. */
+@media(max-width:760px){
+  #kt-business-sidebar.sidebar{
+    height:100dvh;
+    overflow-y:auto;
+    overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch;
+    touch-action:pan-y;
+  }
+}
