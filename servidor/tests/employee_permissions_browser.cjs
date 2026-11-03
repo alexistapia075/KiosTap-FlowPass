@@ -12,17 +12,17 @@ async function run(engine,viewport){
   await page.addInitScript(()=>{
    sessionStorage.setItem('mesa-v093-token','cookie-session');
   });
-  let created=null,modified=null;
+  let created=null,modified=null,employeeMode=false;
   await page.route('**/api/**',async route=>{
     const path=new URL(route.request().url()).pathname;
     const method=route.request().method();
     const json=(body,status=200)=>route.fulfill({status,contentType:'application/json',body:JSON.stringify(body)});
     if(path==='/api/health')return json({mode:'pilot'});
-    if(path==='/api/me')return json({user:{id:'test-owner',display_name:'Dueño',is_platform_admin:false},businesses:[{id:'test-biz',name:'Negocio de prueba',slug:'negocio-de-prueba',color:'#177b62',role:'owner'}]});
+    if(path==='/api/me')return json({user:{id:employeeMode?'test-worker':'test-owner',display_name:employeeMode?'Empleado':'Dueño',is_platform_admin:false},businesses:[{id:'test-biz',name:'Negocio de prueba',slug:'negocio-de-prueba',color:'#177b62',role:employeeMode?'kitchen':'owner'}]});
     if(path==='/api/businesses/test-biz/modules')return json({
       orders:{enabled:true,subscription:'trial'},flowpass:{enabled:false},
       plan:{kiosk_employee_limit:6,kiosk_active_employees:1},
-      navigation:['dashboard','orders','catalog','cashier','kitchen','history','products','staff','settings','audit']
+      navigation:employeeMode?['dashboard','catalog']:['dashboard','orders','catalog','cashier','kitchen','history','products','staff','settings','audit']
     });
     if(path==='/api/businesses/test-biz/products')return json({products:[]});
     if(path==='/api/businesses/test-biz/orders')return json({orders:[]});
@@ -71,6 +71,13 @@ async function run(engine,viewport){
   await page.locator('.cloud-modal form button[type="submit"]').click();
   await page.waitForFunction(()=>!document.querySelector('.cloud-modal'),{timeout:10000});
   assert.deepEqual(new Set(modified?.modules),new Set(['kitchen','catalog']));
+  employeeMode=true;
+  await page.reload({waitUntil:'domcontentloaded'});
+  await page.locator('#app .nav-item[data-page="dashboard"]').waitFor({state:'attached',timeout:12000});
+  assert.equal(await page.locator('#app .nav-item[data-page="staff"]').count(),0);
+  assert.equal(await page.locator('#app .nav-item[data-page="cashier"]').count(),0);
+  assert.equal(await page.locator('#app .nav-item[data-page="kitchen"]').count(),0);
+  assert.equal(await page.locator('#app .nav-item[data-page="catalog"]').count(),1);
   console.log(engine.name(),viewport.width,'PASS');
  } finally{await browser.close()}
 }
