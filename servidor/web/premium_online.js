@@ -216,8 +216,25 @@ function pageHeader(kicker,title,description,actions=''){return `<header class="
 function blank(icon,title,description){return `<div class="cloud-empty"><span class="emoji">${icon}</span><strong>${title}</strong><p>${description}</p></div>`}
 async function loadModules(){const bid=state.bid;if(!bid)return;const modules=await api('/businesses/'+encodeURIComponent(bid)+'/modules');if(state.bid===bid)state.modules=modules;}
 const sharedPages=new Set(['services','staff','settings','audit','platform']);
-function allowedPages(){const p=pages[state.role]||[];return p.filter(k=>state.modules?.orders?.enabled||sharedPages.has(k));}
+const staffModuleChoices=['dashboard','orders','catalog','cashier','kitchen','history','products','settings'];
+const staffModuleDefaults={cashier:['catalog','cashier','history'],kitchen:['kitchen']};
+const staffOrderModules=['dashboard','orders','cashier','kitchen','history'];
+const staffProductModules=['orders','catalog','cashier','kitchen','products'];
+function allowedPages(){
+ const selected=Array.isArray(state.modules?.navigation)?state.modules.navigation:(pages[state.role]||[]);
+ return [...new Set(['services',...selected])].filter(k=>
+   (state.modules?.orders?.enabled||sharedPages.has(k)) &&
+   (state.role==='owner'||state.role==='platform'||k==='services'||staffModuleChoices.includes(k))
+ );
+}
+function canWatchOrders(){return allowedPages().some(k=>staffOrderModules.includes(k))}
 function nav(){return allowedPages().map(k=>[k,symbols[k],titles[k]])}
+function moduleCheckboxes(selected=[]){
+ const chosen=new Set(selected);
+ return '<fieldset class="kt-staff-module-list"><legend>Secciones visibles para este empleado</legend>'+
+ staffModuleChoices.map(k=>'<label class="kt-staff-module-item"><input type="checkbox" name="modules" value="'+k+'" '+(chosen.has(k)?'checked':'')+'><span>'+esc(titles[k])+'</span></label>').join('')+
+ '</fieldset><p class="cloud-head-note">Las opciones controlan la visibilidad; el cobro y los cambios en Cocina dependen del rol y la licencia. «Mis servicios» siempre está disponible.</p>';
+}
 function serviceCard(active,icon,title,desc,action,button,detail=''){
 return `<article class="module-card ${active?'is-active':'is-locked'}"><div class="module-icon">${icon}</div><div class="module-meta"><span>${active?'ACTIVO':'NO CONTRATADO'}</span></div><h3>${esc(title)}</h3><p>${esc(desc)}</p>${detail?`<p class="module-detail">${esc(detail)}</p>`:''}<button class="btn ${active?'':'btn-light'}" data-op="${action}" ${!action?'disabled':''}>${esc(button)}</button></article>`;
 }
@@ -339,7 +356,18 @@ function platformPage(){if(!can('platform'))return blank('🔒','Acceso restring
  <button class="btn btn-light" data-op="backup-now">Crear y comprobar respaldo ahora</button></div>`}
 function productEditor(p=null){state.editing=p?.id||null;const extras=(p?.extras||[]).map(x=>x.name+' | '+(x.price_cents/100).toFixed(2)).join('\n');
  modalForm(p?'Editar producto':'Agregar producto','Los precios se guardan en el servidor y se validan al crear cada pedido.',`<label>Nombre del producto<input class="field" name="name" required maxlength="100" value="${esc(p?.name||'')}"></label><label>Categoría<input class="field" name="category" required maxlength="60" value="${esc(p?.category||'Comidas')}"></label><label>Descripción<input class="field" name="description" maxlength="200" value="${esc(p?.description||'')}"></label><label>Precio (MXN)<input class="field" name="price" type="number" min="0" max="100000" step="0.01" required value="${p?(p.price_cents/100).toFixed(2):''}"></label><label>Extras (uno por línea: nombre | precio)<textarea class="field" name="extras" rows="4" maxlength="1500" placeholder="Queso extra | 12.00">${esc(extras)}</textarea></label><label class="extra-line"><input type="checkbox" name="available" ${p?.available!==false?'checked':''}> Disponible para clientes</label>`,p?'Guardar cambios':'Crear producto');state.modal='product';}
-function staffEditor(){state.modal='staff-add';modalForm('Nuevo empleado','Solo el dueño puede crear cuentas de cajero o cocina. La contraseña debe tener 12 o más caracteres.',`<label>Nombre completo<input class="field" name="name" required maxlength="100"></label><label>Correo para iniciar sesión<input class="field" type="email" name="email" required maxlength="254"></label><label>Rol<select class="field" name="role"><option value="cashier">Cajero · puede cobrar</option><option value="kitchen">Cocina · puede preparar</option></select></label><label>Contraseña inicial<input class="field" type="password" name="password" minlength="12" required autocomplete="new-password"></label>`,'Crear cuenta')}
+function staffEditor(){
+ state.modal='staff-add';
+ modalForm('Nuevo empleado','Elige el rol operativo y marca las secciones que podrá ver. Contraseña de 12 caracteres como mínimo.',
+ `<label>Nombre completo<input class="field" name="name" required maxlength="100"></label><label>Correo para iniciar sesión<input class="field" type="email" name="email" required maxlength="254"></label><label>Rol<select class="field" name="role"><option value="cashier">Cajero · puede cobrar</option><option value="kitchen">Cocina · puede preparar</option></select></label><label>Contraseña inicial<input class="field" type="password" name="password" minlength="12" required autocomplete="new-password"></label>`+moduleCheckboxes(staffModuleDefaults.cashier),'Crear cuenta');
+}
+function staffPermissions(id){
+ const employee=state.staff.find(x=>x.id===id);
+ if(!employee||employee.role==='owner')return notice('No se pueden modificar los permisos del propietario.',true);
+ state.editing=id;state.modal='staff-permissions';
+ modalForm('Secciones de '+employee.display_name,'Selecciona los módulos visibles; las operaciones siguen protegidas por el rol.',
+ moduleCheckboxes(employee.modules||staffModuleDefaults[employee.role]||[]),'Guardar secciones');
+}
 function changePassword(){state.modal='change-password';modalForm('Cambiar mi contraseña','Tu nueva contraseña tendrá al menos 12 caracteres. Las demás sesiones de esta cuenta se cerrarán.',`<label>Contraseña actual<input type="password" name="current_password" class="field" required></label><label>Nueva contraseña<input type="password" name="new_password" class="field" minlength="12" required autocomplete="new-password"></label>`,'Actualizar contraseña')}
 function staffReset(id){state.editing=id;state.modal='staff-reset';modalForm('Restablecer contraseña','El empleado deberá usar la nueva clave y sus sesiones anteriores se cerrarán.',`<label>Nueva contraseña<input type="password" class="field" name="new_password" minlength="12" required autocomplete="new-password"></label>`,'Cambiar contraseña')}
 function shiftOpen(){state.modal='shift-open';modalForm('Abrir turno','Registra cuánto efectivo hay al empezar.',`<label>Efectivo inicial (MXN)<input class="field" type="number" name="opening" min="0" step="0.01" required placeholder="500.00"></label>`,'Abrir caja')}
@@ -348,7 +376,8 @@ function platformNew(){state.modal='platform-new';modalForm('Registrar estableci
 function businessPicker(){if(state.businesses.length===1)return notice('Solo tienes acceso a un negocio.');showModal(`<header><h3>Elegir establecimiento</h3><button class="icon-btn" data-op="close-modal">✕</button></header><div class="modal-body"><div class="cloud-card-list">${state.businesses.map(b=>`<button class="business-select" style="background:${b.id===state.bid?'#e4f2e7':'white'}" data-op="business-switch" data-id="${esc(b.id)}"><span class="biz-avatar">🏬</span><span style="flex:1;text-align:left"><strong>${esc(b.name)}</strong><small>${esc(b.slug)}</small></span>${b.id===state.bid?'✓':''}</button>`).join('')}</div></div>`)}
 async function saveForm(form){const f=Object.fromEntries(new FormData(form));const bid=encodeURIComponent(state.bid);switch(state.modal){
  case 'product':{const price=pesos(f.price);if(!Number.isInteger(price)||price<0)throw Error('Precio no válido');const extras=String(f.extras||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean).map(x=>{const [name,...rest]=x.split('|');const amount=pesos(rest.join('|').trim());if(!name?.trim()||!Number.isInteger(amount)||amount<0)throw Error('Extras: escribe nombre | precio');return {name:name.trim(),price_cents:amount}});const payload={name:f.name.trim(),category:f.category.trim(),description:f.description?.trim()||'',price_cents:price,available:!!f.available,extras};if(state.editing)await api('/businesses/'+bid+'/products/'+encodeURIComponent(state.editing),'PUT',payload);else await api('/businesses/'+bid+'/products','POST',payload);break;}
- case 'staff-add':await api('/businesses/'+bid+'/staff','POST',f);break;
+ case 'staff-add':await api('/businesses/'+bid+'/staff','POST',{...f,modules:Array.from(form.querySelectorAll('input[name="modules"]:checked'),x=>x.value)});break;
+ case 'staff-permissions':await api('/businesses/'+bid+'/staff/'+encodeURIComponent(state.editing)+'/modules','PUT',{modules:Array.from(form.querySelectorAll('input[name="modules"]:checked'),x=>x.value)});break;
  case 'staff-reset':await api('/businesses/'+bid+'/staff/'+encodeURIComponent(state.editing)+'/reset-password','POST',{new_password:f.new_password});break;
  case 'change-password':await api('/account/change-password','POST',f);break;
  case 'shift-open':{const amount=pesos(f.opening);if(!Number.isInteger(amount)||amount<0)throw Error('Monto no válido');await api('/businesses/'+bid+'/shift/open','POST',{opening_cents:amount});break;}
@@ -475,6 +504,7 @@ async function handler(node){const op=node.dataset.op,id=node.dataset.id;
   await loadModules();await refresh(true);notice(op==='kiosk-seat-enable'?'Acceso KiosTap habilitado':'Acceso KiosTap retirado');return;
  }
  if(op==='staff-add'){staffEditor();return}
+ if(op==='staff-permissions'){staffPermissions(id);return}
  if(op==='staff-reset'){staffReset(id);return}
  if(op==='staff-active'){await staffActivate(id,node.dataset.active==='1');return}
  if(op==='change-password'){changePassword();return}
@@ -490,7 +520,13 @@ async function handler(node){const op=node.dataset.op,id=node.dataset.id;
  if(op==='export'){await exportExcel();return}
 }
 document.addEventListener('click',async e=>{const node=e.target.closest('[data-op]');if(!node)return;if(node.dataset.op==='dismiss' && node!==e.target)return;e.preventDefault();if(state.locked)return;state.locked=true;try{await handler(node)}catch(error){notice(errText(error),true)}finally{state.locked=false}});
-document.addEventListener('change',e=>{const input=e.target;if(input.id==='order-table'){ensureNoPending();state.tableId=input.value;state.orderKey=null;draftSave();return;}if(input.hasAttribute('data-extra')){if(input.checked)state.extraIds.add(input.dataset.extra);else state.extraIds.delete(input.dataset.extra);state.note=$('#cloud-note')?.value||'';render();return}});
+document.addEventListener('change',e=>{const input=e.target;
+ if(input.name==='role'&&state.modal==='staff-add'){
+  const defaults=new Set(staffModuleDefaults[input.value]||[]);
+  document.querySelectorAll('.kt-staff-module-list input[name="modules"]').forEach(el=>{el.checked=defaults.has(el.value)});
+  return;
+ }
+ if(input.id==='order-table'){ensureNoPending();state.tableId=input.value;state.orderKey=null;draftSave();return;}if(input.hasAttribute('data-extra')){if(input.checked)state.extraIds.add(input.dataset.extra);else state.extraIds.delete(input.dataset.extra);state.note=$('#cloud-note')?.value||'';render();return}});
 document.addEventListener('input',e=>{const input=e.target;if(input.id==='cloud-note'){state.note=input.value;return}if(input.id==='order-customer'){if(state.pendingSubmission)return;state.customer=input.value.slice(0,70);state.orderKey=null;draftSave();return}if(input.id==='product-search'||input.id==='order-search'){state.search=input.value;const start=input.selectionStart;render();const n=$('#'+input.id);n?.focus();try{n?.setSelectionRange(start,start)}catch{}return}if(input.matches('[data-cash-input]')){const o=state.orders.find(x=>x.id===input.dataset.cashInput);const label=$('#change-'+CSS.escape(input.dataset.cashInput));if(o&&label){const paid=pesos(input.value);label.textContent=Number.isFinite(paid)?'Cambio: '+mxn(Math.max(0,paid-o.total_cents)):'Importe no válido';}}});
 document.addEventListener('submit',async e=>{e.preventDefault();if(state.locked)return;state.locked=true;const form=e.target;try{if(form.id==='login-form')await login(form);else if(form.id==='module-redeem-form'){if(!can('owner','platform'))throw Error('Solo el propietario puede activar licencias');const input=form.elements.code;const code=String(input.value).trim();const legacy=code.toUpperCase().startsWith('KT-FP-');const r=legacy?await api('/flowpass/businesses/'+encodeURIComponent(state.bid)+'/redeem-code','POST',{code}):await api('/businesses/'+encodeURIComponent(state.bid)+'/activate-plan','POST',{code});input.value='';await loadModules();state.page='services';await refresh(true);notice(legacy?'FlowPass renovado ('+r.days_added+' días).':'Plan '+r.name+' activado en esta empresa.');}else if(form.id==='cloud-form')await saveForm(form);else if(form.id==='brand-form')await saveBrand(form)}catch(error){notice(errText(error),true)}finally{state.locked=false}});
 window.addEventListener('visibilitychange',()=>{if(!document.hidden&&state.token){loadModules().then(()=>refresh(true)).catch(()=>refresh(true));if(!state.connected&&navigator.onLine&&state.modules?.orders?.enabled)connect()}});
