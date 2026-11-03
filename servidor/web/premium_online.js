@@ -224,7 +224,7 @@ const sharedPages=new Set(['services','staff','settings','audit','platform']);
 const staffModuleChoices=['dashboard','orders','catalog','cashier','kitchen','history','products','settings'];
 const staffModuleDefaults={cashier:['catalog','cashier','history'],kitchen:['kitchen']};
 const staffOrderModules=['dashboard','orders','cashier','kitchen','history'];
-const staffProductModules=['orders','catalog','cashier','kitchen','products'];
+const staffProductModules=['dashboard','orders','catalog','cashier','kitchen','products'];
 function allowedPages(){
  const selected=Array.isArray(state.modules?.navigation)?state.modules.navigation:(pages[state.role]||[]);
  return [...new Set(['services',...selected])].filter(k=>
