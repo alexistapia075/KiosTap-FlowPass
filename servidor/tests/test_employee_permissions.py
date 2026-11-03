@@ -33,6 +33,11 @@ class EmployeePermissionsTest(unittest.TestCase):
                 c.execute("INSERT INTO users(id,email,display_name,password_hash) VALUES(?,?,?,?)",(uid,uid+"@example.invalid",uid,"test"))
                 c.execute("INSERT INTO memberships(business_id,user_id,role,active) VALUES(?,?,?,1)",(bid,uid,role))
                 c.execute("INSERT INTO sessions(token_hash,user_id,expires_at,mfa_verified) VALUES(?,?,?,0)",(server.digest(token),uid,int(time.time())+3600))
+    def setUp(self):
+        # Each test starts from an uncustomized legacy account.
+        with server.connection() as c:
+            c.execute("DELETE FROM kiosk_staff_permissions WHERE business_id=? AND user_id=?",(self.a,self.staff))
+
     def test_old_roles_keep_default_menu(self):
         with server.connection() as c:
             defaults=server.employee_sections(c,self.a,self.staff,"cashier")
@@ -75,8 +80,9 @@ class EmployeePermissionsTest(unittest.TestCase):
             server.save_employee_sections(c,self.a,self.staff,['cashier','kitchen','products'])
         with self.assertRaises(HTTPException):
             server.require_business(Req(self.staff_token,self.a,"audit"),self.a,('owner',))
-        with self.assertRaises(HTTPException) as error:
-            server.save_employee_sections(server.sqlite3.connect(":memory:"),self.a,self.staff,['staff'])
+        with server.connection() as c:
+            with self.assertRaises(HTTPException) as error:
+                server.save_employee_sections(c,self.a,self.staff,['staff'])
         self.assertEqual(error.exception.status_code,422)
 
     def test_owner_navigation_never_disappears(self):
