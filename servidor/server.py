@@ -254,7 +254,7 @@ def require_login(req:Request):
 # Los perfiles antiguos conservan sus secciones actuales si no tienen asignación.
 EMPLOYEE_SECTIONS=('dashboard','orders','catalog','cashier','kitchen','history','products','settings')
 EMPLOYEE_DEFAULTS={'cashier':('catalog','cashier','history'),'kitchen':('kitchen',)}
-EMPLOYEE_PRODUCT_SECTIONS=frozenset(('orders','catalog','cashier','kitchen','products'))
+EMPLOYEE_PRODUCT_SECTIONS=frozenset(('dashboard','orders','catalog','cashier','kitchen','products'))
 EMPLOYEE_ORDER_SECTIONS=frozenset(('dashboard','orders','cashier','kitchen','history'))
 def validate_employee_sections(modules:list[str]):
     if any(type(item) is not str or item not in EMPLOYEE_SECTIONS for item in modules):
