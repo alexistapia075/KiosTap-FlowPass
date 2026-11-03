@@ -45,7 +45,9 @@ async function run(engine,viewport){
   });
   await page.goto(BASE,{waitUntil:'domcontentloaded'});
   const staffNav=page.locator('#app .nav-item[data-page="staff"]');
-  await staffNav.waitFor({state:'visible',timeout:15000});
+  await staffNav.waitFor({state:'attached',timeout:15000});
+  // On iPhone the sidebar is a drawer: open it before selecting a section.
+  await page.locator('#app .mobile-toggle').click();
   await staffNav.click();
   await page.locator('[data-op="staff-add"]').waitFor({state:'visible'});
   await page.locator('[data-op="staff-add"]').click();
