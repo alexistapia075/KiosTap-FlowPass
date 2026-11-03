@@ -157,6 +157,11 @@ def setup():
         CREATE TABLE IF NOT EXISTS businesses(id TEXT PRIMARY KEY, slug TEXT UNIQUE NOT NULL, name TEXT NOT NULL, color TEXT NOT NULL DEFAULT '#177b62', logo TEXT, active INTEGER NOT NULL DEFAULT 1, subscription TEXT NOT NULL DEFAULT 'trial', created_at TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY,email TEXT UNIQUE NOT NULL,display_name TEXT NOT NULL,password_hash TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1, is_platform_admin INTEGER NOT NULL DEFAULT 0);
         CREATE TABLE IF NOT EXISTS memberships(business_id TEXT NOT NULL,user_id TEXT NOT NULL,role TEXT NOT NULL CHECK(role IN ('owner','cashier','kitchen')),active INTEGER NOT NULL DEFAULT 1, PRIMARY KEY(business_id,user_id),FOREIGN KEY(business_id) REFERENCES businesses(id),FOREIGN KEY(user_id) REFERENCES users(id));
+        CREATE TABLE IF NOT EXISTS kiosk_staff_permissions(
+            business_id TEXT NOT NULL,user_id TEXT NOT NULL,modules TEXT NOT NULL,
+            updated_at TEXT NOT NULL,PRIMARY KEY(business_id,user_id),
+            FOREIGN KEY(business_id,user_id) REFERENCES memberships(business_id,user_id));
+
         CREATE TABLE IF NOT EXISTS sessions(token_hash TEXT PRIMARY KEY,user_id TEXT NOT NULL,expires_at INTEGER NOT NULL,mfa_verified INTEGER NOT NULL DEFAULT 0,FOREIGN KEY(user_id) REFERENCES users(id));
         CREATE TABLE IF NOT EXISTS legal_acceptances(
           id TEXT PRIMARY KEY,user_id TEXT NOT NULL,terms_version TEXT NOT NULL,
@@ -245,6 +250,36 @@ def require_login(req:Request):
             fail(401,'Vuelve a entrar con contraseña y código de autenticación')
     return {k:v for k,v in serialize(u).items() if k!='mfa_verified'}
 
+# Secciones de la interfaz KiosTap: visibilidad separada de acciones con privilegios.
+# Los perfiles antiguos conservan sus secciones actuales si no tienen asignación.
+EMPLOYEE_SECTIONS=('dashboard','orders','catalog','cashier','kitchen','history','products','settings')
+EMPLOYEE_DEFAULTS={'cashier':('catalog','cashier','history'),'kitchen':('kitchen',)}
+EMPLOYEE_PRODUCT_SECTIONS=frozenset(('dashboard','orders','catalog','cashier','kitchen','products'))
+EMPLOYEE_ORDER_SECTIONS=frozenset(('dashboard','orders','cashier','kitchen','history'))
+def validate_employee_sections(modules:list[str]):
+    if any(type(item) is not str or item not in EMPLOYEE_SECTIONS for item in modules):
+        fail(422,'Incluye solamente secciones autorizadas de KiosTap')
+    if len(modules)!=len(set(modules)):fail(422,'No repitas secciones')
+    return [key for key in EMPLOYEE_SECTIONS if key in modules]
+
+def employee_sections(con,bid:str,uid:str,role:str):
+    if role=='owner':return list(EMPLOYEE_SECTIONS)+['staff','audit']
+    row=con.execute('SELECT modules FROM kiosk_staff_permissions WHERE business_id=? AND user_id=?',(bid,uid)).fetchone()
+    if row is None:return list(EMPLOYEE_DEFAULTS.get(role,()))
+    try:
+        values=json.loads(row['modules'])
+        if type(values) is not list:return []
+        return [key for key in EMPLOYEE_SECTIONS if key in values]
+    except (TypeError,ValueError):return []
+
+def save_employee_sections(con,bid:str,uid:str,sections:list[str]):
+    validated=validate_employee_sections(sections)
+    con.execute('''INSERT INTO kiosk_staff_permissions(business_id,user_id,modules,updated_at)
+      VALUES(?,?,?,?) ON CONFLICT(business_id,user_id)
+      DO UPDATE SET modules=excluded.modules,updated_at=excluded.updated_at''',
+      (bid,uid,json.dumps(validated),now()))
+    return validated
+
 def require_business(req:Request, business_id:str, roles=None):
     user=require_login(req)
     if user.get('is_platform_admin'):
@@ -269,6 +304,22 @@ def require_business(req:Request, business_id:str, roles=None):
                     if not assigned or not assigned['enabled']:
                         fail(403,'Tu lugar KiosTap está suspendido o no está asignado por el plan')
     if not found['active']: fail(403,'El negocio está suspendido; contacta a soporte')
+    if role!='owner':
+        with connection() as con:
+            visible=set(employee_sections(con,business_id,user['id'],role))
+        # La autorización de lectura ocurre en el servidor, no solo en el menú.
+        if req.method=='GET':
+            required=(
+              EMPLOYEE_PRODUCT_SECTIONS if segment=='products' else
+              EMPLOYEE_ORDER_SECTIONS if segment=='orders' else
+              frozenset(('orders','cashier')) if segment=='tables' else
+              frozenset(('cashier',)) if segment=='shift' else
+              EMPLOYEE_ORDER_SECTIONS if segment=='connections' else None
+            )
+            if required is not None and not (visible & required):
+                fail(403,'El dueño no te ha autorizado para consultar esta sección')
+        if segment=='shift' and req.method!='GET' and 'cashier' not in visible:
+            fail(403,'No tienes permiso para usar la caja')
     if roles and role not in roles: fail(403,'Este perfil no puede realizar esa acción')
     return user,serialize(found)
 
@@ -349,6 +400,9 @@ class StaffData(BaseModel):
     email:str=Field(min_length=6,max_length=254)
     password:str=Field(min_length=12,max_length=128)
     role:str=Field(pattern='^(cashier|kitchen)$')
+    modules:list[str]|None=Field(default=None,max_length=8)
+class StaffModulesUpdate(BaseModel):
+    modules:list[str]=Field(default_factory=list,max_length=8)
 class BrandData(BaseModel):
     name:str=Field(min_length=2,max_length=100)
     color:str=Field(pattern=r'^#[0-9a-fA-F]{6}$')
@@ -471,8 +525,15 @@ def me(req:Request):
 @app.get('/api/businesses/{bid}/modules')
 def business_modules(bid: str, req: Request):
     """Read-only central module status for onboarding; not a security substitute."""
-    require_business(req, bid)
+    user,member=require_business(req, bid)
     with connection() as con:
+        nav=employee_sections(con,bid,user['id'],member['role'])
+        if user.get('is_platform_admin'):nav.append('platform')
+        if member['role']!='owner':
+            commercial_seat=con.execute('SELECT 1 FROM commercial_licenses WHERE business_id=?',(bid,)).fetchone()
+            if commercial_seat:
+                seat=con.execute('SELECT enabled FROM kiosk_staff_seats WHERE business_id=? AND user_id=?',(bid,user['id'])).fetchone()
+                if not seat or not seat['enabled']:nav=[]
         b = con.execute('SELECT active, subscription FROM businesses WHERE id=?',(bid,)).fetchone()
         ent = con.execute("SELECT status,paid_until FROM feature_entitlements WHERE business_id=? AND feature='flowpass'",(bid,)).fetchone()
     from feature_access import licensed
@@ -489,10 +550,10 @@ def business_modules(bid: str, req: Request):
         return {'business_id':bid,'orders':{'enabled':orders_ok,'subscription':plan['plan']},
                 'flowpass':{'enabled':flow_ok,'status':status,'paid_until':plan['paid_until'],
                             'tier':plan['flowpass_tier'],'employee_limit':plan['employee_limit']},
-                'plan':plan,'can_redeem':True}
+                'plan':plan,'can_redeem':True,'navigation':nav}
     return {'business_id':bid,'orders':{'enabled':orders_ok,'subscription':b['subscription']},
             'flowpass':{'enabled':flow_ok,'status':status,'paid_until':ent['paid_until'] if ent else None},
-            'can_redeem':True}
+            'can_redeem':True,'navigation':nav}
 
 @app.get('/api/businesses/{bid}/products')
 def products(req:Request,bid:str):
@@ -590,6 +651,14 @@ def websocket_authorized(token,bid):
                  OR EXISTS (SELECT 1 FROM kiosk_staff_seats k WHERE k.business_id=b.id AND k.user_id=u.id AND k.enabled=1)))))""",
           (bid,digest(token),int(time.time()))).fetchone()
     if member:
+        with connection() as con:
+            current=con.execute('''SELECT u.id,u.is_platform_admin,m.role FROM sessions s
+              JOIN users u ON u.id=s.user_id
+              LEFT JOIN memberships m ON m.business_id=? AND m.user_id=u.id AND m.active=1
+              WHERE s.token_hash=?''',(bid,digest(token))).fetchone()
+            if current and not current['is_platform_admin'] and current['role']!='owner':
+                if not (set(employee_sections(con,bid,current['id'],current['role'])) & EMPLOYEE_ORDER_SECTIONS):
+                    return False
         with connection() as con:
             admin=con.execute('''SELECT u.id,s.mfa_verified FROM sessions s JOIN users u ON u.id=s.user_id
                WHERE s.token_hash=? AND u.is_platform_admin=1''',(digest(token),)).fetchone()
@@ -690,6 +759,11 @@ def locate_order(req:Request,bid:str,client_key:str):
 @app.post('/api/businesses/{bid}/orders/{oid}/status')
 async def change_status(req:Request,bid:str,oid:str,data:ChangeStatus):
     actor,member=require_business(req,bid)
+    if member['role']!='owner':
+        with connection() as con:
+            visible=employee_sections(con,bid,actor['id'],member['role'])
+        needed='cashier' if data.status=='paid' else 'kitchen' if data.status in ('ready','delivered') else None
+        if needed and needed not in visible:fail(403,'El dueño no te ha autorizado para esta operación')
     # Los cobros ya asentados no pueden anularse sin registrar una devolución.
     # En esta candidata aún no existe flujo de devolución: bloquear el cambio
     # impide que el reporte deje de contar la venta mientras Caja conserva el ingreso.
@@ -823,7 +897,25 @@ def staff(req:Request,bid:str):
           LEFT JOIN kiosk_staff_seats ks ON ks.business_id=m.business_id AND ks.user_id=m.user_id
           LEFT JOIN archived_staff arch ON arch.business_id=m.business_id AND arch.user_id=m.user_id
           WHERE m.business_id=? ORDER BY archived,u.display_name""",(bid,)).fetchall()
-    return {'staff':[serialize(r) for r in rows]}
+    with connection() as con:
+        result=[]
+        for row in rows:
+            item=serialize(row)
+            item['modules']=employee_sections(con,bid,row['id'],row['role'])
+            result.append(item)
+    return {'staff':result}
+
+@app.put('/api/businesses/{bid}/staff/{user_id}/modules')
+def update_staff_modules(req:Request,bid:str,user_id:str,data:StaffModulesUpdate):
+    actor,_=require_business(req,bid,('owner',))
+    with connection() as con:
+        con.execute('BEGIN IMMEDIATE')
+        row=con.execute('SELECT role FROM memberships WHERE business_id=? AND user_id=?',(bid,user_id)).fetchone()
+        if not row:fail(404,'Empleado no encontrado en este negocio')
+        if row['role']=='owner':fail(403,'Los permisos del propietario no se pueden restringir')
+        modules=save_employee_sections(con,bid,user_id,data.modules)
+        audit(con,bid,actor['id'],'staff_modules_updated',{'user_id':user_id,'modules':modules})
+    return {'ok':True,'modules':modules}
 
 @app.post('/api/businesses/{bid}/staff')
 def add_staff(req:Request,bid:str,data:StaffData):
@@ -841,9 +933,10 @@ def add_staff(req:Request,bid:str,data:StaffData):
         if add_to_flowpass:verify_flowpass_staff_add(con,bid,data.role)
         con.execute('INSERT INTO users(id,email,display_name,password_hash,active) VALUES(?,?,?,?,1)',(uid,email,data.name.strip(),new_hash(data.password)))
         con.execute('INSERT INTO memberships VALUES(?,?,?,1)',(bid,uid,data.role))
+        modules=save_employee_sections(con,bid,uid,data.modules if data.modules is not None else list(EMPLOYEE_DEFAULTS[data.role]))
         if add_to_flowpass:assign_flowpass_staff(con,bid,uid)
         if add_to_kiosk:assign_kiosk_staff(con,bid,uid)
-        audit(con,bid,actor['id'],'staff_created',{'user_id':uid,'role':data.role,'flowpass':add_to_flowpass,'kiosk':add_to_kiosk})
+        audit(con,bid,actor['id'],'staff_created',{'user_id':uid,'role':data.role,'flowpass':add_to_flowpass,'kiosk':add_to_kiosk,'modules':modules})
     return {'id':uid}
 
 @app.post('/api/businesses/{bid}/staff/{user_id}/deactivate')
