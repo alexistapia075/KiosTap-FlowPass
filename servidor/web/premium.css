@@ -238,3 +238,12 @@ body.kitchen-focus .kitchen-stage{min-height:calc(100dvh - 160px)}
 .cloud-table td .kt-stock-state.is-active{color:#086747}
 .cloud-table td .kt-stock-state.is-inactive{color:#66756e}
 @media(prefers-reduced-motion:reduce){.cloud-table td .toggle,.cloud-table td .toggle::before{transition:none!important}}
+
+/* KiosTap — selección de secciones por empleado */
+.kt-staff-module-list{border:1px solid #cfe0d6;border-radius:16px;padding:12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;background:rgba(242,251,247,.7)}
+.kt-staff-module-list legend{font-size:14px;font-weight:800;color:#174f3b;padding:0 7px}
+.kt-staff-module-item{display:flex;align-items:center;gap:10px;padding:10px 9px;min-width:0;min-height:44px;border:1px solid #d6e9de;border-radius:11px;background:#ffffffeb;color:#174536;font-weight:700;font-size:12px;cursor:pointer;line-height:1.35}
+.kt-staff-module-item input{width:18px;height:18px;min-width:18px;accent-color:#07885b;cursor:pointer}
+.kt-staff-module-item:has(input:checked){border-color:#67b79b;background:#e8f9ef}
+.kt-staff-module-item:focus-within{outline:2px solid #178e6c;outline-offset:2px}
+@media(max-width:530px){.kt-staff-module-list{grid-template-columns:1fr}}
