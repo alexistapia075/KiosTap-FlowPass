@@ -3,7 +3,9 @@ const assert=require('node:assert/strict');
 async function run(engine){
   const browser=await engine.launch({headless:true});
   try{
-    const page=await browser.newPage({viewport:{width:390,height:780},serviceWorkers:'block'});
+    const context=await browser.newContext({viewport:{width:390,height:780},serviceWorkers:'block'});
+    await context.addCookies([{name:'kt_csrf',value:'test-cookie-only',url:'http://127.0.0.1:8765'}]);
+    const page=await context.newPage();
     await page.addInitScript(()=>sessionStorage.setItem('mesa-v093-token','cookie-session'));
     let posts=0;
     await page.route('**/api/**',async route=>{
