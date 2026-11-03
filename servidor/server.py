@@ -263,7 +263,7 @@ def validate_employee_sections(modules:list[str]):
     return [key for key in EMPLOYEE_SECTIONS if key in modules]
 
 def employee_sections(con,bid:str,uid:str,role:str):
-    if role=='owner':return list(EMPLOYEE_SECTIONS)
+    if role=='owner':return list(EMPLOYEE_SECTIONS)+['staff','audit']
     row=con.execute('SELECT modules FROM kiosk_staff_permissions WHERE business_id=? AND user_id=?',(bid,uid)).fetchone()
     if row is None:return list(EMPLOYEE_DEFAULTS.get(role,()))
     try:
@@ -528,6 +528,7 @@ def business_modules(bid: str, req: Request):
     user,member=require_business(req, bid)
     with connection() as con:
         nav=employee_sections(con,bid,user['id'],member['role'])
+        if user.get('is_platform_admin'):nav.append('platform')
         if member['role']!='owner':
             commercial_seat=con.execute('SELECT 1 FROM commercial_licenses WHERE business_id=?',(bid,)).fetchone()
             if commercial_seat:
