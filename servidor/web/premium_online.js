@@ -223,7 +223,18 @@ async function refresh(renderIt=false){if(!state.token||!state.bid||state.switch
     const jobs=[hasProducts?api('/businesses/'+bid+'/products'):Promise.resolve({products:[]}),hasOrders?api('/businesses/'+bid+'/orders'):Promise.resolve({orders:[]})];
     if(hasShift)jobs.push(api('/businesses/'+bid+'/shift'));else jobs.push(Promise.resolve({shift:null}));
     jobs.push(hasTables?api('/businesses/'+bid+'/tables'):Promise.resolve({tables:[]}));
-    const [p,o,shift,t]=await Promise.all(jobs);if(requestedBid!==state.bid)return;state.tables=t.tables||[];state.products=p.products||[];state.orders=o.orders||[];state.shift=shift.shift;state.lastSync=new Date().toISOString();
+    const [p,o,shift,t]=await Promise.all(jobs);if(requestedBid!==state.bid)return;
+    // Avoid rebuilding the entire UI every 6.5s when live data is unchanged.
+    const nextProducts=p.products||[],nextOrders=o.orders||[],nextTables=t.tables||[];
+    const productStamp=rows=>rows.map(x=>x.id+':'+x.updated_at+':'+x.available).join('|');
+    const orderStamp=rows=>rows.map(x=>x.id+':'+x.status+':'+x.revision).join('|');
+    const tableStamp=rows=>rows.map(x=>x.id+':'+x.updated_at+':'+x.status).join('|');
+    const changed=productStamp(nextProducts)!==productStamp(state.products)||
+      orderStamp(nextOrders)!==orderStamp(state.orders)||
+      tableStamp(nextTables)!==tableStamp(state.tables)||
+      JSON.stringify(shift.shift||null)!==JSON.stringify(state.shift||null);
+    state.tables=nextTables;state.products=nextProducts;state.orders=nextOrders;state.shift=shift.shift;
+    state.lastSync=new Date().toISOString();
     if(state.page==='staff'&&can('owner','platform')){try{state.staff=(await api('/businesses/'+bid+'/staff')).staff||[]}catch{state.staff=[]}}
     if(state.page==='audit'&&can('owner','platform')){try{state.audit=(await api('/businesses/'+bid+'/audit')).audit||[]}catch{state.audit=[]}}
     if(state.page==='platform'&&can('platform')){
@@ -231,7 +242,7 @@ async function refresh(renderIt=false){if(!state.token||!state.bid||state.switch
       try{state.backupStatus=await api('/platform/backups/status')}catch{state.backupStatus={status:'Sin información'}}
     }
     // Background polling must never destroy an open drawer or an unsaved form.
-    if(!shouldProtectView())render();else connectionIndicator();
+    if(!shouldProtectView()&&(renderIt||changed||state.page==='staff'||state.page==='audit'))render();else connectionIndicator();
   }catch(e){if(!state.offline)notice(errText(e),true);connectionIndicator()}finally{state.refreshing=false}
 }
 async function navigate(page){if(!allowedPages().includes(page)){notice('Este módulo no está contratado o tu perfil no tiene permiso.',true);return;}if(page==='services')await loadModules();state.page=page;state.search='';state.mobile=false;await refresh(true);}
