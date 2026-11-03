@@ -21,6 +21,25 @@ function modalForm(title,description,body,button='Guardar') {showModal(`<header>
 function status(status){const titles={pending:'Esperando pago',paid:'En preparación',ready:'Lista para entregar',delivered:'Entregado',cancelled:'Cancelado',refunded:'Devuelto',split:'Cuenta dividida'};return `<span class="cloud-pill ${esc(status)}">${esc(titles[status]||status)}</span>`}
 function totalCart(){return state.cart.reduce((sum,x)=>sum+x.subtotal,0)}
 function draftKey(){return 'mesa-lista-v093-draft-'+(state.me?.user?.id??'x')+'-'+state.bid}
+function productDraftKey(){return 'kt-product-draft-v1-'+(state.me?.user?.id??'x')+'-'+state.bid}
+function saveProductDraft(form){
+ if(!form||form.id!=='cloud-form'||state.modal!=='product')return;
+ const data=Object.fromEntries(new FormData(form));
+ data.available=!!form.elements.available?.checked;
+ try{localStorage.setItem(productDraftKey(),JSON.stringify({editing:state.editing||null,savedAt:Date.now(),data}))}catch{}
+}
+function loadProductDraft(id){
+ try{
+  const saved=JSON.parse(localStorage.getItem(productDraftKey())||'null');
+  if(!saved||saved.editing!==(id||null)||Date.now()-saved.savedAt>7*86400000)return null;
+  return saved.data&&typeof saved.data==='object'?saved.data:null;
+ }catch{return null}
+}
+function clearProductDraft(){try{localStorage.removeItem(productDraftKey())}catch{}}
+function shouldProtectView(){
+ return state.mobile||!!state.modal||!!document.querySelector('#overlay .cloud-modal')||
+ !!document.activeElement?.closest('input,textarea,select,[contenteditable="true"]');
+}
 function draftSave(){
  try {
   localStorage.setItem(draftKey(),JSON.stringify({cart:state.cart,mode:state.mode,customer:state.customer,
@@ -191,8 +210,8 @@ function connectionIndicator(){
  }
  const peers=$('#online-peers');if(peers)peers.textContent=state.connected?state.onlineCount+' pantalla'+(state.onlineCount===1?'':'s')+' en línea':'Sin confirmación en vivo';
 }
-window.addEventListener('online',()=>{state.offline=false;if(state.token&&state.modules?.orders?.enabled)connect();if(state.token){loadModules().then(()=>refresh(true)).catch(()=>refresh(true));}});
-window.addEventListener('offline',()=>{state.offline=true;connectionIndicator();if(state.token)render();notice('Conexión perdida. Tu carrito sigue guardado si el navegador lo permite.',true)});
+window.addEventListener('online',()=>{state.offline=false;if(state.token&&state.modules?.orders?.enabled&&canWatchOrders()&&!state.socket)connect();if(state.token){loadModules().then(()=>refresh(true)).catch(()=>refresh(true));}});
+window.addEventListener('offline',()=>{state.offline=true;connectionIndicator();notice('Conexión perdida. No cierres la pestaña si estás editando un producto.',true)});
 async function refresh(renderIt=false){if(!state.token||!state.bid||state.switching||state.refreshing)return;state.refreshing=true;const requestedBid=state.bid;const bid=encodeURIComponent(state.bid);
   try{
     const ordering=!!state.modules?.orders?.enabled;
@@ -204,14 +223,26 @@ async function refresh(renderIt=false){if(!state.token||!state.bid||state.switch
     const jobs=[hasProducts?api('/businesses/'+bid+'/products'):Promise.resolve({products:[]}),hasOrders?api('/businesses/'+bid+'/orders'):Promise.resolve({orders:[]})];
     if(hasShift)jobs.push(api('/businesses/'+bid+'/shift'));else jobs.push(Promise.resolve({shift:null}));
     jobs.push(hasTables?api('/businesses/'+bid+'/tables'):Promise.resolve({tables:[]}));
-    const [p,o,shift,t]=await Promise.all(jobs);if(requestedBid!==state.bid)return;state.tables=t.tables||[];state.products=p.products||[];state.orders=o.orders||[];state.shift=shift.shift;state.lastSync=new Date().toISOString();
+    const [p,o,shift,t]=await Promise.all(jobs);if(requestedBid!==state.bid)return;
+    // Avoid rebuilding the entire UI every 6.5s when live data is unchanged.
+    const nextProducts=p.products||[],nextOrders=o.orders||[],nextTables=t.tables||[];
+    const productStamp=rows=>rows.map(x=>x.id+':'+x.updated_at+':'+x.available).join('|');
+    const orderStamp=rows=>rows.map(x=>x.id+':'+x.status+':'+x.revision).join('|');
+    const tableStamp=rows=>rows.map(x=>x.id+':'+x.updated_at+':'+x.status).join('|');
+    const changed=productStamp(nextProducts)!==productStamp(state.products)||
+      orderStamp(nextOrders)!==orderStamp(state.orders)||
+      tableStamp(nextTables)!==tableStamp(state.tables)||
+      JSON.stringify(shift.shift||null)!==JSON.stringify(state.shift||null);
+    state.tables=nextTables;state.products=nextProducts;state.orders=nextOrders;state.shift=shift.shift;
+    state.lastSync=new Date().toISOString();
     if(state.page==='staff'&&can('owner','platform')){try{state.staff=(await api('/businesses/'+bid+'/staff')).staff||[]}catch{state.staff=[]}}
     if(state.page==='audit'&&can('owner','platform')){try{state.audit=(await api('/businesses/'+bid+'/audit')).audit||[]}catch{state.audit=[]}}
     if(state.page==='platform'&&can('platform')){
       try{state.platformBusinesses=(await api('/platform/businesses')).businesses||[]}catch{}
       try{state.backupStatus=await api('/platform/backups/status')}catch{state.backupStatus={status:'Sin información'}}
     }
-    if(renderIt||!document.activeElement?.matches('input,textarea,select'))render();else connectionIndicator();
+    // Background polling must never destroy an open drawer or an unsaved form.
+    if(!shouldProtectView()&&(renderIt||changed||state.page==='staff'||state.page==='audit'))render();else connectionIndicator();
   }catch(e){if(!state.offline)notice(errText(e),true);connectionIndicator()}finally{state.refreshing=false}
 }
 async function navigate(page){if(!allowedPages().includes(page)){notice('Este módulo no está contratado o tu perfil no tiene permiso.',true);return;}if(page==='services')await loadModules();state.page=page;state.search='';state.mobile=false;await refresh(true);}
@@ -360,8 +391,16 @@ function platformPage(){if(!can('platform'))return blank('🔒','Acceso restring
  <p class="cloud-card-meta">${state.backupStatus?.created_at?'Último respaldo: '+esc(new Date(state.backupStatus.created_at).toLocaleString('es-MX')):'Todavía no hay un respaldo validado.'}</p>
  <p class="cloud-card-meta">${state.backupStatus?.mirror==='verificado'?'Espejo adicional comprobado.':'No hay espejo externo verificado.'}</p>
  <button class="btn btn-light" data-op="backup-now">Crear y comprobar respaldo ahora</button></div>`}
-function productEditor(p=null){state.editing=p?.id||null;const extras=(p?.extras||[]).map(x=>x.name+' | '+(x.price_cents/100).toFixed(2)).join('\n');
- modalForm(p?'Editar producto':'Agregar producto','Los precios se guardan en el servidor y se validan al crear cada pedido.',`<label>Nombre del producto<input class="field" name="name" required maxlength="100" value="${esc(p?.name||'')}"></label><label>Categoría<input class="field" name="category" required maxlength="60" value="${esc(p?.category||'Comidas')}"></label><label>Descripción<input class="field" name="description" maxlength="200" value="${esc(p?.description||'')}"></label><label>Precio (MXN)<input class="field" name="price" type="number" min="0" max="100000" step="0.01" required value="${p?(p.price_cents/100).toFixed(2):''}"></label><label>Extras (uno por línea: nombre | precio)<textarea class="field" name="extras" rows="4" maxlength="1500" placeholder="Queso extra | 12.00">${esc(extras)}</textarea></label><label class="extra-line"><input type="checkbox" name="available" ${p?.available!==false?'checked':''}> Disponible para clientes</label>`,p?'Guardar cambios':'Crear producto');state.modal='product';}
+function productEditor(p=null){
+ state.editing=p?.id||null;
+ const extras=(p?.extras||[]).map(x=>x.name+' | '+(x.price_cents/100).toFixed(2)).join('\n');
+ const draft=loadProductDraft(state.editing);
+ const val=(field,fallback)=>esc(draft&&draft[field]!==undefined?String(draft[field]):fallback);
+ const available=draft?!!draft.available:p?.available!==false;
+ modalForm(p?'Editar producto':'Agregar producto','Los precios se guardan en el servidor y se validan al crear cada pedido.',`<label>Nombre del producto<input class="field" name="name" required maxlength="100" value="${val('name',p?.name||'')}"></label><label>Categoría<input class="field" name="category" required maxlength="60" value="${val('category',p?.category||'Comidas')}"></label><label>Descripción<input class="field" name="description" maxlength="200" value="${val('description',p?.description||'')}"></label><label>Precio (MXN)<input class="field" name="price" type="number" min="0" max="100000" step="0.01" required value="${val('price',p?(p.price_cents/100).toFixed(2):'')}"></label><label>Extras (uno por línea: nombre | precio)<textarea class="field" name="extras" rows="4" maxlength="1500" placeholder="Queso extra | 12.00">${val('extras',extras)}</textarea></label><label class="extra-line"><input type="checkbox" name="available" ${available?'checked':''}> Disponible para clientes</label>`,p?'Guardar cambios':'Crear producto');
+ state.modal='product';
+ if(draft)notice('Recuperamos los datos que estabas escribiendo en el producto.');
+}
 function staffEditor(){
  state.modal='staff-add';
  modalForm('Nuevo empleado','Elige el rol operativo y marca las secciones que podrá ver. Contraseña de 12 caracteres como mínimo.',
@@ -381,7 +420,7 @@ function shiftClose(){state.modal='shift-close';modalForm('Cerrar turno','Cuenta
 function platformNew(){state.modal='platform-new';modalForm('Registrar establecimiento','Crearás un dueño con su cuenta y negocio independiente. Puedes entregarle estas credenciales de forma privada.',`<label>Nombre del negocio<input class="field" name="business_name" required maxlength="100"></label><label>Identificador del QR (sin espacios)<input class="field" name="slug" pattern="[a-z0-9][a-z0-9-]{2,50}" required></label><label>Nombre del dueño<input class="field" name="name" minlength="2" required></label><label>Correo del dueño<input class="field" type="email" name="email" required></label><label>Contraseña del dueño<input class="field" type="password" name="password" minlength="12" required autocomplete="new-password"></label><label>Plantilla inicial<select class="field" name="template"><option value="blank">Menú vacío</option><option value="cafe">Cafetería</option><option value="tacos">Taquería</option></select></label>`,'Crear negocio')}
 function businessPicker(){if(state.businesses.length===1)return notice('Solo tienes acceso a un negocio.');showModal(`<header><h3>Elegir establecimiento</h3><button class="icon-btn" data-op="close-modal">✕</button></header><div class="modal-body"><div class="cloud-card-list">${state.businesses.map(b=>`<button class="business-select" style="background:${b.id===state.bid?'#e4f2e7':'white'}" data-op="business-switch" data-id="${esc(b.id)}"><span class="biz-avatar">🏬</span><span style="flex:1;text-align:left"><strong>${esc(b.name)}</strong><small>${esc(b.slug)}</small></span>${b.id===state.bid?'✓':''}</button>`).join('')}</div></div>`)}
 async function saveForm(form){const f=Object.fromEntries(new FormData(form));const bid=encodeURIComponent(state.bid);switch(state.modal){
- case 'product':{const price=pesos(f.price);if(!Number.isInteger(price)||price<0)throw Error('Precio no válido');const extras=String(f.extras||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean).map(x=>{const [name,...rest]=x.split('|');const amount=pesos(rest.join('|').trim());if(!name?.trim()||!Number.isInteger(amount)||amount<0)throw Error('Extras: escribe nombre | precio');return {name:name.trim(),price_cents:amount}});const payload={name:f.name.trim(),category:f.category.trim(),description:f.description?.trim()||'',price_cents:price,available:!!f.available,extras};if(state.editing)await api('/businesses/'+bid+'/products/'+encodeURIComponent(state.editing),'PUT',payload);else await api('/businesses/'+bid+'/products','POST',payload);break;}
+ case 'product':{saveProductDraft(form);const price=pesos(f.price);if(!Number.isInteger(price)||price<0)throw Error('Precio no válido');const extras=String(f.extras||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean).map(x=>{const [name,...rest]=x.split('|');const amount=pesos(rest.join('|').trim());if(!name?.trim()||!Number.isInteger(amount)||amount<0)throw Error('Extras: escribe nombre | precio');return {name:name.trim(),price_cents:amount}});const payload={name:f.name.trim(),category:f.category.trim(),description:f.description?.trim()||'',price_cents:price,available:!!f.available,extras};if(state.editing)await api('/businesses/'+bid+'/products/'+encodeURIComponent(state.editing),'PUT',payload);else await api('/businesses/'+bid+'/products','POST',payload);clearProductDraft();break;}
  case 'staff-add':await api('/businesses/'+bid+'/staff','POST',{...f,modules:Array.from(form.querySelectorAll('input[name="modules"]:checked'),x=>x.value)});break;
  case 'staff-permissions':await api('/businesses/'+bid+'/staff/'+encodeURIComponent(state.editing)+'/modules','PUT',{modules:Array.from(form.querySelectorAll('input[name="modules"]:checked'),x=>x.value)});break;
  case 'staff-reset':await api('/businesses/'+bid+'/staff/'+encodeURIComponent(state.editing)+'/reset-password','POST',{new_password:f.new_password});break;
@@ -526,17 +565,17 @@ async function handler(node){const op=node.dataset.op,id=node.dataset.id;
  if(op==='export'){await exportExcel();return}
 }
 document.addEventListener('click',async e=>{const node=e.target.closest('[data-op]');if(!node)return;if(node.dataset.op==='dismiss' && node!==e.target)return;e.preventDefault();if(state.locked)return;state.locked=true;try{await handler(node)}catch(error){notice(errText(error),true)}finally{state.locked=false}});
-document.addEventListener('change',e=>{const input=e.target;
+document.addEventListener('change',e=>{const input=e.target;if(state.modal==='product'&&input.closest('#cloud-form'))saveProductDraft(input.closest('#cloud-form'));
  if(input.name==='role'&&state.modal==='staff-add'){
   const defaults=new Set(staffModuleDefaults[input.value]||[]);
   document.querySelectorAll('.kt-staff-module-list input[name="modules"]').forEach(el=>{el.checked=defaults.has(el.value)});
   return;
  }
  if(input.id==='order-table'){ensureNoPending();state.tableId=input.value;state.orderKey=null;draftSave();return;}if(input.hasAttribute('data-extra')){if(input.checked)state.extraIds.add(input.dataset.extra);else state.extraIds.delete(input.dataset.extra);state.note=$('#cloud-note')?.value||'';render();return}});
-document.addEventListener('input',e=>{const input=e.target;if(input.id==='cloud-note'){state.note=input.value;return}if(input.id==='order-customer'){if(state.pendingSubmission)return;state.customer=input.value.slice(0,70);state.orderKey=null;draftSave();return}if(input.id==='product-search'||input.id==='order-search'){state.search=input.value;const start=input.selectionStart;render();const n=$('#'+input.id);n?.focus();try{n?.setSelectionRange(start,start)}catch{}return}if(input.matches('[data-cash-input]')){const o=state.orders.find(x=>x.id===input.dataset.cashInput);const label=$('#change-'+CSS.escape(input.dataset.cashInput));if(o&&label){const paid=pesos(input.value);label.textContent=Number.isFinite(paid)?'Cambio: '+mxn(Math.max(0,paid-o.total_cents)):'Importe no válido';}}});
+document.addEventListener('input',e=>{const input=e.target;if(state.modal==='product'&&input.closest('#cloud-form'))saveProductDraft(input.closest('#cloud-form'));if(input.id==='cloud-note'){state.note=input.value;return}if(input.id==='order-customer'){if(state.pendingSubmission)return;state.customer=input.value.slice(0,70);state.orderKey=null;draftSave();return}if(input.id==='product-search'||input.id==='order-search'){state.search=input.value;const start=input.selectionStart;render();const n=$('#'+input.id);n?.focus();try{n?.setSelectionRange(start,start)}catch{}return}if(input.matches('[data-cash-input]')){const o=state.orders.find(x=>x.id===input.dataset.cashInput);const label=$('#change-'+CSS.escape(input.dataset.cashInput));if(o&&label){const paid=pesos(input.value);label.textContent=Number.isFinite(paid)?'Cambio: '+mxn(Math.max(0,paid-o.total_cents)):'Importe no válido';}}});
 document.addEventListener('submit',async e=>{e.preventDefault();if(state.locked)return;state.locked=true;const form=e.target;try{if(form.id==='login-form')await login(form);else if(form.id==='module-redeem-form'){if(!can('owner','platform'))throw Error('Solo el propietario puede activar licencias');const input=form.elements.code;const code=String(input.value).trim();const legacy=code.toUpperCase().startsWith('KT-FP-');const r=legacy?await api('/flowpass/businesses/'+encodeURIComponent(state.bid)+'/redeem-code','POST',{code}):await api('/businesses/'+encodeURIComponent(state.bid)+'/activate-plan','POST',{code});input.value='';await loadModules();state.page='services';await refresh(true);notice(legacy?'FlowPass renovado ('+r.days_added+' días).':'Plan '+r.name+' activado en esta empresa.');}else if(form.id==='cloud-form')await saveForm(form);else if(form.id==='brand-form')await saveBrand(form)}catch(error){notice(errText(error),true)}finally{state.locked=false}});
 window.addEventListener('visibilitychange',()=>{if(!document.hidden&&state.token){loadModules().then(()=>refresh(true)).catch(()=>refresh(true));if(!state.connected&&navigator.onLine&&state.modules?.orders?.enabled&&canWatchOrders())connect()}});
-window.addEventListener('beforeunload',()=>{if(state.token&&state.cart.length)draftSave()});
+window.addEventListener('beforeunload',()=>{if(state.token&&state.cart.length)draftSave();if(state.modal==='product')saveProductDraft(document.querySelector('#cloud-form'))});
 async function boot(){
  if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
  try{
