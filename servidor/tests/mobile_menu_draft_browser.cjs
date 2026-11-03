@@ -8,6 +8,7 @@ async function run(engine){
     const page=await context.newPage();
     await page.addInitScript(()=>sessionStorage.setItem('mesa-v093-token','cookie-session'));
     let posts=0;
+    let failNextProductPost=false;
     await page.route('**/api/**',async route=>{
       const p=new URL(route.request().url()).pathname;
       const method=route.request().method();
@@ -15,7 +16,10 @@ async function run(engine){
       if(p==='/api/health')return reply({mode:'pilot'});
       if(p==='/api/me')return reply({user:{id:'test-owner',display_name:'Dueño',is_platform_admin:false},businesses:[{id:'test-biz',name:'Negocio demo',slug:'negocio-demo',color:'#177b62',role:'owner'}]});
       if(p==='/api/businesses/test-biz/modules')return reply({orders:{enabled:true,subscription:'trial'},flowpass:{enabled:false},plan:{kiosk_employee_limit:5,kiosk_active_employees:1},navigation:['dashboard','orders','catalog','cashier','kitchen','history','products','staff','settings','audit']});
-      if(p==='/api/businesses/test-biz/products'&&method==='POST'){posts++;return reply({id:'test-product'},201);}
+      if(p==='/api/businesses/test-biz/products'&&method==='POST'){
+        if(failNextProductPost){failNextProductPost=false;return reply({detail:'Fallo temporal simulado'},503);}
+        posts++;return reply({id:'test-product'},201);
+      }
       if(p==='/api/businesses/test-biz/products')return reply({products:[]});
       if(p==='/api/businesses/test-biz/orders')return reply({orders:[]});
       if(p==='/api/businesses/test-biz/tables')return reply({tables:[]});
@@ -53,11 +57,24 @@ async function run(engine){
     assert.equal(await recovered.locator('[name="name"]').inputValue(),'Producto a recuperar');
     assert.equal(await recovered.locator('[name="description"]').inputValue(),'Texto no guardado aún');
     assert.equal(await recovered.locator('[name="price"]').inputValue(),'65.50');
+    // A network/server error must not close the editor or delete the unsaved draft.
+    failNextProductPost=true;
+    await recovered.locator('button[type="submit"]').click();
+    assert.equal(await recovered.isVisible(),true,'Failed save closed the editor');
+    assert.equal(await page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('kt-product-draft-v1-')).length),1,'Failed save erased the draft');
     await recovered.locator('button[type="submit"]').click();
     await page.waitForFunction(()=>!document.querySelector('#cloud-form'),{timeout:10000});
     assert.equal(posts,1,'Product should be sent only once');
     assert.equal(await page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('kt-product-draft-v1-')).length),0,'Draft should clear only after successful save');
-    console.log(engine.name(),'mobile menu stable, product draft recovered, saved once');
+    // On desktop, a forced background redraw must preserve the independent sidebar scroll.
+    await page.setViewportSize({width:1280,height:420});
+    await page.locator('#kt-business-sidebar').evaluate(el=>{el.scrollTop=160;window.__desktopDrawer=el;window.__desktopScroll=el.scrollTop;});
+    const desktopScroll=await page.evaluate(()=>window.__desktopScroll);
+    assert.ok(desktopScroll>0,'Desktop sidebar was not scrollable at narrow viewport height');
+    await page.evaluate(()=>window.dispatchEvent(new Event('visibilitychange')));
+    await page.waitForFunction(()=>document.querySelector('#kt-business-sidebar')!==window.__desktopDrawer,{timeout:10000});
+    assert.equal(await page.locator('#kt-business-sidebar').evaluate(el=>el.scrollTop),desktopScroll,'Desktop redraw reset sidebar scroll');
+    console.log(engine.name(),'mobile menu stable, product draft recovered, failed save retained, desktop scroll preserved');
   }finally{await browser.close();}
 }
 (async()=>{for(const engine of [chromium,webkit])await run(engine);})().catch(e=>{console.error(e);process.exitCode=1});
