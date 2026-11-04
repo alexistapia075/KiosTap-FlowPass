@@ -31,4 +31,5 @@ jobs:
       - name: Run quick-order regression in Chromium and WebKit
         run: |
           (cd servidor/web && python -m http.server 8765 --bind 127.0.0.1) &
+          for i in $(seq 1 40); do curl --fail --silent http://127.0.0.1:8765/premium_online.html >/dev/null && break || sleep 0.25; done
           node servidor/tests/quick_order_browser.cjs
