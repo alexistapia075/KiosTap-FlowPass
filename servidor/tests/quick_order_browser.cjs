@@ -5,6 +5,7 @@ async function check(browserType){
  const browser=await browserType.launch({headless:true});
  try{
   const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
+  await context.addCookies([{name:'kt_csrf',value:'test-cookie-only',url:'http://127.0.0.1:8765'}]);
   const page=await context.newPage();
   const postBodies=[];
   await page.addInitScript(()=>sessionStorage.setItem('mesa-v093-token','test-session'));
