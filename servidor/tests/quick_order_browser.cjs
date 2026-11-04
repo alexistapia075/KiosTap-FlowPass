@@ -58,7 +58,7 @@ async function check(browserType){
   assert.equal(await page.locator('.quick-order-cart').evaluate(el=>el.classList.contains('is-open')),true,'Mobile cart is a sheet');
   await page.locator('[data-op="cart-qty"][data-index="0"][data-delta="1"]').click();
   assert.match(await page.locator('.quick-cart-qty span').first().innerText(),/3/,'Adjust quantity without removing item');
-  await page.locator('[data-op="cart-close"]').click();
+  await page.locator('#quick-order-cart [data-op="cart-close"]').click();
 
   // Reopening the application must preserve the unsubmitted ticket.
   await page.reload({waitUntil:'domcontentloaded'});
