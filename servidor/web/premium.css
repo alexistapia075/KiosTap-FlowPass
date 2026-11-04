@@ -258,3 +258,68 @@ body.kitchen-focus .kitchen-stage{min-height:calc(100dvh - 160px)}
     touch-action:pan-y;
   }
 }
+
+
+/* POS rápido KiosTap: búsqueda, categorías, adición inmediata y carrito tipo hoja. */
+.quick-order{align-items:start;gap:17px}
+.quick-order-catalog{min-width:0}
+.quick-order-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.quick-order-heading strong{font-size:18px;font-weight:850;color:#173f2f}
+.quick-order-heading span{font-size:12px;color:#557061;font-weight:650}
+.quick-order .order-tools{margin-bottom:10px}
+.quick-order .order-tools .search input{min-height:50px;font-size:15px;border-radius:13px}
+.quick-category-row{display:flex;align-items:center;gap:7px;overflow-x:auto;max-width:100%;padding:2px 1px 13px;scrollbar-width:thin;overscroll-behavior-inline:contain}
+.quick-category-chip{white-space:nowrap;flex:none;border:1px solid #d3e0d5;border-radius:999px;min-height:42px;padding:9px 14px;background:#fff;color:#395c4a;font-size:13px;font-weight:760}
+.quick-category-chip.selected{background:#1d6148;border-color:#1d6148;color:#fff}
+.quick-category-chip:focus-visible,.quick-add:focus-visible,.quick-cart-qty button:focus-visible,.quick-order-bar:focus-visible{outline:3px solid #a8d3b5;outline-offset:2px}
+.quick-order .product-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}
+.quick-order .product:not(.selected) .product-photo{height:90px}
+.quick-order .product:not(.selected) .product-photo .emoji{font-size:45px}
+.quick-order .product:not(.selected) .product-info{padding:11px}
+.quick-order .product:not(.selected) .product-name{font-size:14px;line-height:1.35;min-height:38px;display:block}
+.quick-order .product:not(.selected) .product-desc{display:none}
+.quick-order .product:not(.selected) .product-bottom{display:flex;align-items:flex-start;flex-direction:column;gap:8px;margin-top:8px}
+.quick-order .product:not(.selected) .price{font-size:18px}
+.quick-order .quick-product-actions{width:100%;display:flex;align-items:center;gap:7px}
+.quick-order .quick-customize{flex:1;min-width:0;min-height:44px;font-size:12px;padding:7px 8px;border-radius:11px}
+.quick-order .quick-add{flex:none;width:44px;height:44px;display:grid;place-items:center;background:#136b4a;border:1px solid #136b4a;color:white;border-radius:12px;font-size:26px;line-height:1;font-weight:600;box-shadow:0 3px 9px #0e4b301e}
+.quick-order .quick-add:active{transform:scale(.96)}
+.quick-order .product.selected .product-info .product-bottom{gap:10px;flex-wrap:wrap}
+.quick-order .product.selected .quick-product-actions{width:auto}
+.quick-order .product.selected .quick-customize{min-width:94px}
+.quick-order .quick-order-cart{top:12px;max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain}
+.quick-order .quick-order-cart .cart-title{gap:8px}
+.quick-order .quick-order-cart .cart-title h3{font-size:18px}
+.quick-order .quick-order-cart .cart-lines{max-height:260px}
+.quick-cart-qty{display:inline-flex;align-items:center;gap:7px;margin-top:8px;background:#f1f6f1;border-radius:11px;padding:3px}
+.quick-cart-qty button{width:36px;height:36px;border:1px solid #d9e4d9;border-radius:9px;background:#fff;color:#1d6448;font-weight:850;font-size:19px;line-height:1}
+.quick-cart-qty span{font-weight:800;font-size:13px;min-width:19px;text-align:center;color:#214634}
+.quick-order .cloud-cart-line{align-items:flex-start}
+.quick-order .cart-line-body>strong{display:block;font-size:13px;line-height:1.4}
+.quick-cart-close,.quick-order-bar,.quick-order-backdrop{display:none}
+@media(max-width:1180px) and (min-width:761px){.quick-order .product-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){
+ #page-content:has(.quick-order){padding-bottom:153px}
+ .quick-order{display:block}
+ .quick-order .product-grid,.cloud-menu-grid.quick-order .product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .quick-order .product:not(.selected) .product-photo{height:83px}
+ .quick-order .product:not(.selected) .product-name{font-size:13.5px;min-height:36px}
+ .quick-order .product:not(.selected) .product-info{padding:10px}
+ .quick-order .product:not(.selected) .product-bottom{gap:7px}
+ .quick-order .product:not(.selected) .price{font-size:17px}
+ .quick-order .quick-customize{font-size:11px;padding:6px 6px}
+ .quick-order .quick-order-cart{position:fixed;left:0;right:0;top:auto;bottom:0;width:100%;height:min(86dvh,780px);max-height:86dvh;z-index:34;border-radius:23px 23px 0 0;padding:20px 16px max(20px,env(safe-area-inset-bottom));background:#fbfdfb;box-shadow:0 -12px 40px #061a1561;transform:translateY(105%);opacity:0;visibility:hidden;pointer-events:none;transition:transform .22s ease,opacity .22s ease,visibility .22s;overflow:auto}
+ .quick-order .quick-order-cart.is-open{transform:translateY(0);opacity:1;visibility:visible;pointer-events:auto}
+ .quick-order .quick-order-cart .cart-lines{max-height:none;overflow:visible}
+ .quick-cart-close{display:inline-flex;flex:none;border:1px solid #d5e5d9;border-radius:10px;min-height:42px;padding:9px 13px;background:#fff;color:#22533c;font-size:12px;font-weight:800;align-items:center;justify-content:center}
+ .quick-order-backdrop{position:fixed;inset:0;background:#0b211bb3;z-index:30;opacity:0;display:block;visibility:hidden;pointer-events:none;transition:opacity .2s}
+ .quick-order-backdrop.is-open{opacity:1;visibility:visible;pointer-events:auto}
+ .quick-order-bar{position:fixed;z-index:16;left:12px;right:12px;bottom:calc(63px + env(safe-area-inset-bottom));min-height:58px;display:flex;justify-content:space-between;gap:9px;align-items:center;border:1px solid #2e7657;border-radius:16px;padding:11px 15px;background:#173e2e;color:#fff;box-shadow:0 8px 30px #0927194d}
+ .quick-order-bar span{font-size:12px;font-weight:750;color:#d7e8da}
+ .quick-order-bar strong{font-size:14px;font-weight:850;white-space:nowrap;font-variant-numeric:tabular-nums}
+ .quick-order .quick-order-cart .cart-total{position:sticky;bottom:-20px;background:#fbfdfb;padding:12px 0 5px;z-index:1}
+ .quick-order .quick-order-cart .checkout-btn{min-height:52px;font-size:14px}
+ .quick-order .product.selected{grid-column:1/-1}
+}
+@media(max-width:360px){.quick-order-bar{padding:9px 10px}.quick-order-bar strong{font-size:12px}.quick-category-chip{padding:8px 11px}.quick-order .quick-add{width:42px;height:42px}}
+@media(prefers-reduced-motion:reduce){.quick-order .quick-order-cart,.quick-order-backdrop{transition:none}.quick-order .quick-add:active{transform:none}}
