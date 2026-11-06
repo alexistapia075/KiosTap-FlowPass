@@ -25,7 +25,7 @@
     ready_for_physician:'Listo para médico',in_consultation:'En consulta'
   };
   const roleName = {reception:'Recepción',nurse:'Enfermería',physician:'Consultorio',clinical_admin:'Administración'};
-  let session=null, visits=[], selected='', detail=null, draft=null, busy=false;
+  let session=null, visits=[], selected='', detail=null, history=null, draft=null, busy=false;
 
   function viewTab(){return session?.role==='nurse'?'nursing':session?.role==='physician'?'doctor':'reception'}
   function show(text,error=false) {
@@ -65,12 +65,50 @@
     $('#selected-summary').innerHTML=selection();
   }
   function vitalsCards(){
-    const list=detail?.observations||[];
-    return list.length?'<div class="metric-list">'+list.map(x=>{
+    const list=history?.observations||detail?.observations||[];
+    const replaced=new Set(list.map(x=>x.supersedes_id).filter(Boolean));
+    const current=list.filter(x=>!replaced.has(x.observation_id));
+    return current.length?'<div class="metric-list">'+current.map(x=>{
       const label=units[x.kind]||[x.kind,x.unit];
       return '<div class="metric"><span>'+esc(label[0])+'</span>'+
         '<strong>'+esc(x.value)+' <small>'+esc(x.unit)+'</small></strong></div>';
     }).join('')+'</div>':empty('Sin mediciones registradas');
+  }
+
+  function recordHistory(){
+    if(!history||!history.observations?.length)return '';
+    const observations=history.observations;
+    const revisions=observations.filter(x=>x.supersedes_id).length;
+    const versions=history.note_versions||[];
+    const currentSet=new Set(observations.map(x=>x.supersedes_id).filter(Boolean));
+    const panel='<div class="demo-note">Historial de prueba: '+observations.length+
+      ' mediciones · '+revisions+' correcciones · '+versions.length+
+      ' versiones de nota. No se pueden borrar registros anteriores.</div>';
+    const historyRows=observations.map(x=>{
+      const unit=units[x.kind]||[x.kind,x.unit];
+      const isPrevious=currentSet.has(x.observation_id);
+      return '<div class="history-row"><span>'+esc(unit[0])+': <strong>'+esc(x.value)+
+       ' '+esc(x.unit)+'</strong></span><small>'+(isPrevious?'Valor anterior':x.supersedes_id?'Valor corregido':'Original')+
+       '</small></div>';
+    }).join('');
+    const versionsRows=versions.length?'<p class="demo-note">Notas sin firma: '+
+      versions.map(v=>'v'+esc(v.version)).join(', ')+'</p>':'';
+    return '<details class="history-details"><summary>Ver historial y trazabilidad</summary>'+
+      panel+'<div class="history-rows">'+historyRows+'</div>'+versionsRows+'</details>';
+  }
+
+  function correctionForm(){
+    if(session?.role!=='nurse'||!history?.observations?.length)return '';
+    const older=new Set(history.observations.map(x=>x.supersedes_id).filter(Boolean));
+    const active=history.observations.filter(x=>!older.has(x.observation_id));
+    if(!active.length)return '';
+    return '<form id="correction-form" autocomplete="off"><div class="form-grid">'+
+      '<label class="field">Medición ficticia a corregir<select name="original_id" required>'+
+      active.map(x=>'<option value="'+esc(x.observation_id)+'">'+
+        esc((units[x.kind]||[x.kind])[0])+': '+esc(x.value)+' '+esc(x.unit)+'</option>').join('')+
+      '</select></label>'+
+      '<label class="field">Nuevo valor de prueba<input type="number" name="replacement" required min="0.01" step="0.01" inputmode="decimal"></label>'+
+      '</div><div class="form-actions"><button type="submit" class="secondary-button">Guardar corrección trazable</button></div></form>';
   }
 
   async function api(url,method='GET',data){
@@ -88,11 +126,14 @@
     visits=result.visits||[];
     if(!keep||!visits.some(x=>x.visit_id===selected))selected=visits[0]?.visit_id||'';
     detail=selected?await api('/visits/'+encodeURIComponent(selected)):null;
+    history=selected&&['nurse','physician'].includes(session.role)?await api('/visits/'+encodeURIComponent(selected)+'/history'):null;
     render();
   }
   async function select(id){
     if(!visits.some(x=>x.visit_id===id))return;
-    selected=id;draft=null;detail=await api('/visits/'+encodeURIComponent(id));render();
+    selected=id;draft=null;detail=await api('/visits/'+encodeURIComponent(id));
+    history=['nurse','physician'].includes(session.role)?await api('/visits/'+encodeURIComponent(id)+'/history'):null;
+    render();
   }
 
   function roleNav(){
@@ -144,7 +185,7 @@
       'La API verifica que tu cuenta esté asignada a cada visita, no solamente que tengas rol de enfermería.',
       queue.length?'<div class="patient-list">'+queue.map(v=>card(v)).join('')+'</div>':empty('Sin preconsultas pendientes'))+
       box('Captura de signos vitales','Los valores, unidades y fecha pasan al consultorio después de validarse.',
-        operation);
+        operation+(detail?.status==='ready_for_physician'?(recordHistory()+correctionForm()):''));
   }
 
   function physician(){
@@ -156,7 +197,7 @@
     } else if(st==='in_consultation') {
       work='<div class="note-head"><strong>Signos vitales de enfermería</strong>'+
         (detail.reviewed_by?'<span class="tag ready">Revisados</span>':'<span class="tag">Pendientes de revisar</span>')+'</div>'+
-        vitalsCards()+
+        vitalsCards()+recordHistory()+
         (!detail.reviewed_by?'<div class="form-actions"><button type="button" class="primary-button" data-op="review-vitals" data-id="'+esc(selected)+'">Revisar signos</button></div>':
         !draft?'<div class="form-actions"><button type="button" class="primary-button" data-op="prepare-note" data-id="'+esc(selected)+'">Preparar nota sin firmar</button></div>':
         '<div class="demo-note">Borrador generado desde signos objetivos ficticios. Sin firma, sin validez clínica.</div>'+
@@ -224,7 +265,7 @@
   });
 
   document.addEventListener('submit',event=>{
-    if(!['new-visit','vitals-form','note-form'].includes(event.target.id))return;
+    if(!['new-visit','vitals-form','note-form','correction-form'].includes(event.target.id))return;
     event.preventDefault();
     const form=event.target;
     task(async()=>{
@@ -238,6 +279,11 @@
         const values=vitalsFrom(form);
         await api('/visits/'+encodeURIComponent(selected)+'/complete-triage','POST',{measurements:values});
         await refresh();show('Preconsulta ficticia entregada al médico asignado.');
+      } else if(form.id==='correction-form'){
+        await api('/visits/'+encodeURIComponent(selected)+'/corrections','POST',{
+          original_id:form.elements.original_id.value,replacement:form.elements.replacement.value
+        });
+        await refresh();show('Corrección ficticia guardada sin sobrescribir la medición original.');
       } else if(form.id==='note-form'&&draft){
         for(const key of ['subjective','objective','assessment','plan']){
           draft[key]=String(form.elements[key].value||'').slice(0,500);
