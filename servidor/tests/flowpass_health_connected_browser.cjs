@@ -123,7 +123,11 @@ async function test(engine){
   const d=await createPage(roles[2]),doctor=d.page;
   assert.equal(await doctor.locator('#active-role').innerText(),'Consultorio');
   await doctor.locator('button[data-op="start-consultation"]').click();
-  assert.match(await doctor.locator('#workspace-view').innerText(),/37.1/);
+  // The API request and re-render are asynchronous; assert the corrected
+  // measurement only once the consult UI has finished updating.
+  await doctor.locator('.metric').filter({hasText:'37.1'}).waitFor({
+    state:'visible', timeout:8000
+  });
   await doctor.locator('button[data-op="review-vitals"]').click();
   await doctor.locator('button[data-op="prepare-note"]').waitFor({state:'visible',timeout:8000});
   await doctor.locator('button[data-op="prepare-note"]').click();
