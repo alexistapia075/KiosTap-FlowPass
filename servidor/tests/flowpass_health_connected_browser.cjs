@@ -45,8 +45,7 @@ async function test(engine){
       if(verb==='GET'&&action==='history'){
         if(actor.role==='reception')return reply({detail:'No autorizado'},403);
         return reply({synthetic_only:true,note_versions:[],
-          observations:v.observations.map((x,i)=>({...x,
-            observation_id:'TEST-'+(i+1),supersedes_id:null}))});
+          observations:v.observations});
       }
       if(verb==='GET'&&!action){
         if(actor.role==='nurse'&&v.nurse_id!==actor.user_id)return reply({detail:'Denegado'},403);
@@ -59,14 +58,23 @@ async function test(engine){
           })
         });
       }
+      if(action==='corrections'&&verb==='POST'&&actor.role==='nurse'){
+        const body=JSON.parse(req.postData());
+        const previous=v.observations.find(x=>x.observation_id===body.original_id);
+        if(!previous)return reply({detail:'No existe'},404);
+        v.observations.push({...previous,value:body.replacement,
+          observation_id:'TEST-'+(v.observations.length+1),supersedes_id:previous.observation_id});
+        return reply({observation_id:v.observations.at(-1).observation_id,synthetic_only:true});
+      }
       if(action==='start-triage'&&actor.role==='nurse'&&v.status==='waiting'){
         v.status='triage';return reply({status:v.status});
       }
       if(action==='complete-triage'&&actor.role==='nurse'&&v.status==='triage'){
         const m=JSON.parse(req.postData()).measurements;
-        v.observations=Object.entries(m).map(([kind,value])=>({
+        v.observations=Object.entries(m).map(([kind,value],i)=>({
           kind,value:String(value),unit:kind==='temperature_c'?'°C':kind.includes('mmhg')?'mmHg':'%',
-          captured_at:'SIMULATED',recorded_by:actor.user_id
+          captured_at:'SIMULATED',recorded_by:actor.user_id,
+          observation_id:'TEST-'+(i+1),supersedes_id:null
         }));
         v.status='ready_for_physician';return reply({status:v.status});
       }
@@ -105,10 +113,17 @@ async function test(engine){
   await nurse.waitForFunction(()=>document.querySelector('#stat-ready')?.textContent==='1');
   assert.equal(state.visit.status,'ready_for_physician');
   assert.equal(await nurse.locator('button[data-tab="doctor"]').isDisabled(),true);
+  await nurse.locator('#correction-form [name="original_id"]').selectOption('TEST-1');
+  await nurse.locator('#correction-form [name="replacement"]').fill('37.1');
+  await nurse.locator('#correction-form button[type="submit"]').click();
+  await nurse.locator('#notice').filter({hasText:/Corrección ficticia/}).waitFor();
+  assert.equal(state.visit.observations.length,4);
+
 
   const d=await createPage(roles[2]),doctor=d.page;
   assert.equal(await doctor.locator('#active-role').innerText(),'Consultorio');
   await doctor.locator('button[data-op="start-consultation"]').click();
+  assert.match(await doctor.locator('#workspace-view').innerText(),/37.1/);
   await doctor.locator('button[data-op="review-vitals"]').click();
   await doctor.locator('button[data-op="prepare-note"]').waitFor({state:'visible',timeout:8000});
   await doctor.locator('button[data-op="prepare-note"]').click();
