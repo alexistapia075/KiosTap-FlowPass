@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0d1c22">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <title>FlowPass Health · Laboratorio de atención</title>
+  <link rel="stylesheet" href="/flowpass_health_demo.css">
+  <script src="/flowpass_health_demo.js" defer></script>
+</head>
+<body>
+  <div class="ambient ambient-a" aria-hidden="true"></div>
+  <div class="ambient ambient-b" aria-hidden="true"></div>
+  <div class="workspace">
+    <aside class="navigation glass" aria-label="Navegación de FlowPass Health">
+      <a class="brand" href="/flowpass-panel">
+        <span class="brand-mark" aria-hidden="true">✳</span>
+        <span><strong>FlowPass <em>Health</em></strong><small>by FATA Technologies</small></span>
+      </a>
+      <div class="nav-overline">ATENCIÓN AMBULATORIA</div>
+      <nav class="nav-list" aria-label="Áreas del recorrido de prueba">
+        <button type="button" class="nav-item active" data-tab="reception" aria-current="page"><span>⌕</span> Recepción <b id="count-reception">0</b></button>
+        <button type="button" class="nav-item" data-tab="nursing"><span>♡</span> Enfermería <b id="count-nursing">0</b></button>
+        <button type="button" class="nav-item" data-tab="doctor"><span>✳</span> Consultorio <b id="count-doctor">0</b></button>
+      </nav>
+      <div class="nav-footer">
+        <div class="safety-mark">◈ ENTORNO FICTICIO</div>
+        <p>Esta maqueta es exclusivamente de desarrollo. No ingreses pacientes ni mediciones reales.</p>
+        <a href="/flowpass-panel">← Regresar a FlowPass</a>
+      </div>
+    </aside>
+    <div class="content-area">
+      <header class="topbar glass">
+        <div><span class="top-label">LABORATORIO CLÍNICO / V0.1</span><strong>Centro de atención</strong></div>
+        <div class="top-tools"><span class="live-pill"><i aria-hidden="true"></i> Simulación local</span><button type="button" id="reset-demo" class="ghost-button">Reiniciar demo</button></div>
+      </header>
+      <main id="main-content">
+        <div class="hero">
+          <div class="hero-copy">
+            <span class="eyebrow" id="section-eyebrow">01 / RECEPCIÓN</span>
+            <h1 id="section-title">Cada paciente, un recorrido claro.</h1>
+            <p id="section-description">El primer paso de un proceso conectado entre recepción, enfermería y el médico.</p>
+          </div>
+          <div class="hero-graphic" aria-hidden="true"><span>✳</span><div class="orbit orbit-a"></div><div class="orbit orbit-b"></div></div>
+        </div>
+        <div id="notice" role="status" aria-live="polite" class="notice hidden"></div>
+        <div class="stats">
+          <div class="stat glass"><span>En espera</span><strong id="stat-waiting">0</strong><small>Recepción</small></div>
+          <div class="stat glass"><span>Preconsulta</span><strong id="stat-triage">0</strong><small>Enfermería</small></div>
+          <div class="stat glass"><span>Listos para médico</span><strong id="stat-ready">0</strong><small>Consulta</small></div>
+          <div class="stat glass"><span>En consulta</span><strong id="stat-consulting">0</strong><small>Seguimiento</small></div>
+        </div>
+        <section id="workspace-view" aria-label="Área de atención"></section>
+      </main>
+    </div>
+    <aside class="insights glass" aria-label="Seguimiento del flujo">
+      <div class="insight-head"><span class="eyebrow">VISIÓN GENERAL</span><h2>Flujo de atención</h2><p>Selecciona un turno para seguirlo entre áreas.</p></div>
+      <div id="selected-summary" class="selected-summary"></div>
+      <div class="timeline">
+        <div class="timeline-row"><b>01</b><div><strong>Recepción</strong><span>Llegada y turno</span></div></div>
+        <div class="timeline-row"><b>02</b><div><strong>Enfermería</strong><span>Registro de signos vitales</span></div></div>
+        <div class="timeline-row"><b>03</b><div><strong>Consultorio</strong><span>Valoración y nota clínica</span></div></div>
+        <div class="timeline-row"><b>04</b><div><strong>Documentos</strong><span>Autorización médica pendiente</span></div></div>
+      </div>
+      <div class="insight-warning"><strong>Sin expedientes reales</strong><p>Los datos se conservan solo en la memoria de esta pestaña. No se guardan, transmiten ni convierten en recetas válidas.</p></div>
+    </aside>
+  </div>
+</body>
+</html>

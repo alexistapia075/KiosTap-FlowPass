@@ -94,3 +94,39 @@ Estas referencias no equivalen a certificación ni sustituyen asesoría.
 2. Revisión de identidad del paciente y permisos clínicos con especialistas.
 3. Diseño de servicio segregado, cifrado, modelo de datos y seguridad.
 4. Prueba supervisada clínica y jurídica antes de almacenar expedientes reales.
+
+
+## Hito: interfaz ficticia de tres áreas (versión siguiente)
+La demo tiene tres pestañas: Recepción, Enfermería y Consultorio.
+- Recepción crea turnos ficticios A-001, A-002, etc.; no acepta identidad real.
+- Enfermería registra mediciones con unidades; valida pares sistólica/diastólica.
+- Consultorio revisa signos y prepara una nota en memoria sin firma.
+- No hay recetas, diagnósticos automáticos, API clínica ni persistencia.
+- Los datos se pierden al recargar/cerrar y no se sincronizan con FlowPass real.
+- Los perfiles visuales de esta **maqueta** NO equivalen a autorizaciones clínicas:
+  el núcleo Python flowpass_health_core.py sigue siendo independiente.
+
+### Activación EXCLUSIVAMENTE en desarrollo local
+El servidor crea las cuatro rutas de demostración solamente cuando coinciden:
+1. MESA_PRODUCTION no es 1 (modo piloto/desarrollo).
+2. FLOWPASS_HEALTH_DEMO=1 (habilitación explícita).
+3. No hay entorno Render detectado por RENDER_SERVICE_ID o RENDER_EXTERNAL_URL.
+
+Rutas de desarrollo:
+- GET /api/flowpass-health/demo-enabled (autenticada)
+- GET /flowpass-health-demo (autenticada)
+- GET /flowpass_health_demo.css (autenticada)
+- GET /flowpass_health_demo.js (autenticada)
+
+El panel FlowPass muestra un enlace al laboratorio solo si la respuesta
+autenticada habilita la demo. Estas rutas están **ausentes** en producción.
+La app publicada a los negocios no tiene acceso al módulo clínico.
+
+Para pruebas locales, desde el directorio servidor, usar un entorno de prueba
+con una cuenta ficticia ya existente y activar FLOWPASS_HEALTH_DEMO=1 sin
+activar MESA_PRODUCTION ni usar datos comerciales reales. Se debe emplear
+una base de datos ficticia separada; jamás copiar el volumen de Render.
+
+No se debe anunciar ni vender la demo como expediente electrónico, sistema de
+prescripción o herramienta sanitaria. Su único objetivo es verificar el flujo
+de trabajo y la usabilidad antes de la ingeniería clínica y de cumplimiento.
