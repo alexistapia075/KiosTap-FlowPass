@@ -42,6 +42,12 @@ async function test(engine){
       const matched=path.match(/\/visits\/([^/]+)(?:\/([^/]+))?$/);
       if(!matched||!state.visit||matched[1]!==state.visit.id)return reply({detail:'No existe'},404);
       const v=state.visit,action=matched[2];
+      if(verb==='GET'&&action==='history'){
+        if(actor.role==='reception')return reply({detail:'No autorizado'},403);
+        return reply({synthetic_only:true,note_versions:[],
+          observations:v.observations.map((x,i)=>({...x,
+            observation_id:'TEST-'+(i+1),supersedes_id:null}))});
+      }
       if(verb==='GET'&&!action){
         if(actor.role==='nurse'&&v.nurse_id!==actor.user_id)return reply({detail:'Denegado'},403);
         if(actor.role==='physician'&&v.physician_id!==actor.user_id)return reply({detail:'Denegado'},403);
