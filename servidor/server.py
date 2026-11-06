@@ -1562,6 +1562,15 @@ attach_commercial_console(app,connection,platform_auth)
 from flowpass_module import attach_flowpass
 attach_flowpass(app,connection,require_flowpass_member,public_business,audit,now,TRACK_KEY,WEB,PUBLIC_BASE_URL,require_flowpass_license)
 
+# Preview: only explicit local development may register the synthetic-only UI.
+# Never expose this interface on Render or in MESA_PRODUCTION environments.
+from flowpass_health_demo import attach_flowpass_health_demo
+attach_flowpass_health_demo(
+    app, require_login, WEB, mode=operating_mode(),
+    flag=os.getenv('FLOWPASS_HEALTH_DEMO', '0'),
+    hosted=bool(os.getenv('RENDER_SERVICE_ID') or os.getenv('RENDER_EXTERNAL_URL')),
+)
+
 # FlowPass has a standalone till; never route it through KiosTap orders/shift.
 from flowpass_finance import attach_flowpass_finance
 attach_flowpass_finance(app,connection,require_flowpass_member,require_flowpass_license,audit,now,require_flowpass_tier)
