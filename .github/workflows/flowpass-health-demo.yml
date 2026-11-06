@@ -11,6 +11,9 @@ on:
       - 'servidor/web/flowpass_health_workflow.*'
       - 'servidor/tests/test_flowpass_health_demo_api.py'
       - 'servidor/tests/flowpass_health_connected_browser.cjs'
+      - 'servidor/tests/flowpass_health_standalone_browser.cjs'
+      - 'FlowPass_Health_Vista_Previa.html'
+      - 'ENTREGA_FLOWPASS_HEALTH.md'
       - 'servidor/server.py'
       - 'servidor/web/flowpass_health_demo.*'
       - 'servidor/web/flowpass_panel.html'
@@ -58,9 +61,11 @@ jobs:
           node --check servidor/web/flowpass_health_workflow.js
           node --check servidor/tests/flowpass_health_demo_browser.cjs
           node --check servidor/tests/flowpass_health_connected_browser.cjs
+          node --check servidor/tests/flowpass_health_standalone_browser.cjs
       - name: End-to-end fictitious clinical workflow
         run: |
           (cd servidor/web && python -m http.server 8765 --bind 127.0.0.1) &
           for i in $(seq 1 50); do curl --fail --silent http://127.0.0.1:8765/flowpass_health_demo.html >/dev/null && break || sleep 0.2; done
           node servidor/tests/flowpass_health_demo_browser.cjs
           node servidor/tests/flowpass_health_connected_browser.cjs
+          node servidor/tests/flowpass_health_standalone_browser.cjs
