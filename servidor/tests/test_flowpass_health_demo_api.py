@@ -119,6 +119,66 @@ class HealthDemoAPITests(unittest.TestCase):
         self.assertEqual(self.request("a-recep","GET","/api/flowpass-health/demo/session").json()["role"],"reception")
         self.assertEqual(self.request("a-doctor","GET","/api/flowpass-health/demo/session").json()["team"],{"nurses":[],"physicians":[]})
 
+    def test_integrated_record_history_corrections_and_unsigned_versions(self):
+        visit=self.create()
+        base="/api/flowpass-health/demo/visits/"+visit
+        history=base+"/history"
+        self.assertEqual(self.request("a-recep","GET",history).status_code,403)
+        self.assertEqual(self.request("a-nurse-2","GET",history).status_code,403)
+        self.assertEqual(self.request("b-doctor","GET",history).status_code,404)
+        self.assertEqual(self.request("a-nurse","POST",base+"/start-triage",{}).status_code,200)
+        self.assertEqual(self.request("a-nurse","POST",base+"/complete-triage",{
+            "measurements":{"temperature_c":"36.5","systolic_mmhg":120,
+                            "diastolic_mmhg":80}
+        }).status_code,200)
+        nursing=self.request("a-nurse","GET",history)
+        self.assertEqual(nursing.status_code,200,nursing.text)
+        self.assertEqual(len(nursing.json()["observations"]),3)
+        self.assertEqual(nursing.json()["note_versions"],[])
+        self.assertTrue(all(x["observation_id"].startswith("TEST-")
+                            for x in nursing.json()["observations"]))
+        first_id=next(x["observation_id"] for x in nursing.json()["observations"]
+                      if x["kind"]=="temperature_c")
+        correction=self.request("a-nurse","POST",base+"/corrections",
+            {"original_id":first_id,"replacement":"37.1"})
+        self.assertEqual(correction.status_code,200,correction.text)
+        self.assertTrue(correction.json()["observation_id"].startswith("TEST-"))
+        self.assertEqual(self.request("a-nurse","POST",base+"/corrections",
+            {"original_id":first_id,"replacement":"37.4"}).status_code,409)
+        self.assertEqual(self.request("a-doctor","POST",base+"/corrections",
+            {"original_id":first_id,"replacement":"37.2"}).status_code,403)
+        self.assertEqual(self.request("b-nurse","POST",base+"/corrections",
+            {"original_id":first_id,"replacement":"37.2"}).status_code,404)
+        self.assertEqual(self.request("a-doctor","POST",base+"/start-consultation",{}).status_code,200)
+        self.assertEqual(self.request("a-doctor","POST",base+"/review-vitals",{}).status_code,200)
+        draft=self.request("a-doctor","POST",base+"/prepare-note",{})
+        self.assertEqual(draft.status_code,200,draft.text)
+        self.assertEqual(draft.json()["version"],1)
+        values={v["code"]:v["value"] for v in draft.json()["vitals"]}
+        self.assertEqual(values["temperature_c"],"37.1")
+        self.assertEqual(len(values),3)
+        self.assertEqual(draft.json()["status"],"unsigned_draft")
+        self.assertEqual(draft.json()["prescription"]["medications"],[])
+        draft2=self.request("a-doctor","POST",base+"/prepare-note",{})
+        self.assertEqual(draft2.json()["version"],2)
+        physician_history=self.request("a-doctor","GET",history)
+        self.assertEqual(len(physician_history.json()["observations"]),4)
+        self.assertEqual(len(physician_history.json()["note_versions"]),2)
+        self.assertEqual(physician_history.json()["note_versions"][0]["version"],1)
+        self.assertEqual(self.request("a-nurse","GET",history).json()["note_versions"],[])
+
+    def test_invalid_vitals_do_not_leave_partial_record(self):
+        visit=self.create()
+        base="/api/flowpass-health/demo/visits/"+visit
+        self.request("a-nurse","POST",base+"/start-triage",{})
+        failed=self.request("a-nurse","POST",base+"/complete-triage",{
+            "measurements":{"temperature_c":"36.7","oxygen_saturation_pct":112}
+        })
+        self.assertEqual(failed.status_code,422)
+        result=self.request("a-nurse","GET",base+"/history")
+        self.assertEqual(result.json()["observations"],[])
+        self.assertEqual(self.request("a-nurse","GET",base).json()["status"],"triage")
+
     def test_no_external_urls_and_private_headers(self):
         for user in (None,"outsider"):
             for route in ("/flowpass-health-demo","/flowpass_health_workflow.js","/flowpass_health_demo.css"):
