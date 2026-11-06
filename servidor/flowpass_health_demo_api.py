@@ -86,8 +86,12 @@ class AssignVisitInput(BaseModel):
 
 
 class CorrectionInput(BaseModel):
-    model_config = ConfigDict(extra='forbid')
-    original_id: str = Field(pattern=r'^TEST-[a-zA-Z0-9_-]{2,64}
+    model_config = ConfigDict(extra="forbid")
+    original_id: str = Field(pattern=r"^TEST-[a-zA-Z0-9_-]{2,64}$")
+    replacement: str = Field(min_length=1, max_length=20)
+
+
+class VitalsInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
     measurements: dict[str, str | int | float] = Field(min_length=1, max_length=8)
 
