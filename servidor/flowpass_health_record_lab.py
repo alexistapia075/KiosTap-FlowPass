@@ -141,7 +141,7 @@ class SyntheticRecordLab:
     """
 
     def __init__(self) -> None:
-        self._db = sqlite3.connect(":memory:", check_same_thread=False, isolation_level=None)
+        self._db = sqlite3.connect(":memory:", check_same_thread=False)
         self._db.row_factory = sqlite3.Row
         self._db.executescript(SCHEMA)
         self._lock = threading.RLock()
@@ -232,7 +232,21 @@ class SyntheticRecordLab:
                 (actor.clinic_id, original_id),
             ).fetchone():
                 raise ClinicalWorkflowError("Esta medición ya tiene una corrección")
-            kind, value, unit = validate_vitals({old["kind"]: replacement})[0]
+            # A pressure reading belongs to a pair for validation; only this
+            # measurement receives a new immutable revision.
+            verification = {old["kind"]: replacement}
+            if old["kind"] in ("systolic_mmhg", "diastolic_mmhg"):
+                counterpart = ("diastolic_mmhg" if old["kind"] == "systolic_mmhg"
+                               else "systolic_mmhg")
+                matched = self._db.execute(
+                    """SELECT value FROM observations WHERE clinic_id=? AND encounter_id=?
+                       AND kind=? ORDER BY captured_at DESC, rowid DESC LIMIT 1""",
+                    (actor.clinic_id, encounter_id, counterpart),
+                ).fetchone()
+                if matched is None:
+                    raise ClinicalWorkflowError("Falta la medición complementaria de presión")
+                verification[counterpart] = matched["value"]
+            kind, value, unit = validate_vitals(verification)[0]
             new_id = "TEST-" + uuid4().hex
             self._db.execute(
                 """INSERT INTO observations(clinic_id,observation_id,encounter_id,
