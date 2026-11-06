@@ -102,7 +102,7 @@ def _as_http_error(exc: ClinicalWorkflowError) -> HTTPException:
     if "no encontrad" in low or "entre clínicas" in low:
         return HTTPException(404, "Recurso clínico ficticio no encontrado")
     if any(token in low for token in (
-        "no autorizado", "no asignad", "este médico", "este perfil",
+        "no autorizado", "no asignad", "no está asignad", "este médico", "este perfil",
         "rol clínico", "perfil no", "no puede", "sin permiso"
     )):
         return HTTPException(403, "No autorizado para esta visita")
