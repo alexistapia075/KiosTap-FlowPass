@@ -1,0 +1,22 @@
+name: FlowPass Health isolated clinical workflow
+on:
+  pull_request:
+    paths:
+      - 'servidor/flowpass_health_core.py'
+      - 'servidor/tests/test_flowpass_health_core.py'
+      - 'servidor/docs/flowpass_health_phase1.md'
+      - '.github/workflows/flowpass-health-foundation.yml'
+jobs:
+  clinical-foundation:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Python syntax
+        run: python -m py_compile servidor/flowpass_health_core.py servidor/tests/test_flowpass_health_core.py
+      - name: Workflow and tenant-isolation tests (synthetic data only)
+        run: PYTHONPATH=servidor python -m unittest discover -s servidor/tests -p 'test_flowpass_health_core.py' -v
