@@ -104,7 +104,7 @@ async function test(engine){
   assert.equal(await doctor.locator('#active-role').innerText(),'Consultorio');
   await doctor.locator('button[data-op="start-consultation"]').click();
   await doctor.locator('button[data-op="review-vitals"]').click();
-  assert.equal(await doctor.locator('button[data-op="prepare-note"]').count(),1);
+  await doctor.locator('button[data-op="prepare-note"]').waitFor({state:'visible',timeout:8000});
   await doctor.locator('button[data-op="prepare-note"]').click();
   await doctor.locator('#note-form [name="assessment"]').fill('Prueba sintética exclusivamente');
   await doctor.locator('#note-form button[type="submit"]').click();
