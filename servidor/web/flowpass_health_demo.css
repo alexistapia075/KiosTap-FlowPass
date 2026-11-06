@@ -126,3 +126,15 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 .nav-item:disabled{cursor:default;opacity:.44}
 .nav-item.active:disabled{opacity:1}
 @media(max-width:620px){#new-visit.form-grid{grid-template-columns:1fr}.field textarea{font-size:16px}}
+
+/* V0.5 · longitudinal preview, measurements and revisions */
+.history-details{margin:16px 0;border:1px solid rgba(185,237,208,.21);border-radius:15px;padding:0 15px;background:rgba(14,49,50,.22)}
+.history-details summary{padding:15px 1px;cursor:pointer;color:#d8f7e7;font-weight:750;outline-offset:4px}
+.history-details[open] summary{border-bottom:1px solid rgba(185,237,208,.16);margin-bottom:12px}
+.history-rows{display:grid;gap:7px;margin:12px 0 15px;max-height:245px;overflow-y:auto}
+.history-row{display:flex;align-items:center;justify-content:space-between;gap:13px;padding:11px 12px;border:1px solid rgba(181,238,210,.12);background:rgba(8,24,29,.28);border-radius:11px;font-size:12px}
+.history-row strong{color:#e8f9ef;font-variant-numeric:tabular-nums}
+.history-row small{color:#a9cac0;white-space:nowrap}
+#correction-form{padding:16px 0 2px;border-top:1px solid rgba(187,243,214,.18);margin-top:15px}
+#correction-form .form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:620px){#correction-form .form-grid{grid-template-columns:1fr}.history-row{align-items:start;flex-direction:column;gap:4px}}
