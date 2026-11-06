@@ -94,14 +94,18 @@ class CorrectionInput(BaseModel):
 
 def _as_http_error(exc: ClinicalWorkflowError) -> HTTPException:
     message = str(exc)
-    if "no encontrada" in message or "entre clínicas" in message:
-        return HTTPException(404, "Visita no encontrada")
-    if any(part in message for part in (
-        "no puede", "no está asignada", "no está asignado",
-        "este médico", "No autorizado", "Rol clínico", "perfil",
+    low = message.lower()
+    if "no encontrad" in low or "entre clínicas" in low:
+        return HTTPException(404, "Recurso clínico ficticio no encontrado")
+    if any(token in low for token in (
+        "no autorizado", "no asignad", "este médico", "este perfil",
+        "rol clínico", "perfil no", "no puede", "sin permiso"
     )):
         return HTTPException(403, "No autorizado para esta visita")
-    if any(part in message for part in ("no está", "Primero", "todavía", "Inicia", "debe revisar")):
+    if any(token in low for token in (
+        "no está", "primero", "todavía", "inicia", "debe revisar",
+        "ya tiene", "tiene una corrección", "preconsulta"
+    )):
         return HTTPException(409, message)
     return HTTPException(422, message)
 
@@ -239,5 +243,38 @@ def attach_health_workflow_api(app, require_login, roster_json: str, *, workflow
                 draft["note_version_id"]=version["note_version_id"]
                 return draft
         return private(guarded(prepare_both))
+
+    @app.get("/api/flowpass-health/demo/visits/{visit_id}/history", include_in_schema=False)
+    def read_history(req: Request, visit_id: str):
+        actor=who(req)
+        def read():
+            with records_lock:
+                eid=linked_encounter(actor,visit_id)
+                if actor.role not in (ROLE_NURSE, ROLE_PHYSICIAN):
+                    raise ClinicalWorkflowError("Perfil no autorizado para historial")
+                lab_actor=Actor(actor.clinic_id,"TEST-"+actor.user_id,actor.role)
+                observations=records.list_observations(lab_actor,eid)
+                versions=(records.list_note_versions(lab_actor,eid)
+                          if actor.role==ROLE_PHYSICIAN else [])
+                return {"synthetic_only":True,"observations":observations,
+                        "note_versions":versions}
+        return private(guarded(read))
+
+    @app.post("/api/flowpass-health/demo/visits/{visit_id}/corrections", include_in_schema=False)
+    def correct_measurement(req: Request, visit_id: str, body: CorrectionInput):
+        actor=who(req)
+        def correct():
+            with records_lock:
+                eid=linked_encounter(actor,visit_id)
+                if actor.role!=ROLE_NURSE:
+                    raise ClinicalWorkflowError("Perfil no autorizado para correcciones")
+                current=clinical.get_visit(actor,visit_id)
+                if current["status"] not in ("ready_for_physician","triage"):
+                    raise ClinicalWorkflowError("La corrección está restringida a preconsulta")
+                lab_actor=Actor(actor.clinic_id,"TEST-"+actor.user_id,actor.role)
+                newid=records.correct_measurement(
+                    lab_actor,eid,body.original_id,body.replacement)
+                return {"observation_id":newid,"synthetic_only":True}
+        return private(guarded(correct))
 
     return clinical
