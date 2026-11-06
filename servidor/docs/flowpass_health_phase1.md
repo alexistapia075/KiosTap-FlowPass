@@ -199,3 +199,52 @@ No hay rutas para emitir recetas ni descargar documentos.
   proceso o trabajador las sesiones de prueba no comparten estado.
 - La UI no constituye prueba de cumplimiento legal ni validación clínica.
 - No usar esta API para evaluación sanitaria con pacientes reales.
+
+
+## V0.4 — Ensayo de modelo longitudinal y auditoría (solo datos sintéticos)
+
+La nueva librería flowpass_health_record_lab.py ensaya una estructura de
+expediente clínico **sin persistir información en disco**. La base SQLite se
+crea siempre en memoria independiente (:memory:) y no puede recibir una ruta
+de archivo, una conexión de Render ni una base existente.
+
+### Estructura propuesta
+- patients: referencia TEST- ficticia, **por clínica**; no almacena nombre,
+  CURP, fecha de nacimiento, contacto ni otros identificadores reales.
+- encounters: cada encuentro vincula una clínica, un paciente sintético,
+  un folio de prueba y profesionales asignados.
+- observations: mediciones de enfermería con fecha, autor, unidad y referencia
+  a la medición reemplazada. La corrección no destruye la lectura original.
+- note_versions: snapshots objetivos de mediciones para notas **sin firma**.
+  No se almacenan diagnósticos, tratamientos ni texto libre.
+- clinical_access_audit: actor, clínica, acción, encuentro y hora; sin valores
+  de signos vitales y sin narrativas médicas.
+
+Las relaciones clínicas usan claves compuestas (clinic_id, identificador)
+con claves foráneas, y los procedimientos comprueban el rol y la asignación
+al encuentro antes de permitir consultas o modificaciones. Los triggers
+impiden UPDATE/DELETE en mediciones, versiones y auditoría del laboratorio.
+
+### Alcance y limitaciones críticas
+- Este ensayo **NO es un expediente electrónico seguro para uso real**:
+  el almacenamiento en memoria carece de persistencia, respaldo, políticas
+  de retención y cifrado de una solución clínica certificable.
+- No hay endpoints para la librería nueva. Ni el usuario público ni el
+  laboratorio conectado V0.3 pueden utilizarla todavía.
+- La recepción nunca recibe mediciones ni notas desde esta librería;
+  el administrador operativo solo puede consultar la bitácora de prueba.
+- Los identificadores sintéticos son una barrera de ensayo, no sustituyen
+  anonimización ni previenen por completo la introducción indebida de datos.
+- Los triggers evitan modificaciones accidentales, **no** protegen contra
+  quien controle el proceso SQLite, sus archivos o la máquina.
+- Un médico revisará el diseño de nota y receta, y especialistas de
+  privacidad y seguridad deberán aprobar autorización, custodia,
+  conservación, firma, consentimiento y respuesta a incidentes antes de
+  pensar en historias clínicas reales.
+
+### Próximo hito
+Implementar un servicio clínico **separado** de KiosTap y FlowPass comercial,
+con gestión real de identidades sanitarias, asignación auditable, autorización
+por relación de atención, claves criptográficas administradas, aislamiento
+entre organizaciones, autenticación reforzada y pruebas de restauración.
+No se habilitará almacenamiento médico real hasta completar las revisiones.
