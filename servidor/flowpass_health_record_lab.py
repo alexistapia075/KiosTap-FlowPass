@@ -281,10 +281,13 @@ class SyntheticRecordLab:
             ).fetchone()[0]
             # This preview stores ONLY a snapshot of structured synthetic observations,
             # never an assessment, narrative, real prescription, or electronic signature.
+            # The clinical draft shows only current readings. All superseded
+            # measurements remain available in the immutable history.
+            superseded = {x["supersedes_id"] for x in values if x["supersedes_id"]}
             objective = [
                 {"code": x["kind"], "value": x["value"], "unit": x["unit"],
                  "observation_id": x["observation_id"]}
-                for x in values
+                for x in values if x["observation_id"] not in superseded
             ]
             note_id = "TEST-" + uuid4().hex
             self._db.execute(
