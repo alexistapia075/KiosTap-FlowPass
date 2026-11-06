@@ -239,6 +239,7 @@ def attach_health_workflow_api(app, require_login, roster_json: str, *, workflow
                 version=records.create_note_version(
                     Actor(actor.clinic_id,"TEST-"+actor.user_id,actor.role),eid
                 )
+                draft["vitals"]=version["objective"]
                 draft["version"]=version["version"]
                 draft["note_version_id"]=version["note_version_id"]
                 return draft
