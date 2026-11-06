@@ -23,7 +23,8 @@ class ClinicalWorkflowTests(unittest.TestCase):
 
     def visit(self, ticket="ticket-001"):
         return self.system.register_arrival(
-            self.reception, patient_ref="synthetic-patient-001", ticket_ref=ticket
+            self.reception, patient_ref="synthetic-patient-001", ticket_ref=ticket,
+            nurse_id=self.nurse.user_id, physician_id=self.doctor.user_id
         )["visit_id"]
 
     def test_end_to_end_preconsult_to_unsigned_doctor_note(self):

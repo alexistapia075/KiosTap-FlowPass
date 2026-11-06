@@ -50,6 +50,7 @@ class HealthDemoGateTests(unittest.TestCase):
                 Path(__file__).resolve().parents[1] / 'web',
                 mode='pilot',
                 flag='1',
+                roster_json='[{"user_id":"synthetic-developer","clinic_id":"test-clinic","role":"reception"},{"user_id":"test-nurse","clinic_id":"test-clinic","role":"nurse"},{"user_id":"test-physician","clinic_id":"test-clinic","role":"physician"}]',
             )
         )
         client = TestClient(app)
@@ -57,7 +58,7 @@ class HealthDemoGateTests(unittest.TestCase):
         response = client.get('/api/flowpass-health/demo-enabled', headers={'X-Preview-Auth': 'synthetic-test'})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json(), {'enabled': True, 'synthetic_only': True})
-        for uri in ('/flowpass-health-demo', '/flowpass_health_demo.js', '/flowpass_health_demo.css'):
+        for uri in ('/flowpass-health-demo', '/flowpass_health_workflow.js', '/flowpass_health_demo.css'):
             self.assertEqual(client.get(uri).status_code, 401, uri)
             response = client.get(uri, headers={'X-Preview-Auth': 'synthetic-test'})
             self.assertEqual(response.status_code, 200, uri)
