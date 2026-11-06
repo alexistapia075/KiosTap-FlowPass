@@ -40,7 +40,7 @@ def attach_flowpass_health_demo(app, require_login, web_dir, *, mode: str, flag:
             headers=safe_headers,
         )
 
-    @app.get("/flowpass-health-demo.css", include_in_schema=False)
+    @app.get("/flowpass_health_demo.css", include_in_schema=False)
     def flowpass_health_demo_css(req: Request):
         require_login(req)
         return FileResponse(
@@ -49,7 +49,7 @@ def attach_flowpass_health_demo(app, require_login, web_dir, *, mode: str, flag:
             headers=safe_headers,
         )
 
-    @app.get("/flowpass-health-demo.js", include_in_schema=False)
+    @app.get("/flowpass_health_demo.js", include_in_schema=False)
     def flowpass_health_demo_js(req: Request):
         require_login(req)
         return FileResponse(
