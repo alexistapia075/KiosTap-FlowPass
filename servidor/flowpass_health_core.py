@@ -64,6 +64,8 @@ class Visit:
     clinic_id: str
     patient_ref: str
     ticket_ref: str
+    assigned_nurse: str | None = None
+    assigned_physician: str | None = None
     id: str = field(default_factory=lambda: str(uuid4()))
     status: str = WAITING
     observations: list[Observation] = field(default_factory=list)
@@ -150,23 +152,47 @@ class ClinicalWorkflow:
             raise ClinicalWorkflowError("Visita no encontrada en esta clínica")
         return visit
 
-    def register_arrival(self, actor: Actor, patient_ref: str, ticket_ref: str) -> dict[str, str]:
+    def register_arrival(self, actor: Actor, patient_ref: str, ticket_ref: str, *, nurse_id: str | None = None, physician_id: str | None = None) -> dict[str, str]:
         self._authorize(actor, actor.clinic_id, ROLE_RECEPTION, ROLE_ADMIN)
         _clean_identifier(patient_ref, "Paciente")
         _clean_identifier(ticket_ref, "Turno")
+        if nurse_id is not None: _clean_identifier(nurse_id, "Enfermería")
+        if physician_id is not None: _clean_identifier(physician_id, "Médico")
         with self._lock:
             for visit in self._visits.values():
                 if (visit.clinic_id == actor.clinic_id
                         and visit.ticket_ref == ticket_ref):
                     raise ClinicalWorkflowError("Este turno ya tiene una visita clínica")
-            visit = Visit(clinic_id=actor.clinic_id, patient_ref=patient_ref, ticket_ref=ticket_ref)
+            visit = Visit(clinic_id=actor.clinic_id, patient_ref=patient_ref, ticket_ref=ticket_ref,
+                          assigned_nurse=nurse_id, assigned_physician=physician_id)
             self._visits[(visit.clinic_id, visit.id)] = visit
             self._event(actor, visit, "arrival_registered")
             return {"visit_id": visit.id, "status": visit.status, "ticket_ref": visit.ticket_ref}
 
+    @staticmethod
+    def _require_care_assignment(actor: Actor, visit: Visit) -> None:
+        if actor.role == ROLE_NURSE and visit.assigned_nurse != actor.user_id:
+            raise ClinicalWorkflowError("La visita no está asignada a esta enfermería")
+        if actor.role == ROLE_PHYSICIAN and visit.assigned_physician != actor.user_id:
+            raise ClinicalWorkflowError("La consulta no está asignada a este médico")
+
+    def list_visits(self, actor: Actor) -> list[dict[str, str]]:
+        self._authorize(actor, actor.clinic_id, *tuple(ALLOWED_ROLES))
+        with self._lock:
+            rows = [
+                {"visit_id": v.id, "ticket_ref": v.ticket_ref, "status": v.status}
+                for v in self._visits.values()
+                if v.clinic_id == actor.clinic_id
+                and (actor.role in (ROLE_RECEPTION, ROLE_ADMIN)
+                     or (actor.role == ROLE_NURSE and v.assigned_nurse == actor.user_id)
+                     or (actor.role == ROLE_PHYSICIAN and v.assigned_physician == actor.user_id))
+            ]
+            return sorted(rows, key=lambda row: row["ticket_ref"])
+
     def start_triage(self, actor: Actor, visit_id: str) -> str:
         with self._lock:
             visit = self._visit(actor, visit_id, ROLE_NURSE)
+            self._require_care_assignment(actor, visit)
             if visit.status != WAITING:
                 raise ClinicalWorkflowError("Esta visita no está esperando preconsulta")
             visit.status = TRIAGE
@@ -174,9 +200,10 @@ class ClinicalWorkflow:
             return visit.status
 
     def record_vitals(self, actor: Actor, visit_id: str, measurements: dict[str, Any]) -> int:
-        validated = validate_vitals(measurements)
         with self._lock:
             visit = self._visit(actor, visit_id, ROLE_NURSE)
+            self._require_care_assignment(actor, visit)
+            validated = validate_vitals(measurements)
             if visit.status != TRIAGE:
                 raise ClinicalWorkflowError("Solo se registran signos vitales durante la preconsulta")
             timestamp = _now()
@@ -188,6 +215,7 @@ class ClinicalWorkflow:
     def finish_triage(self, actor: Actor, visit_id: str) -> str:
         with self._lock:
             visit = self._visit(actor, visit_id, ROLE_NURSE)
+            self._require_care_assignment(actor, visit)
             if visit.status != TRIAGE or not visit.observations:
                 raise ClinicalWorkflowError("Primero registra mediciones de preconsulta")
             visit.status = READY
@@ -197,6 +225,7 @@ class ClinicalWorkflow:
     def start_consultation(self, actor: Actor, visit_id: str) -> str:
         with self._lock:
             visit = self._visit(actor, visit_id, ROLE_PHYSICIAN)
+            self._require_care_assignment(actor, visit)
             if visit.status != READY:
                 raise ClinicalWorkflowError("La preconsulta todavía no está lista")
             visit.status = CONSULTING
@@ -206,6 +235,7 @@ class ClinicalWorkflow:
     def review_vitals(self, actor: Actor, visit_id: str) -> dict[str, str]:
         with self._lock:
             visit = self._visit(actor, visit_id, ROLE_PHYSICIAN)
+            self._require_care_assignment(actor, visit)
             if visit.status != CONSULTING:
                 raise ClinicalWorkflowError("Inicia la consulta antes de revisar mediciones")
             visit.reviewed_by = actor.user_id
@@ -216,6 +246,7 @@ class ClinicalWorkflow:
     def get_visit(self, actor: Actor, visit_id: str) -> dict[str, Any]:
         with self._lock:
             visit = self._visit(actor, visit_id, *tuple(ALLOWED_ROLES))
+            self._require_care_assignment(actor, visit)
             result: dict[str, Any] = {
                 "visit_id": visit.id, "ticket_ref": visit.ticket_ref,
                 "status": visit.status,
@@ -235,6 +266,7 @@ class ClinicalWorkflow:
     def prepare_note_draft(self, actor: Actor, visit_id: str) -> dict[str, Any]:
         with self._lock:
             visit = self._visit(actor, visit_id, ROLE_PHYSICIAN)
+            self._require_care_assignment(actor, visit)
             if visit.status != CONSULTING or visit.reviewed_by != actor.user_id:
                 raise ClinicalWorkflowError("El médico debe revisar los signos vitales")
             self._event(actor, visit, "draft_prepared")
@@ -255,6 +287,23 @@ class ClinicalWorkflow:
                 "status": "unsigned_draft",
                 "prescription": {"status": "not_created", "medications": []},
             }
+
+    def complete_triage(self, actor: Actor, visit_id: str, measurements: dict[str, Any]) -> str:
+        """Validate and complete preconsultation atomically: no half-saved vitals."""
+        with self._lock:
+            visit = self._visit(actor, visit_id, ROLE_NURSE)
+            self._require_care_assignment(actor, visit)
+            if visit.status != TRIAGE:
+                raise ClinicalWorkflowError("La preconsulta no está activa")
+            validated = validate_vitals(measurements)
+            timestamp = _now()
+            visit.observations.extend(
+                Observation(key, value, unit, timestamp, actor.user_id)
+                for key, value, unit in validated
+            )
+            visit.status = READY
+            self._event(actor, visit, "triage_completed")
+            return visit.status
 
     def audit_actions(self, actor: Actor) -> list[dict[str, str]]:
         self._authorize(actor, actor.clinic_id, ROLE_ADMIN)
