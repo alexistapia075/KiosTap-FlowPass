@@ -130,3 +130,72 @@ una base de datos ficticia separada; jamás copiar el volumen de Render.
 No se debe anunciar ni vender la demo como expediente electrónico, sistema de
 prescripción o herramienta sanitaria. Su único objetivo es verificar el flujo
 de trabajo y la usabilidad antes de la ingeniería clínica y de cumplimiento.
+
+
+## V0.3 — API local de pruebas con acceso por profesional asignado
+La interfaz enlazada sustituye la simulación exclusivamente del navegador.
+**Solo funciona en desarrollo local, con usuarios y clínicas ficticios.**
+
+- Recepción registra una visita sintética y elige enfermería y médico
+  únicamente entre miembros de su clínica configurados en servidor.
+- Enfermería solo ve los encuentros asignados a su propia cuenta.
+- Médico solo puede consultar y revisar encuentros que le correspondan.
+- La API determina clínica y rol desde la sesión autenticada y un padrón
+  de prueba en variables del servidor; no los acepta desde el navegador.
+- Las observaciones y el estado están en memoria del proceso local;
+  no existe escritura a SQLite, envío a sistemas externos ni expediente real.
+- La nota médica se entrega como borrador sin firma; los campos editados
+  por el médico no se envían ni guardan en el servidor.
+- No hay receta, firma, medicamentos, generación de PDF ni exportación.
+- Cambios de profesional y flujo de reasignación quedan fuera de la V0.3;
+  requerirán controles administrativos y auditoría antes de probar datos reales.
+
+### Activar V0.3 con cuentas exclusivamente de prueba
+Crear cuentas ficticias separadas en un entorno de desarrollo con base de
+datos independiente, y obtener sus identificadores internos. El administrador
+local define tres actores diferentes (no basta con cambiar una pestaña de UI):
+
+    export FLOWPASS_HEALTH_DEMO=1
+    export FLOWPASS_HEALTH_DEMO_ACTORS_JSON='[
+      {"user_id":"test-recep-001","clinic_id":"clinic-demo","role":"reception"},
+      {"user_id":"test-nurse-001","clinic_id":"clinic-demo","role":"nurse"},
+      {"user_id":"test-doctor-001","clinic_id":"clinic-demo","role":"physician"}
+    ]'
+
+Los valores user_id del ejemplo son marcadores: reemplazarlos con IDs de
+cuentas locales ficticias ya creadas. Cada clínica debe tener al menos recepción,
+enfermería y médico. Cada cuenta tiene una clínica y un rol de prueba.
+
+Iniciar servidor únicamente en loopback (127.0.0.1), con datos de prueba
+locales y sin variables de Render o MESA_PRODUCTION=1, por ejemplo:
+
+    cd servidor
+    uvicorn server:app --host 127.0.0.1 --port 8000
+
+Iniciar sesión con cada cuenta ficticia y visitar /flowpass-panel para acceder
+al enlace de laboratorio. El usuario ve solo la etapa asignada a su rol.
+La ruta /flowpass-health-demo y sus endpoints no se registran cuando falta
+configuración, en Render o en modo producción.
+
+### Endpoints dev-only
+- GET /api/flowpass-health/demo/session
+- GET /api/flowpass-health/demo/visits
+- POST /api/flowpass-health/demo/visits
+- GET /api/flowpass-health/demo/visits/{visit_id}
+- POST /api/flowpass-health/demo/visits/{visit_id}/start-triage
+- POST /api/flowpass-health/demo/visits/{visit_id}/complete-triage
+- POST /api/flowpass-health/demo/visits/{visit_id}/start-consultation
+- POST /api/flowpass-health/demo/visits/{visit_id}/review-vitals
+- POST /api/flowpass-health/demo/visits/{visit_id}/prepare-note
+
+Todas requieren sesión, permisos por rol y asignación. La protección CSRF
+existente en KiosTap aplica a las operaciones con cookies de sesión.
+No hay rutas para emitir recetas ni descargar documentos.
+
+### Limitaciones deliberadas
+- Sin acceso a información identificativa de pacientes, agenda real ni turnos
+  FlowPass en producción. Los turnos se generan como TEST-[aleatorio].
+- El estado en memoria se pierde al reiniciar servidor. Con más de un
+  proceso o trabajador las sesiones de prueba no comparten estado.
+- La UI no constituye prueba de cumplimiento legal ni validación clínica.
+- No usar esta API para evaluación sanitaria con pacientes reales.
