@@ -4,17 +4,18 @@ Zero persistent state, zero clinical API, zero access to real FlowPass tickets.
 The entire route set is ABSENT unless both requirements are met:
   - app runs outside production
   - FLOWPASS_HEALTH_DEMO is explicitly set to "1"
+  - process is not running in Render (defense in depth)
 """
 from __future__ import annotations
 
 
-def demo_enabled(mode: str, flag: str) -> bool:
+def demo_enabled(mode: str, flag: str, *, hosted: bool = False) -> bool:
     """Feature never turns on in production, even with the flag set."""
-    return mode not in ("production", "") and flag == "1"
+    return mode not in ("production", "") and flag == "1" and not hosted
 
 
-def attach_flowpass_health_demo(app, require_login, web_dir, *, mode: str, flag: str) -> bool:
-    if not demo_enabled(mode, flag):
+def attach_flowpass_health_demo(app, require_login, web_dir, *, mode: str, flag: str, hosted: bool = False) -> bool:
+    if not demo_enabled(mode, flag, hosted=hosted):
         return False
 
     from fastapi import Request
