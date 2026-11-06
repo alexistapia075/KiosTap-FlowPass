@@ -120,3 +120,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 @media(max-width:620px){.hero{padding:20px;min-height:165px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stat{padding:13px}.form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.panel{padding:16px}.patient-card{align-items:flex-start;flex-direction:column}.patient-actions{width:100%;justify-content:space-between}.patient-actions button{flex:1}.top-tools{gap:6px}.live-pill{font-size:10px}.ghost-button{font-size:11px;padding:8px 9px}.metric-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:380px){.form-grid{grid-template-columns:1fr}.nav-item{font-size:11px}.topbar{flex-wrap:wrap}.top-tools{width:100%;justify-content:space-between}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* Connected development workflow: role-safe navigation and personnel fields */
+.field select{min-height:45px;width:100%;border:1px solid rgba(207,245,230,.19);background:#142b2e;color:#e9f5f2;border-radius:11px;padding:11px 12px;font-size:15px}
+.nav-item:disabled{cursor:default;opacity:.44}
+.nav-item.active:disabled{opacity:1}
+@media(max-width:620px){#new-visit.form-grid{grid-template-columns:1fr}.field textarea{font-size:16px}}
