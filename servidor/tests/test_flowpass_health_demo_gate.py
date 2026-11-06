@@ -31,16 +31,17 @@ class HealthDemoGateTests(unittest.TestCase):
     def test_dev_routes_are_authenticated_and_nostore(self):
         # FastAPI is imported lazily inside the enabled branch.
         try:
-            from fastapi import FastAPI
+            from fastapi import FastAPI, HTTPException
             from fastapi.testclient import TestClient
         except ImportError:
             self.skipTest('FastAPI/HTTPX are not installed for the route integration test')
         from pathlib import Path
 
         app = FastAPI()
-        def check_login(_req):
-            # Session-only access: no clinical or business data is exposed.
-            return {'id':'synthetic-developer'}
+        def check_login(req):
+            if req.headers.get('X-Preview-Auth') != 'synthetic-test':
+                raise HTTPException(401, 'Login required')
+            return {'id': 'synthetic-developer'}
 
         self.assertTrue(
             attach_flowpass_health_demo(
@@ -52,11 +53,13 @@ class HealthDemoGateTests(unittest.TestCase):
             )
         )
         client = TestClient(app)
-        response = client.get('/api/flowpass-health/demo-enabled')
+        self.assertEqual(client.get('/api/flowpass-health/demo-enabled').status_code, 401)
+        response = client.get('/api/flowpass-health/demo-enabled', headers={'X-Preview-Auth': 'synthetic-test'})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json(), {'enabled': True, 'synthetic_only': True})
         for uri in ('/flowpass-health-demo', '/flowpass_health_demo.js', '/flowpass_health_demo.css'):
-            response = client.get(uri)
+            self.assertEqual(client.get(uri).status_code, 401, uri)
+            response = client.get(uri, headers={'X-Preview-Auth': 'synthetic-test'})
             self.assertEqual(response.status_code, 200, uri)
             self.assertIn('no-store', response.headers['cache-control'])
             self.assertIn('noindex', response.headers['x-robots-tag'])
