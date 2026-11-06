@@ -102,8 +102,8 @@ def _as_http_error(exc: ClinicalWorkflowError) -> HTTPException:
     return HTTPException(422, message)
 
 
-def private(payload: Any) -> JSONResponse:
-    return JSONResponse(payload, headers={
+def private(payload: Any, *, status_code: int = 200) -> JSONResponse:
+    return JSONResponse(payload, status_code=status_code, headers={
         "Cache-Control": "no-store, max-age=0",
         "Pragma": "no-cache",
         "X-Robots-Tag": "noindex, nofollow, noarchive",
@@ -157,7 +157,7 @@ def attach_health_workflow_api(app, require_login, roster_json: str, *, workflow
             nurse_id=body.nurse_id,
             physician_id=body.physician_id,
         ))
-        return private(created)
+        return private(created, status_code=201)
 
     @app.get("/api/flowpass-health/demo/visits/{visit_id}", include_in_schema=False)
     def get_demo_visit(req: Request, visit_id: str):
