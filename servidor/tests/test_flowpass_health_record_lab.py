@@ -109,7 +109,7 @@ class RecordLabTests(unittest.TestCase):
             self.open(patient="Nombre paciente real")
         with self.assertRaisesRegex(ClinicalWorkflowError, "TEST-"):
             self.open(ticket="004")
-        with self.assertRaisesRegex(ClinicalWorkflowError, "TEST-"):
+        with self.assertRaisesRegex(ClinicalWorkflowError, "Asignación sintética"):
             self.open(nurse="nurse-normal")
         a = self.open()
         with self.assertRaises(sqlite3.IntegrityError):
