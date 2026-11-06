@@ -5,6 +5,9 @@ on:
       - 'servidor/flowpass_health_demo.py'
       - 'servidor/flowpass_health_demo_api.py'
       - 'servidor/flowpass_health_core.py'
+      - 'servidor/flowpass_health_record_lab.py'
+      - 'servidor/tests/test_flowpass_health_record_lab.py'
+      - 'servidor/docs/flowpass_health_phase1.md'
       - 'servidor/web/flowpass_health_workflow.*'
       - 'servidor/tests/test_flowpass_health_demo_api.py'
       - 'servidor/tests/flowpass_health_connected_browser.cjs'
@@ -32,6 +35,7 @@ jobs:
           PYTHONPATH=servidor python -m unittest discover -s servidor/tests -p 'test_flowpass_health_demo_gate.py' -v
           PYTHONPATH=servidor python -m unittest discover -s servidor/tests -p 'test_flowpass_health_demo_api.py' -v
           PYTHONPATH=servidor python -m unittest discover -s servidor/tests -p 'test_flowpass_health_core.py' -v
+          PYTHONPATH=servidor python -m unittest discover -s servidor/tests -p 'test_flowpass_health_record_lab.py' -v
   browser:
     runs-on: ubuntu-24.04
     permissions:
