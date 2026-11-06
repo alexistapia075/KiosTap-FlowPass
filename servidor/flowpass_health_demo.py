@@ -8,6 +8,7 @@ The entire route set is ABSENT unless both requirements are met:
 """
 from __future__ import annotations
 
+from fastapi import Request
 
 def demo_enabled(mode: str, flag: str, *, hosted: bool = False) -> bool:
     """Feature never turns on in production, even with the flag set."""
@@ -18,7 +19,6 @@ def attach_flowpass_health_demo(app, require_login, web_dir, *, mode: str, flag:
     if not demo_enabled(mode, flag, hosted=hosted):
         return False
 
-    from fastapi import Request
     from fastapi.responses import FileResponse
 
     safe_headers = {
