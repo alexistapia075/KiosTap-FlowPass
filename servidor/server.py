@@ -1569,6 +1569,7 @@ attach_flowpass_health_demo(
     app, require_login, WEB, mode=operating_mode(),
     flag=os.getenv('FLOWPASS_HEALTH_DEMO', '0'),
     hosted=bool(os.getenv('RENDER_SERVICE_ID') or os.getenv('RENDER_EXTERNAL_URL')),
+    roster_json=os.getenv('FLOWPASS_HEALTH_DEMO_ACTORS_JSON', ''),
 )
 
 # FlowPass has a standalone till; never route it through KiosTap orders/shift.
