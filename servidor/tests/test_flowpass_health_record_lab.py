@@ -59,6 +59,8 @@ class RecordLabTests(unittest.TestCase):
 
         second = self.lab.create_note_version(self.physician_a, encounter)
         self.assertEqual(second["version"], 2)
+        self.assertEqual(len(second["objective"]), 4)
+        self.assertEqual([x for x in second["objective"] if x["code"] == "temperature_c"][0]["value"], "37.1")
         self.assertEqual(first["objective"][1]["value"], "36.7")
         self.assertEqual(len(self.lab.list_note_versions(self.physician_a, encounter)), 2)
 
