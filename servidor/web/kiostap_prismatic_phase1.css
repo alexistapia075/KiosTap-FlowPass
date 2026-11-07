@@ -1,0 +1,257 @@
+/*
+ KiosTap | Prismatic Crystals — Visual Foundation / Phase 1
+ A presentation-only layer: no event handlers, API calls, route changes or
+ changes to order, pricing, licensing, permissions, kitchen or payment state.
+ Lenses stay truly translucent, while readable content has a solid fallback.
+ This phase intentionally leaves order/cart grids and FlowPass untouched.
+*/
+:root {
+ --kt-p1-pearl:#eff5f1;
+ --kt-p1-ink:#16372c;
+ --kt-p1-muted:#526f62;
+ --kt-p1-emerald:#126c54;
+ --kt-p1-dark:#0c2422;
+ --kt-p1-rim:rgba(255,255,255,.75);
+ --kt-p1-border:rgba(65,120,98,.19);
+ --kt-p1-pane:rgba(252,255,253,.73);
+ --kt-p1-curve:cubic-bezier(.22,.88,.27,1);
+ --kt-p1-elevation:0 16px 45px rgba(9,49,38,.08),inset 0 1px rgba(255,255,255,.74);
+}
+body[data-kt-surface="operator"] {
+ --kt-p1-ambient:
+   radial-gradient(ellipse 42% 36% at 90% 10%,rgba(125,214,188,.29),transparent 75%),
+   radial-gradient(ellipse 43% 41% at 8% 85%,rgba(164,191,226,.19),transparent 76%),
+   radial-gradient(ellipse 34% 38% at 60% 59%,rgba(228,206,231,.23),transparent 74%);
+}
+body[data-prism-product="kiostap"]:has(.app) {
+ background:var(--kt-p1-ambient),linear-gradient(125deg,#f3f7f5,#eaf0ef 58%,#f9f8f4);
+ color:var(--kt-p1-ink);
+}
+body[data-prism-product="kiostap"]:has(.app) .main {
+ min-width:0;
+ background:transparent;
+}
+body[data-prism-product="kiostap"]:has(.app) :is(.container,.cloud-content) {
+ position:relative;
+}
+body[data-prism-product="kiostap"]:has(.app) :is(.container,.cloud-content) :is(h1,h2,h3) {
+ letter-spacing:-.025em;
+}
+body[data-prism-product="kiostap"]:has(.app) :is(.page-head,.module-section-title) p {
+ color:var(--kt-p1-muted);
+}
+/* Optical shell: no extra canvas, tracking, shadows pretending to be glass. */
+body[data-prism-product="kiostap"]:has(.app) .sidebar {
+ background:
+  radial-gradient(ellipse at 0 0,rgba(70,143,113,.31),transparent 63%),
+  linear-gradient(165deg,#142f2a,#0a2422 70%,#122b30) !important;
+ border-right:1px solid rgba(218,255,237,.15);
+ box-shadow:inset -1px 0 rgba(0,0,0,.09);
+}
+body[data-prism-product="kiostap"]:has(.app) .sidebar .logo {
+ border-bottom:1px solid rgba(230,255,244,.13);
+ padding-bottom:22px;
+}
+body[data-prism-product="kiostap"]:has(.app) .sidebar :is(.logo-title,.logo-sub) {
+ text-shadow:none;
+}
+body[data-prism-product="kiostap"]:has(.app) .sidebar .nav-item {
+ color:#d0e5dc;
+ border:1px solid transparent;
+ border-radius:13px;
+ transition:background-color .18s var(--kt-p1-curve),border-color .18s var(--kt-p1-curve),color .18s;
+ min-height:42px;
+}
+body[data-prism-product="kiostap"]:has(.app) .sidebar .nav-item:hover {
+ background:rgba(228,255,245,.12);
+ color:#fff;
+}
+body[data-prism-product="kiostap"]:has(.app) .sidebar .nav-item.active {
+ background:linear-gradient(135deg,rgba(183,240,216,.23),rgba(238,255,252,.09)) !important;
+ border-color:rgba(217,255,233,.29);
+ color:#fff;
+ box-shadow:inset 0 1px rgba(255,255,255,.16);
+}
+body[data-prism-product="kiostap"]:has(.app) .sidebar :is(.sb-cap,.logo-sub,.sb-bottom p) {
+ color:#adcbc0;
+}
+body[data-prism-product="kiostap"]:has(.app) .topbar {
+ background:linear-gradient(115deg,rgba(251,255,252,.83),rgba(235,248,244,.67)) !important;
+ -webkit-backdrop-filter:blur(22px) saturate(1.3);
+ backdrop-filter:blur(22px) saturate(1.3);
+ border-bottom:1px solid rgba(255,255,255,.8);
+ box-shadow:0 7px 29px rgba(24,75,56,.045),inset 0 1px var(--kt-p1-rim);
+}
+body[data-prism-product="kiostap"]:has(.app) :is(.topbar-title,.crumb) {
+ color:var(--kt-p1-ink);
+}
+body[data-prism-product="kiostap"]:has(.app) .crumb {
+ opacity:.67;
+}
+/* The work area deliberately remains recognisable: only surface material changes. */
+body[data-prism-product="kiostap"]:has(.app) :is(
+ .cloud-pane,.cloud-card,.module-card,.module-plan-strip,.cloud-stat,.cash-panel
+) {
+ background:
+   linear-gradient(140deg,rgba(255,255,255,.38),rgba(255,255,255,.055) 52%,rgba(85,153,141,.045)),
+   var(--kt-p1-pane) !important;
+ border:1px solid var(--kt-p1-border) !important;
+ border-top-color:rgba(255,255,255,.94) !important;
+ border-radius:20px;
+ box-shadow:var(--kt-p1-elevation);
+ -webkit-backdrop-filter:blur(19px) saturate(1.23);
+ backdrop-filter:blur(19px) saturate(1.23);
+}
+body[data-prism-product="kiostap"]:has(.app) .module-card {
+ min-height:275px;
+ border-radius:24px;
+ transition:transform .22s var(--kt-p1-curve),box-shadow .22s var(--kt-p1-curve);
+}
+body[data-prism-product="kiostap"]:has(.app) .module-card:hover {
+ transform:translateY(-3px);
+ box-shadow:0 23px 44px rgba(21,76,62,.11),inset 0 1px #fff;
+}
+body[data-prism-product="kiostap"]:has(.app) .module-card .module-meta {
+ color:var(--kt-p1-muted);
+}
+body[data-prism-product="kiostap"]:has(.app) :is(.cloud-card,.cloud-pane,.module-card) :is(p,small) {
+ line-height:1.55;
+}
+body[data-prism-product="kiostap"]:has(.app) .module-hero {
+ background:
+  radial-gradient(circle at 82% 8%,rgba(106,202,175,.30),transparent 45%),
+  radial-gradient(circle at 10% 95%,rgba(78,143,185,.18),transparent 48%),
+  linear-gradient(120deg,#0f2b27,#184938 66%,#225c50) !important;
+ box-shadow:0 22px 48px rgba(12,56,43,.16),inset 0 1px rgba(255,255,255,.2);
+ border:1px solid rgba(231,255,240,.26);
+}
+body[data-prism-product="kiostap"]:has(.app) .module-hero :is(h1,p,.eyebrow) {
+ color:#f3fff7;
+}
+/* Buttons: clearly actionable, with distinct active and disabled states. */
+body[data-prism-product="kiostap"]:has(.app) :is(
+ .cloud-pane,.cloud-card,.module-card,.module-plan-strip,.topbar
+) :is(.btn,button:not(.icon-btn)) {
+ border-radius:13px;
+ min-height:40px;
+}
+body[data-prism-product="kiostap"]:has(.app) :is(
+ .cloud-pane,.cloud-card,.module-card,.module-plan-strip
+) .btn:not(.btn-light):not(.danger) {
+ background:linear-gradient(145deg,#198063,#0f614f);
+ color:#fff;
+ border-color:rgba(8,77,56,.6);
+ box-shadow:inset 0 1px rgba(255,255,255,.27),0 7px 17px rgba(13,90,65,.15);
+}
+body[data-prism-product="kiostap"]:has(.app) :is(button,.btn):disabled,
+body[data-prism-product="kiostap"]:has(.app) :is(button,.btn)[aria-disabled="true"] {
+ opacity:.55;
+ filter:saturate(.5);
+ cursor:not-allowed;
+}
+body[data-prism-product="kiostap"]:has(.app) :is(
+ .cloud-pane,.cloud-card,.module-card,.module-plan-strip
+) :is(.field,.auth-input,input:not([type=checkbox]):not([type=radio]),select,textarea) {
+ background:rgba(255,255,255,.84);
+ border-color:rgba(56,118,93,.27);
+ color:#153b2d;
+ border-radius:12px;
+ box-shadow:inset 0 1px rgba(255,255,255,.9);
+}
+body[data-kt-surface="operator"] :is(input,select,textarea,button,a):focus-visible {
+ outline:3px solid #258d75 !important;
+ outline-offset:3px;
+}
+body[data-prism-product="kiostap"]:has(.app) :is(
+ .cloud-table,.cloud-card-list,.module-grid
+) {
+ color:var(--kt-p1-ink);
+}
+body[data-prism-product="kiostap"]:has(.app) .cloud-table :is(th,td) {
+ border-bottom-color:rgba(40,99,74,.14);
+}
+body[data-prism-product="kiostap"]:has(.app) #overlay .cloud-modal {
+ background:linear-gradient(145deg,rgba(255,255,255,.86),rgba(236,249,244,.82)) !important;
+ border:1px solid rgba(255,255,255,.9);
+ border-radius:23px;
+ -webkit-backdrop-filter:blur(25px) saturate(1.25);
+ backdrop-filter:blur(25px) saturate(1.25);
+ box-shadow:0 35px 95px rgba(7,27,20,.23),inset 0 1px #fff;
+}
+/* Login, while protected by the exact same auth and CSRF mechanics. */
+body[data-kt-surface="operator"] .auth-page {
+ background:
+   radial-gradient(circle at 85% 15%,rgba(93,189,157,.21),transparent 40%),
+   radial-gradient(circle at 5% 80%,rgba(169,189,233,.22),transparent 43%),
+   linear-gradient(140deg,#f4f8f6,#e8f0ee 62%,#f9f8f4);
+}
+body[data-kt-surface="operator"] .auth-shell {
+ border:1px solid rgba(255,255,255,.8);
+ border-radius:28px;
+ box-shadow:0 28px 85px rgba(20,64,47,.15);
+ overflow:hidden;
+}
+body[data-kt-surface="operator"] .auth-promo {
+ background:
+  radial-gradient(ellipse at 78% 13%,rgba(101,211,178,.24),transparent 60%),
+  linear-gradient(140deg,#12332c,#17493d 72%,#1b5854);
+}
+body[data-kt-surface="operator"] .auth-form-box {
+ background:linear-gradient(120deg,rgba(255,255,255,.78),rgba(246,254,250,.68)) !important;
+ -webkit-backdrop-filter:blur(24px) saturate(1.18);
+ backdrop-filter:blur(24px) saturate(1.18);
+ border-left:1px solid rgba(255,255,255,.65);
+}
+body[data-kt-surface="operator"] .auth-form-box :is(.auth-input,.field) {
+ min-height:46px;
+ border-radius:12px;
+ background:rgba(255,255,255,.84);
+ color:var(--kt-p1-ink);
+ border:1px solid rgba(55,111,92,.26);
+ box-shadow:inset 0 1px rgba(255,255,255,.9);
+}
+body[data-kt-surface="operator"] .auth-form-box h2 {color:var(--kt-p1-ink)}
+body[data-kt-surface="operator"] .auth-form-box p {color:#526e63}
+body[data-kt-surface="operator"] .auth-form-box :is(.btn,.btn-light) {
+ min-height:44px;
+ border-radius:12px;
+}
+/* States and system feedback remain legible. */
+body[data-kt-surface="operator"] :is(.cloud-status,.local-badge,.premium-role) {
+ border:1px solid rgba(19,104,76,.23);
+}
+body[data-kt-surface="operator"] .cloud-status.offline {
+ border-color:#d2aa73;
+ background:#fff1df;
+ color:#885423;
+}
+body[data-kt-surface="operator"] .cloud-status.partial {
+ border-color:#d5b67b;
+ background:#fff6e5;
+ color:#795b25;
+}
+@media(max-width:760px) {
+ body[data-prism-product="kiostap"]:has(.app) .topbar {
+  -webkit-backdrop-filter:blur(12px);
+  backdrop-filter:blur(12px);
+ }
+ body[data-kt-surface="operator"] .auth-shell{border-radius:22px}
+ body[data-prism-product="kiostap"]:has(.app) :is(.module-card,.cloud-pane) {
+  border-radius:18px;
+ }
+ body[data-prism-product="kiostap"]:has(.app) .module-card:hover{transform:none}
+}
+@supports not (backdrop-filter:blur(1px)){
+ body[data-kt-surface="operator"] .auth-form-box{background:#f7fcf9!important}
+ body[data-prism-product="kiostap"]:has(.app) :is(
+ .topbar,.cloud-pane,.cloud-card,.module-card,.module-plan-strip,.cloud-stat,.cash-panel,#overlay .cloud-modal
+ ){background:#f3faf6!important}
+}
+@media(prefers-reduced-motion:reduce){
+ body[data-prism-product="kiostap"]:has(.app) :is(.module-card,.nav-item){transition:none!important;transform:none!important}
+}
+html[data-glass-quality="light"] body[data-prism-product="kiostap"]:has(.app) :is(.topbar,.cloud-pane,.cloud-card,.module-card,.module-plan-strip,.cloud-stat,.cash-panel) {
+ -webkit-backdrop-filter:none;
+ backdrop-filter:none;
+ background:rgba(247,252,249,.96)!important;
+}

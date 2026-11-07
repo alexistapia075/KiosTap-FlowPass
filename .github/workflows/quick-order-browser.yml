@@ -5,6 +5,8 @@ on:
       - 'servidor/web/premium_online.js'
       - 'servidor/web/premium_online.html'
       - 'servidor/web/premium.css'
+      - 'servidor/web/kiostap_prismatic_phase1.css'
+      - 'servidor/tests/kiostap_phase1_visual_browser.cjs'
       - 'servidor/tests/quick_order_browser.cjs'
       - '.github/workflows/quick-order-browser.yml'
 jobs:
@@ -28,8 +30,10 @@ jobs:
         run: |
           node --check servidor/web/premium_online.js
           node --check servidor/tests/quick_order_browser.cjs
+          node --check servidor/tests/kiostap_phase1_visual_browser.cjs
       - name: Run quick-order regression in Chromium and WebKit
         run: |
           (cd servidor/web && python -m http.server 8765 --bind 127.0.0.1) &
           for i in $(seq 1 40); do curl --fail --silent http://127.0.0.1:8765/premium_online.html >/dev/null && break || sleep 0.25; done
           node servidor/tests/quick_order_browser.cjs
+          node servidor/tests/kiostap_phase1_visual_browser.cjs
