@@ -23,73 +23,73 @@ body[data-kt-surface="operator"] {
    radial-gradient(ellipse 43% 41% at 8% 85%,rgba(164,191,226,.19),transparent 76%),
    radial-gradient(ellipse 34% 38% at 60% 59%,rgba(228,206,231,.23),transparent 74%);
 }
-body[data-kt-surface="operator"]:has(.app):not(:has(.flow-module)) {
+body[data-prism-product="kiostap"]:has(.app) {
  background:var(--kt-p1-ambient),linear-gradient(125deg,#f3f7f5,#eaf0ef 58%,#f9f8f4);
  color:var(--kt-p1-ink);
 }
-body[data-kt-surface="operator"]:has(.app):not(:has(.flow-module)) .main {
+body[data-prism-product="kiostap"]:has(.app) .main {
  min-width:0;
  background:transparent;
 }
-body[data-kt-surface="operator"]:has(.app):not(:has(.flow-module)) :is(.container,.cloud-content) {
+body[data-prism-product="kiostap"]:has(.app) :is(.container,.cloud-content) {
  position:relative;
 }
-body[data-kt-surface="operator"]:has(.app):not(:has(.flow-module)) :is(.container,.cloud-content) :is(h1,h2,h3) {
+body[data-prism-product="kiostap"]:has(.app) :is(.container,.cloud-content) :is(h1,h2,h3) {
  letter-spacing:-.025em;
 }
-body[data-kt-surface="operator"]:has(.app):not(:has(.flow-module)) :is(.page-head,.module-section-title) p {
+body[data-prism-product="kiostap"]:has(.app) :is(.page-head,.module-section-title) p {
  color:var(--kt-p1-muted);
 }
 /* Optical shell: no extra canvas, tracking, shadows pretending to be glass. */
-body[data-kt-surface="operator"]:has(.app):not(:has(.flow-module)) .sidebar {
+body[data-prism-product="kiostap"]:has(.app) .sidebar {
  background:
   radial-gradient(ellipse at 0 0,rgba(70,143,113,.31),transparent 63%),
   linear-gradient(165deg,#142f2a,#0a2422 70%,#122b30) !important;
  border-right:1px solid rgba(218,255,237,.15);
  box-shadow:inset -1px 0 rgba(0,0,0,.09);
 }
-body[data-kt-surface="operator"]:has(.app):not(:has(.flow-module)) .sidebar .logo {
+body[data-prism-product="kiostap"]:has(.app) .sidebar .logo {
  border-bottom:1px solid rgba(230,255,244,.13);
  padding-bottom:22px;
 }
-body[data-kt-surface="operator"]:has(.app):not(:has(.flow-module)) .sidebar :is(.logo-title,.logo-sub) {
+body[data-prism-product="kiostap"]:has(.app) .sidebar :is(.logo-title,.logo-sub) {
  text-shadow:none;
 }
-body[data-kt-surface="operator"]:has(.app):not(:has(.flow-module)) .sidebar .nav-item {
+body[data-prism-product="kiostap"]:has(.app) .sidebar .nav-item {
  color:#d0e5dc;
  border:1px solid transparent;
  border-radius:13px;
  transition:background-color .18s var(--kt-p1-curve),border-color .18s var(--kt-p1-curve),color .18s;
  min-height:42px;
 }
-body[data-kt-surface="operator"]:has(.app):not(:has(.flow-module)) .sidebar .nav-item:hover {
+body[data-prism-product="kiostap"]:has(.app) .sidebar .nav-item:hover {
  background:rgba(228,255,245,.12);
  color:#fff;
 }
-body[data-kt-surface="operator"]:has(.app):not(:has(.flow-module)) .sidebar .nav-item.active {
+body[data-prism-product="kiostap"]:has(.app) .sidebar .nav-item.active {
  background:linear-gradient(135deg,rgba(183,240,216,.23),rgba(238,255,252,.09)) !important;
  border-color:rgba(217,255,233,.29);
  color:#fff;
  box-shadow:inset 0 1px rgba(255,255,255,.16);
 }
-body[data-kt-surface="operator"]:has(.app):not(:has(.flow-module)) .sidebar :is(.sb-cap,.logo-sub,.sb-bottom p) {
+body[data-prism-product="kiostap"]:has(.app) .sidebar :is(.sb-cap,.logo-sub,.sb-bottom p) {
  color:#adcbc0;
 }
-body[data-kt-surface="operator"]:has(.app):not(:has(.flow-module)) .topbar {
+body[data-prism-product="kiostap"]:has(.app) .topbar {
  background:linear-gradient(115deg,rgba(251,255,252,.83),rgba(235,248,244,.67)) !important;
  -webkit-backdrop-filter:blur(22px) saturate(1.3);
  backdrop-filter:blur(22px) saturate(1.3);
  border-bottom:1px solid rgba(255,255,255,.8);
  box-shadow:0 7px 29px rgba(24,75,56,.045),inset 0 1px var(--kt-p1-rim);
 }
-body[data-kt-surface="operator"]:has(.app):not(:has(.flow-module)) :is(.topbar-title,.crumb) {
+body[data-prism-product="kiostap"]:has(.app) :is(.topbar-title,.crumb) {
  color:var(--kt-p1-ink);
 }
-body[data-kt-surface="operator"]:has(.app):not(:has(.flow-module)) .crumb {
+body[data-prism-product="kiostap"]:has(.app) .crumb {
  opacity:.67;
 }
 /* The work area deliberately remains recognisable: only surface material changes. */
-body[data-kt-surface="operator"]:has(.app):not(:has(.flow-module)) :is(
+body[data-prism-product="kiostap"]:has(.app) :is(
  .cloud-pane,.cloud-card,.module-card,.module-plan-strip,.cloud-stat,.cash-panel
 ) {
  background:
@@ -102,22 +102,22 @@ body[data-kt-surface="operator"]:has(.app):not(:has(.flow-module)) :is(
  -webkit-backdrop-filter:blur(19px) saturate(1.23);
  backdrop-filter:blur(19px) saturate(1.23);
 }
-body[data-kt-surface="operator"]:has(.app):not(:has(.flow-module)) .module-card {
+body[data-prism-product="kiostap"]:has(.app) .module-card {
  min-height:275px;
  border-radius:24px;
  transition:transform .22s var(--kt-p1-curve),box-shadow .22s var(--kt-p1-curve);
 }
-body[data-kt-surface="operator"]:has(.app):not(:has(.flow-module)) .module-card:hover {
+body[data-prism-product="kiostap"]:has(.app) .module-card:hover {
  transform:translateY(-3px);
  box-shadow:0 23px 44px rgba(21,76,62,.11),inset 0 1px #fff;
 }
-body[data-kt-surface="operator"]:has(.app):not(:has(.flow-module)) .module-card .module-meta {
+body[data-prism-product="kiostap"]:has(.app) .module-card .module-meta {
  color:var(--kt-p1-muted);
 }
-body[data-kt-surface="operator"]:has(.app):not(:has(.flow-module)) :is(.cloud-card,.cloud-pane,.module-card) :is(p,small) {
+body[data-prism-product="kiostap"]:has(.app) :is(.cloud-card,.cloud-pane,.module-card) :is(p,small) {
  line-height:1.55;
 }
-body[data-kt-surface="operator"]:has(.app):not(:has(.flow-module)) .module-hero {
+body[data-prism-product="kiostap"]:has(.app) .module-hero {
  background:
   radial-gradient(circle at 82% 8%,rgba(106,202,175,.30),transparent 45%),
   radial-gradient(circle at 10% 95%,rgba(78,143,185,.18),transparent 48%),
@@ -125,17 +125,17 @@ body[data-kt-surface="operator"]:has(.app):not(:has(.flow-module)) .module-hero 
  box-shadow:0 22px 48px rgba(12,56,43,.16),inset 0 1px rgba(255,255,255,.2);
  border:1px solid rgba(231,255,240,.26);
 }
-body[data-kt-surface="operator"]:has(.app):not(:has(.flow-module)) .module-hero :is(h1,p,.eyebrow) {
+body[data-prism-product="kiostap"]:has(.app) .module-hero :is(h1,p,.eyebrow) {
  color:#f3fff7;
 }
 /* Buttons: clearly actionable, with distinct active and disabled states. */
-body[data-kt-surface="operator"]:has(.app):not(:has(.flow-module)) :is(
+body[data-prism-product="kiostap"]:has(.app) :is(
  .cloud-pane,.cloud-card,.module-card,.module-plan-strip,.topbar
 ) :is(.btn,button:not(.icon-btn)) {
  border-radius:13px;
  min-height:40px;
 }
-body[data-kt-surface="operator"]:has(.app):not(:has(.flow-module)) :is(
+body[data-prism-product="kiostap"]:has(.app) :is(
  .cloud-pane,.cloud-card,.module-card,.module-plan-strip
 ) .btn:not(.btn-light):not(.danger) {
  background:linear-gradient(145deg,#198063,#0f614f);
@@ -143,13 +143,13 @@ body[data-kt-surface="operator"]:has(.app):not(:has(.flow-module)) :is(
  border-color:rgba(8,77,56,.6);
  box-shadow:inset 0 1px rgba(255,255,255,.27),0 7px 17px rgba(13,90,65,.15);
 }
-body[data-kt-surface="operator"]:has(.app):not(:has(.flow-module)) :is(button,.btn):disabled,
-body[data-kt-surface="operator"]:has(.app):not(:has(.flow-module)) :is(button,.btn)[aria-disabled="true"] {
+body[data-prism-product="kiostap"]:has(.app) :is(button,.btn):disabled,
+body[data-prism-product="kiostap"]:has(.app) :is(button,.btn)[aria-disabled="true"] {
  opacity:.55;
  filter:saturate(.5);
  cursor:not-allowed;
 }
-body[data-kt-surface="operator"]:has(.app):not(:has(.flow-module)) :is(
+body[data-prism-product="kiostap"]:has(.app) :is(
  .cloud-pane,.cloud-card,.module-card,.module-plan-strip
 ) :is(.field,.auth-input,input:not([type=checkbox]):not([type=radio]),select,textarea) {
  background:rgba(255,255,255,.84);
@@ -162,15 +162,15 @@ body[data-kt-surface="operator"] :is(input,select,textarea,button,a):focus-visib
  outline:3px solid #258d75 !important;
  outline-offset:3px;
 }
-body[data-kt-surface="operator"]:has(.app):not(:has(.flow-module)) :is(
+body[data-prism-product="kiostap"]:has(.app) :is(
  .cloud-table,.cloud-card-list,.module-grid
 ) {
  color:var(--kt-p1-ink);
 }
-body[data-kt-surface="operator"]:has(.app):not(:has(.flow-module)) .cloud-table :is(th,td) {
+body[data-prism-product="kiostap"]:has(.app) .cloud-table :is(th,td) {
  border-bottom-color:rgba(40,99,74,.14);
 }
-body[data-kt-surface="operator"]:has(.app):not(:has(.flow-module)) #overlay .cloud-modal {
+body[data-prism-product="kiostap"]:has(.app) #overlay .cloud-modal {
  background:linear-gradient(145deg,rgba(255,255,255,.86),rgba(236,249,244,.82)) !important;
  border:1px solid rgba(255,255,255,.9);
  border-radius:23px;
@@ -231,26 +231,26 @@ body[data-kt-surface="operator"] .cloud-status.partial {
  color:#795b25;
 }
 @media(max-width:760px) {
- body[data-kt-surface="operator"]:has(.app):not(:has(.flow-module)) .topbar {
+ body[data-prism-product="kiostap"]:has(.app) .topbar {
   -webkit-backdrop-filter:blur(12px);
   backdrop-filter:blur(12px);
  }
  body[data-kt-surface="operator"] .auth-shell{border-radius:22px}
- body[data-kt-surface="operator"]:has(.app):not(:has(.flow-module)) :is(.module-card,.cloud-pane) {
+ body[data-prism-product="kiostap"]:has(.app) :is(.module-card,.cloud-pane) {
   border-radius:18px;
  }
- body[data-kt-surface="operator"]:has(.app):not(:has(.flow-module)) .module-card:hover{transform:none}
+ body[data-prism-product="kiostap"]:has(.app) .module-card:hover{transform:none}
 }
 @supports not (backdrop-filter:blur(1px)){
  body[data-kt-surface="operator"] .auth-form-box{background:#f7fcf9!important}
- body[data-kt-surface="operator"]:has(.app):not(:has(.flow-module)) :is(
+ body[data-prism-product="kiostap"]:has(.app) :is(
  .topbar,.cloud-pane,.cloud-card,.module-card,.module-plan-strip,.cloud-stat,.cash-panel,#overlay .cloud-modal
  ){background:#f3faf6!important}
 }
 @media(prefers-reduced-motion:reduce){
- body[data-kt-surface="operator"]:has(.app):not(:has(.flow-module)) :is(.module-card,.nav-item){transition:none!important;transform:none!important}
+ body[data-prism-product="kiostap"]:has(.app) :is(.module-card,.nav-item){transition:none!important;transform:none!important}
 }
-html[data-glass-quality="light"] body[data-kt-surface="operator"]:has(.app):not(:has(.flow-module)) :is(.topbar,.cloud-pane,.cloud-card,.module-card,.module-plan-strip,.cloud-stat,.cash-panel) {
+html[data-glass-quality="light"] body[data-prism-product="kiostap"]:has(.app) :is(.topbar,.cloud-pane,.cloud-card,.module-card,.module-plan-strip,.cloud-stat,.cash-panel) {
  -webkit-backdrop-filter:none;
  backdrop-filter:none;
  background:rgba(247,252,249,.96)!important;
