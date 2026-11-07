@@ -113,7 +113,7 @@ class ClinicasTests(unittest.TestCase):
                                   json={"status": "completed"}, headers=h)
             self.assertEqual(denied.status_code, 403)
             self.assertEqual(outsider.post("/api/staff", json={
-                "username": "hacker", "name": "x", "role": "professional",
+                "username": "hacker", "name": "Usuario de prueba", "role": "professional",
                 "password": "SomePasswordLong"
             }, headers=h).status_code, 403)
         finally:
