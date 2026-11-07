@@ -43,9 +43,14 @@ async function check(browserType){
   await page.locator('.mobile-toggle').click();
   await page.locator('.nav-item[data-page="services"]').click();
   await page.locator('.module-card').first().waitFor({state:'visible',timeout:15000});
+  await page.waitForFunction(()=>{
+    const el=document.querySelector('.module-card');
+    return el?.isConnected && getComputedStyle(el).backgroundImage.includes('gradient');
+  },{timeout:10000});
   const card=await page.locator('.module-card').first().evaluate(el=>{
     const st=getComputedStyle(el);
-    return {background:st.backgroundImage,filter:st.backdropFilter||st.webkitBackdropFilter,border:st.borderTopColor};
+    return {background:st.backgroundImage,filter:st.backdropFilter||st.webkitBackdropFilter,border:st.borderTopColor,
+            product:document.body.dataset.prismProduct};
   });
   assert.match(card.background,/gradient/,'Module cards show a transparent glass lens');
   assert.match(card.filter,/blur/,'Glass material has real backdrop filter');
