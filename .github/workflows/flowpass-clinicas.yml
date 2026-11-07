@@ -23,6 +23,23 @@ jobs:
         run: python -m py_compile flowpass_clinicas/app.py flowpass_clinicas/tests/test_clinicas.py
       - name: Standalone administrative workflow
         run: python -m unittest discover -s flowpass_clinicas/tests -p 'test_*.py' -v
+      - name: Package standalone application
+        run: |
+          mkdir -p dist
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile, ZIP_DEFLATED
+          with ZipFile('dist/FlowPass-Clinicas-v1.zip', 'w', ZIP_DEFLATED) as archive:
+              for file in sorted(Path('flowpass_clinicas').rglob('*')):
+                  if file.is_file() and not any(x in file.parts for x in ('__pycache__','data','.venv','.pytest_cache')):
+                      archive.write(file)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FlowPass-Clinicas-v1-independiente
+          path: dist/FlowPass-Clinicas-v1.zip
+          if-no-files-found: error
+          retention-days: 30
       - name: Production boundaries
         run: |
           python - <<'PY'
