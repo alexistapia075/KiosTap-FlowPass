@@ -170,6 +170,28 @@ class ClinicasTests(unittest.TestCase):
         self.post("/api/logout")
         self.assertEqual(self.client.get("/api/session").status_code, 401)
 
+    def test_public_demo_requires_synthetic_references(self):
+        professional=self.staff()
+        service=self.service()
+        with patch.dict(os.environ, {"FLOWPASS_CLINICAS_DEMO":"1"}):
+            self.post("/api/bookings", {
+                "client_alias":"Paciente real NO ACEPTADO","service_id":service,
+                "professional_id":professional,"day":"2026-12-04",
+                "start_time":"10:00"
+            },expected=422)
+            self.post("/api/staff", {
+                "username":"doctor-test","name":"Nombre real no permitido",
+                "role":"professional","password":"PasswordFicticio123"
+            },expected=422)
+            accepted=self.post("/api/bookings",{
+                "client_alias":"TEST-001","service_id":service,
+                "professional_id":professional,"day":"2026-12-04",
+                "start_time":"10:00"
+            },expected=201)
+            self.assertTrue(accepted["id"])
+            self.assertTrue(self.client.get("/api/health").json()["demo"])
+        self.assertFalse(self.client.get("/api/health").json()["demo"])
+
     def test_health_prototype_not_imported(self):
         import sys
         self.assertNotIn("flowpass_health_demo_api", sys.modules)

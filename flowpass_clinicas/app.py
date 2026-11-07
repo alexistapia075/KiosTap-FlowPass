@@ -179,6 +179,17 @@ app = FastAPI(title="FlowPass Clínicas", docs_url=None, redoc_url=None, openapi
 @app.on_event("startup")
 def startup():
     initialize()
+    # A publicly reachable free instance is demonstration-only. It cannot be
+    # used to capture actual patient details and is intentionally disposable.
+    if os.getenv("FLOWPASS_CLINICAS_DEMO") == "1":
+        username = os.getenv("FLOWPASS_CLINICAS_DEMO_ADMIN_USER", "")
+        password = os.getenv("FLOWPASS_CLINICAS_DEMO_ADMIN_PASSWORD", "")
+        if not username or not password:
+            raise RuntimeError("Public demo requires explicit administrator credentials")
+        with connect() as c:
+            exists = c.execute("SELECT 1 FROM users WHERE role='admin' LIMIT 1").fetchone()
+        if not exists:
+            bootstrap(username, "Administrador de prueba", password)
 
 @app.middleware("http")
 async def headers(req: Request, call_next):
@@ -257,6 +268,14 @@ def login(body: Login, req: Request):
                         httponly=True, secure=COOKIE_SECURE, samesite="strict", path="/")
     return response
 
+@app.get("/api/health")
+def clinic_health():
+    # No database names or credentials in health response.
+    with connect() as c:
+        c.execute("SELECT 1").fetchone()
+    return private({"status":"ok","demo":os.getenv("FLOWPASS_CLINICAS_DEMO")=="1"})
+
+
 @app.get("/api/session")
 def session(req: Request):
     u = current_user(req)
@@ -283,6 +302,8 @@ def staff(req: Request):
 @app.post("/api/staff")
 def add_staff(req: Request, body: StaffInput):
     u = member(req, "admin", write=True)
+    if os.getenv("FLOWPASS_CLINICAS_DEMO") == "1" and not body.name.startswith("TEST-"):
+        raise HTTPException(422, "Utiliza exclusivamente nombres ficticios que empiecen por TEST-")
     identity = uuid4().hex
     try:
         with transaction() as c:
@@ -336,6 +357,8 @@ def bookings(req: Request, day: date):
 @app.post("/api/bookings")
 def add_booking(req: Request, body: BookingInput):
     u = member(req, "admin", "reception", write=True)
+    if os.getenv("FLOWPASS_CLINICAS_DEMO") == "1" and not re.fullmatch(r"TEST-[A-Z0-9-]{3,32}", body.client_alias):
+        raise HTTPException(422, "En esta prueba solo se admiten folios ficticios, ejemplo TEST-001")
     start = minute_of_day(body.start_time)
     if start < 6 * 60 or start > 22 * 60:
         raise HTTPException(422, "Fuera del horario operativo de 06:00 a 22:00")
