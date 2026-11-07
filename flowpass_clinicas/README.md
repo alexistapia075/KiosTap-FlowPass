@@ -85,3 +85,22 @@ La API comprueba la sesión, el rol y la autorización. CSRF se verifica en acci
 Pruebas: sesiones, CSRF, permisos, citas traslapadas y adyacentes, recepción, cobro único, reportes, cuentas iniciales y exclusión explícita de funciones médicas.
 
 **No es una autorización sanitaria ni una certificación de software médico.** El nombre «Clínicas» refleja el segmento comercial administrativo, no la existencia de un expediente médico. No contiene diagnósticos, receta ni registro clínico.
+
+
+## Alojamiento de vista pública en Render (solo prueba)
+
+Para mostrar el acceso desde la web oficial, se despliega FlowPass Clínicas como servicio Render **separado** de KiosTap y FlowPass. El sitio principal únicamente ofrece un enlace; no comparte sesiones, usuarios, base de datos, cuentas ni historial.
+
+Variables específicas del alojamiento de demostración:
+
+- FLOWPASS_CLINICAS_DEMO=1: restringe los folios a la forma TEST-001 y los nombres del personal de prueba al prefijo TEST-.
+- FLOWPASS_CLINICAS_HTTPS=1: cookies de sesión Secure, HttpOnly, SameSite Strict.
+- FLOWPASS_CLINICAS_DB=/tmp/flowpass-clinicas-demo.sqlite3: base local efímera de Render Free. Se borra al reiniciarse el contenedor, no tiene respaldo ni recuperación.
+- FLOWPASS_CLINICAS_DEMO_ADMIN_USER y FLOWPASS_CLINICAS_DEMO_ADMIN_PASSWORD: credenciales iniciales generadas exclusivamente para el administrador de la demostración; no se guardan en GitHub.
+- Inicio: uvicorn flowpass_clinicas.app:app --host 0.0.0.0 --port $PORT
+
+El proceso inicializa una cuenta administrativa de demostración solo si no existe un administrador; en producción no se deben utilizar estas variables de autoprovisionamiento.
+
+**Prohibido almacenar información de clientes o pacientes reales en esta instancia.** Que la página sea pública no equivale a habilitación comercial. Para uso real se requiere infraestructura persistente y privada, identidad reforzada, backups y restauraciones probadas, control de permisos, privacidad aplicable y auditoría de seguridad.
+
+El servicio KiosTap/FlowPass comercial se mantiene aparte y no utiliza el almacenamiento de Clínicas.
