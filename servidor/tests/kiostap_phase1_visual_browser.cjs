@@ -43,15 +43,17 @@ async function check(browserType){
   await page.locator('.mobile-toggle').click();
   await page.locator('.nav-item[data-page="services"]').click();
   await page.locator('.module-card').first().waitFor({state:'visible',timeout:15000});
-  await page.waitForFunction(()=>{
+  // The existing interface replaces cards during asynchronous refresh.
+  // Capture computed style from the same attached DOM element atomically.
+  const cardHandle=await page.waitForFunction(()=>{
     const el=document.querySelector('.module-card');
-    return el?.isConnected && getComputedStyle(el).backgroundImage.includes('gradient');
-  },{timeout:10000});
-  const card=await page.locator('.module-card').first().evaluate(el=>{
+    if(!el?.isConnected)return false;
     const st=getComputedStyle(el);
-    return {background:st.backgroundImage,filter:st.backdropFilter||st.webkitBackdropFilter,border:st.borderTopColor,
-            product:document.body.dataset.prismProduct};
-  });
+    if(!st.backgroundImage.includes('gradient'))return false;
+    return {background:st.backgroundImage,filter:st.backdropFilter||st.webkitBackdropFilter,
+            border:st.borderTopColor,product:document.body.dataset.prismProduct};
+  },null,{timeout:12000});
+  const card=await cardHandle.jsonValue();
   assert.match(card.background,/gradient/,'Module cards show a transparent glass lens');
   assert.match(card.filter,/blur/,'Glass material has real backdrop filter');
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),true,'Modules must fit 390px');
