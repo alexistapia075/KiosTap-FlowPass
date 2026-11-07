@@ -7,6 +7,7 @@ El código se encuentra totalmente separado del servidor principal en la carpeta
 ## Alcance de esta primera entrega
 
 - Recepción: agenda, consulta de turnos, check-in, ausencia y cancelación.
+- Recordatorios: botón para copiar un texto de confirmación de cita y enviarlo manualmente; no hay mensajes automáticos ni almacenamiento de teléfonos.
 - Profesionales: citas propias y marcar servicio como completado.
 - Administrador: crear cuentas de personal, definir servicios, duración y precio en MXN, visualizar informes.
 - Caja: cobro registrado manualmente por cita completada (efectivo, tarjeta o transferencia) y rechazo de cobros duplicados; no cobra en línea ni emite CFDI.
