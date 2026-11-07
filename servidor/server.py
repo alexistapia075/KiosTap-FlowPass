@@ -1401,6 +1401,11 @@ def root():return FileResponse(WEB/'premium_online.html')
 @app.get('/cloud')
 def cloud():return FileResponse(WEB/'premium_online.html')
 
+@app.get('/kiostap_prismatic_phase1.css')
+def kiostap_prismatic_phase1_css():
+    return FileResponse(WEB/'kiostap_prismatic_phase1.css',media_type='text/css',
+                        headers={'Cache-Control':'public, max-age=300'})
+
 @app.get('/prismatic_motion_v1.css')
 def prismatic_motion_css():
     return FileResponse(WEB/'prismatic_motion_v1.css',media_type='text/css',headers={'Cache-Control':'public, max-age=300'})
