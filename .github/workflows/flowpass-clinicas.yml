@@ -4,11 +4,17 @@ on:
     paths:
       - 'flowpass_clinicas/**'
       - '.github/workflows/flowpass-clinicas.yml'
+      - 'servidor/web/premium_online.js'
+      - 'servidor/web/premium_online.html'
+      - 'servidor/web/instalar.html'
   push:
     branches: [main]
     paths:
       - 'flowpass_clinicas/**'
       - '.github/workflows/flowpass-clinicas.yml'
+      - 'servidor/web/premium_online.js'
+      - 'servidor/web/premium_online.html'
+      - 'servidor/web/instalar.html'
 jobs:
   administrative-backend:
     runs-on: ubuntu-latest
