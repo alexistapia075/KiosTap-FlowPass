@@ -14,6 +14,17 @@ El código se encuentra totalmente separado del servidor principal en la carpeta
 - Auditoría administrativa: acciones registradas en base de datos.
 - Aislamiento: una instalación y base de datos por consultorio/empresa; no es todavía una plataforma multitenant de producción.
 
+## Generar el instalador ZIP independiente
+
+Desde la raíz del repositorio, ejecutar:
+
+       python3 flowpass_clinicas/build_package.py
+
+Se creará el archivo dist/FlowPass-Clinicas-v1-independiente.zip y un checksum SHA256.
+El ZIP contiene solo FlowPass Clínicas, sin KiosTap, FlowPass, datos médicos ni bases locales. Para ejecutarlo se necesita Python instalado; **no es todavía un .app nativo firmado de macOS ni un APK**.
+
+El ZIP se construye localmente porque la cuota de almacenamiento de artefactos de GitHub Actions está agotada. La compilación y validación del ZIP se siguen probando automáticamente, pero GitHub Actions no permite subirlo como artefacto por ahora.
+
 ## Instalación en macOS
 
 Requisitos: Python 3.12 o superior, Terminal y entorno de desarrollo local aislado.
