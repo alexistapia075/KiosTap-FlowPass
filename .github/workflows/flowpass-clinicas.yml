@@ -1,0 +1,36 @@
+name: FlowPass Clinicas standalone administration
+on:
+  pull_request:
+    paths:
+      - 'flowpass_clinicas/**'
+      - '.github/workflows/flowpass-clinicas.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'flowpass_clinicas/**'
+      - '.github/workflows/flowpass-clinicas.yml'
+jobs:
+  administrative-backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: python -m pip install -r flowpass_clinicas/requirements.txt
+      - name: Syntax check
+        run: python -m py_compile flowpass_clinicas/app.py flowpass_clinicas/tests/test_clinicas.py
+      - name: Standalone administrative workflow
+        run: python -m unittest discover -s flowpass_clinicas/tests -p 'test_*.py' -v
+      - name: Production boundaries
+        run: |
+          python - <<'PY'
+          from flowpass_clinicas.app import app
+          routes = {r.path for r in app.routes}
+          assert '/api/bookings' in routes
+          assert '/api/report' in routes
+          for prohibited in ('/api/flowpass-health/demo/visits','/api/prescriptions','/api/medical-records'):
+              assert prohibited not in routes
+          print('FlowPass Clinicas has no clinical record or prescription endpoints')
+          PY
