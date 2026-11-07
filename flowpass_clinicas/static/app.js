@@ -52,6 +52,9 @@ function selectOptions(){
 function row(b,context){
  const tags={scheduled:'Programada',checked_in:'En recepción',completed:'Completada',cancelled:'Cancelada',no_show:'No asistió'};
  const act=[];
+ if(context==='agenda'&&b.status==='scheduled'&&state.user?.role!=='professional'){
+   act.push(['remind','Copiar recordatorio']);
+ }
  if(context==='reception'){
    if(b.status==='scheduled'){
     act.push(['checked_in','Llegó'],['no_show','No asistió'],['cancelled','Cancelar']);
@@ -123,6 +126,17 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('[data-action][data-booking]');if(!b)return;
  const id=b.dataset.booking,op=b.dataset.action;
  action(async()=>{
+   if(op==='remind'){
+     const booking=state.bookings.find(x=>x.id===id);
+     if(!booking)throw Error('No se encontró la cita');
+     const message='Hola, te recordamos tu cita del '+booking.day+
+       ' a las '+booking.start_time+' con '+booking.professional+
+       '. Responde a tu consultorio para confirmar tu asistencia.';
+     if(!navigator.clipboard)throw Error('No se pudo acceder al portapapeles; copia el recordatorio manualmente');
+     await navigator.clipboard.writeText(message);
+     notice('Recordatorio copiado. Envíalo manualmente al cliente; no se envía automáticamente.');
+     return;
+   }
    if(op.startsWith('charge-')){
      await api('bookings/'+encodeURIComponent(id)+'/charge','POST',{method:op.slice(7)});
      notice('Cobro registrado');
