@@ -39,7 +39,8 @@ async function check(engine) {
     await page.locator('#cash-list [data-action=charge-cash]').last().click();
     await page.locator('#cash-list').getByText('Pago registrado').last().waitFor();
     assert.deepEqual(errors, []);
-    assert.match(await page.locator('#report-revenue').innerText(), /350/);
+    // Refreshing the income summary is asynchronous after the paid badge.
+    await page.locator('#report-revenue').filter({hasText:/350/}).waitFor({state:'visible',timeout:10000});
     console.log(engine.name()+': independent clinic booking and checkout OK');
   } finally { await browser.close(); }
 }
