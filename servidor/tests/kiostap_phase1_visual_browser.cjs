@@ -34,8 +34,13 @@ async function check(browserType){
   assert.equal(await page.locator('input[name="password"]').count(),1,'No login form change');
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),true,'Login has no horizontal overflow');
 
-  await page.evaluate(()=>sessionStorage.setItem('mesa-v093-token','synthetic-token'));
+  // Existing app loads the dashboard by default. Navigate to Services
+  // through the same authorized menu as real users before reading modules.
+  await page.addInitScript(()=>sessionStorage.setItem('mesa-v093-token','synthetic-token'));
   await page.reload({waitUntil:'domcontentloaded'});
+  await page.locator('.mobile-toggle').waitFor({state:'visible',timeout:15000});
+  await page.locator('.mobile-toggle').click();
+  await page.locator('.nav-item[data-page="services"]').click();
   await page.locator('.module-card').first().waitFor({state:'visible',timeout:15000});
   const card=await page.locator('.module-card').first().evaluate(el=>{
     const st=getComputedStyle(el);
