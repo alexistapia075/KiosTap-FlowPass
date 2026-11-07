@@ -36,6 +36,7 @@ async function check(browserType){
 
   // Existing app loads the dashboard by default. Navigate to Services
   // through the same authorized menu as real users before reading modules.
+  await context.addCookies([{name:'kt_csrf',value:'test-cookie-only',url:'http://127.0.0.1:8765'}]);
   await page.addInitScript(()=>sessionStorage.setItem('mesa-v093-token','synthetic-token'));
   await page.reload({waitUntil:'domcontentloaded'});
   await page.locator('.mobile-toggle').waitFor({state:'visible',timeout:15000});
