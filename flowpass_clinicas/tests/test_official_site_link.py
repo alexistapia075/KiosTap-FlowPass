@@ -11,7 +11,7 @@ class OfficialClinicasLinkTests(unittest.TestCase):
         self.assertEqual(script.count(OFFICIAL),3)
         self.assertIn("FlowPass Clínicas · Piloto",script)
         self.assertIn("APP INDEPENDIENTE · PILOTO",script)
-        self.assertIn("rel=\\"noopener noreferrer\\"",script)
+        self.assertIn('rel="noopener noreferrer"', script)
         self.assertNotIn("flowpass_clinicas.app",script)
         self.assertNotIn("diagnóstico automático",script)
 
