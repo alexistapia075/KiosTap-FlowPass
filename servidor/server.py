@@ -1438,6 +1438,11 @@ def visual_experience_css():
 def visual_experience_js():
     return FileResponse(WEB/'visual_experience_v1.js', media_type='application/javascript', headers={'Cache-Control':'public, max-age=300'})
 
+@app.get('/kiostap_integrated_shell_v18.css')
+def kiostap_integrated_shell_css():
+    return FileResponse(WEB/'kiostap_integrated_shell_v18.css', media_type='text/css',
+                        headers={'Cache-Control':'public, max-age=300'})
+
 @app.get('/premium.css')
 def premium_css():return FileResponse(WEB/'premium.css',media_type='text/css')
 @app.get('/prismatic_glass.css')

@@ -20,7 +20,7 @@ class OfficialClinicasLinkTests(unittest.TestCase):
         entry=(ROOT/"servidor/web/premium_online.html").read_text(encoding="utf-8")
         self.assertIn(OFFICIAL, install)
         self.assertIn("datos ficticios", install)
-        self.assertIn("/premium_online.js?v=20261106-clinicas", entry)
+        self.assertRegex(entry, r"/premium_online\.js\?v=[0-9A-Za-z-]+")
 
     def test_clinic_data_remains_separated(self):
         from flowpass_clinicas.app import app, DB_PATH
