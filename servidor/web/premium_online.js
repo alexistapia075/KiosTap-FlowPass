@@ -286,15 +286,15 @@ function servicesPage(){const mod=state.modules||{},flow=mod.flowpass||{},orders
 
 function render(){if(!state.token){displayAuth();return;}const orderScroll=$('#app')?.dataset.page==='orders'&&state.page==='orders'?window.scrollY:null;const sidebarScroll=$('#kt-business-sidebar')?.scrollTop??0;const b=business();document.documentElement.style.setProperty('--brand',/^#[0-9a-fA-F]{6}$/.test(b.color||'')?b.color:'#177b62');document.body.dataset.role=state.role;
   if(!allowedPages().includes(state.page))state.page='services';const ns=nav();
-  $('#app').innerHTML=`<div class="app"><div class="backdrop ${state.mobile?'show':''}" data-op="hide-menu"></div><aside id="kt-business-sidebar" class="sidebar ${state.mobile?'open':''}">
-    <div class="logo"><img class="logo-mark" src="/kiostap-logo-official-64.png?v=2" alt="Logo oficial de KiosTap" width="42" height="42" style="object-fit:cover;border-radius:13px"><div><div class="logo-title">KiosTap</div><div class="logo-sub">Business studio · v0.14</div></div></div>
+  $('#app').innerHTML=`<div class="app kt-integrated-shell"><div class="backdrop ${state.mobile?'show':''}" data-op="hide-menu" aria-hidden="true"></div><aside id="kt-business-sidebar" class="sidebar ${state.mobile?'open':''}" aria-label="Menú de navegación de KiosTap" aria-hidden="${!state.mobile}" ${state.mobile?'':'inert'}>
+    <div class="logo"><img class="logo-mark" src="/kiostap-logo-official-64.png?v=2" alt="Logo oficial de KiosTap" width="42" height="42" style="object-fit:cover;border-radius:13px"><div><div class="logo-title">KiosTap</div><div class="logo-sub">Business studio · v0.14</div></div><button type="button" class="kt-drawer-close" data-op="hide-menu" aria-label="Cerrar menú" title="Cerrar menú">×</button></div>
     <div class="sb-cap">${can('platform')?'CONTROL GLOBAL':'ESTABLECIMIENTO'}</div>
     <button class="business-select" data-op="business-picker"><span class="biz-avatar">${esc(b.logo?'🏬':'🍽️')}</span><span style="min-width:0;flex:1"><strong>${esc(b.name)}</strong><small>${esc(can('platform')?'Todos tus establecimientos':'Espacio seguro')}</small></span>${state.businesses.length>1?'⌄':''}</button>
     <div class="sb-cap" style="margin-top:24px">Tu espacio</div><nav class="nav">${ns.map(([id,icon,name])=>`<button class="nav-item ${state.page===id?'active':''}" data-op="nav" data-page="${id}"><span class="ico">${icon}</span><span>${esc(name)}</span>${id==='cashier'&&state.orders.filter(x=>x.status==='pending').length?`<span class="nav-count">${state.orders.filter(x=>x.status==='pending').length}</span>`:''}</button>`).join('')}</nav>
     ${state.modules?.orders?.enabled&&(can('owner','platform')||allowedPages().includes('orders')||allowedPages().includes('cashier'))?`<a class="nav-item" href="/mesas?business=${encodeURIComponent(state.bid)}" style="margin:10px 8px;display:flex;gap:9px;text-decoration:none"><span class="ico">▦</span><span>Mesas y cuentas ↗</span></a><a class="nav-item" href="/instalar">Instalar aplicación ↗</a>${state.role==='owner'?`<button class="nav-item" data-op="offline-prepare">Preparar borrador sin conexión</button>`:''}`:''}
     ${state.modules?.orders?.enabled&&can('owner','platform')?`<a class="nav-item" href="/inventario?business=${encodeURIComponent(state.bid)}" style="margin:10px 8px;display:flex;align-items:center;gap:9px;text-decoration:none"><span class="ico">▤</span><span>Inventario y costos ↗</span></a>`:''}
     ${state.modules?.flowpass?.enabled&&can('owner','cashier','platform')?`<button class="nav-item" data-op="flowpass-open" style="margin:16px 8px 0;border:1px solid #b8e4c64d;border-radius:12px"><span class="ico">◉</span><span>FlowPass · Turnos</span><span style="font-size:9px;opacity:.7">↗</span></button>`:''}<a class="nav-item" href="https://flowpass-clinicas.onrender.com/" target="_blank" rel="noopener noreferrer" style="margin:10px 8px;display:flex;align-items:center;gap:9px;text-decoration:none"><span class="ico">✚</span><span>FlowPass Clínicas · Piloto ↗</span></a><div class="sb-bottom"><div class="local-badge"><span class="dot"></span>Servidor conectado</div><p>La sesión y los permisos se verifican en el servidor, no en este navegador. Guarda tus contraseñas en un lugar seguro.</p></div>
-    </aside><div class="main"><header class="topbar"><div style="display:flex;align-items:center;gap:12px"><button class="icon-btn mobile-toggle" data-op="show-menu" aria-label="Abrir menú" aria-expanded="${state.mobile}" aria-controls="kt-business-sidebar">☰</button><div><span class="crumb">KiosTap / ${esc(b.name)}</span><div class="topbar-title">${esc(titles[state.page])}</div></div></div>
+    </aside><div class="main"><header class="topbar"><div style="display:flex;align-items:center;gap:12px"><button class="icon-btn mobile-toggle" data-op="show-menu" aria-label="${state.mobile?'Cerrar menú':'Abrir menú'}" aria-expanded="${state.mobile}" aria-controls="kt-business-sidebar">☰</button><div><span class="crumb">KiosTap / ${esc(b.name)}</span><div class="topbar-title">${esc(titles[state.page])}</div></div></div>
     <div class="topbar-actions"><span id="connection" class="cloud-status">● Conectando…</span><span id="online-peers" class="cloud-peers" title="Sesiones conectadas a este establecimiento">—</span><button class="btn btn-light btn-small cloud-alert-toggle" data-op="enable-alerts" ${state.alertsEnabled?'disabled':''} title="Activar notificaciones sonoras en esta pantalla">${state.alertsEnabled?'♫ Avisos activos':'♫ Activar avisos'}</button><span class="premium-role" title="${esc(roles[state.role])}">${esc(state.me?.user?.display_name||'Usuario')} · ${esc(roles[state.role])}</span><button class="btn btn-light btn-small" data-op="logout">Salir ↗</button></div></header>
     <main class="container" id="page-content">${state.offline?'<div class="cloud-alert" role="alert">⚠️ Se perdió la conexión con el servidor. Puedes consultar los últimos datos visibles, pero los cambios no se enviarán. Conserva esta pestaña abierta.</div>':''}${location.protocol==='http:'&&!['localhost','127.0.0.1'].includes(location.hostname)?'<div class="cloud-alert" role="alert">⚠️ Modo LAN de pruebas sin cifrar: usa cuentas y datos ficticios. No introduzcas contraseñas reales. Para uso comercial necesitas HTTPS.</div>':''}${!state.draftPersisted?'<div class="cloud-alert" role="alert">⚠️ El navegador no pudo guardar el borrador en este dispositivo. No cierres esta pestaña con pedidos pendientes.</div>':''}${content()}</main></div></div>
     <div class="mobile-bottom">${ns.slice(0,5).map(([id,icon,name])=>`<button data-op="nav" data-page="${id}" class="${state.page===id?'active':''}"><span class="ico">${icon}</span>${esc(name)}</button>`).join('')}</div>`;
@@ -492,6 +492,27 @@ async function retryPending(){
 
 }
 async function exportExcel(){if(!can('owner','platform'))throw Error('No tienes permiso para exportar');const bid=encodeURIComponent(state.bid);const res=await fetch('/api/businesses/'+bid+'/reports.xlsx',{headers:{Authorization:'Bearer '+state.token}});if(!res.ok)throw Error('No se pudo descargar el reporte');if(navigator.userAgent.includes('KiosTapAndroid')){location.assign('/api/businesses/'+bid+'/reports.xlsx');return;}const blob=await res.blob();const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='Mesa_Lista_Reporte.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);}
+function setMenuOpen(open){
+ // Same disclosure across desktop and mobile; no expensive full render.
+ const drawer=document.querySelector('#kt-business-sidebar');
+ const veil=document.querySelector('#app .backdrop');
+ const toggle=document.querySelector('#app .mobile-toggle');
+ const restoreFocus=!open&&!!drawer?.contains(document.activeElement);
+ state.mobile=!!open;
+ drawer?.classList.toggle('open',state.mobile);
+ drawer?.setAttribute('aria-hidden',String(!state.mobile));
+ if(drawer)drawer.inert=!state.mobile;
+ veil?.classList.toggle('show',state.mobile);
+ toggle?.setAttribute('aria-expanded',String(state.mobile));
+ toggle?.setAttribute('aria-label',state.mobile?'Cerrar menú':'Abrir menú');
+ if(state.mobile)drawer?.querySelector('.kt-drawer-close')?.focus({preventScroll:true});
+ else if(restoreFocus)toggle?.focus({preventScroll:true});
+}
+document.addEventListener('keydown',event=>{
+ if(event.key==='Escape'&&state.mobile&&!document.querySelector('#overlay [role="dialog"]')){
+  event.preventDefault();setMenuOpen(false);
+ }
+});
 async function handler(node){const op=node.dataset.op,id=node.dataset.id;
  if(op==='close-modal'||op==='dismiss'){closeModal();return}
  if(op==='auth-toggle'){state.registration=!state.registration;displayAuth();return}
@@ -539,15 +560,7 @@ async function handler(node){const op=node.dataset.op,id=node.dataset.id;
  if(op==='enable-alerts'){await activateAlerts();return}
  if(op==='nav'){await navigate(node.dataset.page);return}
  if(op==='show-menu'||op==='hide-menu'){
-   state.mobile=op==='show-menu';
-   // Toggle the existing drawer in place. Rebuilding the whole application on
-   // a touch could replace the target/overlay before Safari completes the tap.
-   const drawer=document.querySelector('#app .sidebar');
-   const veil=document.querySelector('#app .backdrop');
-   const toggle=document.querySelector('#app .mobile-toggle');
-   drawer?.classList.toggle('open',state.mobile);
-   veil?.classList.toggle('show',state.mobile);
-   toggle?.setAttribute('aria-expanded',String(state.mobile));
+   setMenuOpen(op==='show-menu'?!state.mobile:false);
    return;
  }
  if(op==='business-picker'){businessPicker();return}
