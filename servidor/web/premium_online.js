@@ -245,7 +245,21 @@ async function refresh(renderIt=false){if(!state.token||!state.bid||state.switch
     if(!shouldProtectView()&&(renderIt||changed||state.page==='staff'||state.page==='audit'))render();else connectionIndicator();
   }catch(e){if(!state.offline)notice(errText(e),true);connectionIndicator()}finally{state.refreshing=false}
 }
-async function navigate(page){if(!allowedPages().includes(page)){notice('Este módulo no está contratado o tu perfil no tiene permiso.',true);return;}if(page==='services')await loadModules();state.page=page;state.search='';state.orderCategory='';state.cartOpen=false;state.mobile=false;await refresh(true);window.scrollTo(0,0);}
+async function navigate(page){
+ if(!allowedPages().includes(page)){notice('Este módulo no está contratado o tu perfil no tiene permiso.',true);return;}
+ const bid=state.bid;
+ state.page=page;state.search='';state.orderCategory='';state.cartOpen=false;state.mobile=false;
+ // Safari must paint the requested page on the FIRST tap, even if a fetch
+ // is still in flight. Do not block the UI on the roundtrip to Render.
+ render();window.scrollTo(0,0);
+ if(page==='services'){
+  await loadModules();
+  if(state.bid===bid&&state.page===page)render();
+ }
+ // Background fetch only redraws when data actually changed; forms and
+ // open menus remain protected by shouldProtectView().
+ await refresh(false);
+}
 function clearBusinessData(){state.products=[];state.tables=[];state.tableId='';state.orders=[];state.staff=[];state.audit=[];state.shift=null;state.modules=null;state.cart=[];state.orderKey=null;state.pendingSubmission=null;state.customer='';state.mode='here';state.expanded='';state.cartOpen=false;state.orderCategory='';}
 async function setBusiness(id){try{sessionStorage.removeItem('kt-offline-context')}catch{};if(!state.businesses.some(b=>b.id===id))return;stopLive();clearBusinessData();state.bid=id;state.role=state.me?.user?.is_platform_admin?'platform':business().role;state.cart=[];draftLoad();state.page=state.role==='platform'?'platform':'services';state.modules=null;render();await loadModules();if(state.modules?.orders?.enabled&&canWatchOrders())connect();await refresh(true);}
 function pageHeader(kicker,title,description,actions=''){return `<header class="page-head"><div><p class="eyebrow">${esc(kicker)}</p><h1 class="page-title">${esc(title)}</h1><p class="page-desc">${esc(description)}</p></div>${actions?`<div class="page-actions">${actions}</div>`:''}</header>`}
@@ -679,7 +693,27 @@ async function handler(node){const op=node.dataset.op,id=node.dataset.id;
  if(op==='platform-toggle'){await platformToggle(id,node.dataset.active==='1',node.dataset.subscription);return}
  if(op==='export'){await exportExcel();return}
 }
-document.addEventListener('click',async e=>{const node=e.target.closest('[data-op]');if(!node)return;if(node.dataset.op==='dismiss' && node!==e.target)return;e.preventDefault();if(state.locked)return;state.locked=true;try{await handler(node)}catch(error){notice(errText(error),true)}finally{state.locked=false}});
+/* Local UI interactions must stay responsive even while a different request
+   is pending. Server mutations and checkout remain serialized. */
+const instantOps=new Set([
+ 'nav','show-menu','hide-menu','close-modal','dismiss','business-picker',
+ 'order-category','cart-toggle','cart-close','expand','qty-up','qty-down',
+ 'auth-toggle','auth-guest','guest','flowpass-open','open-orders',
+ 'staff-tab-active','staff-tab-archived','new-product','edit-product',
+ 'staff-add','staff-permissions','staff-reset','change-password',
+ 'quick-add','cart-qty','cart-add','remove','mode'
+]);
+document.addEventListener('click',async e=>{
+ const node=e.target.closest('[data-op]');if(!node)return;
+ if(node.dataset.op==='dismiss'&&node!==e.target)return;
+ e.preventDefault();
+ if(node.disabled)return;
+ const instant=instantOps.has(node.dataset.op);
+ if(state.locked&&!instant)return;
+ if(!instant)state.locked=true;
+ try{await handler(node)}catch(error){notice(errText(error),true)}
+ finally{if(!instant)state.locked=false}
+});
 document.addEventListener('change',e=>{const input=e.target;if(state.modal==='product'&&input.closest('#cloud-form'))saveProductDraft(input.closest('#cloud-form'));
  if(input.name==='role'&&state.modal==='staff-add'){
   const defaults=new Set(staffModuleDefaults[input.value]||[]);
