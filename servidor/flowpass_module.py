@@ -250,6 +250,6 @@ h1{{font-size:37px;line-height:1.16;margin:0 0 16mm;font-weight:850;color:#122c2
             return {'ticket':ticket_admin(con.execute('SELECT * FROM flowpass_tickets WHERE id=?',(iid,)).fetchone())}
 
     @app.get('/flowpass-panel')
-    def flowpass_panel():return FileResponse(web_dir/'flowpass_panel.html')
+    def flowpass_panel():return FileResponse(web_dir/'flowpass_panel.html',headers={'Cache-Control':'no-store, max-age=0, must-revalidate'})
     @app.get('/flowpass/{slug}')
     def flowpass_client(slug:str):return FileResponse(web_dir/'flowpass_cliente.html',headers={'Cache-Control':'no-store, max-age=0, must-revalidate'})
