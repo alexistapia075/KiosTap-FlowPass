@@ -1,0 +1,47 @@
+/* KiosTap V21 — tenant-custom colors must be readable, including pastel and white.
+   --brand is the exact chosen fill; --brand-on is readable on it;
+   --brand-ink is dark enough to label white/pearl surfaces. */
+:root{--brand-on:#fff;--brand-ink:#146048;--brand-accent:#146048}
+body[data-kt-surface="operator"] #app > .kt-integrated-shell .btn:not(.btn-light):not(.btn-outline):not(.btn-danger),
+body[data-kt-surface="operator"] #app > .kt-integrated-shell .circle-add{
+ color:var(--brand-on)!important;-webkit-text-fill-color:var(--brand-on)!important;
+}
+body[data-kt-surface="operator"] #app > .kt-integrated-shell :is(.eyebrow,.panel-top button,.link-btn,.btn-outline,.chip.active,.subtab.active,.success-icon,.mobile-bottom button.active),
+body[data-kt-surface="operator"] #app > .kt-integrated-shell a.kt-brand-link{
+ color:var(--brand-ink)!important;-webkit-text-fill-color:var(--brand-ink)!important;
+}
+body[data-kt-surface="operator"] #app > .kt-integrated-shell .btn-outline{
+ background:rgba(255,255,255,.65)!important;border-color:var(--brand-ink)!important;
+}
+body[data-kt-surface="operator"] #app > .kt-integrated-shell .btn-light,
+body[data-kt-surface="operator"] #app > .kt-integrated-shell .btn-danger{
+ -webkit-text-fill-color:currentColor;
+}
+body[data-kt-surface="operator"] #app > .kt-integrated-shell :is(.chip.active,.subtab.active){
+ background:color-mix(in srgb,var(--brand) 15%,#fff)!important;
+ border-color:color-mix(in srgb,var(--brand) 38%,#dce9df)!important;
+}
+/* Scoped mobile customer ordering: primary actions inherit tenant's fill
+   while text is never white on white. Selected chips keep dark, readable ink. */
+body[data-kt-surface="customer-order"] .kt-guest-shell .btn:not(.ghost):not(.danger),
+body[data-kt-surface="customer-order"] .kt-guest-shell .circle-add{
+ color:var(--brand-on)!important;-webkit-text-fill-color:var(--brand-on)!important;
+}
+body[data-kt-surface="customer-order"] .kt-guest-shell :is(a,.product-info a){
+ color:var(--brand-ink);
+}
+body[data-kt-surface="customer-order"] .kt-guest-shell :is(.chip:has(input:checked),.product-bar:focus-visible){
+ border-color:var(--brand-ink)!important;
+}
+@media(forced-colors:active){
+ body[data-kt-surface="operator"] #app > .kt-integrated-shell .btn,
+ body[data-kt-surface="customer-order"] .kt-guest-shell .btn{
+  forced-color-adjust:auto!important;
+ }
+}
+
+/* Dialogs and login are rendered outside the operator shell; do not leave
+   their primary labels white when the chosen business hue is near white. */
+body[data-kt-surface="operator"] :is(#app,#overlay) .btn:not(.btn-light):not(.btn-outline):not(.btn-danger){
+ color:var(--brand-on)!important;-webkit-text-fill-color:var(--brand-on)!important;
+}
