@@ -834,7 +834,7 @@ def public_menu(slug:str,req:Request):
     b=public_business(slug)
     with connection() as con:
         p=con.execute('SELECT * FROM products WHERE business_id=? AND available=1 ORDER BY category,name',(b['id'],)).fetchall()
-    response=JSONResponse({'business':{'name':b['name'],'slug':b['slug'],'color':b['color'],'logo':b['logo']},'products':[read_product(x) for x in p]})
+    response=JSONResponse({'business':{'name':b['name'],'slug':b['slug'],'color':b['color'],'logo':b['logo'],'hero_image':b.get('hero_image')},'products':[read_product(x) for x in p]})
     # Fijar identificador de dispositivo al abrir menú ANTES de intentar comprar.
     # Si se pierde la respuesta del POST, el reintento conserva la misma cookie.
     raw=req.cookies.get('ml_device','')
@@ -1506,6 +1506,16 @@ def visual_experience_css():
 @app.get('/visual_experience_v1.js')
 def visual_experience_js():
     return FileResponse(WEB/'visual_experience_v1.js', media_type='application/javascript', headers={'Cache-Control':'public, max-age=300'})
+
+@app.get('/customer_qr_v20.css')
+def customer_qr_v20_css():
+    return FileResponse(WEB/'customer_qr_v20.css', media_type='text/css',
+                        headers={'Cache-Control':'public, max-age=300'})
+
+@app.get('/control_drawer_v20.css')
+def control_drawer_v20_css():
+    return FileResponse(WEB/'control_drawer_v20.css', media_type='text/css',
+                        headers={'Cache-Control':'public, max-age=300'})
 
 @app.get('/kiostap_integrated_shell_v18.css')
 def kiostap_integrated_shell_css():

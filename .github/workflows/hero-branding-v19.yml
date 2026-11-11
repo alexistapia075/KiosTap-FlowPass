@@ -4,6 +4,11 @@ on:
     paths:
       - 'servidor/server.py'
       - 'servidor/web/premium_online.js'
+      - 'servidor/web/pedido.html'
+      - 'servidor/web/business_control.html'
+      - 'servidor/web/customer_qr_v20.css'
+      - 'servidor/web/control_drawer_v20.css'
+      - 'servidor/tests/test_customer_qr_v20.py'
       - 'servidor/web/kiostap_integrated_shell_v18.css'
       - 'servidor/tests/test_hero_branding_v19.py'
       - '.github/workflows/hero-branding-v19.yml'
@@ -26,6 +31,7 @@ jobs:
         run: |
           python -m py_compile servidor/server.py
           node --check servidor/web/premium_online.js
+          node -e "const fs=require('fs'); for(const p of ['servidor/web/pedido.html','servidor/web/business_control.html']){const html=fs.readFileSync(p,'utf8'); for(const m of html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/g)){if(m[1])new Function(m[1])}}"
       - name: Tenant permissions, persistence, image validity, CSRF and regression
         run: |
-          python -m pytest -q servidor/tests/test_hero_branding_v19.py servidor/tests/test_v044_cookie_csrf.py servidor/tests/test_restaurant_operations.py
+          python -m pytest -q servidor/tests/test_hero_branding_v19.py servidor/tests/test_customer_qr_v20.py servidor/tests/test_v044_cookie_csrf.py servidor/tests/test_restaurant_operations.py

@@ -403,3 +403,30 @@ html[data-glass-quality="light"] #app > .kt-integrated-shell :is(.topbar,.cloud-
  }
  #app > .kt-integrated-shell > .backdrop{background:rgba(10,43,39,.48)!important}
 }
+
+/* V20: guarantee the three-line trigger stays visible in Safari on desktop/mobile. */
+body[data-kt-surface="operator"] #app > .kt-integrated-shell .topbar button.mobile-toggle{
+ display:inline-grid!important;
+ place-items:center!important;
+ flex:0 0 44px!important;
+ min-width:44px!important;
+ width:44px!important;
+ height:44px!important;
+ position:relative;
+ z-index:1;
+ opacity:1!important;
+ visibility:visible!important;
+ background:rgba(217,244,231,.94)!important;
+ border:1px solid rgba(35,116,86,.38)!important;
+ border-radius:14px!important;
+ color:#123e31!important;
+ -webkit-text-fill-color:#123e31!important;
+ font-weight:850!important;
+ font-size:22px!important;
+ line-height:1!important;
+ box-shadow:inset 0 1px #fff,0 3px 13px rgba(11,66,46,.12)!important;
+}
+body[data-kt-surface="operator"] #app > .kt-integrated-shell .topbar button.mobile-toggle:hover,
+body[data-kt-surface="operator"] #app > .kt-integrated-shell .topbar button.mobile-toggle[aria-expanded="true"]{
+ background:#b8e8d1!important;color:#093e2e!important;
+}
