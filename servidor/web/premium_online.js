@@ -274,8 +274,59 @@ function moduleCheckboxes(selected=[]){
 function serviceCard(active,icon,title,desc,action,button,detail=''){
 return `<article class="module-card ${active?'is-active':'is-locked'}"><div class="module-icon">${icon}</div><div class="module-meta"><span>${active?'ACTIVO':'NO CONTRATADO'}</span></div><h3>${esc(title)}</h3><p>${esc(desc)}</p>${detail?`<p class="module-detail">${esc(detail)}</p>`:''}<button class="btn ${active?'':'btn-light'}" data-op="${action}" ${!action?'disabled':''}>${esc(button)}</button></article>`;
 }
+// Brand images are tenant-owned, validated URLs from the server, never arbitrary CSS.
+function validatedCover(){
+ const uri=business()?.hero_image||'';
+ return /^\/uploads\/[a-zA-Z0-9_-]+\/hero-[0-9a-f-]{36}\.webp$/.test(uri)?uri:'';
+}
+function heroPhoto(){
+ const uri=validatedCover();
+ return uri?'<img class="kt-hero-photo" src="'+esc(uri)+'" alt="" loading="lazy" decoding="async">':'';
+}
+function heroLogo(){
+ const uri=business()?.logo||'';
+ const safe=/^\/uploads\/[a-zA-Z0-9_-]+\/logo-[0-9a-f-]{36}\.webp$/.test(uri);
+ return safe?'<img class="kt-hero-logo" src="'+esc(uri)+'" alt="Logo de '+esc(business().name)+'" decoding="async">':'';
+}
+function dashboardHero(){
+ return '<section class="kt-dashboard-hero">'+heroPhoto()+
+ '<div class="kt-hero-content">'+heroLogo()+'<p class="eyebrow">TU ESTABLECIMIENTO</p><h2>'+esc(business().name)+'</h2><p>Todo lo que sucede en tu negocio, en un solo lugar.</p></div></section>';
+}
+function brandingAssetSettings(){
+ const b=business(),editable=can('owner','platform'),cover=validatedCover();
+ return '<div class="card panel kt-brand-assets"><h2 class="section-title">Logo y portada</h2>'+
+ (b.logo?'<img class="kt-settings-logo-preview" src="'+esc(b.logo)+'" alt="Logo actual del negocio">':'<p class="cloud-head-note">Todavía no has añadido un logo.</p>')+
+ (cover?'<img class="kt-settings-hero-preview" src="'+esc(cover)+'" alt="Portada actual del negocio">':'<p class="cloud-head-note">La portada actual utiliza el degradado de KiosTap.</p>')+
+ (editable?'<form id="logo-upload-form" class="cloud-form"><label>Actualizar logo (PNG, JPG o WebP · máximo 2 MB)<input class="field" type="file" name="file" accept="image/png,image/jpeg,image/webp" required></label><button type="submit" class="btn btn-light">Guardar logo</button></form>'+
+ '<form id="hero-upload-form" class="cloud-form"><label>Portada del negocio (PNG, JPG o WebP · máximo 4 MB)<input class="field" type="file" name="file" accept="image/png,image/jpeg,image/webp" required></label><button type="submit" class="btn">Guardar portada</button></form>'+
+ (cover?'<button type="button" class="btn btn-light" data-op="remove-hero">Quitar portada y usar degradado</button>':''):'<p class="cloud-head-note">Solo el dueño puede cambiar las imágenes.</p>')+
+ '</div>';
+}
+async function uploadBrandAsset(form,kind){
+ if(!can('owner','platform'))throw Error('No tienes permisos para cambiar la identidad del negocio.');
+ const file=form.elements.file?.files?.[0];
+ if(!file)throw Error('Selecciona una imagen.');
+ const limit=kind==='hero'?4:2;
+ if(file.size>limit*1024*1024)throw Error('La imagen supera '+limit+' MB.');
+ if(!['image/png','image/jpeg','image/webp'].includes(file.type))throw Error('Selecciona PNG, JPG o WebP.');
+ const bid=state.bid,body=new FormData();body.append('file',file);
+ const res=await fetch('/api/businesses/'+encodeURIComponent(bid)+'/'+kind,{method:'POST',body,cache:'no-store'});
+ const data=await res.json().catch(()=>({}));
+ if(!res.ok)throw Error(data.detail||'No se pudo guardar la imagen.');
+ if(state.bid!==bid)return;
+ const b=business();if(kind==='hero')b.hero_image=data.url;else b.logo=data.url;
+ render();notice(kind==='hero'?'Portada del negocio actualizada.':'Logo del negocio actualizado.');
+}
+async function removeBusinessHero(){
+ if(!can('owner','platform'))throw Error('Solo el dueño puede cambiar la portada.');
+ const bid=state.bid;
+ await api('/businesses/'+encodeURIComponent(bid)+'/hero','DELETE');
+ if(state.bid!==bid)return;
+ business().hero_image=null;render();notice('Se restauró el degradado original.');
+}
+
 function servicesPage(){const mod=state.modules||{},flow=mod.flowpass||{},orders=mod.orders||{},owner=can('owner','platform');const date=flow.paid_until?new Date(flow.paid_until).toLocaleDateString('es-MX',{day:'2-digit',month:'long',year:'numeric'}):'';
- return `<section class="module-hero"><p class="eyebrow">BIENVENIDO A KIOSTAP</p><h1>Tu negocio.<br><em>Tus herramientas.</em></h1><p>Hola, ${esc(state.me?.user?.display_name||'bienvenido')}. Activa y utiliza únicamente los servicios disponibles para ${esc(business().name)}.</p><div class="module-status-line"><span class="module-indicator"></span>${esc(business().name)} · Licencias validadas con el servidor</div></section>
+ return `<section class="module-hero">${heroPhoto()}<div class="kt-hero-content">${heroLogo()}<p class="eyebrow">BIENVENIDO A KIOSTAP</p><h1>Tu negocio.<br><em>Tus herramientas.</em></h1><p>Hola, ${esc(state.me?.user?.display_name||'bienvenido')}. Activa y utiliza únicamente los servicios disponibles para ${esc(business().name)}.</p><div class="module-status-line"><span class="module-indicator"></span>${esc(business().name)} · Licencias validadas con el servidor</div></div></section>
  <section class="module-plan-strip"><div><span>PLAN CONTRATADO</span><strong>${esc(mod.plan?.name|| (mod.plan?.plan?'Pendiente de renovación':'Licencia anterior / prueba'))}</strong><small>${mod.plan?.paid_until?'Vence '+esc(new Date(mod.plan.paid_until).toLocaleDateString('es-MX')):''} ${mod.plan?.employee_limit!==null&&mod.plan?.employee_limit!==undefined?' · '+mod.plan.employee_limit+' lugares de FlowPass':''}</small></div><a href="/planes?business=${encodeURIComponent(state.bid)}" class="btn btn-light" target="_self">Ver planes y empleados ↗</a></section>
  <div class="module-section-title"><h2>Tu espacio de trabajo</h2><p>Selecciona la herramienta que necesitas.</p></div><div class="module-grid">
  ${serviceCard(orders.enabled&&(owner||allowedPages().some(k=>staffModuleChoices.includes(k))),'▦','KiosTap Pedidos','Menú QR, comandas, cocina, caja y reportes.',orders.enabled?'open-orders':'','Entrar a pedidos',orders.subscription==='trial'?'Acceso de prueba del sistema original':'')}
@@ -307,7 +358,7 @@ function render(){if(!state.token){displayAuth();return;}const orderScroll=$('#a
 function content(){switch(state.page){case 'services':return servicesPage();case 'platform':return platformPage();case 'dashboard':return dashboardPage();case 'orders':return ordersPage();case 'catalog':return catalogPage();case 'cashier':return cashierPage();case 'kitchen':return kitchenPage();case 'history':return historyPage();case 'products':return productsPage();case 'staff':return staffPage();case 'settings':return settingsPage();case 'audit':return auditPage();default:return dashboardPage()}}
 function dashboardPage(){const day=new Date().toLocaleDateString('en-CA');const today=state.orders.filter(x=>x.business_day===day),sold=today.filter(x=>['paid','ready','delivered'].includes(x.status));
  const total=sold.reduce((s,o)=>s+o.total_cents,0),pending=today.filter(x=>x.status==='pending').length,ready=today.filter(x=>x.status==='ready').length;
- return pageHeader('OPERACIÓN EN VIVO','Tu negocio en un vistazo','Datos del establecimiento seleccionado, actualizados desde el servidor.',can('owner','platform')?'<button class="btn" data-op="nav" data-page="orders">＋ Nuevo pedido</button>':'')+
+ return dashboardHero()+pageHeader('OPERACIÓN EN VIVO','Tu negocio en un vistazo','Datos del establecimiento seleccionado, actualizados desde el servidor.',can('owner','platform')?'<button class="btn" data-op="nav" data-page="orders">＋ Nuevo pedido</button>':'')+
  `<div class="cloud-grid cloud-stats"><div class="card cloud-stat"><span>Ventas cobradas hoy</span><strong>${mxn(total)}</strong><small>Solo órdenes pagadas</small></div><div class="card cloud-stat"><span>Por cobrar</span><strong>${pending}</strong><small>Pedidos en espera</small></div><div class="card cloud-stat"><span>Listos para entregar</span><strong>${ready}</strong><small>Órdenes preparadas</small></div></div><div class="card panel"><h2 class="section-title">Actividad reciente</h2>${state.orders.slice(0,6).map(o=>compactOrder(o)).join('')||blank('🧾','Sin órdenes','Los pedidos del QR y del dueño aparecerán aquí.')}</div>`;}
 function compactOrder(o){return `<div class="compact-row"><div class="mini-icon">🧾</div><div style="flex:1"><strong>Pedido #${String(o.folio).padStart(3,'0')}</strong><small>${stamp(o.created_at)} · ${(o.items||[]).length} productos</small></div><div class="right"><strong class="num">${mxn(o.total_cents)}</strong><div style="margin-top:5px">${status(o.status)}</div></div></div>`}
 function catalogPage(){return pageHeader('MENÚ DEL NEGOCIO','Productos y precios','Consulta todo el catálogo. Este perfil no puede crear ni modificar pedidos.')+`<div class="product-grid">${state.products.map(p=>productCard(p,false)).join('')||blank('🍽️','Sin productos','El dueño aún no agrega artículos.')}</div>`;}
@@ -396,7 +447,7 @@ function staffPage(){
 }
 function settingsPage(){const b=business();const edit=can('owner','platform');return pageHeader('IDENTIDAD DEL NEGOCIO','Configuración y QR','El dueño personaliza su negocio. Caja puede consultar esta información.')+
  `<div class="settings-grid"><div class="card panel"><h2 class="section-title">${esc(b.name)}</h2>${edit?`<form id="brand-form" class="cloud-form"><label>Nombre del negocio<input name="name" class="field" maxlength="100" minlength="2" required value="${esc(b.name)}"></label><label>Color principal<input type="color" name="color" value="${esc(b.color||'#177b62')}"></label><button class="btn" type="submit">Guardar cambios</button></form>`:'<p class="cloud-head-note">Consulta de la configuración sin permisos de edición.</p>'}
- <div class="cloud-actionbar"><button class="btn btn-light" data-op="change-password">🔐 Cambiar mi contraseña</button></div></div>${state.modules?.orders?.enabled?`<div class="card panel"><h2 class="section-title">Menú público por QR</h2><img class="cloud-qr" alt="QR del negocio" src="/api/public/${encodeURIComponent(b.slug)}/qr.png"><p class="cloud-head-note">Comparte el enlace para que el cliente haga su pedido sin registrarse.</p><p><a href="/pedido/${encodeURIComponent(b.slug)}" target="_blank" rel="noopener">Abrir menú del cliente ↗</a></p><p><a href="/espera/${encodeURIComponent(b.slug)}" target="_blank" rel="noopener">Abrir pantalla de espera ↗</a></p></div>`:`<div class="card panel"><h2 class="section-title">Turnos FlowPass</h2><p class="cloud-head-note">El negocio usa FlowPass de forma independiente. Sus clientes se registran desde el QR de FlowPass, no desde el menú de pedidos.</p><p><a href="/flowpass-panel?business=${encodeURIComponent(state.bid)}">Abrir FlowPass ↗</a></p></div>`}</div>`}
+ <div class="cloud-actionbar"><button class="btn btn-light" data-op="change-password">🔐 Cambiar mi contraseña</button></div></div>${brandingAssetSettings()}${state.modules?.orders?.enabled?`<div class="card panel"><h2 class="section-title">Menú público por QR</h2><img class="cloud-qr" alt="QR del negocio" src="/api/public/${encodeURIComponent(b.slug)}/qr.png"><p class="cloud-head-note">Comparte el enlace para que el cliente haga su pedido sin registrarse.</p><p><a href="/pedido/${encodeURIComponent(b.slug)}" target="_blank" rel="noopener">Abrir menú del cliente ↗</a></p><p><a href="/espera/${encodeURIComponent(b.slug)}" target="_blank" rel="noopener">Abrir pantalla de espera ↗</a></p></div>`:`<div class="card panel"><h2 class="section-title">Turnos FlowPass</h2><p class="cloud-head-note">El negocio usa FlowPass de forma independiente. Sus clientes se registran desde el QR de FlowPass, no desde el menú de pedidos.</p><p><a href="/flowpass-panel?business=${encodeURIComponent(state.bid)}">Abrir FlowPass ↗</a></p></div>`}</div>`}
 function auditPage(){if(!can('owner','platform'))return blank('🔒','Acceso restringido','No tienes acceso al registro.');return pageHeader('SEGURIDAD INTERNA','Registro de movimientos','Historial de cambios de precios, cobros, empleados y cancelaciones.')+
  `<div class="table-wrap"><table class="cloud-table"><thead><tr><th>Fecha</th><th>Evento</th><th>Detalles</th></tr></thead><tbody>${state.audit.map(e=>`<tr><td>${esc(new Date(e.created_at).toLocaleString('es-MX'))}</td><td>${esc(e.action)}</td><td>${esc(e.details)}</td></tr>`).join('')||'<tr><td colspan="3">No hay movimientos registrados.</td></tr>'}</tbody></table></div>`}
 function platformPage(){if(!can('platform'))return blank('🔒','Acceso restringido','Solo el administrador general.');return pageHeader('CONTROL CENTRAL','Administrador general','Gestiona todos los negocios de Mesa Lista desde una cuenta especial.',`<a class="btn" href="/platform" target="_blank" rel="noopener">Administrar licencias ↗</a> <button class="btn" data-op="platform-new">＋ Nuevo negocio</button>`)+
@@ -556,6 +607,7 @@ async function handler(node){const op=node.dataset.op,id=node.dataset.id;
   const unit=line.subtotal/line.quantity;if(!Number.isInteger(unit))throw Error('Actualiza los precios del carrito.');
   line.quantity=next;line.subtotal=unit*next;state.orderKey=null;draftSave();render();return;
  }
+ if(op==='remove-hero'){await removeBusinessHero();return}
  if(op==='logout'){await logout();return}
  if(op==='enable-alerts'){await activateAlerts();return}
  if(op==='nav'){await navigate(node.dataset.page);return}
@@ -626,7 +678,7 @@ document.addEventListener('change',e=>{const input=e.target;if(state.modal==='pr
  }
  if(input.id==='order-table'){ensureNoPending();state.tableId=input.value;state.orderKey=null;draftSave();return;}if(input.hasAttribute('data-extra')){if(input.checked)state.extraIds.add(input.dataset.extra);else state.extraIds.delete(input.dataset.extra);state.note=$('#cloud-note')?.value||'';render();return}});
 document.addEventListener('input',e=>{const input=e.target;if(state.modal==='product'&&input.closest('#cloud-form'))saveProductDraft(input.closest('#cloud-form'));if(input.id==='cloud-note'){state.note=input.value;return}if(input.id==='order-customer'){if(state.pendingSubmission)return;state.customer=input.value.slice(0,70);state.orderKey=null;draftSave();return}if(input.id==='product-search'){state.search=input.value;refreshOrderCatalog();return}if(input.id==='order-search'){state.search=input.value;const start=input.selectionStart;render();const n=$('#'+input.id);n?.focus();try{n?.setSelectionRange(start,start)}catch{}return}if(input.matches('[data-cash-input]')){const o=state.orders.find(x=>x.id===input.dataset.cashInput);const label=$('#change-'+CSS.escape(input.dataset.cashInput));if(o&&label){const paid=pesos(input.value);label.textContent=Number.isFinite(paid)?'Cambio: '+mxn(Math.max(0,paid-o.total_cents)):'Importe no válido';}}});
-document.addEventListener('submit',async e=>{e.preventDefault();if(state.locked)return;state.locked=true;const form=e.target;try{if(form.id==='login-form')await login(form);else if(form.id==='module-redeem-form'){if(!can('owner','platform'))throw Error('Solo el propietario puede activar licencias');const input=form.elements.code;const code=String(input.value).trim();const legacy=code.toUpperCase().startsWith('KT-FP-');const r=legacy?await api('/flowpass/businesses/'+encodeURIComponent(state.bid)+'/redeem-code','POST',{code}):await api('/businesses/'+encodeURIComponent(state.bid)+'/activate-plan','POST',{code});input.value='';await loadModules();state.page='services';await refresh(true);notice(legacy?'FlowPass renovado ('+r.days_added+' días).':'Plan '+r.name+' activado en esta empresa.');}else if(form.id==='cloud-form')await saveForm(form);else if(form.id==='brand-form')await saveBrand(form)}catch(error){notice(errText(error),true)}finally{state.locked=false}});
+document.addEventListener('submit',async e=>{e.preventDefault();if(state.locked)return;state.locked=true;const form=e.target;try{if(form.id==='login-form')await login(form);else if(form.id==='module-redeem-form'){if(!can('owner','platform'))throw Error('Solo el propietario puede activar licencias');const input=form.elements.code;const code=String(input.value).trim();const legacy=code.toUpperCase().startsWith('KT-FP-');const r=legacy?await api('/flowpass/businesses/'+encodeURIComponent(state.bid)+'/redeem-code','POST',{code}):await api('/businesses/'+encodeURIComponent(state.bid)+'/activate-plan','POST',{code});input.value='';await loadModules();state.page='services';await refresh(true);notice(legacy?'FlowPass renovado ('+r.days_added+' días).':'Plan '+r.name+' activado en esta empresa.');}else if(form.id==='cloud-form')await saveForm(form);else if(form.id==='brand-form')await saveBrand(form);else if(form.id==='hero-upload-form')await uploadBrandAsset(form,'hero');else if(form.id==='logo-upload-form')await uploadBrandAsset(form,'logo')}catch(error){notice(errText(error),true)}finally{state.locked=false}});
 window.addEventListener('visibilitychange',()=>{if(!document.hidden&&state.token){loadModules().then(()=>refresh(true)).catch(()=>refresh(true));if(!state.connected&&navigator.onLine&&state.modules?.orders?.enabled&&canWatchOrders())connect()}});
 window.addEventListener('beforeunload',()=>{if(state.token&&state.cart.length)draftSave();if(state.modal==='product')saveProductDraft(document.querySelector('#cloud-form'))});
 async function boot(){
