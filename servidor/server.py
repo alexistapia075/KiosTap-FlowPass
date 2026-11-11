@@ -178,6 +178,9 @@ def setup():
         CREATE TABLE IF NOT EXISTS cash_events(id TEXT PRIMARY KEY,shift_id TEXT NOT NULL,business_id TEXT NOT NULL,actor_id TEXT NOT NULL,kind TEXT NOT NULL,amount_cents INTEGER NOT NULL,note TEXT NOT NULL DEFAULT '',created_at TEXT NOT NULL,order_id TEXT);
         CREATE UNIQUE INDEX IF NOT EXISTS ix_one_open_shift ON shifts(business_id) WHERE closed_at IS NULL;
         ''')
+        # Imagen opcional por empresa. Migración aditiva: no toca ventas, usuarios o pedidos.
+        if 'hero_image' not in {r['name'] for r in con.execute('PRAGMA table_info(businesses)')}:
+            con.execute('ALTER TABLE businesses ADD COLUMN hero_image TEXT')
         # v0.40: retirar personal sin perder sus registros operativos.
         con.execute('''CREATE TABLE IF NOT EXISTS archived_staff(
           business_id TEXT NOT NULL,user_id TEXT NOT NULL,archived_at TEXT NOT NULL,
@@ -517,9 +520,9 @@ def me(req:Request):
     user=require_login(req)
     with connection() as con:
         if user.get('is_platform_admin'):
-            rows=con.execute("SELECT id,slug,name,color,logo,'owner' AS role FROM businesses ORDER BY name").fetchall()
+            rows=con.execute("SELECT id,slug,name,color,logo,hero_image,'owner' AS role FROM businesses ORDER BY name").fetchall()
         else:
-            rows=con.execute('SELECT b.id,b.slug,b.name,b.color,b.logo,m.role FROM memberships m JOIN businesses b ON b.id=m.business_id WHERE m.user_id=? AND m.active=1 AND b.active=1 ORDER BY b.name',(user['id'],)).fetchall()
+            rows=con.execute('SELECT b.id,b.slug,b.name,b.color,b.logo,b.hero_image,m.role FROM memberships m JOIN businesses b ON b.id=m.business_id WHERE m.user_id=? AND m.active=1 AND b.active=1 ORDER BY b.name',(user['id'],)).fetchall()
     return {'user':user,'businesses':[serialize(r) for r in rows]}
 
 @app.get('/api/businesses/{bid}/modules')
@@ -1094,6 +1097,70 @@ async def upload_logo(req:Request,bid:str,file:UploadFile=File(...)):
         con.execute('UPDATE businesses SET logo=? WHERE id=?',(uri,bid))
         audit(con,bid,actor['id'],'logo_updated')
     return {'url':uri}
+
+def _remove_previous_hero(bid: str, uri: str | None):
+    """Only clean the replaced asset under this tenant's uploads directory."""
+    if not uri or not uri.startswith('/uploads/' + bid + '/hero-'):
+        return
+    filename = uri.rsplit('/', 1)[-1]
+    if not re.fullmatch(r'hero-[0-9a-f-]{36}\.webp', filename):
+        return
+    try:
+        (MEDIA / bid / filename).unlink(missing_ok=True)
+    except OSError:
+        pass
+
+
+@app.post('/api/businesses/{bid}/hero')
+async def upload_business_hero(req: Request, bid: str, file: UploadFile = File(...)):
+    """Owner-only, size-limited and re-encoded business cover stored on persistent disk."""
+    actor, _ = require_business(req, bid, ('owner',))
+    raw = await file.read(4 * 1024 * 1024 + 1)
+    if len(raw) > 4 * 1024 * 1024:
+        fail(413, 'La portada supera 4 MB')
+    try:
+        source = Image.open(io.BytesIO(raw))
+        source.verify()
+        source = Image.open(io.BytesIO(raw))
+        if source.format not in ('PNG', 'JPEG', 'WEBP') or getattr(source, 'is_animated', False):
+            fail(400, 'Usa una imagen PNG, JPG o WebP estática')
+        source.thumbnail((1800, 1000))
+        # Re-encode without client metadata or EXIF.
+        image = source.convert('RGB')
+        folder = MEDIA / bid
+        folder.mkdir(parents=True, exist_ok=True)
+        filename = 'hero-' + tid() + '.webp'
+        output = folder / filename
+        image.save(output, 'WEBP', quality=83, method=5)
+    except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError):
+        fail(400, 'La imagen no es válida')
+    uri = '/uploads/' + bid + '/' + filename
+    try:
+        with connection() as con:
+            old = con.execute('SELECT hero_image FROM businesses WHERE id=?', (bid,)).fetchone()
+            if not old:
+                fail(404, 'Negocio no encontrado')
+            con.execute('UPDATE businesses SET hero_image=? WHERE id=?', (uri, bid))
+            audit(con, bid, actor['id'], 'hero_updated')
+    except Exception:
+        output.unlink(missing_ok=True)
+        raise
+    _remove_previous_hero(bid, old['hero_image'])
+    return {'url': uri}
+
+
+@app.delete('/api/businesses/{bid}/hero')
+def delete_business_hero(req: Request, bid: str):
+    actor, _ = require_business(req, bid, ('owner',))
+    with connection() as con:
+        old = con.execute('SELECT hero_image FROM businesses WHERE id=?', (bid,)).fetchone()
+        if not old:
+            fail(404, 'Negocio no encontrado')
+        con.execute('UPDATE businesses SET hero_image=NULL WHERE id=?', (bid,))
+        audit(con, bid, actor['id'], 'hero_removed')
+    _remove_previous_hero(bid, old['hero_image'])
+    return {'ok': True}
+
 
 @app.get('/api/businesses/{bid}/audit')
 def audit_log(req:Request,bid:str):
