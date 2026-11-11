@@ -80,6 +80,20 @@ oversized = first.post('/api/businesses/'+bid+'/hero', headers=headers, files={
 assert oversized.status_code == 413, oversized.text
 assert first.get('/api/me').json()['businesses'][0]['hero_image'] == uri
 
+# Apply iPhone/JPEG orientation before removing EXIF metadata in stored cover.
+rotated = io.BytesIO()
+jpeg = Image.new('RGB', (120, 60), '#8a5eaa')
+metadata = jpeg.getexif()
+metadata[274] = 6  # Rotate 90 degrees clockwise.
+jpeg.save(rotated, format='JPEG', exif=metadata)
+second_upload = second.post('/api/businesses/'+second_bid+'/hero', headers={
+    'X-CSRF-Token': second.cookies['kt_csrf']
+}, files={'file': ('iphone.jpg', rotated.getvalue(), 'image/jpeg')})
+assert second_upload.status_code == 200, second_upload.text
+with Image.open(io.BytesIO(second.get(second_upload.json()['url']).content)) as oriented:
+    assert (oriented.width, oriented.height) == (60, 120), 'EXIF orientation must be applied'
+    assert not oriented.getexif(), 'EXIF metadata should not survive re-encoding'
+
 # Replacing the picture updates only this business; deleted image is not resurrected.
 replacement = first.post('/api/businesses/'+bid+'/hero', headers=headers, files={
     'file': ('second.png', payload, 'image/png')
