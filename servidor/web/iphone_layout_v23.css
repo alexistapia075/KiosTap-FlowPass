@@ -349,10 +349,29 @@ body[data-kt-surface="flowpass-operator"] #settings :is(input,select,textarea):f
   align-items:stretch!important;gap:8px!important;
   margin:0 0 8px;
  }
- body[data-kt-surface="flowpass-operator"] .fp-fin-form :is(input,select,textarea),
- body[data-kt-surface="flowpass-operator"] #settings :is(input,select,textarea){
+ body[data-kt-surface="flowpass-operator"] .fp-fin-form :is(input:not([type="checkbox"]):not([type="radio"]),select,textarea),
+ body[data-kt-surface="flowpass-operator"] #settings :is(input:not([type="checkbox"]):not([type="radio"]),select,textarea){
   box-sizing:border-box!important;min-width:0!important;width:100%!important;
   max-width:100%!important;font-size:16px!important;
+ }
+ body[data-kt-surface="flowpass-operator"] #settings .fields{
+  display:grid!important;grid-template-columns:minmax(0,1fr)!important;
+  gap:13px!important;min-width:0;
+ }
+ body[data-kt-surface="flowpass-operator"] #settings .field{
+  display:flex!important;flex-direction:column;gap:7px!important;
+  min-width:0;width:100%;max-width:100%;
+  border:0!important;outline:0!important;
+  background:transparent!important;padding:0!important;
+  color:#244d3e!important;-webkit-text-fill-color:#244d3e!important;
+  font-size:13px!important;font-weight:780;
+ }
+ body[data-kt-surface="flowpass-operator"] #settings .field :is(input,select,textarea){
+  background:rgba(252,255,253,.87)!important;
+  color:#164131!important;-webkit-text-fill-color:#164131!important;
+  border:1px solid rgba(60,127,96,.29)!important;
+  border-radius:13px!important;min-height:46px;
+  padding:11px 13px!important;
  }
  body[data-kt-surface="flowpass-operator"] .fp-agenda-actions{
   justify-content:flex-start!important;min-width:0;gap:8px;flex-wrap:wrap!important;
