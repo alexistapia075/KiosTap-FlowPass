@@ -273,6 +273,21 @@ body[data-kt-surface="operator"]:has(#app > .kt-integrated-shell){
  box-shadow:0 18px 48px rgba(22,78,59,.08);
  color:#154136;
 }
+#app > .kt-integrated-shell .kt-hero-logo{
+ display:block;
+ height:70px;
+ max-width:108px;
+ width:auto;
+ object-fit:contain;
+ margin-bottom:13px;
+ padding:9px;
+ border-radius:18px;
+ border:1px solid rgba(255,255,255,.72);
+ background:rgba(252,255,253,.56);
+ -webkit-backdrop-filter:blur(9px);
+ backdrop-filter:blur(9px);
+ box-shadow:0 4px 19px rgba(20,70,55,.09);
+}
 #app > .kt-integrated-shell .kt-dashboard-hero h2{
  margin:7px 0 6px;
  font-size:clamp(24px,3.5vw,39px);
