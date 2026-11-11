@@ -487,3 +487,34 @@ body[data-kt-surface="flowpass-turn"] :is(button,input,select,a):focus-visible{
   transition:none!important;
  }
 }
+
+/* Final shared typography and brand mark: match KiosTap's operator UI. */
+body[data-kt-surface="flowpass-operator"],
+body[data-kt-surface="flowpass-turn"],
+body[data-kt-surface="booking"]{
+ font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;
+ line-height:1.5;
+}
+body.fp-ui-v31 .fp22-sidebar .brand::before{
+ content:"✦";display:grid;place-items:center;
+ width:43px;height:43px;flex:0 0 43px;
+ margin-right:8px;border-radius:15px;
+ font-size:22px;font-weight:700;color:#f5fff9;
+ background:linear-gradient(135deg,rgba(197,253,231,.35),rgba(91,212,177,.28));
+ border:1px solid rgba(234,255,248,.42);
+ box-shadow:inset 0 1px rgba(255,255,255,.34),0 6px 19px rgba(4,28,23,.13);
+}
+body.fp-ui-v31 .fp22-hero h1{
+ overflow-wrap:anywhere;
+}
+body.fp-ui-v31 .fp-fin-tabs button.kt-glass[data-kt-glass]{
+ border:1px solid rgba(65,127,98,.23)!important;
+ background:rgba(250,255,252,.62)!important;
+ color:#31594b!important;-webkit-text-fill-color:#31594b!important;
+ box-shadow:inset 0 1px #fff,0 5px 13px rgba(20,78,58,.04)!important;
+}
+body.fp-ui-v31 .fp-fin-tabs button.on.kt-glass[data-kt-glass]{
+ border-color:rgba(51,131,97,.41)!important;
+ background:linear-gradient(120deg,rgba(203,244,222,.90),rgba(223,250,237,.77))!important;
+ color:#144c3a!important;-webkit-text-fill-color:#144c3a!important;
+}
