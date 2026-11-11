@@ -8,6 +8,7 @@ on:
       - 'servidor/web/planes.html'
       - 'servidor/web/visual_feedback_v4.js'
       - 'servidor/web/iphone_layout_v23.css'
+      - 'servidor/tests/safari_first_tap_v24.cjs'
       - 'servidor/tests/iphone_layout_v23_browser.cjs'
       - 'servidor/web/premium.css'
       - 'servidor/web/kiostap_prismatic_phase1.css'
@@ -37,6 +38,7 @@ jobs:
       - name: Syntax validation
         run: |
           node --check servidor/web/premium_online.js
+          node servidor/tests/safari_first_tap_v24.cjs
           node --check servidor/web/visual_feedback_v4.js
           node --check servidor/tests/iphone_layout_v23_browser.cjs
           node --check servidor/tests/quick_order_browser.cjs
