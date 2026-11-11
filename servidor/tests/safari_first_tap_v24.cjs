@@ -69,5 +69,28 @@ const between=(s,a,b)=>{const i=s.indexOf(a),j=s.indexOf(b,i+a.length);assert(i>
  assert(flow.includes('let financeLoadSequence=0'));
  assert(flow.includes('Promise.all([pFin,pReport,pAgenda,pCombined])'));
  assert(flow.includes('sequence!==financeLoadSequence||requestedBid!==bid'));
+ // Parallel finance loading: a slower, older Agenda response must never
+ // replace the Caja screen selected with a newer first tap.
+ const financeSource=between(flow,'let financeLoadSequence=0;','function chargeFromTicket(');
+ const calls=[];let financeRenders=0;
+ const api=url=>new Promise(resolve=>calls.push({url,resolve}));
+ const finance=new Function('api','finRender',
+  "let bid='test-business',data={},finTab='agenda',appointmentDay='2026-11-11',"+
+  "reportFromDay='',reportToDay='',fin=null,dailyReport=null,appointmentData=null,"+
+  "reminderData=null,reminderQueue=null,reminderPrefs=null,combinedReport=null;"+
+  financeSource+";return {load:reloadFinance,setTab(x){finTab=x},getFin(){return fin}}")(
+  api,()=>financeRenders++);
+ const oldLoad=finance.load(),oldCalls=[...calls];
+ finance.setTab('caja');
+ const newLoad=finance.load(),newCalls=calls.slice(oldCalls.length);
+ for(const request of newCalls)
+  request.resolve(request.url.endsWith('/finance')?{id:'new-caja'}:{orders:{enabled:false}});
+ await newLoad;
+ for(const request of oldCalls)
+  request.resolve(request.url.endsWith('/finance')?{id:'old-agenda'}:
+    request.url.endsWith('/modules')?{orders:{enabled:false}}:{id:'old-date'});
+ await oldLoad;
+ assert.equal(finance.getFin().id,'new-caja');
+ assert.equal(financeRenders,1,'Old response should never repaint a newer tab');
  console.log('SAFARI_FIRST_TAP_V24_OK');
 })().catch(err=>{console.error(err);process.exitCode=1});
