@@ -1522,6 +1522,22 @@ def kiostap_integrated_shell_css():
     return FileResponse(WEB/'kiostap_integrated_shell_v18.css', media_type='text/css',
                         headers={'Cache-Control':'public, max-age=300'})
 
+@app.get('/brand_contrast_v21.js')
+def brand_contrast_v21_js():
+    return FileResponse(WEB/'brand_contrast_v21.js',media_type='application/javascript',headers={'Cache-Control':'public, max-age=300'})
+
+@app.get('/brand_contrast_v21.css')
+def brand_contrast_v21_css():
+    return FileResponse(WEB/'brand_contrast_v21.css',media_type='text/css',headers={'Cache-Control':'public, max-age=300'})
+
+@app.get('/flowpass_prismatic_v21.css')
+def flowpass_prismatic_v21_css():
+    return FileResponse(WEB/'flowpass_prismatic_v21.css',media_type='text/css',headers={'Cache-Control':'public, max-age=300'})
+
+@app.get('/flowpass_prismatic_v21.js')
+def flowpass_prismatic_v21_js():
+    return FileResponse(WEB/'flowpass_prismatic_v21.js',media_type='application/javascript',headers={'Cache-Control':'public, max-age=300'})
+
 @app.get('/premium.css')
 def premium_css():return FileResponse(WEB/'premium.css',media_type='text/css')
 @app.get('/prismatic_glass.css')
