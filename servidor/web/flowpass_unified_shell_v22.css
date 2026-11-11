@@ -1,0 +1,520 @@
+/*
+ FlowPass V22 · The same Prismatic Crystals design system as KiosTap 3.0.
+ This layer is deliberately LAST after the older FlowPass styles.
+ Safe: surface/layout only; no queue/appointment/finance state or API behavior.
+*/
+:root{
+ --fp22-pearl:#eaf2ee;
+ --fp22-ink:#163d33;
+ --fp22-secondary:#3e6859;
+ --fp22-glass:rgba(251,255,252,.49);
+ --fp22-border:rgba(255,255,255,.8);
+ --fp22-edge:rgba(58,114,99,.17);
+ --fp22-ease:cubic-bezier(.22,.88,.26,1);
+}
+body[data-kt-surface="flowpass-operator"].fp-ui-v31,
+body[data-kt-surface="flowpass-turn"],
+body[data-kt-surface="booking"]{
+ background:
+  radial-gradient(ellipse 33% 37% at 15% 4%,rgba(160,234,203,.35),transparent 80%),
+  radial-gradient(ellipse 38% 29% at 96% 16%,rgba(194,205,247,.30),transparent 85%),
+  radial-gradient(ellipse 37% 32% at 74% 92%,rgba(244,198,222,.25),transparent 85%),
+  linear-gradient(135deg,#edf5f0,#f7f8f5 55%,#eaf1f0)!important;
+ background-attachment:fixed!important;
+ color:var(--fp22-ink);
+}
+
+/* Shared KiosTap shell: no permanent sidebar column on desktop or mobile. */
+body.fp-ui-v31 .fp22-layout{display:block!important;min-height:100dvh;max-width:none}
+body.fp-ui-v31 .fp22-main{
+ width:100%!important;max-width:none!important;min-height:100dvh;
+ padding:0 clamp(13px,2.3vw,32px) 95px!important;margin:0!important;
+ overflow:visible!important;min-width:0!important;
+}
+body.fp-ui-v31 .fp22-topbar{
+ position:sticky;z-index:55;top:13px;
+ display:flex;align-items:center;gap:15px;min-height:72px;
+ margin:13px 0 0;padding:12px clamp(13px,1.9vw,26px);
+ border:1px solid rgba(255,255,255,.78);border-radius:23px;
+ background:
+  linear-gradient(125deg,rgba(255,255,255,.39),rgba(255,255,255,.07) 62%,rgba(146,220,199,.07)),
+  rgba(244,254,248,.48)!important;
+ -webkit-backdrop-filter:blur(23px) saturate(155%);backdrop-filter:blur(23px) saturate(155%);
+ box-shadow:0 12px 34px rgba(18,70,58,.075),inset 0 1px rgba(255,255,255,.75);
+}
+body.fp-ui-v31 .fp22-toggle{
+ display:inline-grid!important;place-items:center!important;
+ flex:0 0 44px;width:44px;height:44px;min-height:44px;padding:0;
+ color:#173e35!important;-webkit-text-fill-color:#173e35!important;
+ background:rgba(215,243,228,.86)!important;
+ border:1px solid rgba(35,116,86,.38)!important;
+ border-radius:14px!important;font-size:24px;font-weight:800;
+ box-shadow:inset 0 1px #fff,0 3px 12px rgba(20,78,59,.08);
+ opacity:1;visibility:visible;
+}
+body.fp-ui-v31 .fp22-toggle[aria-expanded="true"],
+body.fp-ui-v31 .fp22-toggle:hover{background:#c6ecd9!important}
+body.fp-ui-v31 .fp22-topbar-copy{flex:1 1 190px;min-width:0}
+body.fp-ui-v31 .fp22-topbar-copy small{
+ display:block;font-size:10px;line-height:1.4;
+ color:#1c846c!important;font-weight:850;letter-spacing:2px;
+}
+body.fp-ui-v31 .fp22-topbar-copy strong{
+ display:block;font-size:19px;line-height:1.35;color:#173e34!important;
+ font-weight:860;letter-spacing:-.55px;
+}
+body.fp-ui-v31 .fp22-topbar-actions{
+ display:flex;align-items:center;justify-content:flex-end;gap:9px;flex:0 1 auto;
+ min-width:0;flex-wrap:wrap;
+}
+body.fp-ui-v31 .fp22-topbar-actions #business{
+ border:1px solid rgba(44,124,97,.22)!important;background:rgba(249,255,251,.72)!important;
+ color:#17483a!important;-webkit-text-fill-color:#17483a!important;
+ border-radius:13px!important;min-height:43px;max-width:275px;
+ font-size:13px;font-weight:700;
+}
+body.fp-ui-v31 .fp22-topbar-actions #status{
+ border-color:rgba(67,139,106,.26)!important;
+ background:rgba(223,244,233,.82)!important;
+ color:#145c43!important;-webkit-text-fill-color:#145c43!important;
+ font-size:12px;font-weight:800;
+}
+body.fp-ui-v31 .fp22-topbar-actions #status.off{
+ border-color:#d9bb94!important;background:#fff3df!important;
+ color:#87521c!important;-webkit-text-fill-color:#87521c!important;
+}
+body.fp-ui-v31 .fp22-topbar-actions #refresh{
+ background:rgba(245,255,248,.65)!important;
+ color:#194c3e!important;-webkit-text-fill-color:#194c3e!important;
+ border:1px solid rgba(57,120,99,.20)!important;
+ border-radius:13px!important;min-height:43px;
+ font-size:12px;font-weight:760;
+}
+
+/* Hero must match KiosTap: pearlescent fade and DARK ink.
+   The legacy FlowPass hero was solid forest green with white text. */
+body.fp-ui-v31 .top.fp22-hero{
+ display:flex!important;position:relative;isolation:isolate;
+ align-items:center!important;justify-content:flex-start!important;
+ width:100%;min-height:260px;margin:24px 0 25px;
+ padding:clamp(29px,4.6vw,58px)!important;overflow:hidden;
+ border:1px solid rgba(255,255,255,.86)!important;
+ border-radius:29px!important;
+ background:
+  radial-gradient(ellipse 43% 90% at 95% 48%,rgba(184,227,214,.54),transparent 93%),
+  radial-gradient(ellipse 35% 78% at 83% 94%,rgba(239,194,217,.31),transparent 90%),
+  linear-gradient(105deg,rgba(255,255,255,.79),rgba(249,255,252,.48) 70%,rgba(234,252,246,.26))!important;
+ -webkit-backdrop-filter:blur(19px) saturate(125%)!important;
+ backdrop-filter:blur(19px) saturate(125%)!important;
+ box-shadow:0 18px 47px rgba(22,78,59,.08),inset 0 1px rgba(255,255,255,.88)!important;
+ color:#153e34!important;
+}
+body.fp-ui-v31 .fp22-hero::before{
+ content:"";position:absolute;z-index:-1;top:-29%;right:-5%;
+ width:min(40vw,510px);height:155%;
+ border-radius:36%;transform:rotate(-18deg);
+ background:linear-gradient(110deg,rgba(255,255,255,.21),rgba(165,225,202,.17) 45%,rgba(255,255,255,.02));
+ border:1px solid rgba(255,255,255,.54);
+ box-shadow:inset 9px 0 26px rgba(255,255,255,.31),-17px 0 45px rgba(142,204,186,.12);
+ pointer-events:none;
+}
+body.fp-ui-v31 .fp22-hero-content{position:relative;z-index:1;max-width:810px;min-width:0}
+body.fp-ui-v31 .fp22-hero .eyebrow{
+ color:#1f8468!important;-webkit-text-fill-color:#1f8468!important;
+ font-size:11px;font-weight:900;letter-spacing:2px;
+}
+body.fp-ui-v31 .fp22-hero h1{
+ font-size:clamp(38px,5vw,68px)!important;letter-spacing:-2.7px;
+ line-height:1.05;color:#163f35!important;-webkit-text-fill-color:#163f35!important;
+ margin:13px 0 13px!important;font-weight:860;text-wrap:balance;
+}
+body.fp-ui-v31 .fp22-hero p.muted{
+ color:#456b5e!important;-webkit-text-fill-color:#456b5e!important;
+ font-size:clamp(14px,1.6vw,17px);line-height:1.6;
+}
+body.fp-ui-v31 .fp22-hero-bottom{display:flex;align-items:center;flex-wrap:wrap;gap:15px;margin-top:22px}
+body.fp-ui-v31 .fp22-hero-caption{
+ display:inline-flex;align-items:center;
+ color:#51796a;font-size:10px;letter-spacing:1.6px;font-weight:850;
+}
+body.fp-ui-v31 #queue-toggle.fp-v36-toggle{
+ display:inline-flex;align-items:center;justify-content:center;
+ border:1px solid rgba(52,134,96,.32)!important;border-radius:13px!important;
+ background:linear-gradient(120deg,#d2f5df,#b6e7d1)!important;
+ color:#164d3b!important;-webkit-text-fill-color:#164d3b!important;
+ box-shadow:inset 0 1px #fff,0 8px 18px rgba(23,111,78,.12)!important;
+ padding:11px 18px;font-weight:800;
+}
+body.fp-ui-v31 #queue-toggle.fp-v36-toggle[hidden]{display:none!important}
+body.fp-ui-v31 #queue-toggle.fp-v36-toggle.is-open{
+ background:rgba(239,255,248,.65)!important;color:#164d3b!important;
+}
+body.fp-ui-v31 .fp22-sidebar .fp22-side-heading{
+ font-size:10px;letter-spacing:1.8px;font-weight:850;color:#bce3d4;
+ margin:0 6px -8px;
+}
+body.fp-ui-v31 .fp22-sidebar .fp22-side-nav{
+ display:flex;flex-direction:column;gap:7px;padding:0;min-width:0;
+ overflow:visible;
+}
+body.fp-ui-v31 .fp22-sidebar .fp22-side-nav button{
+ display:flex!important;align-items:center;gap:12px;justify-content:flex-start;
+ min-height:46px;width:100%;min-width:0;
+ text-align:left;padding:10px 14px!important;
+ border:1px solid rgba(236,255,246,.14)!important;
+ border-radius:14px!important;
+ background:rgba(229,255,244,.06)!important;
+ color:#def3e9!important;-webkit-text-fill-color:#def3e9!important;
+ font-size:13px;font-weight:750;white-space:normal;line-height:1.35;
+ box-shadow:none!important;
+}
+body.fp-ui-v31 .fp22-sidebar .fp22-side-nav button:hover,
+body.fp-ui-v31 .fp22-sidebar .fp22-side-nav button[aria-current="page"]{
+ background:linear-gradient(130deg,rgba(167,241,212,.27),rgba(213,247,247,.075))!important;
+ color:white!important;-webkit-text-fill-color:white!important;
+ border-color:rgba(235,255,245,.32)!important;
+ box-shadow:inset 0 1px rgba(255,255,255,.16)!important;
+}
+body.fp-ui-v31 .fp22-sidebar .fp22-side-nav button .fp22-icon{
+ display:grid;place-items:center;width:24px;min-width:24px;height:24px;
+ font-size:16px;font-weight:800;color:inherit;
+}
+body.fp-ui-v31 .fp22-sidebar .fp22-nav-loading{
+ color:#bedbd2;padding:13px;font-size:12px;
+}
+body.fp-ui-v31 .fp22-sidebar .fp22-side-bottom{margin-top:auto}
+body.fp-ui-v31 .fp22-sidebar .fp22-side-bottom p{
+ margin:17px 4px 0;font-size:11px;line-height:1.7;color:#c6e2d8!important;
+}
+body.fp-ui-v31 .fp22-sidebar .side-link{
+ display:flex!important;align-items:center;border-radius:14px;
+ min-height:46px;font-size:13px;font-weight:760;
+}
+body.fp-ui-v31.fp22-menu-open{overflow:hidden}
+body.fp-ui-v31 .fp22-layout .fp21-scrim{z-index:89!important}
+body.fp-ui-v31 .fp22-layout .sidebar{z-index:90!important}
+body.fp-ui-v31 :is(.fp22-topbar,.fp22-hero,.metric,.panel,.fp-fin-panel){
+ box-sizing:border-box;
+}
+
+/* KiosTap rounded optical glass for real FlowPass modules and financial views. */
+body.fp-ui-v31 :is(.metric,.panel,.fp-fin-panel){
+ border:1px solid rgba(62,119,99,.17)!important;
+ border-top-color:rgba(255,255,255,.90)!important;
+ border-radius:22px!important;
+ background:
+  linear-gradient(134deg,rgba(255,255,255,.33),rgba(255,255,255,.06) 65%,rgba(109,205,172,.025)),
+  rgba(250,255,252,.52)!important;
+ -webkit-backdrop-filter:blur(20px) saturate(135%)!important;
+ backdrop-filter:blur(20px) saturate(135%)!important;
+ box-shadow:0 15px 43px rgba(18,67,57,.07),inset 0 1px rgba(255,255,255,.85)!important;
+ color:#183f36!important;
+}
+body.fp-ui-v31 .metrics{margin:24px 0 22px;gap:14px}
+body.fp-ui-v31 .metric{min-width:0;padding:23px!important}
+body.fp-ui-v31 .metric span,
+body.fp-ui-v31 .metric small{color:#466a5d!important;font-size:12px!important}
+body.fp-ui-v31 .metric strong{
+ color:#153c31!important;font-size:clamp(34px,3.5vw,46px);
+ letter-spacing:-1.7px;font-variant-numeric:tabular-nums;
+}
+body.fp-ui-v31 :is(.panel,.fp-fin-panel) :is(h2,h3,strong,b){color:#173e34!important}
+body.fp-ui-v31 :is(.panel,.fp-fin-panel) :is(p,small,.muted,.fp-fin-hint){color:#4d6d61!important}
+body.fp-ui-v31 .panel .eyebrow{color:#21775d!important}
+body.fp-ui-v31 .grid{gap:19px}
+body.fp-ui-v31 .panel{padding:clamp(18px,2.4vw,27px)!important}
+body.fp-ui-v31 .ticket{
+ border-radius:15px;background:rgba(239,250,244,.57)!important;
+ border:1px solid rgba(66,134,100,.15)!important;
+}
+body.fp-ui-v31 .past div{border-radius:13px;background:rgba(242,251,247,.70)!important}
+body.fp-ui-v31 #fp-fin-workspace,
+body.fp-ui-v31 #fp-queue-workspace{min-width:0}
+body.fp-ui-v31 .fp-fin-tabs{
+ position:relative;display:flex!important;gap:9px!important;
+ flex-wrap:nowrap!important;overflow-x:auto;overflow-y:hidden;
+ scrollbar-width:thin;scroll-snap-type:x proximity;
+ margin:3px 0 23px;padding:14px 6px 18px!important;
+ border-bottom:1px solid rgba(61,132,100,.16);
+ -webkit-overflow-scrolling:touch;overscroll-behavior-inline:contain;
+}
+body.fp-ui-v31 .fp-fin-tabs button{
+ flex:0 0 auto;white-space:nowrap;
+ min-height:42px;padding:10px 17px!important;
+ border:1px solid rgba(65,127,98,.23)!important;
+ border-radius:14px!important;
+ background:rgba(250,255,252,.59)!important;
+ color:#31594b!important;-webkit-text-fill-color:#31594b!important;
+ box-shadow:inset 0 1px #fff,0 5px 13px rgba(20,78,58,.04)!important;
+ font-size:12px!important;font-weight:800;scroll-snap-align:start;
+}
+body.fp-ui-v31 .fp-fin-tabs button.on{
+ border-color:rgba(51,131,97,.41)!important;
+ background:linear-gradient(120deg,rgba(203,244,222,.90),rgba(223,250,237,.77))!important;
+ color:#144c3a!important;-webkit-text-fill-color:#144c3a!important;
+ box-shadow:inset 0 1px #fff,0 5px 18px rgba(27,130,95,.10)!important;
+}
+body.fp-ui-v31 .fp-fin-tabs button:hover{background:#e3f7ec!important}
+body.fp-ui-v31 .fp-fin-panel{padding:clamp(17px,2.1vw,25px)!important}
+body.fp-ui-v31 #fp-fin-workspace :is(.fp-fin-stat,.fp-fin-blank,.fp-fin-note){
+ border-radius:15px;
+}
+body.fp-ui-v31 #fp-fin-workspace .fp-fin-stat{
+ background:rgba(231,249,238,.73)!important;
+ border:1px solid rgba(74,146,114,.20)!important;
+ box-shadow:inset 0 1px rgba(255,255,255,.9)!important;
+}
+body.fp-ui-v31 #fp-fin-workspace :is(input,select,textarea),
+body.fp-ui-v31 .panel :is(input,select,textarea){
+ min-height:43px;max-width:100%;
+ background:rgba(255,255,255,.83)!important;
+ color:#173f35!important;-webkit-text-fill-color:#173f35!important;
+ border:1px solid rgba(66,130,101,.30)!important;
+ border-radius:12px!important;
+}
+body.fp-ui-v31 #fp-fin-workspace :is(input,textarea)::placeholder{
+ color:#5c7569!important;-webkit-text-fill-color:#5c7569!important;
+}
+body.fp-ui-v31 .panel button.primary,
+body.fp-ui-v31 .fp-fin-form button[type="submit"],
+body.fp-ui-v31 .fp-fin-form .fp-fin-button,
+body.fp-ui-v31 #call.primary{
+ color:#164635!important;-webkit-text-fill-color:#164635!important;
+ background:linear-gradient(110deg,#bcefd4,#d8f7e7)!important;
+ border:1px solid rgba(72,149,108,.35)!important;
+ border-radius:13px!important;min-height:43px;
+}
+body.fp-ui-v31 :is(button,a,input,select,textarea):focus-visible{
+ outline:3px solid #208f70!important;outline-offset:3px!important;
+}
+
+/* Public FlowPass is no longer a different dark-only visual language. */
+body[data-kt-surface="flowpass-turn"]{color:#173d34!important}
+body[data-kt-surface="flowpass-turn"] :is(.top,.container){width:min(100% - 32px,800px)!important}
+body[data-kt-surface="flowpass-turn"] .top{
+ margin:13px auto 0!important;min-height:68px;
+ padding:13px 17px!important;
+ border:1px solid rgba(255,255,255,.84);border-radius:22px;
+ background:rgba(252,255,252,.53)!important;
+ -webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);
+ box-shadow:inset 0 1px #fff,0 12px 34px rgba(15,70,57,.075);
+}
+body[data-kt-surface="flowpass-turn"] .container{margin:19px auto 33px!important}
+body[data-kt-surface="flowpass-turn"] .hero{
+ padding:clamp(28px,5vw,46px)!important;margin-bottom:20px;
+ border-radius:28px!important;border:1px solid rgba(255,255,255,.86)!important;
+ background:
+  radial-gradient(ellipse at 94% 31%,rgba(172,232,211,.37),transparent 64%),
+  linear-gradient(109deg,rgba(255,255,255,.81),rgba(244,253,249,.49))!important;
+ -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
+ box-shadow:0 17px 43px rgba(18,76,61,.085),inset 0 1px #fff!important;
+ color:#153c33!important;
+}
+body[data-kt-surface="flowpass-turn"] .hero .eyebrow{color:#1b8067!important}
+body[data-kt-surface="flowpass-turn"] .hero h1{
+ color:#153e34!important;-webkit-text-fill-color:#153e34!important;
+ letter-spacing:-1.9px;
+}
+body[data-kt-surface="flowpass-turn"] .hero h1 .accent{
+ color:#257d62!important;-webkit-text-fill-color:#257d62!important;
+}
+body[data-kt-surface="flowpass-turn"] .hero p{
+ color:#486d60!important;-webkit-text-fill-color:#486d60!important;
+}
+body[data-kt-surface="flowpass-turn"] .card{
+ background:
+  linear-gradient(140deg,rgba(255,255,255,.42),rgba(255,255,255,.065) 66%),
+  rgba(248,255,250,.59)!important;
+ border:1px solid rgba(255,255,255,.86)!important;
+ box-shadow:inset 0 1px #fff,0 15px 44px rgba(16,71,58,.08)!important;
+ color:#163e34!important;border-radius:25px!important;
+ -webkit-backdrop-filter:blur(23px) saturate(135%);
+ backdrop-filter:blur(23px) saturate(135%);
+}
+body[data-kt-surface="flowpass-turn"] .card :is(.card-title,.ticket-title){
+ color:#153c33!important;-webkit-text-fill-color:#153c33!important;
+}
+body[data-kt-surface="flowpass-turn"] .card .field,
+body[data-kt-surface="flowpass-turn"] .card .field .optional{color:#365d50!important}
+body[data-kt-surface="flowpass-turn"] .card :is(input,select){
+ background:rgba(255,255,255,.88)!important;
+ color:#173d35!important;-webkit-text-fill-color:#173d35!important;
+ border:1px solid rgba(74,140,109,.31)!important;
+ box-shadow:inset 0 1px rgba(255,255,255,.9);
+}
+body[data-kt-surface="flowpass-turn"] .card :is(input,select)::placeholder{
+ color:#59786a!important;-webkit-text-fill-color:#59786a!important;
+}
+body[data-kt-surface="flowpass-turn"] .card select option{
+ background:#fff!important;color:#153e33!important;
+}
+body[data-kt-surface="flowpass-turn"] .card .button,
+body[data-kt-surface="flowpass-turn"] .card #refresh{
+ background:linear-gradient(120deg,#beeeda,#d8f8e9)!important;
+ color:#143f32!important;-webkit-text-fill-color:#143f32!important;
+ border:1px solid rgba(54,135,94,.32)!important;
+ border-radius:14px!important;
+}
+body[data-kt-surface="flowpass-turn"] .ticket-number{color:#146b55!important}
+body[data-kt-surface="flowpass-turn"] .ticket-details>div{
+ background:rgba(230,249,239,.78)!important;
+ border:1px solid rgba(77,140,110,.20)!important;
+}
+body[data-kt-surface="flowpass-turn"] .ticket-details :is(span,strong){
+ color:#194b3b!important;
+}
+body[data-kt-surface="flowpass-turn"] .ticket-status{
+ color:#15553b!important;background:#e0f5e8!important;border-color:#83caa1!important;
+}
+body[data-kt-surface="flowpass-turn"] .ticket-status.called{
+ color:#78511c!important;background:#fff0d4!important;border-color:#deb976!important;
+}
+body[data-kt-surface="flowpass-turn"] .ticket-status.serving{
+ color:#194e73!important;background:#e0f0fc!important;border-color:#89bddc!important;
+}
+body[data-kt-surface="flowpass-turn"] .ticket-status:is(.absent,.cancelled){
+ color:#8a3440!important;background:#fff0f1!important;border-color:#dfa4ac!important;
+}
+body[data-kt-surface="flowpass-turn"] .card :is(.hint,.notice,.stats,.ticket-details span){
+ color:#416559!important;
+}
+body[data-kt-surface="flowpass-turn"] .notice{
+ color:#715223!important;background:#fff7e6!important;border-color:#e2c589!important;
+}
+body[data-kt-surface="flowpass-turn"] .error{
+ color:#873c45!important;background:#ffedf0!important;border-color:#e2a3a9!important;
+}
+body[data-kt-surface="flowpass-turn"] .stats strong{color:#163d32!important}
+body[data-kt-surface="flowpass-turn"] .book-link{color:#186e55!important}
+body[data-kt-surface="flowpass-turn"] .footer{color:#4e7364!important}
+
+/* FlowPass booking should feel like KiosTap's QR: pearl hero and light crystal cards. */
+body[data-kt-surface="booking"] .nav{
+ background:rgba(252,255,251,.51)!important;
+ border:1px solid rgba(255,255,255,.82)!important;
+ border-radius:22px!important;
+ box-shadow:inset 0 1px #fff,0 12px 33px rgba(17,72,57,.07)!important;
+}
+body[data-kt-surface="booking"] .hero{
+ background:
+  radial-gradient(ellipse 50% 95% at 95% 45%,rgba(171,227,211,.39),transparent 86%),
+  linear-gradient(100deg,rgba(255,255,255,.80),rgba(249,255,251,.52))!important;
+ border:1px solid rgba(255,255,255,.88)!important;
+ color:#153e34!important;
+ box-shadow:0 17px 44px rgba(17,76,59,.08),inset 0 1px #fff!important;
+ -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
+}
+body[data-kt-surface="booking"] .hero h1{color:#163d33!important;-webkit-text-fill-color:#163d33!important}
+body[data-kt-surface="booking"] .hero .eyebrow{color:#1d8567!important}
+body[data-kt-surface="booking"] .hero p{color:#476a5e!important}
+body[data-kt-surface="booking"] .time-badge{
+ background:rgba(223,246,231,.74)!important;
+ border:1px solid rgba(78,138,105,.22)!important;
+ color:#225b45!important;
+}
+body[data-kt-surface="booking"] .time-badge b{color:#146c53!important}
+body[data-kt-surface="booking"] .card,
+body[data-kt-surface="booking"] :is(.pick,.date-pick,.slot){
+ background:
+  linear-gradient(137deg,rgba(255,255,255,.36),rgba(255,255,255,.055) 69%),
+  rgba(250,255,252,.57)!important;
+ border:1px solid rgba(67,123,103,.18)!important;
+ box-shadow:inset 0 1px #fff,0 13px 37px rgba(23,74,59,.06)!important;
+ -webkit-backdrop-filter:blur(18px) saturate(135%);backdrop-filter:blur(18px) saturate(135%);
+ color:#19453a!important;
+}
+body[data-kt-surface="booking"] :is(.pick,.date-pick,.slot).selected{
+ background:linear-gradient(120deg,rgba(210,248,224,.95),rgba(219,248,238,.92))!important;
+ border:2px solid #298966!important;
+}
+body[data-kt-surface="booking"] :is(.desc,.pick-note,.summary-row span,.fine,.footer){
+ color:#48685d!important;
+}
+body[data-kt-surface="booking"] :is(button,input,select,a):focus-visible,
+body[data-kt-surface="flowpass-turn"] :is(button,input,select,a):focus-visible{
+ outline:3px solid #258d6e!important;outline-offset:3px!important;
+}
+@media(max-width:1100px){
+ body.fp-ui-v31 .fp22-topbar{gap:10px}
+ body.fp-ui-v31 .fp22-topbar-actions #business{max-width:210px}
+}
+@media(max-width:760px){
+ body.fp-ui-v31 .fp22-main{padding:0 10px 84px!important}
+ body.fp-ui-v31 .fp22-topbar{margin:9px 0 0;top:9px;min-height:64px;gap:9px;padding:9px 11px;border-radius:20px}
+ body.fp-ui-v31 .fp22-toggle{width:41px;height:41px;flex-basis:41px}
+ body.fp-ui-v31 .fp22-topbar-copy strong{font-size:16px}
+ body.fp-ui-v31 .fp22-topbar-copy small{font-size:9px;letter-spacing:1.3px}
+ body.fp-ui-v31 .fp22-topbar-actions{margin-left:auto;gap:5px}
+ body.fp-ui-v31 .fp22-topbar-actions #business{max-width:145px;min-width:105px;font-size:12px;min-height:41px}
+ body.fp-ui-v31 .fp22-topbar-actions #refresh{width:41px;min-height:41px;padding:8px;font-size:19px}
+ body.fp-ui-v31 .fp22-topbar-actions #refresh span{display:none}
+ body.fp-ui-v31 .fp22-topbar-actions #status{display:none}
+ body.fp-ui-v31 .fp22-hero{margin:17px 0 18px!important;padding:26px 22px!important;min-height:242px!important}
+ body.fp-ui-v31 .fp22-hero h1{font-size:clamp(36px,7.5vw,47px)!important;letter-spacing:-1.6px}
+ body.fp-ui-v31 .fp22-hero p.muted{font-size:14px}
+ body.fp-ui-v31 .metrics{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px}
+ body.fp-ui-v31 .metric{padding:17px!important}
+ body.fp-ui-v31 .metric strong{font-size:clamp(30px,7vw,40px)}
+ body.fp-ui-v31 .grid,.fp-fin-grid{grid-template-columns:1fr}
+ body.fp-ui-v31 .fp-fin-tabs{
+  display:flex!important;grid-template-columns:none!important;
+  gap:8px!important;overflow-x:auto;scrollbar-width:none;
+ }
+ body.fp-ui-v31 .fp-fin-tabs::-webkit-scrollbar{display:none}
+ body.fp-ui-v31 .fp-fin-tabs button{white-space:nowrap!important;flex:0 0 auto}
+ body.fp-ui-v31 :is(.panel,.fp-fin-panel){padding:19px!important}
+}
+@media(max-width:470px){
+ body.fp-ui-v31 .fp22-topbar-copy{flex:0 0 auto}
+ body.fp-ui-v31 .fp22-topbar-copy small{display:none}
+ body.fp-ui-v31 .fp22-topbar-copy strong{font-size:14px}
+ body.fp-ui-v31 .fp22-topbar-actions #business{max-width:110px;min-width:90px}
+ body.fp-ui-v31 .fp22-hero-caption{font-size:9px;letter-spacing:.7px}
+ body.fp-ui-v31 .fp22-hero{padding:24px 19px!important}
+ body.fp-ui-v31 .fp22-hero-bottom{gap:10px}
+}
+@media(max-width:365px){
+ body.fp-ui-v31 .fp22-topbar-copy strong{display:none}
+ body.fp-ui-v31 .fp22-topbar-actions #business{max-width:130px}
+}
+@media print{
+ body.fp-ui-v31 .fp22-topbar{display:none!important}
+ body.fp-ui-v31 .fp22-hero{display:none!important}
+ body.fp-ui-v31 .fp22-main{padding:0!important}
+}
+@media(prefers-reduced-motion:reduce){
+ body.fp-ui-v31 :is(.fp22-hero,.fp22-topbar,.fp-fin-tabs button){
+  transition:none!important;
+ }
+}
+
+/* Final shared typography and brand mark: match KiosTap's operator UI. */
+body[data-kt-surface="flowpass-operator"],
+body[data-kt-surface="flowpass-turn"],
+body[data-kt-surface="booking"]{
+ font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;
+ line-height:1.5;
+}
+body.fp-ui-v31 .fp22-sidebar .brand::before{
+ content:"✦";display:grid;place-items:center;
+ width:43px;height:43px;flex:0 0 43px;
+ margin-right:8px;border-radius:15px;
+ font-size:22px;font-weight:700;color:#f5fff9;
+ background:linear-gradient(135deg,rgba(197,253,231,.35),rgba(91,212,177,.28));
+ border:1px solid rgba(234,255,248,.42);
+ box-shadow:inset 0 1px rgba(255,255,255,.34),0 6px 19px rgba(4,28,23,.13);
+}
+body.fp-ui-v31 .fp22-hero h1{
+ overflow-wrap:anywhere;
+}
+body.fp-ui-v31 .fp-fin-tabs button.kt-glass[data-kt-glass]{
+ border:1px solid rgba(65,127,98,.23)!important;
+ background:rgba(250,255,252,.62)!important;
+ color:#31594b!important;-webkit-text-fill-color:#31594b!important;
+ box-shadow:inset 0 1px #fff,0 5px 13px rgba(20,78,58,.04)!important;
+}
+body.fp-ui-v31 .fp-fin-tabs button.on.kt-glass[data-kt-glass]{
+ border-color:rgba(51,131,97,.41)!important;
+ background:linear-gradient(120deg,rgba(203,244,222,.90),rgba(223,250,237,.77))!important;
+ color:#144c3a!important;-webkit-text-fill-color:#144c3a!important;
+}
