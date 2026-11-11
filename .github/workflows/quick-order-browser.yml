@@ -4,6 +4,11 @@ on:
     paths:
       - 'servidor/web/premium_online.js'
       - 'servidor/web/premium_online.html'
+      - 'servidor/web/flowpass_panel.html'
+      - 'servidor/web/planes.html'
+      - 'servidor/web/visual_feedback_v4.js'
+      - 'servidor/web/iphone_layout_v23.css'
+      - 'servidor/tests/iphone_layout_v23_browser.cjs'
       - 'servidor/web/premium.css'
       - 'servidor/web/kiostap_prismatic_phase1.css'
       - 'servidor/web/kiostap_integrated_shell_v18.css'
@@ -32,6 +37,8 @@ jobs:
       - name: Syntax validation
         run: |
           node --check servidor/web/premium_online.js
+          node --check servidor/web/visual_feedback_v4.js
+          node --check servidor/tests/iphone_layout_v23_browser.cjs
           node --check servidor/tests/quick_order_browser.cjs
           node --check servidor/tests/kiostap_phase1_visual_browser.cjs
           node --check servidor/tests/kiostap_shell_v18_browser.cjs
@@ -42,3 +49,4 @@ jobs:
           node servidor/tests/quick_order_browser.cjs
           node servidor/tests/kiostap_phase1_visual_browser.cjs
           node servidor/tests/kiostap_shell_v18_browser.cjs
+          node servidor/tests/iphone_layout_v23_browser.cjs
