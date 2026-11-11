@@ -283,9 +283,14 @@ function heroPhoto(){
  const uri=validatedCover();
  return uri?'<img class="kt-hero-photo" src="'+esc(uri)+'" alt="" loading="lazy" decoding="async">':'';
 }
+function heroLogo(){
+ const uri=business()?.logo||'';
+ const safe=/^\/uploads\/[a-zA-Z0-9_-]+\/logo-[0-9a-f-]{36}\.webp$/.test(uri);
+ return safe?'<img class="kt-hero-logo" src="'+esc(uri)+'" alt="Logo de '+esc(business().name)+'" decoding="async">':'';
+}
 function dashboardHero(){
  return '<section class="kt-dashboard-hero">'+heroPhoto()+
- '<div class="kt-hero-content"><p class="eyebrow">TU ESTABLECIMIENTO</p><h2>'+esc(business().name)+'</h2><p>Todo lo que sucede en tu negocio, en un solo lugar.</p></div></section>';
+ '<div class="kt-hero-content">'+heroLogo()+'<p class="eyebrow">TU ESTABLECIMIENTO</p><h2>'+esc(business().name)+'</h2><p>Todo lo que sucede en tu negocio, en un solo lugar.</p></div></section>';
 }
 function brandingAssetSettings(){
  const b=business(),editable=can('owner','platform'),cover=validatedCover();
@@ -321,7 +326,7 @@ async function removeBusinessHero(){
 }
 
 function servicesPage(){const mod=state.modules||{},flow=mod.flowpass||{},orders=mod.orders||{},owner=can('owner','platform');const date=flow.paid_until?new Date(flow.paid_until).toLocaleDateString('es-MX',{day:'2-digit',month:'long',year:'numeric'}):'';
- return `<section class="module-hero">${heroPhoto()}<div class="kt-hero-content"><p class="eyebrow">BIENVENIDO A KIOSTAP</p><h1>Tu negocio.<br><em>Tus herramientas.</em></h1><p>Hola, ${esc(state.me?.user?.display_name||'bienvenido')}. Activa y utiliza únicamente los servicios disponibles para ${esc(business().name)}.</p><div class="module-status-line"><span class="module-indicator"></span>${esc(business().name)} · Licencias validadas con el servidor</div></div></section>
+ return `<section class="module-hero">${heroPhoto()}<div class="kt-hero-content">${heroLogo()}<p class="eyebrow">BIENVENIDO A KIOSTAP</p><h1>Tu negocio.<br><em>Tus herramientas.</em></h1><p>Hola, ${esc(state.me?.user?.display_name||'bienvenido')}. Activa y utiliza únicamente los servicios disponibles para ${esc(business().name)}.</p><div class="module-status-line"><span class="module-indicator"></span>${esc(business().name)} · Licencias validadas con el servidor</div></div></section>
  <section class="module-plan-strip"><div><span>PLAN CONTRATADO</span><strong>${esc(mod.plan?.name|| (mod.plan?.plan?'Pendiente de renovación':'Licencia anterior / prueba'))}</strong><small>${mod.plan?.paid_until?'Vence '+esc(new Date(mod.plan.paid_until).toLocaleDateString('es-MX')):''} ${mod.plan?.employee_limit!==null&&mod.plan?.employee_limit!==undefined?' · '+mod.plan.employee_limit+' lugares de FlowPass':''}</small></div><a href="/planes?business=${encodeURIComponent(state.bid)}" class="btn btn-light" target="_self">Ver planes y empleados ↗</a></section>
  <div class="module-section-title"><h2>Tu espacio de trabajo</h2><p>Selecciona la herramienta que necesitas.</p></div><div class="module-grid">
  ${serviceCard(orders.enabled&&(owner||allowedPages().some(k=>staffModuleChoices.includes(k))),'▦','KiosTap Pedidos','Menú QR, comandas, cocina, caja y reportes.',orders.enabled?'open-orders':'','Entrar a pedidos',orders.subscription==='trial'?'Acceso de prueba del sistema original':'')}
