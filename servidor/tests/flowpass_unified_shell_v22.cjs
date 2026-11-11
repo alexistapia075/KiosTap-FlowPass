@@ -19,6 +19,7 @@ assert(panel.includes('/flowpass_unified_shell_v22.js?v=22'));
 assert(!panel.includes('/flowpass_prismatic_v21.js?v=21'),'Old drawer script double binds click');
 assert(panel.includes('class="fp22-topbar"'));
 assert(panel.includes('class="top fp22-hero"'));
+assert(panel.includes('id="fp22-hero-name"'));
 assert(!panel.includes('class="top" data-prism-theme="flowpass"'),'Legacy WebGL dark hero still active');
 assert(panel.includes('id="fp22-nav"'));
 assert(panel.includes('id="queue-toggle"'));
@@ -59,9 +60,10 @@ const tabs=['turnos','agenda','caja'].map((key,i)=>{
 const realNav=elt('fin-nav');realNav.querySelectorAll=(q)=>q==='button[data-fin-tab]'?tabs:[];
 realNav.querySelector=(q)=>tabs.find(t=>q.includes('"'+t.dataset.finTab+'"'))||null;
 const elements={};
-for(const id of ['fp21-sidebar','fp21-menu-toggle','fp21-close','fp21-scrim','fp22-nav','fp22-section-label']){
+for(const id of ['fp21-sidebar','fp21-menu-toggle','fp21-close','fp21-scrim','fp22-nav','fp22-section-label','business','fp22-hero-name']){
  elements[id]=elt(id);
 }
+elements.business.selectedOptions=[{textContent:'La Providencia'}];
 const dhandlers={};
 const doc={body,readyState:'complete',activeElement:null,
  getElementById:id=>elements[id]||null,
@@ -78,6 +80,10 @@ assert.strictEqual(elements['fp22-nav'].children.length,3,'Sidebar must derive a
 assert.deepStrictEqual(elements['fp22-nav'].children.map(b=>b.dataset.fp22Tab),['turnos','agenda','caja']);
 assert(!elements['fp22-nav'].children.some(b=>b.dataset.fp22Tab==='comisiones'),'Unauthorized menu item');
 assert.strictEqual(elements['fp22-section-label'].textContent,'Turnos');
+assert.strictEqual(elements['fp22-hero-name'].textContent,'La Providencia');
+elements.business.selectedOptions=[{textContent:'Otra empresa'}];
+elements.business.handlers.change();
+assert.strictEqual(elements['fp22-hero-name'].textContent,'Otra empresa');
 assert.strictEqual(elements['fp21-sidebar'].inert,true);
 elements['fp21-menu-toggle'].handlers.click();
 assert.strictEqual(elements['fp21-sidebar'].inert,false);
@@ -86,6 +92,7 @@ assert.strictEqual(elements['fp21-menu-toggle'].attrs['aria-expanded'],'true');
 elements['fp22-nav'].children[1].handlers.click();
 assert(tabs[1].clicked,'Sidebar must delegate to existing FlowPass agenda control');
 assert(!classes.has('fp21-drawer-open'));
+assert.strictEqual(doc.activeElement,elements['fp21-menu-toggle']);
 elements['fp21-menu-toggle'].handlers.click();
 dhandlers.keydown({key:'Escape',preventDefault(){}});
 assert(!classes.has('fp21-drawer-open'),'Escape must close the menu');
