@@ -426,7 +426,19 @@ function finTabs(){const tabs=[['turnos','Turnos'],['agenda','Agenda'],['persona
  if(fpPlanInfo?.plan&&fpPlanInfo.flowpass_tier!=='negocio')tabs.splice(tabs.findIndex(x=>x[0]==='comisiones'),1);
  if(!me?.user?.is_platform_admin && me?.businesses?.find(x=>x.id===bid)?.role!=='owner')for(const key of ['comisiones','gastos']){const ix=tabs.findIndex(x=>x[0]===key);if(ix>=0)tabs.splice(ix,1)};
  if(combinedReport!==null)tabs.push(['combinado','Vista conjunta']);
- finNav.innerHTML=tabs.map(([key,label])=>`<button type="button" data-fin-tab="${key}" class="${finTab===key?'on':''}">${label}</button>`).join('');
+ const existingTabs=[...finNav.querySelectorAll('button[data-fin-tab]')];
+ const unchanged=existingTabs.length===tabs.length&&tabs.every(([key,label],i)=>
+  existingTabs[i].dataset.finTab===key&&existingTabs[i].textContent===label);
+ // Keep the same touch target in the DOM throughout a tap on iPhone.
+ if(!unchanged){
+  finNav.innerHTML=tabs.map(([key,label])=>`<button type="button" data-fin-tab="${key}" class="${finTab===key?'on':''}">${label}</button>`).join('');
+ }
+ for(const button of finNav.querySelectorAll('button[data-fin-tab]')){
+  const active=button.dataset.finTab===finTab;
+  button.classList.toggle('on',active);
+  if(active)button.setAttribute('aria-current','page');
+  else button.removeAttribute('aria-current');
+ }
  let planLink=document.getElementById('fp23-plan-link');
  if(!planLink){
    planLink=document.createElement('a');
@@ -567,7 +579,13 @@ financeWorkspace.addEventListener('submit',async e=>{
  professional_id:form.dataset.professional,rate_bps:Math.round(rate*100)});toast('Comisión actualizada para ventas futuras');fpClearDraft(form);await reloadFinance();}
  catch(err){toast(err.message,true)}finally{button.disabled=false}
 });
-finNav.addEventListener('click',e=>{const button=e.target.closest('[data-fin-tab]');if(!button)return;finTab=button.dataset.finTab;finRender();if(finTab!=='turnos')reloadFinance().catch(e=>toast(e.message,true))});
+finNav.addEventListener('click',e=>{
+ const button=e.target.closest('[data-fin-tab]');if(!button)return;
+ if(button.dataset.finTab===finTab)return;
+ finTab=button.dataset.finTab;
+ finRender();
+ if(finTab!=='turnos')reloadFinance().catch(err=>toast(err.message,true));
+});
 financeWorkspace.addEventListener('click',async e=>{const quick=e.target.closest('[data-fill-payout]');if(quick){const f=financeWorkspace.querySelector('#fp-payout');const pro=(fin?.commission_staff||[]).find(p=>p.id===quick.dataset.fillPayout);if(f&&pro){f.elements.professional_id.value=pro.id;f.elements.amount.value=((Number(pro.commission_cents||0)-Number(pro.paid_cents||0))/100).toFixed(2);fpUpdatePayout();f.scrollIntoView({behavior:'smooth',block:'center'});}return;}if(e.target.closest('[data-go-professional]')){finTab='personal';finTabs();try{await reloadFinance();financeWorkspace.querySelector('#fp-agenda-professional')?.scrollIntoView({behavior:'smooth',block:'center'})}catch(err){toast(err.message,true)}return;}if(e.target.closest('[data-fin-unlink]')){ticketToCharge=null;pendingCharge=null;finRender();return;}const tab=e.target.closest('[data-fin-tab]');if(tab){finTab=tab.dataset.finTab;finRender();if(finTab!=='turnos')reloadFinance().catch(e=>toast(e.message,true));return}const btn=e.target.closest('[data-fin-refund]');if(!btn)return;const reason=prompt('Motivo de la devolución (mínimo 8 caracteres):');if(reason===null)return;try{await api('/flowpass/businesses/'+encodeURIComponent(bid)+'/finance/sales/'+encodeURIComponent(btn.dataset.finRefund)+'/refund','POST',{reason});toast('Devolución FlowPass registrada');await reloadFinance()}catch(err){toast(err.message,true)}});
 function fpUpdatePayout(){
  const f=financeWorkspace.querySelector('#fp-payout'),status=financeWorkspace.querySelector('#fp-payout-status');if(!f||!status)return;
