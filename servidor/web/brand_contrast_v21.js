@@ -25,7 +25,7 @@
  }
  function palette(input){
   const brand=hexColor(input);
-  const onBrand=ratio(brand,DARK)>=ratio(brand,WHITE)?DARK:WHITE;
+  const onBrand=ratio(brand,DARK)>=4.5?DARK:(ratio(brand,WHITE)>=4.5?WHITE:'#000000');
   return {brand,onBrand,ink:darkerText(brand),contrast:ratio(brand,onBrand),inkContrast:ratio(darkerText(brand),WHITE)};
  }
  function apply(input){
