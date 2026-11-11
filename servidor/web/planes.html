@@ -37,4 +37,4 @@ async function load(){if(adminContext)return; if(location.protocol==='file:'){me
  async function loadCatalog(){if(location.protocol==='file:')return;try{const r=await fetch('/api/plans/catalog');if(!r.ok)return;const x=await r.json();for(const [id,v] of Object.entries(x.plans||{})){if(PRICES[id])Object.assign(PRICES[id],{name:v.name,price_mxn:v.price_mxn,employees:v.included_employees??undefined,features:v.features,available:v.available,extra_price_mxn:v.extra_price_mxn})}paint()}catch{}}
  paint();loadCatalog();load();
 })();
-</script><script src="/visual_experience_v1.js?v=1" defer></script><script src="/visual_experience_v3.js?v=3" defer></script><script src="/visual_feedback_v4.js?v=4" defer></script></body></html>
+</script><script src="/visual_experience_v1.js?v=1" defer></script><script src="/visual_experience_v3.js?v=3" defer></script><script src="/visual_feedback_v4.js?v=23" defer></script></body></html>
