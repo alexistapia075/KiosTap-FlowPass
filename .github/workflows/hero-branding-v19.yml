@@ -19,6 +19,11 @@ on:
       - 'servidor/tests/flowpass_unified_shell_v22.cjs'
       - 'servidor/tests/test_flowpass_v22_resources.py'
       - 'servidor/web/flowpass_panel.html'
+      - 'servidor/web/planes.html'
+      - 'servidor/web/iphone_layout_v23.css'
+      - 'servidor/web/visual_feedback_v4.js'
+      - 'servidor/tests/iphone_layout_v23.cjs'
+      - 'servidor/tests/test_iphone_layout_v23.py'
       - 'servidor/web/flowpass_cliente.html'
       - 'servidor/web/flowpass_reservar.html'
       - 'servidor/tests/test_flowpass_prismatic_v21.py'
@@ -49,7 +54,9 @@ jobs:
           node --check servidor/web/flowpass_unified_shell_v22.js
           node servidor/tests/flowpass_unified_shell_v22.cjs
           node servidor/tests/brand_contrast_v21.cjs
+          node --check servidor/web/visual_feedback_v4.js
+          node servidor/tests/iphone_layout_v23.cjs
           node -e "const fs=require('fs'); for(const p of ['servidor/web/pedido.html','servidor/web/business_control.html']){const html=fs.readFileSync(p,'utf8'); for(const m of html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/g)){if(m[1])new Function(m[1])}}"
       - name: Tenant permissions, persistence, image validity, CSRF and regression
         run: |
-          python -m pytest -q servidor/tests/test_hero_branding_v19.py servidor/tests/test_customer_qr_v20.py servidor/tests/test_flowpass_prismatic_v21.py servidor/tests/test_flowpass_v22_resources.py servidor/tests/test_v044_cookie_csrf.py servidor/tests/test_restaurant_operations.py
+          python -m pytest -q servidor/tests/test_hero_branding_v19.py servidor/tests/test_customer_qr_v20.py servidor/tests/test_flowpass_prismatic_v21.py servidor/tests/test_flowpass_v22_resources.py servidor/tests/test_iphone_layout_v23.py servidor/tests/test_v044_cookie_csrf.py servidor/tests/test_restaurant_operations.py

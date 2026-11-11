@@ -333,7 +333,7 @@ body[data-kt-surface="flowpass-operator"] :is(button,a,[role="button"]):focus-vi
   transition:none!important;
  }
 }
-</style><link rel="stylesheet" href="/prismatic_motion_v1.css?v=1"><link rel="stylesheet" href="/flowpass_prismatic_v21.css?v=21"><link rel="stylesheet" href="/flowpass_unified_shell_v22.css?v=22"><script src="/flowpass_unified_shell_v22.js?v=22" defer></script></head><body data-kt-surface="flowpass-operator" class="fp-ui-v31"><div class="layout fp22-layout"><button id="fp21-scrim" type="button" class="fp21-scrim" tabindex="-1" aria-label="Cerrar menú de FlowPass"></button>
+</style><link rel="stylesheet" href="/prismatic_motion_v1.css?v=1"><link rel="stylesheet" href="/flowpass_prismatic_v21.css?v=21"><link rel="stylesheet" href="/flowpass_unified_shell_v22.css?v=22"><link rel="stylesheet" href="/iphone_layout_v23.css?v=23"><script src="/flowpass_unified_shell_v22.js?v=22" defer></script></head><body data-kt-surface="flowpass-operator" class="fp-ui-v31"><div class="layout fp22-layout"><button id="fp21-scrim" type="button" class="fp21-scrim" tabindex="-1" aria-label="Cerrar menú de FlowPass"></button>
 <aside class="sidebar fp22-sidebar" id="fp21-sidebar" aria-hidden="true" inert>
  <div class="brand">Flow<i>Pass</i><button id="fp21-close" type="button" class="fp21-close" aria-label="Cerrar menú">×</button><small>BY KIOSTAP · BUSINESS CONTROL</small></div>
  <div class="fp22-side-heading">TU ESPACIO DE TRABAJO</div>
@@ -425,7 +425,18 @@ financeWorkspace.id='fp-fin-workspace';
 function finTabs(){const tabs=[['turnos','Turnos'],['agenda','Agenda'],['personal','Profesionales'],['cobrar','Cobrar'],['caja','Caja'],['ventas','Ventas'],['servicios','Servicios y precios'],['clientes','Clientes'],['comisiones','Comisiones'],['gastos','Gastos'],['reportes','Reportes']];
  if(fpPlanInfo?.plan&&fpPlanInfo.flowpass_tier!=='negocio')tabs.splice(tabs.findIndex(x=>x[0]==='comisiones'),1);
  if(!me?.user?.is_platform_admin && me?.businesses?.find(x=>x.id===bid)?.role!=='owner')for(const key of ['comisiones','gastos']){const ix=tabs.findIndex(x=>x[0]===key);if(ix>=0)tabs.splice(ix,1)};
- if(combinedReport!==null)tabs.push(['combinado','Vista conjunta']);finNav.innerHTML=tabs.map(([key,label])=>`<button type="button" data-fin-tab="${key}" class="${finTab===key?'on':''}">${label}</button>`).join('')+`<a class="fp-fin-tab" href="/planes?business=${encodeURIComponent(bid)}" style="padding:11px 14px;color:#bcf4df;font-size:12px;font-weight:800;white-space:nowrap">Mi plan y empleados ↗</a>`;queueWorkspace.hidden=finTab!=='turnos';financeWorkspace.hidden=finTab==='turnos';}
+ if(combinedReport!==null)tabs.push(['combinado','Vista conjunta']);
+ finNav.innerHTML=tabs.map(([key,label])=>`<button type="button" data-fin-tab="${key}" class="${finTab===key?'on':''}">${label}</button>`).join('');
+ let planLink=document.getElementById('fp23-plan-link');
+ if(!planLink){
+   planLink=document.createElement('a');
+   planLink.id='fp23-plan-link';
+   planLink.className='fp23-plan-link';
+   planLink.textContent='Mi plan y empleados ↗';
+   finNav.after(planLink);
+ }
+ planLink.href='/planes?business='+encodeURIComponent(bid);
+ queueWorkspace.hidden=finTab!=='turnos';financeWorkspace.hidden=finTab==='turnos';}
 function statCards(stats){return `<div class="fp-fin-statrow">${stats.map(([name,value])=>`<div class="fp-fin-stat"><span>${esc(name)}</span><strong>${value}</strong></div>`).join('')}</div>`}
 function shiftIsOpen(){return !!(fin?.shift&&!fin.shift.closed_at)}
 function linkedServiceForTicket(){if(!ticketToCharge)return null;const t=[...(data?.active||[]),...(data?.recent||[])].find(x=>x.id===ticketToCharge&&!x.paid&&['serving','done'].includes(x.status));if(!t)throw Error('Turno no disponible. Actualiza la lista.');const s=fin?.services?.find(s=>s.name.toLocaleLowerCase('es')===t.service.toLocaleLowerCase('es'));if(!s)throw Error('Configura el precio del servicio del turno antes de cobrar.');return s} 
@@ -650,4 +661,4 @@ financeWorkspace.addEventListener('submit',async e=>{
 });
 })();
 </script><script src="/prismatic_glass.js?v=023" defer></script><script src="/prismatic_ui_v24.js?v=024" defer></script>
-<script src="/visual_experience_v1.js?v=1" defer></script><script src="/visual_experience_v3.js?v=3" defer></script><script src="/visual_feedback_v4.js?v=4" defer></script><script src="/prismatic_motion_v1.js?v=1" defer></script></body></html>
+<script src="/visual_experience_v1.js?v=1" defer></script><script src="/visual_experience_v3.js?v=3" defer></script><script src="/visual_feedback_v4.js?v=23" defer></script><script src="/prismatic_motion_v1.js?v=1" defer></script></body></html>
