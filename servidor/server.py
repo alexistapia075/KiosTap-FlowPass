@@ -834,7 +834,7 @@ def public_menu(slug:str,req:Request):
     b=public_business(slug)
     with connection() as con:
         p=con.execute('SELECT * FROM products WHERE business_id=? AND available=1 ORDER BY category,name',(b['id'],)).fetchall()
-    response=JSONResponse({'business':{'name':b['name'],'slug':b['slug'],'color':b['color'],'logo':b['logo']},'products':[read_product(x) for x in p]})
+    response=JSONResponse({'business':{'name':b['name'],'slug':b['slug'],'color':b['color'],'logo':b['logo'],'hero_image':b.get('hero_image')},'products':[read_product(x) for x in p]})
     # Fijar identificador de dispositivo al abrir menú ANTES de intentar comprar.
     # Si se pierde la respuesta del POST, el reintento conserva la misma cookie.
     raw=req.cookies.get('ml_device','')
