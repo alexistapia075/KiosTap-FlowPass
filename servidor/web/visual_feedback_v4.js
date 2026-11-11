@@ -84,4 +84,38 @@ function updateButton(){
 }
 window.KiosTapSound=Object.freeze({emit,play,enabled:()=>enabled});
 updateButton();
+/* V23: One sound control, positioned IN the current toolbar, not over
+   cards, fields, POS checkout or bottom navigation. The KiosTap shell
+   re-renders its header on every screen change, so retain and reattach
+   the same node rather than creating duplicate buttons. */
+const liveSoundButton=document.getElementById('kt-v4-sound-toggle');
+function soundToolbar(){
+ const surface=document.body.dataset.ktSurface;
+ if(surface==='flowpass-operator')return document.querySelector('.fp22-topbar-actions');
+ if(surface==='operator'){
+  return document.querySelector('#app > .kt-integrated-shell .topbar-actions')
+   ||document.querySelector('.shell > .header');
+ }
+ if(surface==='customer-order')return document.querySelector('.kt-guest-top');
+ return null;
+}
+function moveSoundControl(){
+ if(!liveSoundButton)return;
+ const target=soundToolbar();
+ if(target){
+  if(liveSoundButton.parentElement!==target)target.appendChild(liveSoundButton);
+  liveSoundButton.classList.add('kt-v23-toolbar-sound');
+ }else{
+  if(!liveSoundButton.isConnected)document.body.appendChild(liveSoundButton);
+  liveSoundButton.classList.remove('kt-v23-toolbar-sound');
+ }
+}
+let moveScheduled=false;
+const soundObserver=new MutationObserver(()=>{
+ if(moveScheduled)return;
+ moveScheduled=true;
+ requestAnimationFrame(()=>{moveScheduled=false;moveSoundControl()});
+});
+soundObserver.observe(document.body,{childList:true,subtree:true});
+moveSoundControl();
 })();
