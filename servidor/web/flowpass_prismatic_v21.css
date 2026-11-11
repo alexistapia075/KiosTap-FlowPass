@@ -1,0 +1,309 @@
+/* FlowPass V21 — shared Prismatic Crystals design.
+   Operator, queue customer, and appointment booking. Visual-only: never changes
+   access control, queue transitions, appointments, payments or receipt tokens. */
+body[data-kt-surface="flowpass-operator"],
+body[data-kt-surface="flowpass-turn"],
+body[data-kt-surface="booking"]{
+ --fp21-ink:#153e37;--fp21-sub:#476b64;--fp21-deep:#0e3637;
+ --fp21-mint:#b4f4d9;--fp21-line:rgba(58,114,101,.19);
+ --fp21-glass:rgba(251,255,253,.72);
+ -webkit-font-smoothing:antialiased;
+}
+body[data-kt-surface="flowpass-operator"].fp-ui-v31,
+body[data-kt-surface="flowpass-turn"],
+body[data-kt-surface="booking"]{
+ background:
+  radial-gradient(ellipse 38% 30% at 10% 3%,rgba(160,234,199,.45),transparent 80%),
+  radial-gradient(ellipse 38% 35% at 98% 15%,rgba(180,199,248,.34),transparent 82%),
+  radial-gradient(ellipse 38% 36% at 79% 89%,rgba(246,198,226,.27),transparent 85%),
+  linear-gradient(135deg,#edf5f1,#f7faf7 51%,#eaf3f1)!important;
+ background-attachment:fixed!important;
+ color:var(--fp21-ink);
+}
+body[data-kt-surface="flowpass-operator"] .layout{display:block!important;min-height:100dvh}
+body[data-kt-surface="flowpass-operator"] .main{
+ width:100%!important;max-width:1550px!important;margin:0 auto!important;
+ padding:15px clamp(13px,3vw,40px) 95px!important;
+ min-width:0!important;
+}
+body[data-kt-surface="flowpass-operator"] .sidebar{
+ position:fixed!important;z-index:90!important;left:13px!important;top:13px!important;bottom:13px!important;
+ height:calc(100dvh - 26px)!important;max-height:none!important;
+ width:min(285px,calc(100vw - 26px))!important;min-width:0!important;
+ display:flex!important;flex-direction:column!important;
+ padding:25px 19px!important;gap:22px!important;overflow-y:auto!important;
+ border:1px solid rgba(234,255,248,.40)!important;border-radius:29px!important;
+ background:radial-gradient(ellipse at 7% 5%,rgba(126,233,206,.17),transparent 58%),linear-gradient(151deg,rgba(11,69,66,.87),rgba(10,34,47,.90))!important;
+ color:#eefef9!important;
+ box-shadow:0 25px 60px rgba(10,48,44,.25),inset 0 1px rgba(255,255,255,.17)!important;
+ -webkit-backdrop-filter:blur(26px) saturate(155%)!important;backdrop-filter:blur(26px) saturate(155%)!important;
+ transform:translate3d(calc(-100% - 35px),0,0)!important;
+ opacity:0!important;visibility:hidden!important;pointer-events:none!important;
+ transition:transform .3s cubic-bezier(.2,.86,.28,1),opacity .22s,visibility 0s linear .3s!important;
+}
+body[data-kt-surface="flowpass-operator"].fp21-drawer-open .sidebar{
+ transform:translate3d(0,0,0)!important;opacity:1!important;visibility:visible!important;pointer-events:auto!important;
+ transition:transform .3s cubic-bezier(.2,.86,.28,1),opacity .22s,visibility 0s!important;
+}
+body[data-kt-surface="flowpass-operator"] .sidebar .brand{
+ display:flex;flex-wrap:wrap;align-items:center;gap:2px;color:white!important;
+ font-size:28px!important;letter-spacing:-1.5px;
+}
+body[data-kt-surface="flowpass-operator"] .sidebar .brand i{color:#a7f6d4}
+body[data-kt-surface="flowpass-operator"] .sidebar .brand small{width:100%;margin-top:8px;color:#c7e8de}
+body[data-kt-surface="flowpass-operator"] .sidebar .side-link{
+ background:rgba(241,255,250,.11)!important;color:#e8fcf3!important;
+ border:1px solid rgba(240,255,247,.23)!important;border-radius:16px!important;
+ -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+}
+body[data-kt-surface="flowpass-operator"] .sidebar p{color:#cae6dd!important}
+body[data-kt-surface="flowpass-operator"] .fp21-close{
+ margin-left:auto;flex:0 0 38px;width:38px;height:38px;min-height:38px;
+ font-size:24px;line-height:1;border-radius:13px;
+ color:white;background:rgba(250,255,252,.13);border-color:rgba(255,255,255,.36);
+}
+body[data-kt-surface="flowpass-operator"] .fp21-scrim{
+ position:fixed;inset:0;z-index:89;width:100%;height:100%;border:0;border-radius:0;
+ background:rgba(10,44,43,.35);
+ -webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);
+ opacity:0;visibility:hidden;pointer-events:none;
+ transition:opacity .24s,visibility 0s linear .24s;
+}
+body[data-kt-surface="flowpass-operator"].fp21-drawer-open .fp21-scrim{
+ opacity:1;visibility:visible;pointer-events:auto;
+ transition:opacity .24s,visibility 0s;
+}
+body[data-kt-surface="flowpass-operator"] .top[data-prism-theme="flowpass"]{
+ position:relative;isolation:isolate;overflow:hidden;
+ width:auto;max-width:none;
+ min-height:230px;padding:clamp(22px,3.5vw,43px)!important;
+ border-radius:clamp(24px,2.8vw,34px)!important;
+ border:1px solid rgba(255,255,255,.48)!important;
+ background:radial-gradient(ellipse 59% 90% at 95% -16%,rgba(143,247,210,.30),transparent 74%),linear-gradient(118deg,#113c3c,#17645c 57%,#397e78)!important;
+ box-shadow:0 20px 55px rgba(10,55,54,.15),inset 0 1px rgba(255,255,255,.21)!important;
+ color:#f3fff9!important;
+ align-items:flex-start!important;
+}
+body[data-kt-surface="flowpass-operator"] .top[data-prism-theme="flowpass"]::before{
+ content:"";position:absolute;right:-7%;top:-64%;width:36%;aspect-ratio:1;
+ transform:rotate(-22deg);border-radius:30%;
+ background:linear-gradient(135deg,rgba(235,255,247,.18),rgba(195,249,245,.015));
+ border:1px solid rgba(255,255,255,.21);pointer-events:none;z-index:-1;
+}
+body[data-kt-surface="flowpass-operator"] .top .fp21-top-copy{min-width:0;flex:1 1 300px}
+body[data-kt-surface="flowpass-operator"] .top h1{font-size:clamp(34px,4vw,58px)!important;letter-spacing:-2px;color:white!important}
+body[data-kt-surface="flowpass-operator"] .top :is(.eyebrow,.muted){color:#d2f1e8!important}
+body[data-kt-surface="flowpass-operator"] .top .fp21-menu{
+ display:inline-flex!important;align-items:center;justify-content:center;flex:0 0 44px;
+ width:44px;height:44px;min-height:44px;padding:0;
+ background:rgba(232,255,246,.91)!important;color:#12483e!important;
+ -webkit-text-fill-color:#12483e!important;
+ border:1px solid rgba(255,255,255,.8)!important;border-radius:14px!important;
+ box-shadow:inset 0 1px #fff,0 6px 20px rgba(0,34,25,.14);
+ font-size:23px;font-weight:850;
+}
+body[data-kt-surface="flowpass-operator"] .top .fp21-menu:hover{
+ background:#d6fae8!important;color:#0c3b32!important;
+}
+body[data-kt-surface="flowpass-operator"] .top .controls{
+ position:relative;z-index:1;align-items:center;min-width:0;
+}
+body[data-kt-surface="flowpass-operator"] .top .controls :is(select,button){
+ border-radius:13px;min-height:44px;
+}
+body[data-kt-surface="flowpass-operator"] .top .controls button:not(.primary):not(.fp-v36-toggle){
+ background:rgba(237,255,249,.15)!important;border:1px solid rgba(231,255,247,.27)!important;
+ color:#f3fff9!important;-webkit-text-fill-color:#f3fff9!important;
+}
+body[data-kt-surface="flowpass-operator"].fp-ui-v31 :is(.metric,.panel,.fp-fin-panel){
+ background:linear-gradient(145deg,rgba(255,255,255,.79),rgba(242,252,248,.56))!important;
+ border:1px solid rgba(255,255,255,.88)!important;
+ border-radius:24px!important;
+ box-shadow:inset 0 1px #fff,0 13px 37px rgba(19,72,63,.075)!important;
+ -webkit-backdrop-filter:blur(22px) saturate(135%)!important;
+ backdrop-filter:blur(22px) saturate(135%)!important;
+}
+body[data-kt-surface="flowpass-operator"].fp-ui-v31 .metric{
+ padding:23px!important;min-width:0!important;
+}
+body[data-kt-surface="flowpass-operator"] :is(.metric,.panel,.fp-fin-panel) :is(h2,h3,strong,b){
+ color:#143f3b!important;
+}
+body[data-kt-surface="flowpass-operator"] .panel .eyebrow{color:#21765f!important}
+body[data-kt-surface="flowpass-operator"].fp-ui-v31 .metric :is(span,small),
+body[data-kt-surface="flowpass-operator"].fp-ui-v31 .panel :is(.muted,small,p){
+ color:#4b6d66!important;
+}
+body[data-kt-surface="flowpass-operator"].fp-ui-v31 .panel input,
+body[data-kt-surface="flowpass-operator"].fp-ui-v31 .panel select,
+body[data-kt-surface="flowpass-operator"].fp-ui-v31 .panel textarea{
+ background:rgba(255,255,255,.85)!important;color:#173d36!important;
+ border:1px solid rgba(55,119,101,.27)!important;border-radius:12px!important;
+}
+body[data-kt-surface="flowpass-operator"].fp-ui-v31 .panel input::placeholder,
+body[data-kt-surface="flowpass-operator"].fp-ui-v31 .panel textarea::placeholder{color:#536c64!important;opacity:1}
+body[data-kt-surface="flowpass-operator"].fp-ui-v31 .panel button.primary,
+body[data-kt-surface="flowpass-operator"].fp-ui-v31 .panel .button.primary{
+ background:linear-gradient(120deg,#aaf1d1,#b9f4de)!important;
+ color:#164c3d!important;-webkit-text-fill-color:#164c3d!important;
+ border:1px solid #8dd9b8!important;border-radius:13px!important;
+}
+body[data-kt-surface="flowpass-operator"] #redeem-form{
+ background:rgba(231,248,240,.85)!important;border-color:rgba(59,130,111,.22)!important;border-radius:17px!important;
+}
+body[data-kt-surface="flowpass-operator"] #redeem-form label,
+body[data-kt-surface="flowpass-operator"] #redeem-form small{color:#285e52!important}
+body[data-kt-surface="flowpass-operator"] #license .eyebrow{color:#34785c!important}
+body[data-kt-surface="flowpass-operator"].fp-ui-v31 .qr-line img{border:7px solid white;border-radius:16px;box-shadow:0 8px 20px rgba(20,67,52,.13)}
+body[data-kt-surface="flowpass-operator"] :is(button,a,input,select,textarea):focus-visible{
+ outline:3px solid #228f74!important;outline-offset:3px!important;
+}
+@media(max-width:900px){
+ body[data-kt-surface="flowpass-operator"] .top[data-prism-theme="flowpass"]{gap:13px}
+ body[data-kt-surface="flowpass-operator"] .top .controls{width:100%;justify-content:flex-start}
+}
+@media(max-width:760px){
+ body[data-kt-surface="flowpass-operator"].fp-ui-v31 .main{padding:10px 11px 85px!important}
+ body[data-kt-surface="flowpass-operator"] .sidebar{
+  position:fixed!important;top:9px!important;bottom:9px!important;left:9px!important;
+  height:calc(100dvh - 18px)!important;width:min(285px,calc(100vw - 18px))!important;padding:21px 16px!important;
+ }
+ body[data-kt-surface="flowpass-operator"] .top[data-prism-theme="flowpass"]{padding:21px 17px!important;min-height:230px}
+ body[data-kt-surface="flowpass-operator"] .top .fp21-top-copy{flex:1 1 calc(100% - 60px)}
+ body[data-kt-surface="flowpass-operator"] .top h1{font-size:clamp(33px,8vw,43px)!important;letter-spacing:-1.3px}
+ body[data-kt-surface="flowpass-operator"] .top .controls{gap:7px}
+ body[data-kt-surface="flowpass-operator"] .top select#business{max-width:100%;min-width:145px}
+ body[data-kt-surface="flowpass-operator"].fp-ui-v31 .panel{padding:20px!important}
+}
+@media print{
+ body[data-kt-surface="flowpass-operator"] .fp21-scrim,
+ body[data-kt-surface="flowpass-operator"] .sidebar{display:none!important}
+ body[data-kt-surface="flowpass-operator"] .main{padding:0!important}
+}
+/* FlowPass: client turn flow (public QR) shares the pearl canvas,
+   but retains deep translucent glass around private ticket details. */
+body[data-kt-surface="flowpass-turn"] .top{
+ width:min(100% - 32px,730px);padding-top:19px;
+}
+body[data-kt-surface="flowpass-turn"] .brand-icon{
+ border:1px solid rgba(255,255,255,.9);border-radius:15px;
+ background:linear-gradient(140deg,#e6fff1,#a3f1db);
+ box-shadow:0 8px 26px rgba(46,143,108,.13);
+}
+body[data-kt-surface="flowpass-turn"] .logo{color:#153c35!important}
+body[data-kt-surface="flowpass-turn"] .logo span{color:#167459!important}
+body[data-kt-surface="flowpass-turn"] .brand-meta{color:#43695e!important}
+body[data-kt-surface="flowpass-turn"] .pill{
+ background:rgba(255,255,255,.68)!important;border:1px solid rgba(51,122,104,.26)!important;
+ color:#215f4c!important;backdrop-filter:blur(18px);
+}
+body[data-kt-surface="flowpass-turn"] .pill.off{
+ background:rgba(255,243,227,.91)!important;color:#8d4e20!important;border-color:#d6a879!important;
+}
+body[data-kt-surface="flowpass-turn"] .container{width:min(100% - 32px,730px);margin:22px auto 32px}
+body[data-kt-surface="flowpass-turn"] .hero{
+ position:relative;isolation:isolate;overflow:hidden;text-align:left;
+ padding:clamp(26px,5vw,40px);
+ border:1px solid rgba(255,255,255,.57);border-radius:28px;
+ background:radial-gradient(ellipse at 90% 0%,rgba(144,241,222,.28),transparent 60%),linear-gradient(115deg,#123e3b,#1d7367)!important;
+ box-shadow:0 19px 48px rgba(13,73,63,.14),inset 0 1px rgba(255,255,255,.23);
+}
+body[data-kt-surface="flowpass-turn"] .hero .eyebrow{color:#c2fce0!important}
+body[data-kt-surface="flowpass-turn"] .hero h1{color:#fff!important}
+body[data-kt-surface="flowpass-turn"] .hero h1 .accent{color:#baf8dd!important}
+body[data-kt-surface="flowpass-turn"] .hero p{color:#e0f5ed!important}
+body[data-kt-surface="flowpass-turn"] .card{
+ background:linear-gradient(145deg,rgba(15,65,63,.94),rgba(12,43,54,.92))!important;
+ border:1px solid rgba(219,255,240,.32)!important;border-radius:27px;
+ box-shadow:0 24px 65px rgba(6,43,41,.18),inset 0 1px rgba(255,255,255,.17)!important;
+ -webkit-backdrop-filter:blur(24px) saturate(125%);backdrop-filter:blur(24px) saturate(125%);
+}
+body[data-kt-surface="flowpass-turn"] .card .field{color:#e6f8ef!important}
+body[data-kt-surface="flowpass-turn"] .card :is(input,select){
+ background:rgba(8,39,44,.82)!important;color:white!important;
+ border:1px solid rgba(179,241,215,.53)!important;
+ -webkit-text-fill-color:#fff!important;
+}
+body[data-kt-surface="flowpass-turn"] .card :is(input,select)::placeholder{color:#bdd6ca!important;-webkit-text-fill-color:#bdd6ca!important}
+body[data-kt-surface="flowpass-turn"] .card .button{
+ background:linear-gradient(115deg,#b7f6d7,#99edcf)!important;color:#123c32!important;
+ -webkit-text-fill-color:#123c32!important;
+}
+body[data-kt-surface="flowpass-turn"] .card :is(.card-title,.ticket-title,.ticket-details strong){color:#f1fff9!important}
+body[data-kt-surface="flowpass-turn"] .card .ticket-status{color:#bbf7db!important}
+body[data-kt-surface="flowpass-turn"] .book-link,
+body[data-kt-surface="flowpass-turn"] .footer,
+body[data-kt-surface="flowpass-turn"] .stats{color:#315d50!important}
+body[data-kt-surface="flowpass-turn"] .book-link{color:#176d57!important}
+body[data-kt-surface="flowpass-turn"] .stats strong{color:#173c33!important}
+body[data-kt-surface="flowpass-turn"] :is(button,input,select,a):focus-visible{outline:3px solid #1e9b76!important;outline-offset:3px!important}
+/* FlowPass appointment booking: pearl crystal panels with subtle optical rim. */
+body[data-kt-surface="booking"] .shell{max-width:1180px}
+body[data-kt-surface="booking"] .nav{
+ background:rgba(255,255,255,.58);
+ -webkit-backdrop-filter:blur(19px);backdrop-filter:blur(19px);
+ border:1px solid rgba(255,255,255,.81);border-radius:20px;
+ padding:13px 17px;margin-bottom:20px;
+ box-shadow:inset 0 1px #fff,0 10px 31px rgba(18,75,67,.08);
+}
+body[data-kt-surface="booking"] .nav-side{background:rgba(221,243,233,.7);color:#255f55;border-color:rgba(84,152,132,.24)}
+body[data-kt-surface="booking"] .hero{
+ position:relative;isolation:isolate;overflow:hidden;
+ padding:clamp(25px,4vw,40px);
+ border-radius:28px;border:1px solid rgba(255,255,255,.58);
+ background:radial-gradient(ellipse at 93% 0%,rgba(145,242,212,.23),transparent 56%),linear-gradient(112deg,#143f42,#207267)!important;
+ color:white!important;
+ box-shadow:0 19px 49px rgba(14,79,69,.16),inset 0 1px rgba(255,255,255,.2);
+}
+body[data-kt-surface="booking"] .hero h1{color:#f7fff9!important}
+body[data-kt-surface="booking"] .hero .eyebrow{color:#c0ffdf!important}
+body[data-kt-surface="booking"] .hero p{color:#e0f5ed!important}
+body[data-kt-surface="booking"] .time-badge{
+ background:rgba(235,255,248,.15)!important;border:1px solid rgba(229,255,246,.34)!important;
+ color:#e4f7f0!important;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+}
+body[data-kt-surface="booking"] .time-badge b{color:#c5ffe5!important}
+body[data-kt-surface="booking"] .card{
+ background:linear-gradient(147deg,rgba(255,255,255,.87),rgba(242,251,248,.68))!important;
+ border:1px solid rgba(255,255,255,.93)!important;border-radius:25px!important;
+ box-shadow:inset 0 1px #fff,0 14px 36px rgba(15,86,77,.085)!important;
+ -webkit-backdrop-filter:blur(23px) saturate(132%);backdrop-filter:blur(23px) saturate(132%);
+}
+body[data-kt-surface="booking"] :is(.pick,.date-pick,.slot){
+ background:rgba(255,255,255,.71)!important;border:1px solid rgba(66,136,117,.24)!important;
+ color:#204c48!important;border-radius:15px!important;
+ box-shadow:inset 0 1px #fff,0 5px 17px rgba(27,87,66,.04)!important;
+}
+body[data-kt-surface="booking"] :is(.pick,.date-pick,.slot).selected{
+ background:linear-gradient(130deg,rgba(202,250,225,.95),rgba(214,246,244,.93))!important;
+ border:2px solid #21896e!important;color:#154e42!important;
+}
+body[data-kt-surface="booking"] :is(.pick,.date-pick,.slot):hover:not(:disabled){
+ transform:translateY(-1px);border-color:#4cbfa2!important;
+}
+body[data-kt-surface="booking"] :is(.desc,.pick-note,.summary-row span,.fine,.footer){color:#466c66!important}
+body[data-kt-surface="booking"] :is(.step-label,.mini-label){color:#426a62!important}
+body[data-kt-surface="booking"] .summary-row.total strong{color:#126a59!important}
+body[data-kt-surface="booking"] .field input{
+ background:rgba(255,255,255,.87)!important;color:#173e36!important;
+ border:1px solid rgba(58,131,110,.30)!important;
+}
+body[data-kt-surface="booking"] .primary{background:linear-gradient(110deg,#146e60,#239c83)!important;color:white!important}
+body[data-kt-surface="booking"] :is(button,input,select,a):focus-visible{outline:3px solid #229e7b!important;outline-offset:3px!important}
+@media(max-width:800px){
+ body[data-kt-surface="booking"] .hero{padding:28px 22px;align-items:flex-start}
+ body[data-kt-surface="booking"] .nav{padding:11px;margin-bottom:15px}
+}
+@media(max-width:560px){
+ body[data-kt-surface="flowpass-turn"] .container{width:calc(100% - 26px);margin:15px auto}
+ body[data-kt-surface="flowpass-turn"] .hero{padding:26px 21px;border-radius:23px}
+ body[data-kt-surface="flowpass-turn"] .hero h1{font-size:clamp(33px,9vw,44px)}
+ body[data-kt-surface="booking"] .hero{padding:24px 18px}
+ body[data-kt-surface="booking"] .hero h1{font-size:clamp(32px,8vw,43px);letter-spacing:-1.6px}
+ body[data-kt-surface="booking"] .nav-side{font-size:10px}
+}
+@media(prefers-reduced-motion:reduce){
+ body[data-kt-surface^="flowpass"] .sidebar,
+ body[data-kt-surface="flowpass-operator"] .fp21-scrim,
+ body[data-kt-surface="booking"] :is(.pick,.date-pick,.slot){transition:none!important}
+}
