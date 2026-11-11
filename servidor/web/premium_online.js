@@ -701,6 +701,7 @@ const instantOps=new Set([
  'auth-toggle','auth-guest','guest','flowpass-open','open-orders',
  'staff-tab-active','staff-tab-archived','new-product','edit-product',
  'staff-add','staff-permissions','staff-reset','change-password',
+ 'open-shift','close-shift','refund','platform-new',
  'quick-add','cart-qty','cart-add','remove','mode'
 ]);
 document.addEventListener('click',async e=>{
@@ -709,7 +710,7 @@ document.addEventListener('click',async e=>{
  e.preventDefault();
  if(node.disabled)return;
  const instant=instantOps.has(node.dataset.op);
- if(state.locked&&!instant)return;
+ if(state.locked&&!instant){notice('Finalizando una operación anterior. No repitas un cobro mientras se procesa.',true);return;}
  if(!instant)state.locked=true;
  try{await handler(node)}catch(error){notice(errText(error),true)}
  finally{if(!instant)state.locked=false}
