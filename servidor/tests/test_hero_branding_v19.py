@@ -60,6 +60,16 @@ with Image.open(io.BytesIO(asset.content)) as decoded:
 
 mine = first.get('/api/me').json()['businesses']
 assert len(mine) == 1 and mine[0]['hero_image'] == uri
+logo_upload = first.post('/api/businesses/'+bid+'/logo', headers=headers, files={
+    'file': ('brand.png', payload, 'image/png')
+})
+assert logo_upload.status_code == 200, logo_upload.text
+assert logo_upload.json()['url'].startswith('/uploads/'+bid+'/logo-')
+assert first.get('/api/me').json()['businesses'][0]['logo'] == logo_upload.json()['url']
+assert first.get(logo_upload.json()['url']).status_code == 200
+assert first.post('/api/businesses/'+second_bid+'/logo', headers=headers, files={
+    'file': ('brand.png', payload, 'image/png')
+}).status_code == 403
 other = second.get('/api/me').json()['businesses']
 assert len(other) == 1 and other[0]['hero_image'] is None
 
