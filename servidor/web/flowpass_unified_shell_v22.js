@@ -86,11 +86,10 @@
      const actual=originalNav?.querySelector('button[data-fin-tab="'+source.dataset.finTab+'"]');
      if(!actual||actual.disabled||actual.hidden)return;
      actual.click();
-     toggle(false,false);
-     if(window.matchMedia('(max-width: 760px)').matches)openBtn.focus();
+     toggle(false,true);
      requestAnimationFrame(()=>{
       const workspace=document.getElementById(source.dataset.finTab==='turnos'?'fp-queue-workspace':'fp-fin-workspace');
-      workspace?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'});
+      workspace?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
      });
     });
     nav.append(button);
@@ -102,8 +101,20 @@
    const observer=new MutationObserver(schedule);
    observer.observe(originalNav,{childList:true,subtree:true,attributes:true,attributeFilter:['class','hidden','disabled']});
   }
+  const businessSelect=document.getElementById('business');
+  const heroTitle=document.getElementById('fp22-hero-name');
+  function refreshBusinessHeading(){
+   if(!heroTitle||!businessSelect)return;
+   const name=businessSelect.selectedOptions?.[0]?.textContent?.trim()||'';
+   heroTitle.textContent=name&&name!=='Conectando…'&&name!=='Acceso requerido'?name:'Tu negocio, en orden.';
+  }
+  if(businessSelect){
+   businessSelect.addEventListener('change',refreshBusinessHeading);
+   new MutationObserver(refreshBusinessHeading).observe(businessSelect,{childList:true,subtree:true});
+  }
   toggle(false,false);
   sync();
+  refreshBusinessHeading();
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});
  else start();
