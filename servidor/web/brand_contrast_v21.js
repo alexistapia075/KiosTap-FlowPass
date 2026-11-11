@@ -19,7 +19,7 @@
   for(let k=1;k>=0;k-=.025){
    const channels=values.map(v=>Math.round(v*k));
    const h='#'+channels.map(v=>v.toString(16).padStart(2,'0')).join('');
-   if(ratio(h,WHITE)>=4.5)return h;
+   if(ratio(h,WHITE)>=5.5)return h;
   }
   return DARK;
  }
