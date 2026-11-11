@@ -23,6 +23,10 @@ for url, marker in pages.items():
     assert r.status_code == 200, (url, r.text[:280])
     assert 'no-store' in r.headers.get('cache-control',''), (url, r.headers)
     assert marker in r.text, (url, marker)
+for url in ['/pedido/no-real-business', '/espera/no-real-business']:
+    r = client.get(url)
+    assert r.status_code == 200, (url, r.text[:280])
+    assert 'no-store' in r.headers.get('cache-control',''), (url, r.headers)
 operator = client.get('/').text
 assert '/premium_online.js?v=20261111-first-tap-v24' in operator
 assert 'KiosTap V24' in client.get('/premium_online.js').text
