@@ -1507,6 +1507,16 @@ def visual_experience_css():
 def visual_experience_js():
     return FileResponse(WEB/'visual_experience_v1.js', media_type='application/javascript', headers={'Cache-Control':'public, max-age=300'})
 
+@app.get('/customer_qr_v20.css')
+def customer_qr_v20_css():
+    return FileResponse(WEB/'customer_qr_v20.css', media_type='text/css',
+                        headers={'Cache-Control':'public, max-age=300'})
+
+@app.get('/control_drawer_v20.css')
+def control_drawer_v20_css():
+    return FileResponse(WEB/'control_drawer_v20.css', media_type='text/css',
+                        headers={'Cache-Control':'public, max-age=300'})
+
 @app.get('/kiostap_integrated_shell_v18.css')
 def kiostap_integrated_shell_css():
     return FileResponse(WEB/'kiostap_integrated_shell_v18.css', media_type='text/css',
