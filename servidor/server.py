@@ -1600,6 +1600,10 @@ app.state.ws_connections=defaultdict(set)
 app.state.ws_tokens={}
 @app.on_event('startup')
 def startup():
+    # Un servicio comercial en Render nunca puede arrancar en modo piloto.
+    # Si faltan los secretos de producción o el backup externo, fallar cerrado.
+    if os.getenv('RENDER_SERVICE_ID') and operating_mode() != 'production':
+        raise RuntimeError('KiosTap Render requiere MESA_PRODUCTION=1 y respaldo externo verificado')
     verify_production_config(DATA)
     if operating_mode() == 'production':
         from security_controls import verify_public_launch_prerequisites
