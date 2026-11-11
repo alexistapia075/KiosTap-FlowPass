@@ -39,3 +39,9 @@ body[data-kt-surface="customer-order"] .kt-guest-shell :is(.chip:has(input:check
   forced-color-adjust:auto!important;
  }
 }
+
+/* Dialogs and login are rendered outside the operator shell; do not leave
+   their primary labels white when the chosen business hue is near white. */
+body[data-kt-surface="operator"] :is(#app,#overlay) .btn:not(.btn-light):not(.btn-outline):not(.btn-danger){
+ color:var(--brand-on)!important;-webkit-text-fill-color:var(--brand-on)!important;
+}
