@@ -425,7 +425,18 @@ financeWorkspace.id='fp-fin-workspace';
 function finTabs(){const tabs=[['turnos','Turnos'],['agenda','Agenda'],['personal','Profesionales'],['cobrar','Cobrar'],['caja','Caja'],['ventas','Ventas'],['servicios','Servicios y precios'],['clientes','Clientes'],['comisiones','Comisiones'],['gastos','Gastos'],['reportes','Reportes']];
  if(fpPlanInfo?.plan&&fpPlanInfo.flowpass_tier!=='negocio')tabs.splice(tabs.findIndex(x=>x[0]==='comisiones'),1);
  if(!me?.user?.is_platform_admin && me?.businesses?.find(x=>x.id===bid)?.role!=='owner')for(const key of ['comisiones','gastos']){const ix=tabs.findIndex(x=>x[0]===key);if(ix>=0)tabs.splice(ix,1)};
- if(combinedReport!==null)tabs.push(['combinado','Vista conjunta']);finNav.innerHTML=tabs.map(([key,label])=>`<button type="button" data-fin-tab="${key}" class="${finTab===key?'on':''}">${label}</button>`).join('')+`<a class="fp-fin-tab" href="/planes?business=${encodeURIComponent(bid)}" style="padding:11px 14px;color:#bcf4df;font-size:12px;font-weight:800;white-space:nowrap">Mi plan y empleados ↗</a>`;queueWorkspace.hidden=finTab!=='turnos';financeWorkspace.hidden=finTab==='turnos';}
+ if(combinedReport!==null)tabs.push(['combinado','Vista conjunta']);
+ finNav.innerHTML=tabs.map(([key,label])=>`<button type="button" data-fin-tab="${key}" class="${finTab===key?'on':''}">${label}</button>`).join('');
+ let planLink=document.getElementById('fp23-plan-link');
+ if(!planLink){
+   planLink=document.createElement('a');
+   planLink.id='fp23-plan-link';
+   planLink.className='fp23-plan-link';
+   planLink.textContent='Mi plan y empleados ↗';
+   finNav.after(planLink);
+ }
+ planLink.href='/planes?business='+encodeURIComponent(bid);
+ queueWorkspace.hidden=finTab!=='turnos';financeWorkspace.hidden=finTab==='turnos';}
 function statCards(stats){return `<div class="fp-fin-statrow">${stats.map(([name,value])=>`<div class="fp-fin-stat"><span>${esc(name)}</span><strong>${value}</strong></div>`).join('')}</div>`}
 function shiftIsOpen(){return !!(fin?.shift&&!fin.shift.closed_at)}
 function linkedServiceForTicket(){if(!ticketToCharge)return null;const t=[...(data?.active||[]),...(data?.recent||[])].find(x=>x.id===ticketToCharge&&!x.paid&&['serving','done'].includes(x.status));if(!t)throw Error('Turno no disponible. Actualiza la lista.');const s=fin?.services?.find(s=>s.name.toLocaleLowerCase('es')===t.service.toLocaleLowerCase('es'));if(!s)throw Error('Configura el precio del servicio del turno antes de cobrar.');return s} 
