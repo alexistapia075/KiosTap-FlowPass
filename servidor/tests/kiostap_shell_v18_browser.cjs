@@ -17,7 +17,7 @@ async function run(browserType){
    const pathname=new URL(route.request().url()).pathname;
    const reply=d=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(d)});
    if(pathname==='/api/health')return reply({mode:'pilot'});
-   if(pathname==='/api/me')return reply({user:{id:'shell-owner',display_name:'Persona demo'},businesses:[{id:'shell-biz',name:'Restaurante Prueba',slug:'restaurante-prueba',color:'#147b6c',role:'owner'}]});
+   if(pathname==='/api/me')return reply({user:{id:'shell-owner',display_name:'Persona demo'},businesses:[{id:'shell-biz',name:'Restaurante Prueba',slug:'restaurante-prueba',color:'#147b6c',role:'owner',hero_image:'/uploads/shell-biz/hero-11111111-1111-4111-8111-111111111111.webp'}]});
    if(pathname==='/api/businesses/shell-biz/modules')return reply({orders:{enabled:true,subscription:'trial'},flowpass:{enabled:false},navigation:['services','dashboard','orders','catalog','cashier','kitchen','history','products','staff','settings','audit'],plan:{}});
    if(pathname==='/api/businesses/shell-biz/products')return reply({products:[{id:'a',name:'Café',category:'Bebidas',description:'',price_cents:4000,available:true,extras:[]}]});
    if(pathname==='/api/businesses/shell-biz/orders')return reply({orders:[]});
@@ -29,6 +29,7 @@ async function run(browserType){
   const toggle=page.locator('.mobile-toggle'),sidebar=page.locator('#kt-business-sidebar');
   await toggle.waitFor({state:'visible',timeout:12000});
   assert.equal(await sidebar.getAttribute('aria-hidden'),'true','Drawer closed initially');
+  assert.equal(await page.locator('.module-hero .kt-hero-photo').count(),1,'Business-specific hero appears on services');
   assert.equal(await sidebar.evaluate(el=>el.inert),true,'Closed drawer not keyboard focusable');
   assert.equal(await page.locator('link[href*="kiostap_integrated_shell_v18.css"]').count(),1,'Design integration loaded');
   const topbar=await page.locator('.topbar').evaluate(el=>{
@@ -65,6 +66,15 @@ async function run(browserType){
   assert.equal(await sidebar.getAttribute('aria-hidden'),'true','Navigation closes drawer');
   assert.equal(await page.locator('.product[data-id="a"]').count(),1,'Real product display remains');
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),true,'Orders desktop no overflow');
+  await toggle.click();
+  await sidebar.locator('[data-page="settings"]').click();
+  await page.locator('#hero-upload-form').waitFor({state:'visible'});
+  assert.equal(await page.locator('#logo-upload-form input[type="file"]').count(),1,'Owner can upload logo');
+  assert.equal(await page.locator('.kt-settings-hero-preview').count(),1,'Saved hero is previewed');
+  await toggle.click();
+  await sidebar.locator('[data-page="dashboard"]').click();
+  assert.equal(await page.locator('.kt-dashboard-hero .kt-hero-photo').count(),1,'Business hero appears in dashboard');
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),true,'Branding layout no desktop overflow');
 
   await page.setViewportSize({width:390,height:844});
   await page.waitForTimeout(150);
