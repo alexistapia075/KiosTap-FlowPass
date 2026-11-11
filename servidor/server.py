@@ -1530,6 +1530,14 @@ def brand_contrast_v21_js():
 def brand_contrast_v21_css():
     return FileResponse(WEB/'brand_contrast_v21.css',media_type='text/css',headers={'Cache-Control':'public, max-age=300'})
 
+@app.get('/flowpass_unified_shell_v22.css')
+def flowpass_unified_shell_v22_css():
+    return FileResponse(WEB/'flowpass_unified_shell_v22.css',media_type='text/css',headers={'Cache-Control':'public, max-age=300'})
+
+@app.get('/flowpass_unified_shell_v22.js')
+def flowpass_unified_shell_v22_js():
+    return FileResponse(WEB/'flowpass_unified_shell_v22.js',media_type='application/javascript',headers={'Cache-Control':'public, max-age=300'})
+
 @app.get('/flowpass_prismatic_v21.css')
 def flowpass_prismatic_v21_css():
     return FileResponse(WEB/'flowpass_prismatic_v21.css',media_type='text/css',headers={'Cache-Control':'public, max-age=300'})
