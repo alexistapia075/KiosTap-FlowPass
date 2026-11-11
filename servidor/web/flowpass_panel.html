@@ -564,8 +564,36 @@ ${(ag.blocks||[]).map(b=>`<div class="fp-fin-listrow"><div><strong>${esc(pros.fi
  fpRestoreDrafts();
  if(finTab==='comisiones')fpUpdatePayout();
 }
-async function reloadFinance(){if(!bid||!data)return;fin=await api('/flowpass/businesses/'+encodeURIComponent(bid)+'/finance');if(finTab==='reportes'){dailyReport=await api('/flowpass/businesses/'+encodeURIComponent(bid)+'/finance/reports'+(reportFromDay||reportToDay?'?'+new URLSearchParams({...reportFromDay?{from_day:reportFromDay}:{},...reportToDay?{to_day:reportToDay}:{}}):''));}if(finTab==='agenda'||finTab==='personal'){appointmentData=await api('/flowpass/businesses/'+encodeURIComponent(bid)+'/appointments?day='+encodeURIComponent(appointmentDay));reminderData=await api('/flowpass/businesses/'+encodeURIComponent(bid)+'/appointments/reminders?day='+encodeURIComponent(appointmentDay));reminderQueue=await api('/flowpass/businesses/'+encodeURIComponent(bid)+'/appointments/reminders/queue');reminderPrefs=await api('/flowpass/businesses/'+encodeURIComponent(bid)+'/appointments/reminders/preferences');}combinedReport=null;
- try{const modules=await api('/businesses/'+encodeURIComponent(bid)+'/modules');if(modules.orders?.enabled)combinedReport=await api('/businesses/'+encodeURIComponent(bid)+'/reports')}catch{}finRender()}
+let financeLoadSequence=0;
+async function reloadFinance(){
+ if(!bid||!data)return;
+ const requestedBid=bid,requestedTab=finTab,requestedDay=appointmentDay;
+ const sequence=++financeLoadSequence,base='/flowpass/businesses/'+encodeURIComponent(requestedBid);
+ const pFin=api(base+'/finance');
+ const pReport=requestedTab==='reportes'?
+  api(base+'/finance/reports'+(reportFromDay||reportToDay?'?'+new URLSearchParams({...reportFromDay?{from_day:reportFromDay}:{},...reportToDay?{to_day:reportToDay}:{}}):'')):
+  Promise.resolve(null);
+ const pAgenda=['agenda','personal'].includes(requestedTab)?
+  Promise.all([
+   api(base+'/appointments?day='+encodeURIComponent(requestedDay)),
+   api(base+'/appointments/reminders?day='+encodeURIComponent(requestedDay)),
+   api(base+'/appointments/reminders/queue'),
+   api(base+'/appointments/reminders/preferences')
+  ]):Promise.resolve(null);
+ const pCombined=api('/businesses/'+encodeURIComponent(requestedBid)+'/modules')
+  .then(modules=>modules.orders?.enabled?
+   api('/businesses/'+encodeURIComponent(requestedBid)+'/reports'):null)
+  .catch(()=>null);
+ const [nextFin,nextReport,nextAgenda,nextCombined]=await Promise.all([pFin,pReport,pAgenda,pCombined]);
+ // A second tap or business switch must not paint an old tab on top of
+ // the page the user now sees.
+ if(sequence!==financeLoadSequence||requestedBid!==bid)return;
+ fin=nextFin;
+ if(requestedTab==='reportes')dailyReport=nextReport;
+ if(nextAgenda)[appointmentData,reminderData,reminderQueue,reminderPrefs]=nextAgenda;
+ combinedReport=nextCombined;
+ finRender();
+}
 function chargeFromTicket(id){try{sessionStorage.removeItem(fpDraftPrefix+encodeURIComponent(bid)+':cobrar:fp-fin-charge')}catch{}const t=[...(data?.active||[]),...(data?.recent||[])].find(x=>x.id===id);if(!t||!['serving','done'].includes(t.status)||t.paid){toast('Este turno no está disponible para cobrar',true);return;}pendingCharge=null;ticketToCharge=id;finTab='cobrar';reloadFinance().then(()=>{finRender();financeWorkspace.scrollIntoView({behavior:'smooth',block:'start'})}).catch(err=>toast(err.message,true));}
 qs('#recent').addEventListener('click',e=>{const button=e.target.closest('[data-fin-charge-ticket]');if(button)chargeFromTicket(button.dataset.finChargeTicket)});
 qs('#queue').addEventListener('click',e=>{const button=e.target.closest('[data-fin-charge-ticket]');if(button)chargeFromTicket(button.dataset.finChargeTicket)});
