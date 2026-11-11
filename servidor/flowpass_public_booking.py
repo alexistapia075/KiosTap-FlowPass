@@ -218,4 +218,4 @@ def attach_public_booking(app, connection, public_business, require_license, aud
 
     @app.get('/flowpass-reservar/{slug}')
     def public_booking_page(slug:str):
-        return FileResponse(web_dir/'flowpass_reservar.html')
+        return FileResponse(web_dir/'flowpass_reservar.html',headers={'Cache-Control':'no-store, max-age=0, must-revalidate'})
