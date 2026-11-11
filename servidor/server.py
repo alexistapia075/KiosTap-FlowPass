@@ -17,7 +17,7 @@ from fastapi import FastAPI, Request, HTTPException, Depends, File, UploadFile, 
 from fastapi.responses import JSONResponse, FileResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, EmailStr
-from PIL import Image, UnidentifiedImageError
+from PIL import Image, ImageOps, UnidentifiedImageError
 Image.MAX_IMAGE_PIXELS = 20_000_000
 import qrcode
 from openpyxl import Workbook
@@ -1124,6 +1124,8 @@ async def upload_business_hero(req: Request, bid: str, file: UploadFile = File(.
         source = Image.open(io.BytesIO(raw))
         if source.format not in ('PNG', 'JPEG', 'WEBP') or getattr(source, 'is_animated', False):
             fail(400, 'Usa una imagen PNG, JPG o WebP estática')
+        # iPhone JPEG EXIF orientation must be applied before stripping metadata.
+        source = ImageOps.exif_transpose(source)
         source.thumbnail((1800, 1000))
         # Re-encode without client metadata or EXIF.
         image = source.convert('RGB')
