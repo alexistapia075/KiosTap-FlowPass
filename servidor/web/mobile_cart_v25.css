@@ -1,0 +1,180 @@
+/* V25 — KiosTap mobile order cart, floating window above the viewport.
+   Unlike v23 this lives directly under BODY. No transformed page ancestor can
+   swallow fixed positioning, touches, or z-index. Desktop cart is unchanged. */
+@media(max-width:760px){
+ body[data-kt-surface="operator"] #kt-mobile-cart-portal-v25{
+  display:block!important;
+  position:fixed!important;
+  inset:0!important;
+  z-index:70!important; /* above bottom tabs (40), below confirmation modal (95) */
+  isolation:isolate;
+  pointer-events:none!important;
+  width:100vw!important;
+  max-width:100vw!important;
+  height:100dvh!important;
+  margin:0!important;
+  padding:0!important;
+  transform:none!important;
+  contain:layout style;
+ }
+ body[data-kt-surface="operator"] #kt-mobile-cart-portal-v25 .quick-order-backdrop{
+  position:fixed!important;
+  inset:0!important;
+  z-index:1!important;
+  display:block!important;
+  background:rgba(11,35,27,.50)!important;
+  -webkit-backdrop-filter:blur(5px);
+  backdrop-filter:blur(5px);
+  opacity:0;visibility:hidden;pointer-events:none!important;
+  transition:opacity .19s ease,visibility .19s ease;
+ }
+ body[data-kt-surface="operator"] #kt-mobile-cart-portal-v25 .quick-order-backdrop.is-open{
+  opacity:1!important;visibility:visible!important;pointer-events:auto!important;
+ }
+ body[data-kt-surface="operator"] #kt-mobile-cart-portal-v25 .quick-order-cart{
+  display:flex!important;
+  flex-direction:column!important;
+  gap:13px!important;
+  position:fixed!important;
+  left:50%!important;
+  right:auto!important;
+  top:auto!important;
+  bottom:calc(102px + env(safe-area-inset-bottom))!important;
+  z-index:2!important;
+  width:calc(100vw - 26px)!important;
+  max-width:510px!important;
+  height:min(72dvh,640px)!important;
+  min-height:0!important;
+  max-height:calc(100dvh - 142px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;
+  padding:20px 18px 18px!important;
+  box-sizing:border-box!important;
+  border:1px solid rgba(255,255,255,.93)!important;
+  border-radius:25px!important;
+  background:linear-gradient(145deg,rgba(255,255,255,.98),rgba(238,251,244,.97))!important;
+  color:#1a4334!important;
+  box-shadow:0 25px 80px rgba(4,41,29,.35),inset 0 1px #fff!important;
+  -webkit-backdrop-filter:blur(22px) saturate(140%)!important;
+  backdrop-filter:blur(22px) saturate(140%)!important;
+  transform:translate(-50%,18px) scale(.97)!important;
+  opacity:0!important;visibility:hidden!important;pointer-events:none!important;
+  overflow-y:auto!important;overflow-x:hidden!important;
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior:contain;
+  transition:opacity .22s ease,transform .22s ease,visibility .22s!important;
+ }
+ body[data-kt-surface="operator"] #kt-mobile-cart-portal-v25 .quick-order-cart.is-open{
+  transform:translate(-50%,0) scale(1)!important;
+  opacity:1!important;
+  visibility:visible!important;
+  pointer-events:auto!important;
+ }
+ body[data-kt-surface="operator"] #kt-mobile-cart-portal-v25 .quick-order-bar{
+  position:fixed!important;
+  left:auto!important;
+  right:14px!important;
+  bottom:calc(90px + env(safe-area-inset-bottom))!important;
+  z-index:3!important;
+  width:max-content!important;
+  max-width:min(285px,calc(100vw - 28px))!important;
+  min-height:51px!important;
+  display:flex!important;
+  justify-content:center!important;
+  align-items:center!important;
+  gap:8px!important;
+  padding:10px 15px!important;
+  margin:0!important;
+  border:1px solid rgba(204,255,227,.44)!important;
+  border-radius:19px!important;
+  background:linear-gradient(128deg,rgba(13,65,46,.96),rgba(30,116,85,.94))!important;
+  color:white!important;
+  box-shadow:0 14px 36px rgba(17,62,45,.28),inset 0 1px rgba(255,255,255,.25)!important;
+  -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
+  font-size:13px!important;
+  overflow:hidden;
+  visibility:visible!important;opacity:1!important;pointer-events:auto!important;
+  -webkit-tap-highlight-color:transparent;
+  touch-action:manipulation;
+ }
+ body[data-kt-surface="operator"] #kt-mobile-cart-portal-v25 .quick-order-bar span{
+  display:inline-flex;align-items:center;white-space:nowrap!important;
+  max-width:none!important;font-size:14px!important;
+  color:#f4fff8!important;font-weight:850!important;
+ }
+ body[data-kt-surface="operator"] #kt-mobile-cart-portal-v25 .quick-order-bar strong{
+  display:inline!important;white-space:nowrap!important;
+  max-width:none!important;font-size:12px!important;
+  color:#f4fff8!important;letter-spacing:0;
+ }
+ body[data-kt-surface="operator"].kt-mobile-cart-open-v25 #kt-mobile-cart-portal-v25 .quick-order-bar{
+  visibility:hidden!important;opacity:0!important;pointer-events:none!important;
+ }
+ body[data-kt-surface="operator"] #kt-mobile-cart-portal-v25 .cart-title{
+  display:flex;align-items:center;justify-content:space-between;
+  gap:8px;flex:0 0 auto;margin:0!important;
+  padding-bottom:11px;border-bottom:1px solid rgba(79,131,99,.16);
+ }
+ body[data-kt-surface="operator"] #kt-mobile-cart-portal-v25 .cart-title h3{
+  font-size:17px!important;line-height:1.2;margin:0;color:#143f30;
+ }
+ body[data-kt-surface="operator"] #kt-mobile-cart-portal-v25 .cart-title p{
+  font-size:11px!important;margin:5px 0 0;color:#527c67;
+ }
+ body[data-kt-surface="operator"] #kt-mobile-cart-portal-v25 .quick-cart-close{
+  display:inline-flex!important;align-items:center;justify-content:center;
+  flex:0 0 auto;min-height:42px!important;padding:9px 12px!important;
+  border-radius:13px!important;font-size:12px!important;
+  border:1px solid rgba(64,126,94,.3)!important;
+  color:#164a36!important;background:rgba(227,247,234,.84)!important;
+ }
+ body[data-kt-surface="operator"] #kt-mobile-cart-portal-v25 .cart-lines{
+  min-width:0;max-height:none!important;overflow:visible!important;
+  flex:0 0 auto;
+ }
+ body[data-kt-surface="operator"] #kt-mobile-cart-portal-v25 .cloud-cart-line{
+  min-width:0;flex-wrap:wrap;gap:8px!important;
+ }
+ body[data-kt-surface="operator"] #kt-mobile-cart-portal-v25 .cart-line-body{min-width:0;flex:1 1 150px}
+ body[data-kt-surface="operator"] #kt-mobile-cart-portal-v25 .cart-line-right{min-width:0}
+ body[data-kt-surface="operator"] #kt-mobile-cart-portal-v25 .cart-service{
+  min-width:0;max-width:100%;
+ }
+ body[data-kt-surface="operator"] #kt-mobile-cart-portal-v25 :is(input,select){
+  min-width:0;max-width:100%;width:100%;font-size:16px!important;
+  box-sizing:border-box;
+ }
+ body[data-kt-surface="operator"] #kt-mobile-cart-portal-v25 .cart-total{
+  flex:0 0 auto;
+  position:sticky!important;
+  bottom:-19px!important;
+  z-index:3!important;
+  margin-top:auto!important;
+  padding:14px 0 calc(13px + env(safe-area-inset-bottom) * .15)!important;
+  background:linear-gradient(0deg,rgba(244,253,247,1) 77%,rgba(244,253,247,.94))!important;
+  border-top:1px solid rgba(66,140,105,.18);
+  box-shadow:0 -9px 18px rgba(237,250,242,.91)!important;
+ }
+ body[data-kt-surface="operator"] #kt-mobile-cart-portal-v25 .checkout-btn{
+  width:100%;min-height:49px!important;
+ }
+ body[data-kt-surface="operator"] #page-content:has(#quick-order){
+  padding-bottom:calc(154px + env(safe-area-inset-bottom))!important;
+ }
+}
+/* Make the compact cart available on the smallest iPhone SE without clipping. */
+@media(max-width:365px){
+ body[data-kt-surface="operator"] #kt-mobile-cart-portal-v25 .quick-order-bar{
+  right:11px!important;padding:9px 12px!important;gap:5px!important;
+ }
+ body[data-kt-surface="operator"] #kt-mobile-cart-portal-v25 .quick-order-bar strong{font-size:11px!important}
+ body[data-kt-surface="operator"] #kt-mobile-cart-portal-v25 .quick-order-cart{
+  width:calc(100vw - 18px)!important;
+  padding:15px 13px 14px!important;
+  bottom:calc(93px + env(safe-area-inset-bottom))!important;
+ }
+}
+@media(prefers-reduced-motion:reduce){
+ body[data-kt-surface="operator"] #kt-mobile-cart-portal-v25 :is(.quick-order-backdrop,.quick-order-cart){transition:none!important}
+}
+@media print{
+ #kt-mobile-cart-portal-v25{display:none!important}
+}
