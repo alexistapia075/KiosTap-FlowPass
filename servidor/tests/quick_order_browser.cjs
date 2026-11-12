@@ -67,7 +67,16 @@ async function check(browserType){
   assert.match(await page.locator('.quick-order-bar').innerText(),/🛒\s*2\b/);
   assert.match(await page.locator('.quick-order-bar').innerText(),/\$90/);
   await page.locator('.quick-order-bar').click();
-  assert.equal(await page.locator('.quick-order-cart').evaluate(el=>el.classList.contains('is-open')),true,'Mobile cart is a sheet');
+  assert.equal(await page.locator('.quick-order-cart').evaluate(el=>el.classList.contains('is-open')),true,'Mobile cart opens on first tap');
+  assert.equal(await page.locator('#quick-order-cart').isVisible(),true);
+  assert.equal(await page.locator('#quick-order-cart').getAttribute('aria-modal'),'true');
+  const geometry=await page.evaluate(()=>{
+    const r=document.querySelector('#quick-order-cart').getBoundingClientRect();
+    const navigation=document.querySelector('.mobile-bottom').getBoundingClientRect();
+    return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,navTop:navigation.top};
+  });
+  assert(geometry.left>=0&&geometry.right<=390,'Cart stays within horizontal viewport');
+  assert(geometry.bottom<=geometry.navTop+4,'Cart does not cover bottom navigation');
   await page.locator('[data-op="cart-qty"][data-index="0"][data-delta="1"]').click();
   assert.match(await page.locator('.quick-cart-qty span').first().innerText(),/3/,'Adjust quantity without removing item');
   await page.locator('#quick-order-cart [data-op="cart-close"]').click();
@@ -104,6 +113,8 @@ async function check(browserType){
   assert.equal(await page.locator('#quick-order-cart [data-op="checkout"]').isDisabled(),true);
 
   await page.setViewportSize({width:1280,height:760});
+  await page.waitForFunction(()=>!document.getElementById('kt-mobile-cart-portal-v25'));
+
   assert.equal(await page.locator('.quick-order-bar').isVisible(),false,'Desktop shows cart beside catalog, no floating bar');
   assert.equal(await page.locator('#quick-order-cart').isVisible(),true,'Desktop cart visible');
   console.log(browserType.name()+': categorías, búsqueda, alta rápida, carrito, extras, persistencia y envío correctos');
