@@ -38,6 +38,17 @@ async function check(browserType){
   await page.goto('http://127.0.0.1:8765/premium_online.html',{waitUntil:'domcontentloaded'});
   await enterOrders();
   assert.equal(await page.locator('#quick-order-products .product').count(),3,'Show every real catalog product');
+  const portal=page.locator('#kt-mobile-cart-portal-v25');
+  await portal.waitFor({state:'attached'});
+  assert.equal(await portal.evaluate(el=>el.parentElement===document.body),true,'Cart must be outside the animated app');
+  assert.equal(await page.locator('#quick-order-cart').isVisible(),false,'Cart starts closed');
+  const layout=await page.locator('#quick-order-cart').evaluate(el=>({
+    position:getComputedStyle(el).position,z:getComputedStyle(el.parentElement).zIndex,
+    left:el.getBoundingClientRect().left,right:el.getBoundingClientRect().right
+  }));
+  assert.equal(layout.position,'fixed');
+  assert(layout.left>=0&&layout.right<=390,'iPhone cart is within viewport');
+  assert(Number(layout.z)>=80,'Portal is above bottom tabs');
 
   // Categories and accent-insensitive search must not rebuild the search input.
   await page.locator('[data-op="order-category"][data-category="Bebidas"]').click();
