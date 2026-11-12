@@ -148,7 +148,7 @@
   bottom:-19px!important;
   z-index:3!important;
   margin-top:auto!important;
-  padding:14px 0 calc(13px + env(safe-area-inset-bottom) * .15)!important;
+  padding:14px 0 13px!important;
   background:linear-gradient(0deg,rgba(244,253,247,1) 77%,rgba(244,253,247,.94))!important;
   border-top:1px solid rgba(66,140,105,.18);
   box-shadow:0 -9px 18px rgba(237,250,242,.91)!important;
