@@ -8,6 +8,8 @@ on:
       - 'servidor/web/planes.html'
       - 'servidor/web/visual_feedback_v4.js'
       - 'servidor/web/iphone_layout_v23.css'
+      - 'servidor/web/mobile_cart_v25.css'
+      - 'servidor/tests/mobile_cart_v25.cjs'
       - 'servidor/tests/safari_first_tap_v24.cjs'
       - 'servidor/tests/iphone_layout_v23_browser.cjs'
       - 'servidor/web/premium.css'
@@ -42,6 +44,7 @@ jobs:
           node --check servidor/web/visual_feedback_v4.js
           node --check servidor/tests/iphone_layout_v23_browser.cjs
           node --check servidor/tests/quick_order_browser.cjs
+          node servidor/tests/mobile_cart_v25.cjs
           node --check servidor/tests/kiostap_phase1_visual_browser.cjs
           node --check servidor/tests/kiostap_shell_v18_browser.cjs
       - name: Run quick-order regression in Chromium and WebKit
