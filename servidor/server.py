@@ -1530,6 +1530,11 @@ def brand_contrast_v21_js():
 def brand_contrast_v21_css():
     return FileResponse(WEB/'brand_contrast_v21.css',media_type='text/css',headers={'Cache-Control':'public, max-age=300'})
 
+@app.get('/mobile_cart_v25.css')
+def mobile_cart_v25_css():
+    return FileResponse(WEB/'mobile_cart_v25.css',media_type='text/css',
+                        headers={'Cache-Control':'public, max-age=300'})
+
 @app.get('/iphone_layout_v23.css')
 def iphone_layout_v23_css():
     return FileResponse(WEB/'iphone_layout_v23.css',media_type='text/css',

@@ -38,6 +38,17 @@ async function check(browserType){
   await page.goto('http://127.0.0.1:8765/premium_online.html',{waitUntil:'domcontentloaded'});
   await enterOrders();
   assert.equal(await page.locator('#quick-order-products .product').count(),3,'Show every real catalog product');
+  const portal=page.locator('#kt-mobile-cart-portal-v25');
+  await portal.waitFor({state:'attached'});
+  assert.equal(await portal.evaluate(el=>el.parentElement===document.body),true,'Cart must be outside the animated app');
+  assert.equal(await page.locator('#quick-order-cart').isVisible(),false,'Cart starts closed');
+  const layout=await page.locator('#quick-order-cart').evaluate(el=>({
+    position:getComputedStyle(el).position,z:getComputedStyle(el.parentElement).zIndex,
+    left:el.getBoundingClientRect().left,right:el.getBoundingClientRect().right
+  }));
+  assert.equal(layout.position,'fixed');
+  assert(layout.left>=0&&layout.right<=390,'iPhone cart is within viewport');
+  assert(Number(layout.z)>=80,'Portal is above bottom tabs');
 
   // Categories and accent-insensitive search must not rebuild the search input.
   await page.locator('[data-op="order-category"][data-category="Bebidas"]').click();
@@ -53,10 +64,19 @@ async function check(browserType){
   // Add a plain item with one touch and merge successive touches into one line.
   await page.locator('.product[data-id="coffee"] [data-op="quick-add"]').click();
   await page.locator('.product[data-id="coffee"] [data-op="quick-add"]').click();
-  assert.match(await page.locator('.quick-order-bar').innerText(),/2 artículos/);
+  assert.match(await page.locator('.quick-order-bar').innerText(),/🛒\s*2\b/);
   assert.match(await page.locator('.quick-order-bar').innerText(),/\$90/);
   await page.locator('.quick-order-bar').click();
-  assert.equal(await page.locator('.quick-order-cart').evaluate(el=>el.classList.contains('is-open')),true,'Mobile cart is a sheet');
+  assert.equal(await page.locator('.quick-order-cart').evaluate(el=>el.classList.contains('is-open')),true,'Mobile cart opens on first tap');
+  assert.equal(await page.locator('#quick-order-cart').isVisible(),true);
+  assert.equal(await page.locator('#quick-order-cart').getAttribute('aria-modal'),'true');
+  const geometry=await page.evaluate(()=>{
+    const r=document.querySelector('#quick-order-cart').getBoundingClientRect();
+    const navigation=document.querySelector('.mobile-bottom').getBoundingClientRect();
+    return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,navTop:navigation.top};
+  });
+  assert(geometry.left>=0&&geometry.right<=390,'Cart stays within horizontal viewport');
+  assert(geometry.bottom<=geometry.navTop+4,'Cart does not cover bottom navigation');
   await page.locator('[data-op="cart-qty"][data-index="0"][data-delta="1"]').click();
   assert.match(await page.locator('.quick-cart-qty span').first().innerText(),/3/,'Adjust quantity without removing item');
   await page.locator('#quick-order-cart [data-op="cart-close"]').click();
@@ -64,7 +84,7 @@ async function check(browserType){
   // Reopening the application must preserve the unsubmitted ticket.
   await page.reload({waitUntil:'domcontentloaded'});
   await enterOrders();
-  assert.match(await page.locator('.quick-order-bar').innerText(),/3 artículos/,'Local draft survives refresh');
+  assert.match(await page.locator('.quick-order-bar').innerText(),/🛒\s*3\b/,'Local draft survives refresh');
   assert.match(await page.locator('.quick-order-bar').innerText(),/\$135/,'Draft total survives refresh');
 
   // Customize a different product with a chosen extra and free-text note.
@@ -73,7 +93,7 @@ async function check(browserType){
   await page.locator('#cloud-note').fill('Sin azúcar');
   await page.locator('.product[data-id="latte"] [data-op="qty-up"]').click();
   await page.locator('.product[data-id="latte"] [data-op="cart-add"]').click();
-  assert.match(await page.locator('.quick-order-bar').innerText(),/5 artículos/);
+  assert.match(await page.locator('.quick-order-bar').innerText(),/🛒\s*5\b/);
   assert.match(await page.locator('.quick-order-bar').innerText(),/\$275/);
 
   // Check the same cart and order metadata are submitted to existing secure endpoints.
@@ -81,7 +101,7 @@ async function check(browserType){
   await page.locator('#order-table').selectOption('t1');
   await page.locator('#order-customer').fill('Laura');
   await page.locator('#quick-order-cart [data-op="checkout"]').click();
-  await page.waitForFunction(()=>document.querySelector('.quick-order-bar')?.textContent?.includes('0 artículos'));
+  await page.waitForFunction(()=>/🛒\s*0\b/.test(document.querySelector('.quick-order-bar')?.textContent||''));
   assert.equal(postBodies.length,1,'Must submit precisely one order');
   assert.equal(postBodies[0].table_id,'t1');
   assert.equal(postBodies[0].customer,'Laura');
@@ -93,6 +113,8 @@ async function check(browserType){
   assert.equal(await page.locator('#quick-order-cart [data-op="checkout"]').isDisabled(),true);
 
   await page.setViewportSize({width:1280,height:760});
+  await page.waitForFunction(()=>!document.getElementById('kt-mobile-cart-portal-v25'));
+
   assert.equal(await page.locator('.quick-order-bar').isVisible(),false,'Desktop shows cart beside catalog, no floating bar');
   assert.equal(await page.locator('#quick-order-cart').isVisible(),true,'Desktop cart visible');
   console.log(browserType.name()+': categorías, búsqueda, alta rápida, carrito, extras, persistencia y envío correctos');

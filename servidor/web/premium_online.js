@@ -349,23 +349,73 @@ function servicesPage(){const mod=state.modules||{},flow=mod.flowpass||{},orders
  </div>${owner?`<section class="module-redeem"><div><span class="eyebrow">LICENCIAS Y RENOVACIONES</span><h2>¿Tienes un código de activación?</h2><p>Introduce el código que te entregó KiosTap para activar o renovar el plan completo de tu empresa. El código indica si contrataste FlowPass, KiosTap o ambos.</p></div><form id="module-redeem-form" class="module-redeem-form"><label for="module-license-code">Código de licencia</label><input id="module-license-code" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="100" placeholder="KT-PLAN-XXXXXX-XXXXXX-XXXXXX-XXXXXX" required><button class="btn" type="submit">Activar licencia →</button></form><small>Los códigos son de un solo uso, están vinculados a esta empresa y se verifican online.</small></section>`:`<div class="module-redeem module-for-staff"><strong>¿Necesitas activar FlowPass?</strong><p>Solicita al propietario de tu empresa que introduzca el código de licencia.</p></div>`}`;
 }
 
-function render(){if(!state.token){displayAuth();return;}const orderScroll=$('#app')?.dataset.page==='orders'&&state.page==='orders'?window.scrollY:null;const sidebarScroll=$('#kt-business-sidebar')?.scrollTop??0;const b=business();const selectedBrand=/^#[0-9a-fA-F]{6}$/.test(b.color||'')?b.color:'#177b62';document.documentElement.style.setProperty('--brand',selectedBrand);globalThis.KiosTapBrand?.apply(selectedBrand);document.body.dataset.role=state.role;
+/* V25: Safari positions fixed elements against transformed ancestors during
+   animation. Keep the mobile cart OUTSIDE #app, in a viewport-level portal.
+   The actual cart DOM and existing data-op actions are preserved. */
+function syncMobileCartPortal(){
+ document.getElementById('kt-mobile-cart-portal-v25')?.remove();
+ document.body.classList.remove('kt-mobile-cart-open-v25');
+ if(state.page!=='orders'||!can('owner','platform')||!window.matchMedia('(max-width: 760px)').matches)return;
+ const cart=document.getElementById('quick-order-cart');
+ const backdrop=document.querySelector('.quick-order-backdrop');
+ const toggle=document.querySelector('.quick-order-bar');
+ if(!cart||!backdrop||!toggle)return;
+ const root=document.createElement('div');
+ root.id='kt-mobile-cart-portal-v25';
+ root.className='quick-order kt-mobile-cart-portal-v25';
+ root.append(backdrop,cart,toggle);
+ document.body.appendChild(root);
+ const opened=!!state.cartOpen;
+ document.body.classList.toggle('kt-mobile-cart-open-v25',opened);
+ cart.setAttribute('role','dialog');
+ cart.setAttribute('aria-modal',String(opened));
+ cart.setAttribute('aria-hidden',String(!opened));
+ cart.tabIndex=-1;
+ toggle.setAttribute('aria-label','Ver carrito: '+state.cart.reduce((n,l)=>n+l.quantity,0)+' artículos, '+mxn(totalCart()));
+}
+function updateCartVisibility(open){
+ state.cartOpen=!!open;
+ const cart=document.getElementById('quick-order-cart');
+ const backdrop=document.querySelector('.quick-order-backdrop');
+ const toggle=document.querySelector('.quick-order-bar');
+ cart?.classList.toggle('is-open',state.cartOpen);
+ backdrop?.classList.toggle('is-open',state.cartOpen);
+ toggle?.setAttribute('aria-expanded',String(state.cartOpen));
+ cart?.setAttribute('aria-modal',String(state.cartOpen));
+ cart?.setAttribute('aria-hidden',String(!state.cartOpen));
+ document.body.classList.toggle('kt-mobile-cart-open-v25',state.cartOpen&&!!document.getElementById('kt-mobile-cart-portal-v25'));
+ if(state.cartOpen){
+  requestAnimationFrame(()=>cart?.querySelector('.quick-cart-close')?.focus({preventScroll:true}));
+ }else if(toggle&&document.getElementById('kt-mobile-cart-portal-v25')){
+  toggle.focus({preventScroll:true});
+ }
+}
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&state.cartOpen&&document.getElementById('kt-mobile-cart-portal-v25')){
+  e.preventDefault();updateCartVisibility(false);
+ }
+});
+const mobileCartBreakpoint=window.matchMedia('(max-width: 760px)');
+if(mobileCartBreakpoint.addEventListener)mobileCartBreakpoint.addEventListener('change',()=>{if(state.token&&state.page==='orders')render()});
+else if(mobileCartBreakpoint.addListener)mobileCartBreakpoint.addListener(()=>{if(state.token&&state.page==='orders')render()});
+function render(){if(!state.token){document.getElementById('kt-mobile-cart-portal-v25')?.remove();document.body.classList.remove('kt-mobile-cart-open-v25');displayAuth();return;}const orderScroll=$('#app')?.dataset.page==='orders'&&state.page==='orders'?window.scrollY:null;const sidebarScroll=$('#kt-business-sidebar')?.scrollTop??0;const b=business();const selectedBrand=/^#[0-9a-fA-F]{6}$/.test(b.color||'')?b.color:'#177b62';document.documentElement.style.setProperty('--brand',selectedBrand);globalThis.KiosTapBrand?.apply(selectedBrand);document.body.dataset.role=state.role;
   if(!allowedPages().includes(state.page))state.page='services';const ns=nav();
   $('#app').innerHTML=`<div class="app kt-integrated-shell"><div class="backdrop ${state.mobile?'show':''}" data-op="hide-menu" aria-hidden="true"></div><aside id="kt-business-sidebar" class="sidebar ${state.mobile?'open':''}" aria-label="Menú de navegación de KiosTap" aria-hidden="${!state.mobile}" ${state.mobile?'':'inert'}>
-    <div class="logo"><img class="logo-mark" src="/kiostap-logo-official-64.png?v=2" alt="Logo oficial de KiosTap" width="42" height="42" style="object-fit:cover;border-radius:13px"><div><div class="logo-title">KiosTap</div><div class="logo-sub">Business Studio · V24</div></div><button type="button" class="kt-drawer-close" data-op="hide-menu" aria-label="Cerrar menú" title="Cerrar menú">×</button></div>
+    <div class="logo"><img class="logo-mark" src="/kiostap-logo-official-64.png?v=2" alt="Logo oficial de KiosTap" width="42" height="42" style="object-fit:cover;border-radius:13px"><div><div class="logo-title">KiosTap</div><div class="logo-sub">Business Studio · V25</div></div><button type="button" class="kt-drawer-close" data-op="hide-menu" aria-label="Cerrar menú" title="Cerrar menú">×</button></div>
     <div class="sb-cap">${can('platform')?'CONTROL GLOBAL':'ESTABLECIMIENTO'}</div>
     <button class="business-select" data-op="business-picker"><span class="biz-avatar">${esc(b.logo?'🏬':'🍽️')}</span><span style="min-width:0;flex:1"><strong>${esc(b.name)}</strong><small>${esc(can('platform')?'Todos tus establecimientos':'Espacio seguro')}</small></span>${state.businesses.length>1?'⌄':''}</button>
     <div class="sb-cap" style="margin-top:24px">Tu espacio</div><nav class="nav">${ns.map(([id,icon,name])=>`<button class="nav-item ${state.page===id?'active':''}" data-op="nav" data-page="${id}"><span class="ico">${icon}</span><span>${esc(name)}</span>${id==='cashier'&&state.orders.filter(x=>x.status==='pending').length?`<span class="nav-count">${state.orders.filter(x=>x.status==='pending').length}</span>`:''}</button>`).join('')}</nav>
     ${state.modules?.orders?.enabled&&(can('owner','platform')||allowedPages().includes('orders')||allowedPages().includes('cashier'))?`<a class="nav-item" href="/mesas?business=${encodeURIComponent(state.bid)}" style="margin:10px 8px;display:flex;gap:9px;text-decoration:none"><span class="ico">▦</span><span>Mesas y cuentas ↗</span></a><a class="nav-item" href="/instalar">Instalar aplicación ↗</a>${state.role==='owner'?`<button class="nav-item" data-op="offline-prepare">Preparar borrador sin conexión</button>`:''}`:''}
     ${state.modules?.orders?.enabled&&can('owner','platform')?`<a class="nav-item" href="/inventario?business=${encodeURIComponent(state.bid)}" style="margin:10px 8px;display:flex;align-items:center;gap:9px;text-decoration:none"><span class="ico">▤</span><span>Inventario y costos ↗</span></a>`:''}
     ${state.modules?.flowpass?.enabled&&can('owner','cashier','platform')?`<button class="nav-item" data-op="flowpass-open" style="margin:16px 8px 0;border:1px solid #b8e4c64d;border-radius:12px"><span class="ico">◉</span><span>FlowPass · Turnos</span><span style="font-size:9px;opacity:.7">↗</span></button>`:''}<a class="nav-item" href="https://flowpass-clinicas.onrender.com/" target="_blank" rel="noopener noreferrer" style="margin:10px 8px;display:flex;align-items:center;gap:9px;text-decoration:none"><span class="ico">✚</span><span>FlowPass Clínicas · Piloto ↗</span></a><button type="button" class="nav-item kt-v23-mobile-alerts" data-op="enable-alerts" ${state.alertsEnabled?'disabled':''}><span class="ico">♫</span><span>${state.alertsEnabled?'Avisos activos':'Activar avisos de pedidos'}</span></button><button type="button" class="nav-item kt-v23-mobile-logout" data-op="logout"><span class="ico">↪</span><span>Salir de mi cuenta</span></button><div class="sb-bottom"><div class="local-badge"><span class="dot"></span>Servidor conectado</div><p>La sesión y los permisos se verifican en el servidor, no en este navegador. Guarda tus contraseñas en un lugar seguro.</p></div>
-    </aside><div class="main"><header class="topbar"><div style="display:flex;align-items:center;gap:12px"><button class="icon-btn mobile-toggle" data-op="show-menu" aria-label="${state.mobile?'Cerrar menú':'Abrir menú'}" aria-expanded="${state.mobile}" aria-controls="kt-business-sidebar">☰</button><div><span class="crumb">KiosTap V24 / ${esc(b.name)}</span><div class="topbar-title">${esc(titles[state.page])}</div></div></div>
+    </aside><div class="main"><header class="topbar"><div style="display:flex;align-items:center;gap:12px"><button class="icon-btn mobile-toggle" data-op="show-menu" aria-label="${state.mobile?'Cerrar menú':'Abrir menú'}" aria-expanded="${state.mobile}" aria-controls="kt-business-sidebar">☰</button><div><span class="crumb">KiosTap V25 / ${esc(b.name)}</span><div class="topbar-title">${esc(titles[state.page])}</div></div></div>
     <div class="topbar-actions"><span id="connection" class="cloud-status">● Conectando…</span><span id="online-peers" class="cloud-peers" title="Sesiones conectadas a este establecimiento">—</span><button class="btn btn-light btn-small cloud-alert-toggle" data-op="enable-alerts" ${state.alertsEnabled?'disabled':''} title="Activar notificaciones sonoras en esta pantalla">${state.alertsEnabled?'♫ Avisos activos':'♫ Activar avisos'}</button><span class="premium-role" title="${esc(roles[state.role])}">${esc(state.me?.user?.display_name||'Usuario')} · ${esc(roles[state.role])}</span><button class="btn btn-light btn-small" data-op="logout">Salir ↗</button></div></header>
     <main class="container" id="page-content">${state.offline?'<div class="cloud-alert" role="alert">⚠️ Se perdió la conexión con el servidor. Puedes consultar los últimos datos visibles, pero los cambios no se enviarán. Conserva esta pestaña abierta.</div>':''}${location.protocol==='http:'&&!['localhost','127.0.0.1'].includes(location.hostname)?'<div class="cloud-alert" role="alert">⚠️ Modo LAN de pruebas sin cifrar: usa cuentas y datos ficticios. No introduzcas contraseñas reales. Para uso comercial necesitas HTTPS.</div>':''}${!state.draftPersisted?'<div class="cloud-alert" role="alert">⚠️ El navegador no pudo guardar el borrador en este dispositivo. No cierres esta pestaña con pedidos pendientes.</div>':''}${content()}</main></div></div>
     <div class="mobile-bottom">${ns.slice(0,5).map(([id,icon,name])=>`<button data-op="nav" data-page="${id}" class="${state.page===id?'active':''}"><span class="ico">${icon}</span>${esc(name)}</button>`).join('')}</div>`;
   // Rebuilding a desktop page must not jump the independent sidebar back to the top.
   const nextSidebar=$('#kt-business-sidebar');if(nextSidebar)nextSidebar.scrollTop=sidebarScroll;
   $('#app').dataset.page=state.page;
+  syncMobileCartPortal();
   if(orderScroll!==null)window.scrollTo(0,orderScroll);
   connectionIndicator();
 }
@@ -397,7 +447,7 @@ function ordersPage(){if(!can('owner','platform'))return pageHeader('PEDIDOS · 
  `<div class="cloud-menu-grid quick-order" id="quick-order"><section class="quick-order-catalog"><div class="quick-order-heading"><strong>Productos</strong><span>Pulsa ＋ para agregar</span></div><div class="order-tools"><div class="search"><span class="search-icon">⌕</span><input id="product-search" type="search" placeholder="Buscar producto o categoría..." autocomplete="off" value="${esc(state.search)}"></div></div><div class="quick-category-row" id="order-category-row">${orderCategories().map(c=>`<button type="button" class="quick-category-chip ${state.orderCategory===c?'selected':''}" data-op="order-category" data-category="${esc(c)}" aria-pressed="${state.orderCategory===c}">${esc(c||'Todos')}</button>`).join('')}</div><div class="product-grid" id="quick-order-products">${orderProductsMarkup()}</div></section>
  <aside class="card cart quick-order-cart ${state.cartOpen?'is-open':''}" id="quick-order-cart" aria-label="Resumen del pedido"><div class="cart-title"><div><h3>🛒 Pedido actual</h3><p>Guardado automáticamente hasta confirmar.</p></div><button class="quick-cart-close" type="button" data-op="cart-close">Cerrar ✕</button></div><div class="cart-lines">${state.cart.length?state.cart.map((l,i)=>`<div class="cloud-cart-line"><div class="cart-line-body"><strong>${esc(l.name)}</strong><div class="quick-cart-qty"><button type="button" data-op="cart-qty" data-index="${i}" data-delta="-1" aria-label="Restar uno de ${esc(l.name)}" ${state.pendingSubmission||l.quantity===1?'disabled':''}>−</button><span aria-label="${l.quantity} unidades">${l.quantity}</span><button type="button" data-op="cart-qty" data-index="${i}" data-delta="1" aria-label="Agregar uno de ${esc(l.name)}" ${state.pendingSubmission||l.quantity>=99?'disabled':''}>＋</button></div><small style="display:block;color:#839786">${esc(l.extras.map(x=>x.name).join(' · '))}${l.note?' · '+esc(l.note):''}</small></div><div class="cart-line-right"><strong>${mxn(l.subtotal)}</strong><button class="link-btn red" data-op="remove" data-index="${i}" ${state.pendingSubmission?'disabled':''}>Quitar</button></div></div>`).join(''):blank('🛒','Carrito vacío','Elige tus productos favoritos.')}</div>
  <button class="btn btn-light" data-op="cart-reprice" ${state.pendingSubmission||state.offline?'disabled':''}>Actualizar precios del carrito</button><div class="cart-service"><div class="cart-label"><strong>Tipo de servicio</strong></div><div class="service-switch"><button class="${state.mode==='here'?'selected':''}" data-op="mode" data-mode="here" ${state.pendingSubmission?'disabled':''}>🍽️ Comer aquí</button><button class="${state.mode==='takeout'?'selected':''}" data-op="mode" data-mode="takeout" ${state.pendingSubmission?'disabled':''}>🥡 Para llevar</button></div><label class="customer-label" for="order-table">Mesa</label><select class="customer-input" id="order-table" ${state.mode!=='here'||state.pendingSubmission?'disabled':''}><option value="">Sin mesa</option>${state.tables.filter(t=>t.active).map(t=>`<option value="${esc(t.id)}" ${state.tableId===t.id?'selected':''}>${esc(t.name)}</option>`).join('')}</select><label class="customer-label">Referencia del pedido</label><input class="customer-input" id="order-customer" maxlength="70" ${state.pendingSubmission?'disabled':''} placeholder="Nombre o mesa (opcional)" value="${esc(state.customer)}"></div>
- <div class="cart-total"><div class="total-row" style="display:flex;justify-content:space-between;align-items:center"><span>Total</span><strong>${mxn(totalCart())}</strong></div><button class="btn checkout-btn" style="width:100%" data-op="checkout" ${state.cart.length&&!state.offline&&!state.pendingSubmission?'':'disabled'}>Confirmar pedido →</button></div></aside></div><div class="quick-order-backdrop ${state.cartOpen?'is-open':''}" data-op="cart-close"></div><button class="quick-order-bar" type="button" data-op="cart-toggle" aria-controls="quick-order-cart" aria-expanded="${state.cartOpen}"><span>🛒 ${state.cart.reduce((n,l)=>n+l.quantity,0)} artículos</span><strong>${mxn(totalCart())} · Ver pedido ↑</strong></button>`}
+ <div class="cart-total"><div class="total-row" style="display:flex;justify-content:space-between;align-items:center"><span>Total</span><strong>${mxn(totalCart())}</strong></div><button class="btn checkout-btn" style="width:100%" data-op="checkout" ${state.cart.length&&!state.offline&&!state.pendingSubmission?'':'disabled'}>Confirmar pedido →</button></div></aside></div><div class="quick-order-backdrop ${state.cartOpen?'is-open':''}" data-op="cart-close"></div><button class="quick-order-bar" type="button" data-op="cart-toggle" aria-controls="quick-order-cart" aria-expanded="${state.cartOpen}"><span>🛒 ${state.cart.reduce((n,l)=>n+l.quantity,0)}</span><strong>${mxn(totalCart())} · Ver carrito ↑</strong></button>`}
 function cashShift(){const s=state.shift;return `<div class="cash-shift-banner ${!s||s.closed_at?'closed':''}"><span class="cash-shift-avatar">▣</span><div class="cash-shift-details"><span class="cash-eyebrow">TURNO DE CAJA</span><strong>${s&&!s.closed_at?'Turno abierto':'No hay turno activo'}</strong><small>${s&&!s.closed_at?'Efectivo inicial: '+mxn(s.opening_cents):'Abre un turno para registrar cobros.'}</small></div><div class="cash-shift-balance"><span>Esperado ${s&&!s.closed_at?'ahora':'en caja'}</span><strong>${mxn(s&&!s.closed_at?s.expected_cents:0)}</strong></div>${s&&!s.closed_at?`<button class="btn btn-light" data-op="close-shift">Cerrar caja</button>`:`<button class="btn btn-light" data-op="open-shift">Abrir caja</button>`}</div>`}
 function cashierPage(){if(!can('owner','cashier','platform'))return pageHeader('CAJA · CONSULTA','Control de caja','Consulta los pedidos sin permisos para realizar cobros.')+'<div class="cloud-card-list">'+state.orders.filter(o=>o.status==='pending').map(o=>orderCard(o,'read')).join('')+'</div>';const pending=state.orders.filter(o=>o.status==='pending');const ready=state.orders.filter(o=>o.status==='ready');return pageHeader('COBRO Y ENTREGA','Control de caja','Cobrar pedidos pendientes es el único paso que los envía a Cocina.','<button class="btn btn-light" data-op="refresh">↻ Actualizar</button>')+
  cashShift()+`<div class="cloud-grid cloud-stats"><div class="card cloud-stat"><span>Pedidos sin pagar</span><strong>${pending.length}</strong></div><div class="card cloud-stat"><span>Listos para entregar</span><strong>${ready.length}</strong></div><div class="card cloud-stat"><span>Pedidos del día</span><strong>${state.orders.length}</strong></div></div>
@@ -609,11 +659,7 @@ async function handler(node){const op=node.dataset.op,id=node.dataset.id;
  }
  if(op==='order-category'){state.orderCategory=node.dataset.category||'';refreshOrderCatalog();return}
  if(op==='cart-toggle'||op==='cart-close'){
-  state.cartOpen=op==='cart-toggle'?!state.cartOpen:false;
-  $('#quick-order-cart')?.classList.toggle('is-open',state.cartOpen);
-  $('.quick-order-backdrop')?.classList.toggle('is-open',state.cartOpen);
-  $('.quick-order-bar')?.setAttribute('aria-expanded',String(state.cartOpen));
-  if(state.cartOpen)$('#quick-order-cart')?.focus();
+  updateCartVisibility(op==='cart-toggle'?!state.cartOpen:false);
   return;
  }
  if(op==='quick-add'){
