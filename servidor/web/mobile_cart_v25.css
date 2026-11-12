@@ -6,7 +6,7 @@
   display:block!important;
   position:fixed!important;
   inset:0!important;
-  z-index:70!important; /* above bottom tabs (40), below confirmation modal (95) */
+  z-index:85!important; /* above sidebar (80) and tabs (40), below confirmation modal (95) */
   isolation:isolate;
   pointer-events:none!important;
   width:100vw!important;
