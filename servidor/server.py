@@ -572,7 +572,7 @@ def business_modules(bid: str, req: Request):
 @app.post('/api/businesses/{bid}/products/import-preview')
 async def menu_import_preview(req:Request,bid:str,
                               file:UploadFile|None=File(default=None),
-                              text:str=Form(default='')):
+                              text:str=Form(default='',max_length=60000)):
     """Read-only preview. Explicit confirmation is REQUIRED before any insertion."""
     require_business(req,bid,('owner',))
     if file and file.filename:
