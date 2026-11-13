@@ -3,6 +3,7 @@ from __future__ import annotations
 import io, os, re, json, time, hmac, hashlib, secrets, base64, sqlite3, threading, asyncio, zipfile
 from collections import defaultdict, deque
 from backup_manager import create_backup, inspect_archive
+from menu_import_tools import parse_menu_import, MenuImportError, MAX_MENU_FILE_BYTES, key as menu_product_key
 from reliability_core import order_request_fingerprint
 from inventory_core import create_schema as create_inventory_schema, require_stock as settle_inventory, profitability as inventory_profitability
 from restaurant_operations import schema as restaurant_schema, resolve_table, attach_restaurant
@@ -13,10 +14,10 @@ from zoneinfo import ZoneInfo
 from pathlib import Path
 from urllib.parse import quote, urlsplit
 from uuid import uuid4
-from fastapi import FastAPI, Request, HTTPException, Depends, File, UploadFile, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, Request, HTTPException, Depends, File, Form, UploadFile, WebSocket, WebSocketDisconnect
 from fastapi.responses import JSONResponse, FileResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field, EmailStr
+from pydantic import BaseModel, Field, EmailStr, StrictInt
 from PIL import Image, ImageOps, UnidentifiedImageError
 Image.MAX_IMAGE_PIXELS = 20_000_000
 import qrcode
@@ -379,6 +380,16 @@ class ProductData(BaseModel):
     price_cents:int=Field(ge=0,le=10000000)
     available:bool=True
     extras:list[dict]=Field(default_factory=list,max_length=15)
+class BulkMenuItem(BaseModel):
+    name:str=Field(min_length=1,max_length=100)
+    category:str=Field(min_length=1,max_length=60)
+    description:str=Field(default='',max_length=200)
+    price_cents:StrictInt=Field(ge=0,le=10000000)
+    available:bool=True
+
+class BulkMenuRequest(BaseModel):
+    products:list[BulkMenuItem]=Field(min_length=1,max_length=200)
+
 class OrderLine(BaseModel):
     product_id:str
     quantity:int=Field(ge=1,le=99)
@@ -557,6 +568,70 @@ def business_modules(bid: str, req: Request):
     return {'business_id':bid,'orders':{'enabled':orders_ok,'subscription':b['subscription']},
             'flowpass':{'enabled':flow_ok,'status':status,'paid_until':ent['paid_until'] if ent else None},
             'can_redeem':True,'navigation':nav}
+
+@app.post('/api/businesses/{bid}/products/import-preview')
+async def menu_import_preview(req:Request,bid:str,
+                              file:UploadFile|None=File(default=None),
+                              text:str=Form(default='',max_length=60000)):
+    """Read-only preview. Explicit confirmation is REQUIRED before any insertion."""
+    require_business(req,bid,('owner',))
+    if file and file.filename:
+        content=await file.read(MAX_MENU_FILE_BYTES+1)
+        try:
+            parsed,errors=parse_menu_import(filename=file.filename,raw=content,pasted_text=text)
+        except MenuImportError as exc:
+            fail(400,str(exc))
+    else:
+        try:
+            parsed,errors=parse_menu_import(pasted_text=text)
+        except MenuImportError as exc:
+            fail(400,str(exc))
+    with connection() as con:
+        existing={(menu_product_key(row['name']),menu_product_key(row['category']))
+                  for row in con.execute('SELECT name,category FROM products WHERE business_id=?',(bid,))}
+    seen=set()
+    ready,rows=[],[]
+    for item in parsed:
+        identity=(menu_product_key(item['name']),menu_product_key(item['category']))
+        duplicate=identity in existing or identity in seen
+        if duplicate:
+            state='duplicate';reason='Ya existe en el negocio o se repite en el archivo'
+        else:
+            state='ready';reason=''
+            ready.append({k:v for k,v in item.items() if k!='line'})
+        seen.add(identity)
+        rows.append({**item,'status':state,'message':reason})
+    rows.extend({'line':e['line'],'name':e['name'],'status':'error','message':e['message']} for e in errors)
+    rows.sort(key=lambda row: row['line'])
+    return {'rows':rows,'products':ready,'ready_count':len(ready),
+            'duplicate_count':sum(row['status']=='duplicate' for row in rows),
+            'error_count':len(errors),'total':len(rows),
+            'limit':200}
+
+@app.post('/api/businesses/{bid}/products/import',status_code=201)
+def menu_import_commit(req:Request,bid:str,data:BulkMenuRequest):
+    """Atomic per-business insert. Existing products are never overwritten."""
+    actor,_=require_business(req,bid,('owner',))
+    with connection() as con:
+        con.execute('BEGIN IMMEDIATE')
+        existing={(menu_product_key(row['name']),menu_product_key(row['category']))
+                  for row in con.execute('SELECT name,category FROM products WHERE business_id=?',(bid,))}
+        added,skipped=[],0
+        for item in data.products:
+            name=item.name.strip();category=item.category.strip()
+            if not name or not category:fail(422,'Nombre y categoría obligatorios')
+            identity=(menu_product_key(name),menu_product_key(category))
+            if identity in existing:
+                skipped+=1
+                continue
+            pid=tid()
+            con.execute('INSERT INTO products(id,business_id,name,category,description,price_cents,available,extras,updated_at) VALUES(?,?,?,?,?,?,?,?,?)',
+                        (pid,bid,name,category,item.description.strip(),item.price_cents,int(item.available),'[]',now()))
+            existing.add(identity)
+            added.append({'id':pid,'name':name})
+        audit(con,bid,actor['id'],'menu_bulk_import',
+              {'created':len(added),'skipped_duplicate':skipped,'submitted':len(data.products)})
+    return {'created':len(added),'skipped_duplicate':skipped,'submitted':len(data.products)}
 
 @app.get('/api/businesses/{bid}/products')
 def products(req:Request,bid:str):
@@ -1529,6 +1604,10 @@ def brand_contrast_v21_js():
 @app.get('/brand_contrast_v21.css')
 def brand_contrast_v21_css():
     return FileResponse(WEB/'brand_contrast_v21.css',media_type='text/css',headers={'Cache-Control':'public, max-age=300'})
+
+@app.get('/menu_import_v26.css')
+def menu_import_v26_css():
+    return FileResponse(WEB/'menu_import_v26.css',media_type='text/css',headers={'Cache-Control':'public, max-age=300'})
 
 @app.get('/mobile_cart_v25.css')
 def mobile_cart_v25_css():

@@ -7,6 +7,7 @@ const mxn=v=>new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN'}).fo
 const pesos=v=>Math.round(Number(String(v).replace(',','.'))*100);
 const stamp=s=>{try{return new Date(s).toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'})}catch{return '--:--'}};
 const serial=()=>globalThis.crypto?.randomUUID?.()??'ml-'+Date.now()+'-'+Math.random().toString(36).slice(2);
+let menuImportPreview=null;
 const titles={services:'Mis servicios',dashboard:'Vista general',orders:'Tomar pedidos',catalog:'Menú en consulta',cashier:'Control de caja',kitchen:'Pantalla de cocina',history:'Historial de órdenes',products:'Administración del catálogo',staff:'Usuarios y contraseñas',settings:'Configuración del negocio',audit:'Registro de movimientos',platform:'Panel general'};
 const roles={platform:'Administrador general',owner:'Dueño del negocio',cashier:'Cajero · consulta y cobro',kitchen:'Personal de cocina'};
 const pages={platform:['services','platform','dashboard','orders','catalog','cashier','kitchen','history','products','staff','settings','audit'],owner:['services','dashboard','orders','catalog','cashier','kitchen','history','products','staff','settings','audit'],cashier:['services','catalog','cashier','history'],kitchen:['services','kitchen']};
@@ -16,7 +17,7 @@ const can=(...r)=>r.includes(state.role), business=()=>state.businesses.find(x=>
 function notice(msg,bad=false){const root=$('#toast-zone');if(!root)return;const e=document.createElement('div');e.className='toast'+(bad?' error':'');e.textContent=msg;root.append(e);setTimeout(()=>e.remove(),4500)}
 function errText(e){return e?.message||'Error inesperado'}
 function showModal(html){$('#overlay').innerHTML=`<div class="cloud-modal-cover" data-op="dismiss"><div class="cloud-modal" role="dialog" aria-modal="true">${html}</div></div>`}
-function closeModal(){state.modal=null;$('#overlay').innerHTML=''}
+function closeModal(){if(state.modal==='menu-import')menuImportPreview=null;state.modal=null;$('#overlay').innerHTML=''}
 function modalForm(title,description,body,button='Guardar') {showModal(`<header><h3>${esc(title)}</h3><button class="icon-btn" data-op="close-modal">✕</button></header><div class="modal-body"><p class="cloud-head-note">${esc(description)}</p><form id="cloud-form" class="cloud-form">${body}<button class="btn" type="submit">${esc(button)}</button></form></div>`)}
 function status(status){const titles={pending:'Esperando pago',paid:'En preparación',ready:'Lista para entregar',delivered:'Entregado',cancelled:'Cancelado',refunded:'Devuelto',split:'Cuenta dividida'};return `<span class="cloud-pill ${esc(status)}">${esc(titles[status]||status)}</span>`}
 function totalCart(){return state.cart.reduce((sum,x)=>sum+x.subtotal,0)}
@@ -484,7 +485,7 @@ function productsPage(){
  '<div class="kt-v23-product-foot"><span class="kt-v23-product-category">'+esc(p.category)+'</span>'+
  (editable?'<div class="kt-v23-product-controls"><button type="button" class="toggle '+(p.available?'on':'off')+'" data-op="availability" data-id="'+esc(p.id)+'" role="switch" aria-checked="'+(p.available?'true':'false')+'" aria-label="'+(p.available?'Disponible: desactivar producto':'No disponible: activar producto')+'"></button><span class="kt-stock-state '+(p.available?'is-active':'is-inactive')+'">'+(p.available?'Disponible':'No disponible')+'</span><button type="button" class="btn btn-light btn-small" data-op="edit-product" data-id="'+esc(p.id)+'">Editar</button></div>':'<strong>'+(p.available?'Disponible':'Agotado')+'</strong>')+'</div></article>'
  ).join('')+'</div>';
- return pageHeader('MENÚ E INVENTARIO','Administración del catálogo','Agrega productos y extras, cambia precios y disponibilidad.',can('owner','platform')?'<button class="btn" data-op="new-product">＋ Añadir producto</button>':'')+
+ return pageHeader('MENÚ E INVENTARIO','Administración del catálogo','Agrega productos y extras, cambia precios y disponibilidad.',can('owner','platform')?'<button class="btn" data-op="new-product">＋ Añadir producto</button><button class="btn btn-light kt-menu-import-launch" data-op="menu-import-open">⇪ Importar menú</button>':'')+
  `<div class="table-wrap kt-v23-catalog-table"><table class="cloud-table"><thead><tr><th>Producto</th><th>Categoría</th><th>Precio</th><th>Disponible</th><th>Editar</th></tr></thead><tbody>${state.products.map(p=>`<tr><td><div class="product-cell"><div class="mini-icon">${p.photo?`<img style="width:100%;height:100%;object-fit:cover" src="${esc(p.photo)}" alt="">`:'🍽️'}</div><div><strong>${esc(p.name)}</strong><small>${esc(p.description||'Sin descripción')}</small></div></div></td><td>${esc(p.category)}</td><td><strong>${mxn(p.price_cents)}</strong></td><td>${can('owner','platform')?`<button type="button" class="toggle ${p.available?'on':'off'}" data-op="availability" data-id="${esc(p.id)}" role="switch" aria-checked="${p.available?'true':'false'}" aria-label="${p.available?'Disponible: desactivar producto':'No disponible: activar producto'}" title="${p.available?'Marcar agotado':'Marcar disponible'}"></button><span class="kt-stock-state ${p.available?'is-active':'is-inactive'}">${p.available?'Disponible':'No disponible'}</span>`:p.available?'Disponible':'Agotado'}</td><td>${can('owner','platform')?`<button class="btn btn-light btn-small" data-op="edit-product" data-id="${esc(p.id)}">Editar</button>`:'Solo lectura'}</td></tr>`).join('')||'<tr><td colspan="5">Aún no hay productos</td></tr>'}</tbody></table></div>${mobileCards}`;}
 function staffPage(){
  if(!can('owner','platform'))return blank('🔒','Acceso denegado','No tienes acceso al personal.');
@@ -532,6 +533,75 @@ function platformPage(){if(!can('platform'))return blank('🔒','Acceso restring
  <p class="cloud-card-meta">${state.backupStatus?.created_at?'Último respaldo: '+esc(new Date(state.backupStatus.created_at).toLocaleString('es-MX')):'Todavía no hay un respaldo validado.'}</p>
  <p class="cloud-card-meta">${state.backupStatus?.mirror==='verificado'?'Espejo adicional comprobado.':'No hay espejo externo verificado.'}</p>
  <button class="btn btn-light" data-op="backup-now">Crear y comprobar respaldo ahora</button></div>`}
+function openMenuImporter(){
+ if(!can('owner','platform'))throw Error('Solo el propietario puede importar productos');
+ menuImportPreview=null;state.modal='menu-import';
+ showModal(`<header><h3>Importar menú de una vez</h3><button class="icon-btn" data-op="close-modal" aria-label="Cerrar importador">✕</button></header>
+ <div class="modal-body kt-menu-import">
+ <p class="cloud-head-note">Pega una lista o selecciona CSV / Excel (.xlsx). Revisa todos los precios antes de confirmar. Nada se agrega hasta pulsar Importar productos.</p>
+ <div class="kt-menu-import-tip"><strong>Formato rápido</strong><code>Café | Bebidas | 50 | Café americano</code><code>Torta | Comidas | 85 | Especial de la casa</code><small>También puedes pegar solo Nombre | Precio (categoría General). Máximo 200 productos por importación.</small></div>
+ <form id="menu-import-form" class="cloud-form" enctype="multipart/form-data">
+ <label>Archivo Excel o CSV<input class="field" type="file" name="file" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></label>
+ <p class="kt-menu-import-or">O pega tu lista aquí</p>
+ <label>Productos (uno por línea)<textarea class="field" rows="6" name="text" maxlength="60000" placeholder="Nombre | Categoría | Precio | Descripción"></textarea></label>
+ <div class="kt-menu-import-actions"><button class="btn" type="submit">Revisar productos</button><button class="btn btn-light" type="button" data-op="menu-import-template">↓ Descargar plantilla CSV</button></div>
+ </form><div id="menu-import-preview" aria-live="polite"></div></div>`);
+}
+function showMenuImportPreview(preview){
+ const root=document.getElementById('menu-import-preview');if(!root)return;
+ const bid=state.bid;
+ menuImportPreview={bid,products:preview.products};
+ const safeStatus={ready:'Listo',duplicate:'Duplicado',error:'Revisar'};
+ const list=(preview.rows||[]).map(row=>`<tr><td>${Number(row.line)||0}</td><td><strong>${esc(row.name||'—')}</strong></td><td>${esc(row.category||'—')}</td><td>${row.price_cents===undefined?'—':mxn(row.price_cents)}</td><td><span class="kt-import-status is-${esc(row.status)}">${safeStatus[row.status]||'Revisar'}</span>${row.message?'<small>'+esc(row.message)+'</small>':''}</td></tr>`).join('');
+ root.innerHTML=`<div class="kt-menu-import-summary"><strong>${preview.ready_count} para importar</strong><span>${preview.duplicate_count} duplicados omitidos</span><span>${preview.error_count} filas para revisar</span></div>
+ <div class="kt-menu-import-preview-table"><table class="cloud-table"><thead><tr><th>Fila</th><th>Producto</th><th>Categoría</th><th>Precio</th><th>Estado</th></tr></thead><tbody>${list}</tbody></table></div>
+ <p class="cloud-head-note">No se reemplazan ni cambian los productos existentes. Corrige el archivo y vuelve a revisar las filas marcadas si quieres incluirlas.</p>
+ <button type="button" class="btn kt-menu-import-confirm" data-op="menu-import-commit" ${preview.ready_count?'':'disabled'}>Importar ${preview.ready_count} productos</button>`;
+}
+async function previewMenuImport(form){
+ if(!can('owner','platform'))throw Error('No autorizado');
+ const bid=state.bid;
+ const file=form.elements.namedItem('file')?.files?.[0];
+ const pasted=form.elements.namedItem('text')?.value||'';
+ if(!file&&!pasted.trim())throw Error('Elige un archivo o pega al menos un producto');
+ if(file&&pasted.trim())throw Error('Utiliza archivo o texto, no ambos');
+ const fd=new FormData();
+ if(file)fd.append('file',file,file.name);
+ else fd.append('text',pasted);
+ const btn=form.querySelector('button[type="submit"]');
+ if(btn){btn.disabled=true;btn.textContent='Revisando…'}
+ menuImportPreview=null;
+ const root=document.getElementById('menu-import-preview');
+ if(root)root.textContent='Validando productos y buscando duplicados…';
+ const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),20000);
+ try{
+  const response=await fetch('/api/businesses/'+encodeURIComponent(bid)+'/products/import-preview',{method:'POST',body:fd,signal:ctrl.signal,cache:'no-store'});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw Error(data.detail||'No se pudo analizar el menú');
+  if(bid!==state.bid||state.modal!=='menu-import')return;
+  showMenuImportPreview(data);
+ }finally{
+  clearTimeout(timer);
+  if(btn&&btn.isConnected){btn.disabled=false;btn.textContent='Revisar productos'}
+ }
+}
+async function commitMenuImport(){
+ if(!can('owner','platform'))throw Error('Solo el propietario puede importar');
+ const data=menuImportPreview;
+ if(!data||data.bid!==state.bid||!data.products?.length)throw Error('Primero revisa el menú para importar');
+ const bid=state.bid;
+ const result=await api('/businesses/'+encodeURIComponent(bid)+'/products/import','POST',{products:data.products});
+ menuImportPreview=null;
+ closeModal();
+ if(state.bid===bid)await refresh(true);
+ notice('Menú importado: '+result.created+' productos nuevos'+(result.skipped_duplicate?' · '+result.skipped_duplicate+' repetidos omitidos':'')+'.');
+}
+function downloadMenuImportTemplate(){
+ const csv='\uFEFFNombre,Categoría,Precio,Descripción,Disponible\r\nCafé americano,Bebidas,50.00,Café recién hecho,Sí\r\nTorta especial,Comidas,85.00,Con ingredientes de la casa,Sí\r\n';
+ const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+ const a=document.createElement('a');a.href=url;a.download='Plantilla_Menu_KiosTap.csv';document.body.appendChild(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),2000);
+}
 function productEditor(p=null){
  state.editing=p?.id||null;
  const extras=(p?.extras||[]).map(x=>x.name+' | '+(x.price_cents/100).toFixed(2)).join('\n');
@@ -705,6 +775,9 @@ async function handler(node){const op=node.dataset.op,id=node.dataset.id;
  if(op==='refund'){openRefund(id);return}
  if(op==='paid'){const val=document.querySelector('[data-cash-input="'+CSS.escape(id)+'"]')?.value;const received=pesos(val);await updateStatus(id,'paid',received);return}
  if(op==='status'){await updateStatus(id,node.dataset.status);return}
+ if(op==='menu-import-open'){openMenuImporter();return}
+ if(op==='menu-import-template'){downloadMenuImportTemplate();return}
+ if(op==='menu-import-commit'){await commitMenuImport();return}
  if(op==='new-product'){productEditor();return}
  if(op==='edit-product'){productEditor(state.products.find(x=>x.id===id));return}
  if(op==='availability'){const p=state.products.find(x=>x.id===id);if(!p||!can('owner','platform'))throw Error('No autorizado');await api('/businesses/'+encodeURIComponent(state.bid)+'/products/'+encodeURIComponent(id),'PUT',{name:p.name,category:p.category,description:p.description,price_cents:p.price_cents,available:!p.available,extras:p.extras||[]});await refresh(true);return}
@@ -745,7 +818,7 @@ const instantOps=new Set([
  'nav','show-menu','hide-menu','close-modal','dismiss','business-picker',
  'order-category','cart-toggle','cart-close','expand','qty-up','qty-down',
  'auth-toggle','auth-guest','guest','flowpass-open','open-orders',
- 'staff-tab-active','staff-tab-archived','new-product','edit-product',
+ 'staff-tab-active','staff-tab-archived','new-product','edit-product','menu-import-open','menu-import-template',
  'staff-add','staff-permissions','staff-reset','change-password',
  'open-shift','close-shift','refund','platform-new'
 ]);
@@ -762,15 +835,15 @@ document.addEventListener('click',async e=>{
   if(!instant){state.locked=false;if(node.isConnected)node.removeAttribute('aria-busy');}
  }
 });
-document.addEventListener('change',e=>{const input=e.target;if(state.modal==='product'&&input.closest('#cloud-form'))saveProductDraft(input.closest('#cloud-form'));
+document.addEventListener('change',e=>{const input=e.target;if(state.modal==='menu-import'&&input.matches('#menu-import-form input[name="file"]')&&input.files?.length){const pasted=document.querySelector('#menu-import-form textarea[name="text"]');if(pasted)pasted.value='';menuImportPreview=null;const preview=document.getElementById('menu-import-preview');if(preview)preview.textContent='';return;}if(state.modal==='product'&&input.closest('#cloud-form'))saveProductDraft(input.closest('#cloud-form'));
  if(input.name==='role'&&state.modal==='staff-add'){
   const defaults=new Set(staffModuleDefaults[input.value]||[]);
   document.querySelectorAll('.kt-staff-module-list input[name="modules"]').forEach(el=>{el.checked=defaults.has(el.value)});
   return;
  }
  if(input.id==='order-table'){ensureNoPending();state.tableId=input.value;state.orderKey=null;draftSave();return;}if(input.hasAttribute('data-extra')){if(input.checked)state.extraIds.add(input.dataset.extra);else state.extraIds.delete(input.dataset.extra);state.note=$('#cloud-note')?.value||'';render();return}});
-document.addEventListener('input',e=>{const input=e.target;if(state.modal==='product'&&input.closest('#cloud-form'))saveProductDraft(input.closest('#cloud-form'));if(input.id==='cloud-note'){state.note=input.value;return}if(input.id==='order-customer'){if(state.pendingSubmission)return;state.customer=input.value.slice(0,70);state.orderKey=null;draftSave();return}if(input.id==='product-search'){state.search=input.value;refreshOrderCatalog();return}if(input.id==='order-search'){state.search=input.value;const start=input.selectionStart;render();const n=$('#'+input.id);n?.focus();try{n?.setSelectionRange(start,start)}catch{}return}if(input.matches('[data-cash-input]')){const o=state.orders.find(x=>x.id===input.dataset.cashInput);const label=$('#change-'+CSS.escape(input.dataset.cashInput));if(o&&label){const paid=pesos(input.value);label.textContent=Number.isFinite(paid)?'Cambio: '+mxn(Math.max(0,paid-o.total_cents)):'Importe no válido';}}});
-document.addEventListener('submit',async e=>{e.preventDefault();if(state.locked){notice('La operación anterior todavía se está procesando. No repitas el cobro.',true);return;}state.locked=true;const form=e.target;try{if(form.id==='login-form')await login(form);else if(form.id==='module-redeem-form'){if(!can('owner','platform'))throw Error('Solo el propietario puede activar licencias');const input=form.elements.code;const code=String(input.value).trim();const legacy=code.toUpperCase().startsWith('KT-FP-');const r=legacy?await api('/flowpass/businesses/'+encodeURIComponent(state.bid)+'/redeem-code','POST',{code}):await api('/businesses/'+encodeURIComponent(state.bid)+'/activate-plan','POST',{code});input.value='';await loadModules();state.page='services';await refresh(true);notice(legacy?'FlowPass renovado ('+r.days_added+' días).':'Plan '+r.name+' activado en esta empresa.');}else if(form.id==='cloud-form')await saveForm(form);else if(form.id==='brand-form')await saveBrand(form);else if(form.id==='hero-upload-form')await uploadBrandAsset(form,'hero');else if(form.id==='logo-upload-form')await uploadBrandAsset(form,'logo')}catch(error){notice(errText(error),true)}finally{state.locked=false}});
+document.addEventListener('input',e=>{const input=e.target;if(state.modal==='menu-import'&&input.matches('#menu-import-form textarea[name="text"]')){const upload=document.querySelector('#menu-import-form input[name="file"]');if(upload&&input.value.trim())upload.value='';menuImportPreview=null;const preview=document.getElementById('menu-import-preview');if(preview)preview.textContent='';return;}if(state.modal==='product'&&input.closest('#cloud-form'))saveProductDraft(input.closest('#cloud-form'));if(input.id==='cloud-note'){state.note=input.value;return}if(input.id==='order-customer'){if(state.pendingSubmission)return;state.customer=input.value.slice(0,70);state.orderKey=null;draftSave();return}if(input.id==='product-search'){state.search=input.value;refreshOrderCatalog();return}if(input.id==='order-search'){state.search=input.value;const start=input.selectionStart;render();const n=$('#'+input.id);n?.focus();try{n?.setSelectionRange(start,start)}catch{}return}if(input.matches('[data-cash-input]')){const o=state.orders.find(x=>x.id===input.dataset.cashInput);const label=$('#change-'+CSS.escape(input.dataset.cashInput));if(o&&label){const paid=pesos(input.value);label.textContent=Number.isFinite(paid)?'Cambio: '+mxn(Math.max(0,paid-o.total_cents)):'Importe no válido';}}});
+document.addEventListener('submit',async e=>{e.preventDefault();if(state.locked){notice('La operación anterior todavía se está procesando. No repitas el cobro.',true);return;}state.locked=true;const form=e.target;try{if(form.id==='login-form')await login(form);else if(form.id==='module-redeem-form'){if(!can('owner','platform'))throw Error('Solo el propietario puede activar licencias');const input=form.elements.code;const code=String(input.value).trim();const legacy=code.toUpperCase().startsWith('KT-FP-');const r=legacy?await api('/flowpass/businesses/'+encodeURIComponent(state.bid)+'/redeem-code','POST',{code}):await api('/businesses/'+encodeURIComponent(state.bid)+'/activate-plan','POST',{code});input.value='';await loadModules();state.page='services';await refresh(true);notice(legacy?'FlowPass renovado ('+r.days_added+' días).':'Plan '+r.name+' activado en esta empresa.');}else if(form.id==='menu-import-form')await previewMenuImport(form);else if(form.id==='cloud-form')await saveForm(form);else if(form.id==='brand-form')await saveBrand(form);else if(form.id==='hero-upload-form')await uploadBrandAsset(form,'hero');else if(form.id==='logo-upload-form')await uploadBrandAsset(form,'logo')}catch(error){notice(errText(error),true)}finally{state.locked=false}});
 window.addEventListener('visibilitychange',()=>{if(!document.hidden&&state.token){loadModules().then(()=>refresh(true)).catch(()=>refresh(true));if(!state.connected&&navigator.onLine&&state.modules?.orders?.enabled&&canWatchOrders())connect()}});
 window.addEventListener('beforeunload',()=>{if(state.token&&state.cart.length)draftSave();if(state.modal==='product')saveProductDraft(document.querySelector('#cloud-form'))});
 async function boot(){

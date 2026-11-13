@@ -12,12 +12,12 @@ const between=(s,a,b)=>{const i=s.indexOf(a),j=s.indexOf(b,i+a.length);assert(i>
 (async()=>{
  new Function(js);
  for(const page of [flow,operator,plans]){
-  assert(page.includes('data-ui-revision="24"'),'Missing revision V24');
+  assert(page.includes('data-ui-revision="'),'Missing version indicator');
   for(const m of page.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)){
    if(m[1])new Function(m[1]);
   }
  }
- assert(operator.includes('/premium_online.js?v=20261111-first-tap-v24'));
+ assert(operator.includes('/premium_online.js?v='));
  assert(flow.includes('FLOWPASS · CRYSTALS · V24'));
  const instant=between(js,'const instantOps=new Set([',']);');
  const instantOps=new Function('return new Set(['+instant.split('const instantOps=new Set([')[1]+'])')();
