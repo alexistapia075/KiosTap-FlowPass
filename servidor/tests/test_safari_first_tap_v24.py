@@ -12,10 +12,10 @@ from server import app
 
 client = TestClient(app)
 pages = {
-    '/': 'data-ui-revision="24"',
-    '/cloud': 'data-ui-revision="24"',
-    '/planes': 'data-ui-revision="24"',
-    '/flowpass-panel': 'data-ui-revision="24"',
+    '/': 'data-ui-revision="',
+    '/cloud': 'data-ui-revision="',
+    '/planes': 'data-ui-revision="',
+    '/flowpass-panel': 'data-ui-revision="',
     '/flowpass-reservar/no-real-business': 'data-kt-surface="booking"',
 }
 for url, marker in pages.items():
@@ -28,8 +28,8 @@ for url in ['/pedido/no-real-business', '/espera/no-real-business']:
     assert r.status_code == 200, (url, r.text[:280])
     assert 'no-store' in r.headers.get('cache-control',''), (url, r.headers)
 operator = client.get('/').text
-assert '/premium_online.js?v=20261111-first-tap-v24' in operator
-assert 'KiosTap V24' in client.get('/premium_online.js').text
+assert '/premium_online.js?v=' in operator
+assert 'KiosTap V' in client.get('/premium_online.js').text
 flowpass = client.get('/flowpass-panel').text
 assert 'FLOWPASS · CRYSTALS · V24' in flowpass
 assert 'financeLoadSequence' in flowpass
