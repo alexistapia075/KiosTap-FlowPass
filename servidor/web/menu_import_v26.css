@@ -1,0 +1,88 @@
+/* KiosTap V26 · Bulk menu import dialog, mobile first.
+   The existing modal system remains responsible for focus and dismissal. */
+#overlay .cloud-modal:has(.kt-menu-import){
+ width:min(850px,calc(100vw - 22px))!important;
+ max-width:850px!important;max-height:min(90dvh,900px)!important;
+ overflow-y:auto;overscroll-behavior:contain;
+ border:1px solid rgba(255,255,255,.92);
+ background:linear-gradient(140deg,#fdfffe,#eef9f1);
+ box-shadow:0 24px 85px rgba(12,55,39,.28),inset 0 1px white;
+}
+#overlay .cloud-modal:has(.kt-menu-import) header{
+ position:sticky;top:0;z-index:3;
+ background:rgba(250,255,251,.96);
+ -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+}
+#overlay .kt-menu-import{display:grid;gap:15px;padding:clamp(15px,3.5vw,26px)!important;min-width:0}
+#overlay .kt-menu-import .cloud-head-note{margin:0;color:#476c5b;line-height:1.55}
+#overlay .kt-menu-import-tip{
+ display:grid;gap:8px;background:rgba(217,244,226,.62);
+ padding:15px;border:1px solid rgba(50,140,90,.19);border-radius:17px;
+}
+#overlay .kt-menu-import-tip strong{color:#1e6345;font-size:13px}
+#overlay .kt-menu-import-tip code{
+ display:block;max-width:100%;overflow-x:auto;
+ padding:10px 12px;border-radius:9px;font:600 12px/1.5 ui-monospace,monospace;
+ color:#1d4938;background:rgba(255,255,255,.77);
+}
+#overlay .kt-menu-import-tip small{color:#527363;line-height:1.6}
+#overlay #menu-import-form{display:grid;gap:12px;min-width:0;margin:0}
+#overlay #menu-import-form label{display:grid;gap:7px;min-width:0;font-size:13px;color:#24503d;font-weight:800}
+#overlay #menu-import-form :is(textarea,input[type=file]){
+ display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;
+ border:1px solid rgba(63,127,92,.29);border-radius:13px;
+ background:rgba(255,255,255,.92);color:#1e4435;
+ padding:12px;font-size:16px;outline-offset:3px;
+}
+#overlay #menu-import-form textarea{line-height:1.5;resize:vertical}
+#overlay .kt-menu-import-or{
+ margin:0;color:#627b6b;font-weight:850;font-size:11px;
+ letter-spacing:.12em;text-align:center;text-transform:uppercase;
+}
+#overlay .kt-menu-import-actions{display:flex;flex-wrap:wrap;align-items:center;gap:9px}
+#overlay .kt-menu-import-actions button,#overlay .kt-menu-import-confirm{
+ min-height:46px;padding:10px 17px;border-radius:13px;
+ touch-action:manipulation;font-weight:800;
+}
+#overlay .kt-menu-import-actions button:disabled{opacity:.65}
+#overlay .kt-menu-import-summary{
+ display:flex;flex-wrap:wrap;align-items:center;gap:10px;
+ padding:14px;border:1px solid rgba(69,134,105,.25);
+ border-radius:14px;background:rgba(224,246,232,.74);
+ font-size:12px;color:#456b59;
+}
+#overlay .kt-menu-import-summary strong{font-size:14px;color:#136344}
+#overlay .kt-menu-import-preview-table{
+ width:100%;max-width:100%;max-height:330px;overflow:auto;min-width:0;
+ border-radius:14px;border:1px solid rgba(65,133,93,.2);
+ background:rgba(255,255,255,.69);
+ -webkit-overflow-scrolling:touch;
+}
+#overlay .kt-menu-import-preview-table table{min-width:570px;margin:0;font-size:12px}
+#overlay .kt-menu-import-preview-table td,#overlay .kt-menu-import-preview-table th{
+ padding:10px;vertical-align:top;
+}
+#overlay .kt-menu-import-preview-table td small{
+ display:block;max-width:190px;overflow-wrap:anywhere;
+ font-size:11px;color:#9b5139;margin-top:4px;
+}
+#overlay .kt-import-status{
+ display:inline-block;padding:5px 8px;border-radius:9px;
+ font-size:11px;font-weight:800;white-space:nowrap;
+}
+#overlay .kt-import-status.is-ready{color:#14633f;background:#d8f7e0}
+#overlay .kt-import-status.is-duplicate{color:#795a21;background:#fff0cc}
+#overlay .kt-import-status.is-error{color:#8c3037;background:#ffe4e8}
+.kt-menu-import-launch{min-height:45px}
+@media(max-width:760px){
+ #overlay .cloud-modal-cover:has(.kt-menu-import){padding:10px!important}
+ #overlay .cloud-modal:has(.kt-menu-import){
+  width:calc(100vw - 20px)!important;max-height:calc(100dvh - 30px)!important;
+  border-radius:23px!important;
+ }
+ #overlay .kt-menu-import-actions{display:grid;grid-template-columns:1fr}
+ #overlay .kt-menu-import-actions button,#overlay .kt-menu-import-confirm{width:100%;min-height:47px}
+ #overlay #menu-import-form textarea{min-height:115px}
+ #overlay .kt-menu-import-summary{display:grid;gap:5px}
+ #overlay .kt-menu-import-launch{min-height:45px}
+}
