@@ -96,7 +96,7 @@ def _sheet_rows(filename, raw):
             finally:
                 book.close()
             return rows
-        except (ValueError, OSError, KeyError, zipfile.BadZipFile) as exc:
+        except Exception as exc:
             if isinstance(exc, MenuImportError):
                 raise
             raise MenuImportError("No se pudo leer el Excel; exporta como .xlsx") from exc
