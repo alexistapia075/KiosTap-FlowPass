@@ -187,6 +187,17 @@ function parseText(text,existing=[],options={}){
   if(result){append(result.name,result.price,i);matched++;continue}
   // On column layouts Tesseract may separate the name and the price.
   const alone=numberOnly(line);
+  // In a few photos the price arrives as a separate OCR line before
+  // its corresponding product. Recover it conservatively, unselected.
+  if(alone!==null&&i+1<lines.length){
+   const next=lines[i+1];
+   if(next&&!nonProductLine(next)&&!categoryFromLine(next)&&
+      extractPrice(next)===null&&numberOnly(next)===null&&
+      !/[.!?]$/.test(next)&&/[A-Za-zÁÉÍÓÚÑáéíóúñ]/.test(next)&&
+      trimDecorations(next).length<=100){
+    append(next,alone,i,true);reviewed++;continue;
+   }
+  }
   if(alone!==null&&i>0){
    const candidate=lines[i-1];
    if(!nonProductLine(candidate)&&!categoryFromLine(candidate)&&
@@ -330,15 +341,24 @@ function columnTextFromTsv(words,width){
   columns[w.x+w.w/2<width/2?0:1].push(w);
  }
  return columns.map(column=>{
-  const groups=new Map();
-  for(const word of column){
-   if(!groups.has(word.id))groups.set(word.id,{y:word.y,words:[]});
-   const row=groups.get(word.id);
-   row.y=Math.min(row.y,word.y);
-   row.words.push(word);
+  if(!column.length)return '';
+  // Tesseract frequently assigns prices to a DIFFERENT block than the
+  // product names printed on the same baseline. The old block/line IDs
+  // therefore put "$95.00" on the line BEFORE "Guacamole" (actual test).
+  // Combine by visual y position, then order words from left to right.
+  const heights=column.map(w=>Number(w.h)||14).filter(h=>h>0).sort((a,b)=>a-b);
+  const median=heights[Math.floor(heights.length/2)]||14;
+  const tolerance=Math.max(3,Math.min(12,median*.48));
+  const bands=[];
+  for(const word of [...column].sort((a,b)=>(a.y+a.h/2)-(b.y+b.h/2)||a.x-b.x)){
+   const mid=word.y+(Number(word.h)||median)/2;
+   let group=bands.find(g=>Math.abs(g.mid-mid)<=tolerance);
+   if(!group){group={mid,words:[]};bands.push(group)}
+   group.words.push(word);
+   group.mid=group.words.reduce((sum,w)=>sum+w.y+(w.h||median)/2,0)/group.words.length;
   }
-  return [...groups.values()].sort((a,b)=>a.y-b.y).map(row=>
-   row.words.sort((a,b)=>a.x-b.x).map(item=>item.text).join(' ')
+  return bands.sort((a,b)=>a.mid-b.mid).map(group=>
+   group.words.sort((a,b)=>a.x-b.x).map(item=>item.text).join(' ')
   ).filter(Boolean).join('\n');
  });
 }
