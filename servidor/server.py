@@ -4,6 +4,9 @@ import io, os, re, json, time, hmac, hashlib, secrets, base64, sqlite3, threadin
 from collections import defaultdict, deque
 from backup_manager import create_backup, inspect_archive
 from menu_import_tools import parse_menu_import, MenuImportError, MAX_MENU_FILE_BYTES, key as menu_product_key
+from menu_visual_import import (validate_visual_file, extract_visual_menu, normalize_extracted_rows,
+                                vision_enabled, VisualMenuError, MAX_VISUAL_BYTES,
+                                MAX_VISUAL_PAGES)
 from reliability_core import order_request_fingerprint
 from inventory_core import create_schema as create_inventory_schema, require_stock as settle_inventory, profitability as inventory_profitability
 from restaurant_operations import schema as restaurant_schema, resolve_table, attach_restaurant
@@ -568,6 +571,58 @@ def business_modules(bid: str, req: Request):
     return {'business_id':bid,'orders':{'enabled':orders_ok,'subscription':b['subscription']},
             'flowpass':{'enabled':flow_ok,'status':status,'paid_until':ent['paid_until'] if ent else None},
             'can_redeem':True,'navigation':nav}
+
+
+_MENU_VISION_RECENT = defaultdict(deque)
+_MENU_VISION_LOCK = threading.Lock()
+
+@app.get('/api/businesses/{bid}/products/visual-capabilities')
+def visual_menu_capabilities(req:Request,bid:str):
+    require_business(req,bid,('owner',))
+    return {'visual_enabled':vision_enabled(),
+            'pdf_text_enabled':True,'max_pages':MAX_VISUAL_PAGES,
+            'max_size_mb':6,'requires_consent':True}
+
+@app.post('/api/businesses/{bid}/products/visual-preview')
+async def menu_visual_preview(req:Request,bid:str,
+                              file:UploadFile=File(...),
+                              consent:bool=Form(default=False)):
+    """Analyze only; owner reviews and edits before explicit bulk import."""
+    actor,_=require_business(req,bid,('owner',))
+    if not consent:fail(422,'Confirma el aviso de privacidad antes de analizar el archivo')
+    raw=await file.read(MAX_VISUAL_BYTES+1)
+    if len(raw)>MAX_VISUAL_BYTES:fail(413,'La foto o PDF supera 6 MB')
+    try:
+        checked=await asyncio.wait_for(asyncio.to_thread(
+            validate_visual_file,file.filename or '',raw),timeout=20)
+    except VisualMenuError as exc:
+        fail(exc.status,str(exc))
+    except asyncio.TimeoutError:
+        fail(408,'El archivo tardó demasiado en procesarse')
+    # Bound potential third-party charges and reject repeated button taps.
+    now_tick=time.monotonic()
+    with _MENU_VISION_LOCK:
+        attempts=_MENU_VISION_RECENT[(actor['id'],bid)]
+        while attempts and attempts[0]<now_tick-600:
+            attempts.popleft()
+        if len(attempts)>=4:
+            fail(429,'Máximo cuatro análisis en diez minutos; inténtalo más tarde')
+        attempts.append(now_tick)
+    try:
+        extracted,engine=await asyncio.wait_for(asyncio.to_thread(
+            extract_visual_menu,checked),timeout=55)
+    except VisualMenuError as exc:
+        fail(exc.status,str(exc))
+    except asyncio.TimeoutError:
+        fail(504,'El análisis visual tardó demasiado; intenta con una imagen más pequeña')
+    except Exception:
+        fail(502,'No se pudo completar el reconocimiento del menú')
+    with connection() as con:
+        existing={(menu_product_key(row['name']),menu_product_key(row['category']))
+                  for row in con.execute('SELECT name,category FROM products WHERE business_id=?',(bid,))}
+    preview=normalize_extracted_rows(extracted,existing)
+    return {**preview,'engine':engine,'external_ai_used':engine=='ai_vision',
+            'saved':False}
 
 @app.post('/api/businesses/{bid}/products/import-preview')
 async def menu_import_preview(req:Request,bid:str,
