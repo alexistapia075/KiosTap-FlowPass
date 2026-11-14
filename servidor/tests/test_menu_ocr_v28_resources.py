@@ -14,9 +14,9 @@ client=TestClient(app)
 home=client.get('/')
 assert home.status_code==200,home.text[:300]
 assert 'no-store' in home.headers.get('cache-control','')
-assert 'data-ui-revision="29"' in home.text
-assert '/menu_ocr_free_v28.js?v=29' in home.text
-assert '/premium_online.js?v=20261113-photo-ocr-v29' in home.text
+assert 'data-ui-revision="30"' in home.text
+assert '/menu_ocr_free_v28.js?v=30' in home.text
+assert '/premium_online.js?v=20261113-categories-v30' in home.text
 js=client.get('/menu_ocr_free_v28.js')
 assert js.status_code==200
 assert 'javascript' in js.headers.get('content-type','')
