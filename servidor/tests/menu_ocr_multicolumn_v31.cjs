@@ -7,8 +7,8 @@ const core=fs.readFileSync(path.join(rootPath,'menu_ocr_free_v28.js'),'utf8');
 const ui=fs.readFileSync(path.join(rootPath,'premium_online.js'),'utf8');
 const html=fs.readFileSync(path.join(rootPath,'premium_online.html'),'utf8');
 new Function('window',core);new Function(ui);
-assert(html.includes('/menu_ocr_free_v28.js?v=31'));
-assert(html.includes('/premium_online.js?v=20261114-columns-v31'));
+assert(html.includes('/menu_ocr_free_v28.js?v=31-1'));
+assert(html.includes('/premium_online.js?v=20261114-review-v31-1'));
 assert(html.includes('data-ui-revision="31"'));
 assert(ui.includes('name="layout"'));
 assert(ui.includes("layout:form.elements.namedItem('layout')?.value||'auto'"));
@@ -190,6 +190,14 @@ assert.equal(api.sourceVersion,'31');
  assert.equal(preceding.rows[0].name,'Guacamole con totopos');
  assert.equal(preceding.rows[0].price_cents,9500);
  assert.equal(preceding.rows[0].include,false,'Preceding OCR price requires manual review');
+ const poor=api.parseTextSafely('ENTRADAS\nGuacamole con totopos $95.00',[],25);
+ assert.equal(poor.rows.length,1);
+ assert.equal(poor.rows[0].status,'review','Low-confidence OCR must be unselected');
+ assert.equal(poor.rows[0].include,false,'Never automatically include low-confidence OCR');
+ const clear=api.parseTextSafely('ENTRADAS\nGuacamole con totopos $95.00',[],95);
+ assert.equal(clear.rows[0].include,true,'Clear one-column OCR can be selected');
+ assert(ui.includes('data-op="menu-visual-mark-reviewed"'));
+ assert(ui.includes("card.dataset.aiStatus==='duplicate'"));
 
  assert.equal(workers,1);assert.equal(ends,1);
  const document={name:'menu-complejo.pdf',type:'application/pdf',size:80000,
