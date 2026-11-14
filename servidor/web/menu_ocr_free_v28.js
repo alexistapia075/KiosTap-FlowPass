@@ -150,7 +150,7 @@ function parseText(text,existing=[],options={}){
   'Reconocimiento OCR gratuito: revisa todos los precios antes de guardar.'
  ];
  const overallConfidence=Number(options.confidence);
- let category='General',matched=0,reviewed=0;
+ let category='General',matched=0,reviewed=0,joinedColumnRows=0;
  const append=(name,price,index,needsReview=false)=>{
   name=normalizeOCRProductName(name).slice(0,100);
   if(name.length<3||!/[A-Za-zÁÉÍÓÚÑáéíóúñ]/.test(name)||nonProductLine(name))return;
@@ -176,6 +176,12 @@ function parseText(text,existing=[],options={}){
   if(nonProductLine(line))continue;
   const head=categoryFromLine(line);
   if(head){category=head;continue}
+  // Never guess which of two prices belongs to a name. Legacy Tesseract
+  // sometimes merged side-by-side products into one OCR text line.
+  if((line.match(/(?:[$]\s*)?\d{1,5}[.,]\d{2}\b/g)||[]).length>=2){
+   joinedColumnRows++;
+   continue;
+  }
   let result=extractPrice(line);
   if(result){append(result.name,result.price,i);matched++;continue}
   // On column layouts Tesseract may separate the name and the price.
@@ -203,6 +209,8 @@ function parseText(text,existing=[],options={}){
  }
  // Never turn legal footers, decorative lines or the menu title into a
  // category/product just because OCR could not pair name and price.
+ if(!rows.length&&joinedColumnRows)
+  throw Error('El OCR mezcló productos de dos columnas. Selecciona «Dos columnas» y vuelve a analizar.');
  if(!rows.length){
   category='General';
   for(let i=0;i<lines.length&&rows.length<20;i++){
@@ -219,6 +227,7 @@ function parseText(text,existing=[],options={}){
   if(rows.length)warnings.push('No fue posible separar nombres y precios: completa los importes manualmente.');
  }
  if(!rows.length)throw Error('No pude leer productos. Prueba una foto más nítida o usa Excel/CSV.');
+ if(joinedColumnRows)warnings.push('Se descartaron '+joinedColumnRows+' filas con dos precios mezclados; usa «Dos columnas» para recuperarlas.');
  if(reviewed)warnings.push('Algunos importes no quedaron claros. Están desmarcados hasta que los corrijas.');
  if(rows.length>=MAX_PRODUCTS)warnings.push('El lote se limitó a 200 productos.');
  return {
