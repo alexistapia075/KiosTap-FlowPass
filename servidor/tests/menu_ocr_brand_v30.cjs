@@ -11,8 +11,8 @@ const browser={};new Function('window',js)(browser);
 const parse=browser.KiosTapMenuOCR.parseText;
 assert.equal(browser.KiosTapMenuOCR.sourceVersion,'31');
 assert(html.includes('data-ui-revision="31"'));
-assert(html.includes('/menu_ocr_free_v28.js?v=31'));
-assert(html.includes('/premium_online.js?v=20261114-columns-v31'));
+assert(html.includes('/menu_ocr_free_v28.js?v=31-1'));
+assert(html.includes('/premium_online.js?v=20261114-review-v31-1'));
 assert(ui.includes('KiosTap V31'));
 const photoLines=[
  'MENÚ DE PRUEBA',
