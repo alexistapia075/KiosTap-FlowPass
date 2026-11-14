@@ -409,14 +409,14 @@ else if(mobileCartBreakpoint.addListener)mobileCartBreakpoint.addListener(()=>{i
 function render(){if(!state.token){document.getElementById('kt-mobile-cart-portal-v25')?.remove();document.body.classList.remove('kt-mobile-cart-open-v25');displayAuth();return;}const orderScroll=$('#app')?.dataset.page==='orders'&&state.page==='orders'?window.scrollY:null;const sidebarScroll=$('#kt-business-sidebar')?.scrollTop??0;const b=business();const selectedBrand=/^#[0-9a-fA-F]{6}$/.test(b.color||'')?b.color:'#177b62';document.documentElement.style.setProperty('--brand',selectedBrand);globalThis.KiosTapBrand?.apply(selectedBrand);document.body.dataset.role=state.role;
   if(!allowedPages().includes(state.page))state.page='services';const ns=nav();
   $('#app').innerHTML=`<div class="app kt-integrated-shell"><div class="backdrop ${state.mobile?'show':''}" data-op="hide-menu" aria-hidden="true"></div><aside id="kt-business-sidebar" class="sidebar ${state.mobile?'open':''}" aria-label="Menú de navegación de KiosTap" aria-hidden="${!state.mobile}" ${state.mobile?'':'inert'}>
-    <div class="logo"><img class="logo-mark" src="/kiostap-logo-official-64.png?v=2" alt="Logo oficial de KiosTap" width="42" height="42" style="object-fit:cover;border-radius:13px"><div><div class="logo-title">KiosTap</div><div class="logo-sub">Business Studio · V30</div></div><button type="button" class="kt-drawer-close" data-op="hide-menu" aria-label="Cerrar menú" title="Cerrar menú">×</button></div>
+    <div class="logo"><img class="logo-mark" src="/kiostap-logo-official-64.png?v=2" alt="Logo oficial de KiosTap" width="42" height="42" style="object-fit:cover;border-radius:13px"><div><div class="logo-title">KiosTap</div><div class="logo-sub">Business Studio · V31</div></div><button type="button" class="kt-drawer-close" data-op="hide-menu" aria-label="Cerrar menú" title="Cerrar menú">×</button></div>
     <div class="sb-cap">${can('platform')?'CONTROL GLOBAL':'ESTABLECIMIENTO'}</div>
     <button class="business-select" data-op="business-picker"><span class="biz-avatar">${esc(b.logo?'🏬':'🍽️')}</span><span style="min-width:0;flex:1"><strong>${esc(b.name)}</strong><small>${esc(can('platform')?'Todos tus establecimientos':'Espacio seguro')}</small></span>${state.businesses.length>1?'⌄':''}</button>
     <div class="sb-cap" style="margin-top:24px">Tu espacio</div><nav class="nav">${ns.map(([id,icon,name])=>`<button class="nav-item ${state.page===id?'active':''}" data-op="nav" data-page="${id}"><span class="ico">${icon}</span><span>${esc(name)}</span>${id==='cashier'&&state.orders.filter(x=>x.status==='pending').length?`<span class="nav-count">${state.orders.filter(x=>x.status==='pending').length}</span>`:''}</button>`).join('')}</nav>
     ${state.modules?.orders?.enabled&&(can('owner','platform')||allowedPages().includes('orders')||allowedPages().includes('cashier'))?`<a class="nav-item" href="/mesas?business=${encodeURIComponent(state.bid)}" style="margin:10px 8px;display:flex;gap:9px;text-decoration:none"><span class="ico">▦</span><span>Mesas y cuentas ↗</span></a><a class="nav-item" href="/instalar">Instalar aplicación ↗</a>${state.role==='owner'?`<button class="nav-item" data-op="offline-prepare">Preparar borrador sin conexión</button>`:''}`:''}
     ${state.modules?.orders?.enabled&&can('owner','platform')?`<a class="nav-item" href="/inventario?business=${encodeURIComponent(state.bid)}" style="margin:10px 8px;display:flex;align-items:center;gap:9px;text-decoration:none"><span class="ico">▤</span><span>Inventario y costos ↗</span></a>`:''}
     ${state.modules?.flowpass?.enabled&&can('owner','cashier','platform')?`<button class="nav-item" data-op="flowpass-open" style="margin:16px 8px 0;border:1px solid #b8e4c64d;border-radius:12px"><span class="ico">◉</span><span>FlowPass · Turnos</span><span style="font-size:9px;opacity:.7">↗</span></button>`:''}<a class="nav-item" href="https://flowpass-clinicas.onrender.com/" target="_blank" rel="noopener noreferrer" style="margin:10px 8px;display:flex;align-items:center;gap:9px;text-decoration:none"><span class="ico">✚</span><span>FlowPass Clínicas · Piloto ↗</span></a><button type="button" class="nav-item kt-v23-mobile-alerts" data-op="enable-alerts" ${state.alertsEnabled?'disabled':''}><span class="ico">♫</span><span>${state.alertsEnabled?'Avisos activos':'Activar avisos de pedidos'}</span></button><button type="button" class="nav-item kt-v23-mobile-logout" data-op="logout"><span class="ico">↪</span><span>Salir de mi cuenta</span></button><div class="sb-bottom"><div class="local-badge"><span class="dot"></span>Servidor conectado</div><p>La sesión y los permisos se verifican en el servidor, no en este navegador. Guarda tus contraseñas en un lugar seguro.</p></div>
-    </aside><div class="main"><header class="topbar"><div style="display:flex;align-items:center;gap:12px"><button class="icon-btn mobile-toggle" data-op="show-menu" aria-label="${state.mobile?'Cerrar menú':'Abrir menú'}" aria-expanded="${state.mobile}" aria-controls="kt-business-sidebar">☰</button><div><span class="crumb">KiosTap V30 / ${esc(b.name)}</span><div class="topbar-title">${esc(titles[state.page])}</div></div></div>
+    </aside><div class="main"><header class="topbar"><div style="display:flex;align-items:center;gap:12px"><button class="icon-btn mobile-toggle" data-op="show-menu" aria-label="${state.mobile?'Cerrar menú':'Abrir menú'}" aria-expanded="${state.mobile}" aria-controls="kt-business-sidebar">☰</button><div><span class="crumb">KiosTap V31 / ${esc(b.name)}</span><div class="topbar-title">${esc(titles[state.page])}</div></div></div>
     <div class="topbar-actions"><span id="connection" class="cloud-status">● Conectando…</span><span id="online-peers" class="cloud-peers" title="Sesiones conectadas a este establecimiento">—</span><button class="btn btn-light btn-small cloud-alert-toggle" data-op="enable-alerts" ${state.alertsEnabled?'disabled':''} title="Activar notificaciones sonoras en esta pantalla">${state.alertsEnabled?'♫ Avisos activos':'♫ Activar avisos'}</button><span class="premium-role" title="${esc(roles[state.role])}">${esc(state.me?.user?.display_name||'Usuario')} · ${esc(roles[state.role])}</span><button class="btn btn-light btn-small" data-op="logout">Salir ↗</button></div></header>
     <main class="container" id="page-content">${state.offline?'<div class="cloud-alert" role="alert">⚠️ Se perdió la conexión con el servidor. Puedes consultar los últimos datos visibles, pero los cambios no se enviarán. Conserva esta pestaña abierta.</div>':''}${location.protocol==='http:'&&!['localhost','127.0.0.1'].includes(location.hostname)?'<div class="cloud-alert" role="alert">⚠️ Modo LAN de pruebas sin cifrar: usa cuentas y datos ficticios. No introduzcas contraseñas reales. Para uso comercial necesitas HTTPS.</div>':''}${!state.draftPersisted?'<div class="cloud-alert" role="alert">⚠️ El navegador no pudo guardar el borrador en este dispositivo. No cierres esta pestaña con pedidos pendientes.</div>':''}${content()}</main></div></div>
     <div class="mobile-bottom">${ns.slice(0,5).map(([id,icon,name])=>`<button data-op="nav" data-page="${id}" class="${state.page===id?'active':''}"><span class="ico">${icon}</span>${esc(name)}</button>`).join('')}</div>`;
@@ -558,6 +558,13 @@ function openMenuImporter(){
   <div class="kt-menu-free-banner"><span aria-hidden="true">✦</span><div><strong>OCR gratis en tu dispositivo</strong><small>Fotos y PDF de hasta 6 MB y 6 páginas. Necesita internet la primera vez para descargar el motor OCR; después podría usar los archivos en caché del navegador.</small></div></div>
   <label>Foto o PDF del menú
   <input class="field" type="file" name="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,application/pdf,.jpg,.jpeg,.png,.webp,.heic,.heif,.pdf" required></label>
+  <label>Distribución del menú
+   <select class="field kt-menu-ocr-layout" name="layout" aria-label="Número de columnas del menú">
+    <option value="auto">Detectar automáticamente</option>
+    <option value="single">Una columna</option>
+    <option value="two">Dos columnas</option>
+   </select>
+  </label>
   <button class="btn" type="submit">📷 Reconocer gratis</button>
   <p id="menu-free-status" class="cloud-head-note" aria-live="polite">El OCR puede equivocarse en nombres y precios: revisa cada producto antes de guardarlo.</p>
  </form>
@@ -744,13 +751,16 @@ async function analyzeFreeMenu(form){
   const preview=await engine.scanFile(file,{
    signal:controller.signal,
    existing:state.products||[],
+   layout:form.elements.namedItem('layout')?.value||'auto',
    onProgress:message=>{
     if(!controller.signal.aborted&&progress?.isConnected)progress.textContent=message;
    }
   });
   if(controller.signal.aborted||bid!==state.bid||state.modal!=='menu-import')return;
   showVisualMenuPreview(preview);
-  if(progress?.isConnected)progress.textContent='✓ Reconocimiento gratuito completado. Revisa cada precio y elige qué importar.';
+  if(progress?.isConnected)progress.textContent=preview.multi_column_detected
+   ?'✓ Menú de dos columnas detectado. Revisa y marca manualmente los productos correctos.'
+   :'✓ Reconocimiento gratuito completado. Revisa cada precio y elige qué importar.';
  }catch(error){
   if(controller.signal.aborted)return;
   if(output?.isConnected)output.textContent='';
