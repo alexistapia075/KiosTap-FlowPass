@@ -14,6 +14,7 @@ on:
       - 'servidor/web/menu_ocr_free_v28.js'
       - 'servidor/tests/menu_ocr_free_v28.cjs'
       - 'servidor/tests/menu_ocr_ui_v28.cjs'
+      - 'servidor/tests/menu_ocr_photo_v29.cjs'
       - 'servidor/tests/test_menu_ocr_v28_resources.py'
       - 'servidor/tests/menu_import_v26.cjs'
       - 'servidor/tests/test_menu_import_v26.py'
@@ -84,6 +85,7 @@ jobs:
           node --check servidor/web/menu_ocr_free_v28.js
           node servidor/tests/menu_ocr_free_v28.cjs
           node servidor/tests/menu_ocr_ui_v28.cjs
+          node servidor/tests/menu_ocr_photo_v29.cjs
           node -e "const fs=require('fs'); for(const p of ['servidor/web/pedido.html','servidor/web/business_control.html']){const html=fs.readFileSync(p,'utf8'); for(const m of html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/g)){if(m[1])new Function(m[1])}}"
       - name: Tenant permissions, persistence, image validity, CSRF and regression
         run: |

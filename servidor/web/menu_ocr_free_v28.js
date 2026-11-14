@@ -34,95 +34,171 @@ function loadScript(url,globalName){
  }).catch(err=>{delete scriptTasks[url];throw err});
  return scriptTasks[url];
 }
+
 const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es').trim().replace(/\s+/g,' ');
-const sectionLine=s=>s.replace(/^[•*\-]\s*/,'').replace(/:$/,'').trim();
-const categoryCandidate=line=>{
- const s=sectionLine(line);
- return s.length>=3&&s.length<=44&&!/\d/.test(s)&&
-   (line.endsWith(':') || (s===s.toUpperCase() && /[A-ZÁÉÍÓÚÑ]/.test(s)))&&
-   !/^(MENU|MENÚ|PRECIOS|CARTA|DESCRIPCIÓN|DESCRIPCION|MXN|DISPONIBLE)$/i.test(s);
-};
-function cleanedLine(line){
- return String(line||'').normalize('NFKC').replace(/[ \t]+/g,' ').replace(/^[\s•*·]+/,'').trim();
+function cleanedLine(value){
+ return String(value||'').normalize('NFKC').replace(/[\u00a0\t]+/g,' ').replace(/\s+/g,' ').trim();
+}
+function trimDecorations(value){
+ return cleanedLine(value)
+  .replace(/^[\s\-–—_=|*•·~:»«]+/g,'')
+  .replace(/[\s\-–—_=|*•·~:»«]+$/g,'')
+  .trim();
+}
+const SECTION_NAMES=Object.freeze({
+ bebidas:'Bebidas',comidas:'Comidas',postres:'Postres',entradas:'Entradas',
+ desayunos:'Desayunos',cocteleria:'Coctelería',cocteles:'Cócteles',
+ tragos:'Tragos',vinos:'Vinos',cervezas:'Cervezas',cafes:'Cafés',
+ 'bebidas calientes':'Bebidas calientes','bebidas frias':'Bebidas frías',
+ 'platos fuertes':'Platos fuertes',platillos:'Platillos',
+ hamburguesas:'Hamburguesas',pizzas:'Pizzas',tacos:'Tacos',
+ ensaladas:'Ensaladas',sopas:'Sopas',snacks:'Snacks',
+ 'sin alcohol':'Sin alcohol',especialidades:'Especialidades',
+ promos:'Promociones',promociones:'Promociones'
+});
+function nonProductLine(value){
+ const text=norm(trimDecorations(value));
+ if(!text)return true;
+ // Letter-spaced brand names are common in printed test menus.
+ if(/^(?:kios?tap|flowpass|kiostapflowpass)$/.test(text.replace(/[^a-z]/g,'')))return true;
+ // Headers/footers of a photographed menu, often distorted by OCR.
+ if(/(?:menu\s+(?:ficticio|de\s+prueba)|precios?\s*(?:en\s*)?m[xn]n|men[uú]\s+de\s+prueba|kios\s*tap|precios\s+enmxn|restaurant\s+menu|todos\s+los\s+precios|iva\s+incluido)/i.test(text))return true;
+ if(/^(?:menu|carta|precios|precio|mxn|gracias\s+por\s+su\s+visita|siguenos|instagram|facebook|whatsapp|www\.)\b/i.test(text)
+  && !/[$]\s*\d/.test(text))return true;
+ return false;
+}
+function categoryFromLine(line){
+ if(nonProductLine(line))return null;
+ const text=trimDecorations(line).replace(/:+$/,'').trim();
+ const normalized=norm(text);
+ if(SECTION_NAMES[normalized])return SECTION_NAMES[normalized];
+ // A custom category must resemble a heading, not arbitrary text in a footer.
+ const uppercase=text===text.toLocaleUpperCase('es');
+ if(text.length>=3&&text.length<=32&&uppercase&&
+    /^[A-ZÁÉÍÓÚÜÑ][A-ZÁÉÍÓÚÜÑ\s&/+.'-]*$/.test(text)&&
+    text.split(/\s+/).length<=4&&!/\d/.test(text)&&
+    !/(?:FICTICIO|PRUEBA|PRECIO|VISITA|RESTAURANTE|KIOSTAP|MXN|MENU|MENÚ)/i.test(text))
+  return text.toLocaleLowerCase('es').replace(/(^|[\s/-])(\p{L})/gu,(_,sep,letter)=>sep+letter.toLocaleUpperCase('es'));
+ return null;
 }
 function numericPrice(value){
- const s=String(value||'').replace(/\s/g,'').replace(/^[\$]/,'');
- if(!/^\d{1,6}(?:[.,]\d{1,2})?$/.test(s))return null;
- const cents=Math.round(Number(s.replace(',','.'))*100);
+ const raw=String(value??'').replace(/\s/g,'').replace(/^[\$]/,'');
+ if(!/^\d{1,6}(?:[.,]\d{1,2})?$/.test(raw))return null;
+ const cents=Math.round(Number(raw.replace(',','.'))*100);
  return Number.isSafeInteger(cents)&&cents>=0&&cents<=10000000?cents:null;
 }
 function extractPrice(line){
- const s=cleanedLine(line).replace(/[.·•_—–]{3,}/g,'  ');
- // Name .... $85.00  or  Name 85,50
- let m=s.match(/^(.{3,130}?)\s+(?:MXN\s*)?[$]?\s*(\d{1,6}(?:[.,]\d{1,2})?)\s*(?:MXN|pesos)?$/i);
- if(m){
-  const name=m[1].replace(/[\s.\-—–|:]+$/g,'').trim();
-  const price=numericPrice(m[2]);
-  if(price!==null&&name&&/[A-Za-zÁÉÍÓÚÑáéíóúñ]/.test(name))return {name,price};
+ // The actual printed KiosTap test sheet has price columns, dividers and
+ // terminal OCR artifacts such as "- Torta especial $85.00 =".
+ const s=trimDecorations(line)
+  .replace(/[.·•_—–=-]{2,}/g,' ')
+  .replace(/\s+/g,' ').trim();
+ let match=s.match(/^(.{3,130}?)\s+(?:MXN\s*)?[$S]?\s*(\d{1,6}(?:[.,]\d{1,2})?)\s*(?:MXN|pesos)?\s*$/i);
+ if(match){
+  const name=trimDecorations(match[1]).replace(/[\s.|:]+$/,'').trim();
+  const price=numericPrice(match[2]);
+  if(price!==null&&name&&/[A-Za-zÁÉÍÓÚÑáéíóúñ]/.test(name)&&!nonProductLine(name))
+   return {name,price};
  }
- // Some menus put "$85: Torta" at the beginning.
- m=s.match(/^\$?\s*(\d{1,6}(?:[.,]\d{1,2})?)\s*[-:|]\s*(.{3,130})$/);
- if(m){
-  const price=numericPrice(m[1]);
-  if(price!==null&&/[A-Za-zÁÉÍÓÚÑáéíóúñ]/.test(m[2]))return {name:m[2].trim(),price};
+ match=s.match(/^\$?\s*(\d{1,6}(?:[.,]\d{1,2})?)\s*[-:|]\s*(.{3,130})$/);
+ if(match){
+  const price=numericPrice(match[1]);
+  const name=trimDecorations(match[2]);
+  if(price!==null&&name&&/[A-Za-zÁÉÍÓÚÑáéíóúñ]/.test(name)&&!nonProductLine(name))
+   return {name,price};
  }
  return null;
 }
+function numberOnly(line){
+ const s=trimDecorations(line).replace(/\s*MXN$/i,'').trim();
+ if(!/^\$?\s*\d{1,6}(?:[.,]\d{1,2})?$/.test(s))return null;
+ return numericPrice(s);
+}
 function parseText(text,existing=[],options={}){
- const lines=String(text||'').slice(0,65000).split(/\r?\n/).map(cleanedLine).filter(Boolean);
+ const lines=String(text||'').slice(0,65000).split(/\r?\n/)
+  .map(cleanedLine).filter(Boolean);
  const existingKeys=new Set((existing||[]).map(x=>norm(x.name)+'|'+norm(x.category||'General')));
- const seen=new Set(),rows=[],warnings=[STATUS];
- let category='General',noPriceCount=0,matched=0;
+ const seen=new Set(),rows=[],warnings=[
+  'Reconocimiento OCR gratuito: revisa todos los precios antes de guardar.'
+ ];
  const overallConfidence=Number(options.confidence);
+ let category='General',matched=0,reviewed=0;
+ const append=(name,price,index,needsReview=false)=>{
+  name=trimDecorations(name).replace(/^\d+\s*[.)-]\s*/,'').slice(0,100).trim();
+  if(name.length<3||!/[A-Za-zÁÉÍÓÚÑáéíóúñ]/.test(name)||nonProductLine(name))return;
+  const k=norm(name)+'|'+norm(category);
+  const duplicate=seen.has(k)||existingKeys.has(k);
+  const unreliable=needsReview||overallConfidence<60||price===null||price===0;
+  const include=!duplicate&&!unreliable;
+  const status=duplicate?'duplicate':include?'ready':'review';
+  rows.push({
+   line:index+1,name,category,description:'',price_cents:price,
+   available:true,include,status,
+   message:duplicate?'El producto ya existe o se repite en el menú':
+    price===null?'No se reconoció un precio: escríbelo antes de incluir':
+    price===0?'Precio detectado como $0.00: confirma el importe antes de incluir':
+    unreliable?'Lectura dudosa: confirma nombre y precio antes de incluir':
+    'Comprueba el precio OCR antes de importar'
+  });
+  seen.add(k);
+ };
  for(let i=0;i<lines.length&&rows.length<MAX_PRODUCTS;i++){
   const line=lines[i];
-  if(categoryCandidate(line)){category=sectionLine(line).slice(0,60).toLowerCase().replace(/\b[\p{L}]/gu,m=>m.toUpperCase());continue}
+  if(nonProductLine(line))continue;
+  const head=categoryFromLine(line);
+  if(head){category=head;continue}
   let result=extractPrice(line);
-  if(!result && /^[\$]?\s*\d{1,6}(?:[.,]\d{1,2})?\s*(?:MXN)?$/i.test(line)&&i>0){
+  if(result){append(result.name,result.price,i);matched++;continue}
+  // On column layouts Tesseract may separate the name and the price.
+  const alone=numberOnly(line);
+  if(alone!==null&&i>0){
    const candidate=lines[i-1];
-   if(candidate&&!categoryCandidate(candidate)&&!extractPrice(candidate)&&
-      /[A-Za-zÁÉÍÓÚÑáéíóúñ]/.test(candidate)&&candidate.length<=100){
-     const price=numericPrice(line.replace(/\s*MXN$/i,''));
-     if(price!==null)result={name:candidate,price};
+   if(!nonProductLine(candidate)&&!categoryFromLine(candidate)&&
+      extractPrice(candidate)===null&&/[A-Za-zÁÉÍÓÚÑáéíóúñ]/.test(candidate)&&
+      trimDecorations(candidate).length<=100){
+    append(candidate,alone,i,true);reviewed++;continue
    }
   }
-  if(!result)continue;
-  const name=result.name.replace(/^(?:\d+\s*[.)-]\s*|[$]\s*)/,'').trim().slice(0,100);
-  if(!name||name.length<3)continue;
-  const key=norm(name)+'|'+norm(category);
-  const duplicate=seen.has(key)||existingKeys.has(key);
-  // OCR can read "8" as "3" even with high overall confidence.
-  // A verified label-price pairing is still MEDIUM confidence only.
-  const confidence=overallConfidence>=60?'medium':'low';
-  const include=!!(result.price!==null&&!duplicate&&confidence==='medium');
-  const status=duplicate?'duplicate':include?'ready':'review';
-  rows.push({line:i+1,name,category,description:'',price_cents:result.price,
-   available:true,include,status,message:duplicate?'Ya existe o está repetido en esta lectura':
-    confidence==='low'?'Lectura poco clara: verifica el precio':'Precio obtenido por OCR: verifica antes de importar'});
-  seen.add(key);matched++;
- }
- if(lines.length>0&&matched===0){
-  // Do not hallucinate prices from unrecognizable layouts. Show a few
-  // probable product names as unselected items for the owner to complete.
-  for(const line of lines){
-   if(rows.length>=20)break;
-   if(categoryCandidate(line)||line.length<4||line.length>90||!/[a-záéíóúñ]/i.test(line)
-    ||/^(tel[eé]fono|instagram|facebook|horario|direcci[oó]n|www\.|@)/i.test(line))continue;
-   const key=norm(line)+'|'+norm(category);
-   if(seen.has(key))continue;
-   rows.push({line:rows.length+1,name:line.slice(0,100),category,description:'',
-    price_cents:null,available:true,include:false,status:'review',
-    message:'No se reconoció un precio: escríbelo antes de incluir'});
-   seen.add(key);
+  // If a price is visually present but OCR damaged the separators or units,
+  // show a review row with no price rather than putting the entire line as
+  // a product with an invented $0.00.
+  const priced=/[$]\s*\d{1,6}|[ ]\d{1,6}[.,]\d{1,2}/.test(line);
+  if(priced){
+   const tentative=trimDecorations(line)
+    .replace(/(?:MXN)?\s*[$S]?\s*\d{1,6}(?:[.,]\d{1,2})?.*$/i,'')
+    .trim();
+   if(tentative.length>=3&&/[A-Za-zÁÉÍÓÚÑáéíóúñ]/.test(tentative)){
+    append(tentative,null,i,true);reviewed++;
+   }
   }
-  warnings.push('No se identificaron precios seguros; completa o corrige las filas antes de incluirlas.');
+ }
+ // Never turn legal footers, decorative lines or the menu title into a
+ // category/product just because OCR could not pair name and price.
+ if(!rows.length){
+  category='General';
+  for(let i=0;i<lines.length&&rows.length<20;i++){
+   const line=lines[i];
+   if(nonProductLine(line))continue;
+   const head=categoryFromLine(line);
+   if(head){category=head;continue}
+   const product=trimDecorations(line);
+   if(product.length<4||product.length>100||
+      !/[A-Za-zÁÉÍÓÚÑáéíóúñ]/.test(product)||
+      /^(?:tel[eé]fono|instagram|facebook|horario|direcci[oó]n|www\.|@)/i.test(product))continue;
+   append(product,null,i,true);
+  }
+  if(rows.length)warnings.push('No fue posible separar nombres y precios: completa los importes manualmente.');
  }
  if(!rows.length)throw Error('No pude leer productos. Prueba una foto más nítida o usa Excel/CSV.');
+ if(reviewed)warnings.push('Algunos importes no quedaron claros. Están desmarcados hasta que los corrijas.');
  if(rows.length>=MAX_PRODUCTS)warnings.push('El lote se limitó a 200 productos.');
- return {rows,total:rows.length,ready_count:rows.filter(r=>r.include).length,
+ return {
+  rows,total:rows.length,ready_count:rows.filter(r=>r.include).length,
   review_count:rows.filter(r=>r.status==='review').length,
   duplicate_count:rows.filter(r=>r.status==='duplicate').length,
-  warnings,engine:'ocr_local',external_ai_used:false,saved:false,raw_text:String(text||'').slice(0,65000)};
+  warnings,engine:'ocr_local',external_ai_used:false,saved:false,
+  raw_text:String(text||'').slice(0,65000)
+ };
 }
 async function imageCanvas(file){
  const url=root.URL.createObjectURL(file);
@@ -263,5 +339,5 @@ function parseTextSafely(text,existing){
  catch{return {ready_count:0}}
 }
 root.KiosTapMenuOCR=Object.freeze({scanFile,parseText,parseTextSafely,
-  sourceVersion:'28',thirdParty:{tesseract:TESSERACT_SRC,pdfjs:PDF_SRC}});
+  sourceVersion:'29',thirdParty:{tesseract:TESSERACT_SRC,pdfjs:PDF_SRC}});
 })(typeof window!=='undefined'?window:globalThis);
