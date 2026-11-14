@@ -10,3 +10,5 @@ openpyxl==3.1.5
 boto3==1.43.18
 cryptography==50.0.0
 email-validator==2.3.0
+
+pypdf==6.21.4
