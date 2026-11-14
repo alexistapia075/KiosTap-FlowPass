@@ -298,7 +298,7 @@ function splitTsvWords(tsv){
   return {
    level,
    id:[v[id('page_num')],v[id('block_num')],v[id('par_num')],v[id('line_num')]].join(':'),
-   x:Number(v[id('left')]),y:Number(v[id('top')]),w:Number(v[id('width')]),
+   x:Number(v[id('left')]),y:Number(v[id('top')]),w:Number(v[id('width')]),h:Number(v[id('height')]),
    text:String(v.slice(id('text')).join('\t')||'').trim()
   };
  }).filter(x=>x.level===5&&x.text&&Number.isFinite(x.x)&&Number.isFinite(x.y)&&Number.isFinite(x.w));
