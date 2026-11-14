@@ -8,6 +8,7 @@ const pesos=v=>Math.round(Number(String(v).replace(',','.'))*100);
 const stamp=s=>{try{return new Date(s).toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'})}catch{return '--:--'}};
 const serial=()=>globalThis.crypto?.randomUUID?.()??'ml-'+Date.now()+'-'+Math.random().toString(36).slice(2);
 let menuImportPreview=null;
+let menuOCRAbortController=null;
 const titles={services:'Mis servicios',dashboard:'Vista general',orders:'Tomar pedidos',catalog:'Menú en consulta',cashier:'Control de caja',kitchen:'Pantalla de cocina',history:'Historial de órdenes',products:'Administración del catálogo',staff:'Usuarios y contraseñas',settings:'Configuración del negocio',audit:'Registro de movimientos',platform:'Panel general'};
 const roles={platform:'Administrador general',owner:'Dueño del negocio',cashier:'Cajero · consulta y cobro',kitchen:'Personal de cocina'};
 const pages={platform:['services','platform','dashboard','orders','catalog','cashier','kitchen','history','products','staff','settings','audit'],owner:['services','dashboard','orders','catalog','cashier','kitchen','history','products','staff','settings','audit'],cashier:['services','catalog','cashier','history'],kitchen:['services','kitchen']};
@@ -17,7 +18,13 @@ const can=(...r)=>r.includes(state.role), business=()=>state.businesses.find(x=>
 function notice(msg,bad=false){const root=$('#toast-zone');if(!root)return;const e=document.createElement('div');e.className='toast'+(bad?' error':'');e.textContent=msg;root.append(e);setTimeout(()=>e.remove(),4500)}
 function errText(e){return e?.message||'Error inesperado'}
 function showModal(html){$('#overlay').innerHTML=`<div class="cloud-modal-cover" data-op="dismiss"><div class="cloud-modal" role="dialog" aria-modal="true">${html}</div></div>`}
-function closeModal(){if(state.modal==='menu-import')menuImportPreview=null;state.modal=null;$('#overlay').innerHTML=''}
+function closeModal(){
+ if(state.modal==='menu-import'){
+  menuImportPreview=null;
+  if(menuOCRAbortController){menuOCRAbortController.abort();menuOCRAbortController=null;}
+ }
+ state.modal=null;$('#overlay').innerHTML='';
+}
 function modalForm(title,description,body,button='Guardar') {showModal(`<header><h3>${esc(title)}</h3><button class="icon-btn" data-op="close-modal">✕</button></header><div class="modal-body"><p class="cloud-head-note">${esc(description)}</p><form id="cloud-form" class="cloud-form">${body}<button class="btn" type="submit">${esc(button)}</button></form></div>`)}
 function status(status){const titles={pending:'Esperando pago',paid:'En preparación',ready:'Lista para entregar',delivered:'Entregado',cancelled:'Cancelado',refunded:'Devuelto',split:'Cuenta dividida'};return `<span class="cloud-pill ${esc(status)}">${esc(titles[status]||status)}</span>`}
 function totalCart(){return state.cart.reduce((sum,x)=>sum+x.subtotal,0)}
@@ -402,14 +409,14 @@ else if(mobileCartBreakpoint.addListener)mobileCartBreakpoint.addListener(()=>{i
 function render(){if(!state.token){document.getElementById('kt-mobile-cart-portal-v25')?.remove();document.body.classList.remove('kt-mobile-cart-open-v25');displayAuth();return;}const orderScroll=$('#app')?.dataset.page==='orders'&&state.page==='orders'?window.scrollY:null;const sidebarScroll=$('#kt-business-sidebar')?.scrollTop??0;const b=business();const selectedBrand=/^#[0-9a-fA-F]{6}$/.test(b.color||'')?b.color:'#177b62';document.documentElement.style.setProperty('--brand',selectedBrand);globalThis.KiosTapBrand?.apply(selectedBrand);document.body.dataset.role=state.role;
   if(!allowedPages().includes(state.page))state.page='services';const ns=nav();
   $('#app').innerHTML=`<div class="app kt-integrated-shell"><div class="backdrop ${state.mobile?'show':''}" data-op="hide-menu" aria-hidden="true"></div><aside id="kt-business-sidebar" class="sidebar ${state.mobile?'open':''}" aria-label="Menú de navegación de KiosTap" aria-hidden="${!state.mobile}" ${state.mobile?'':'inert'}>
-    <div class="logo"><img class="logo-mark" src="/kiostap-logo-official-64.png?v=2" alt="Logo oficial de KiosTap" width="42" height="42" style="object-fit:cover;border-radius:13px"><div><div class="logo-title">KiosTap</div><div class="logo-sub">Business Studio · V27</div></div><button type="button" class="kt-drawer-close" data-op="hide-menu" aria-label="Cerrar menú" title="Cerrar menú">×</button></div>
+    <div class="logo"><img class="logo-mark" src="/kiostap-logo-official-64.png?v=2" alt="Logo oficial de KiosTap" width="42" height="42" style="object-fit:cover;border-radius:13px"><div><div class="logo-title">KiosTap</div><div class="logo-sub">Business Studio · V28</div></div><button type="button" class="kt-drawer-close" data-op="hide-menu" aria-label="Cerrar menú" title="Cerrar menú">×</button></div>
     <div class="sb-cap">${can('platform')?'CONTROL GLOBAL':'ESTABLECIMIENTO'}</div>
     <button class="business-select" data-op="business-picker"><span class="biz-avatar">${esc(b.logo?'🏬':'🍽️')}</span><span style="min-width:0;flex:1"><strong>${esc(b.name)}</strong><small>${esc(can('platform')?'Todos tus establecimientos':'Espacio seguro')}</small></span>${state.businesses.length>1?'⌄':''}</button>
     <div class="sb-cap" style="margin-top:24px">Tu espacio</div><nav class="nav">${ns.map(([id,icon,name])=>`<button class="nav-item ${state.page===id?'active':''}" data-op="nav" data-page="${id}"><span class="ico">${icon}</span><span>${esc(name)}</span>${id==='cashier'&&state.orders.filter(x=>x.status==='pending').length?`<span class="nav-count">${state.orders.filter(x=>x.status==='pending').length}</span>`:''}</button>`).join('')}</nav>
     ${state.modules?.orders?.enabled&&(can('owner','platform')||allowedPages().includes('orders')||allowedPages().includes('cashier'))?`<a class="nav-item" href="/mesas?business=${encodeURIComponent(state.bid)}" style="margin:10px 8px;display:flex;gap:9px;text-decoration:none"><span class="ico">▦</span><span>Mesas y cuentas ↗</span></a><a class="nav-item" href="/instalar">Instalar aplicación ↗</a>${state.role==='owner'?`<button class="nav-item" data-op="offline-prepare">Preparar borrador sin conexión</button>`:''}`:''}
     ${state.modules?.orders?.enabled&&can('owner','platform')?`<a class="nav-item" href="/inventario?business=${encodeURIComponent(state.bid)}" style="margin:10px 8px;display:flex;align-items:center;gap:9px;text-decoration:none"><span class="ico">▤</span><span>Inventario y costos ↗</span></a>`:''}
     ${state.modules?.flowpass?.enabled&&can('owner','cashier','platform')?`<button class="nav-item" data-op="flowpass-open" style="margin:16px 8px 0;border:1px solid #b8e4c64d;border-radius:12px"><span class="ico">◉</span><span>FlowPass · Turnos</span><span style="font-size:9px;opacity:.7">↗</span></button>`:''}<a class="nav-item" href="https://flowpass-clinicas.onrender.com/" target="_blank" rel="noopener noreferrer" style="margin:10px 8px;display:flex;align-items:center;gap:9px;text-decoration:none"><span class="ico">✚</span><span>FlowPass Clínicas · Piloto ↗</span></a><button type="button" class="nav-item kt-v23-mobile-alerts" data-op="enable-alerts" ${state.alertsEnabled?'disabled':''}><span class="ico">♫</span><span>${state.alertsEnabled?'Avisos activos':'Activar avisos de pedidos'}</span></button><button type="button" class="nav-item kt-v23-mobile-logout" data-op="logout"><span class="ico">↪</span><span>Salir de mi cuenta</span></button><div class="sb-bottom"><div class="local-badge"><span class="dot"></span>Servidor conectado</div><p>La sesión y los permisos se verifican en el servidor, no en este navegador. Guarda tus contraseñas en un lugar seguro.</p></div>
-    </aside><div class="main"><header class="topbar"><div style="display:flex;align-items:center;gap:12px"><button class="icon-btn mobile-toggle" data-op="show-menu" aria-label="${state.mobile?'Cerrar menú':'Abrir menú'}" aria-expanded="${state.mobile}" aria-controls="kt-business-sidebar">☰</button><div><span class="crumb">KiosTap V27 / ${esc(b.name)}</span><div class="topbar-title">${esc(titles[state.page])}</div></div></div>
+    </aside><div class="main"><header class="topbar"><div style="display:flex;align-items:center;gap:12px"><button class="icon-btn mobile-toggle" data-op="show-menu" aria-label="${state.mobile?'Cerrar menú':'Abrir menú'}" aria-expanded="${state.mobile}" aria-controls="kt-business-sidebar">☰</button><div><span class="crumb">KiosTap V28 / ${esc(b.name)}</span><div class="topbar-title">${esc(titles[state.page])}</div></div></div>
     <div class="topbar-actions"><span id="connection" class="cloud-status">● Conectando…</span><span id="online-peers" class="cloud-peers" title="Sesiones conectadas a este establecimiento">—</span><button class="btn btn-light btn-small cloud-alert-toggle" data-op="enable-alerts" ${state.alertsEnabled?'disabled':''} title="Activar notificaciones sonoras en esta pantalla">${state.alertsEnabled?'♫ Avisos activos':'♫ Activar avisos'}</button><span class="premium-role" title="${esc(roles[state.role])}">${esc(state.me?.user?.display_name||'Usuario')} · ${esc(roles[state.role])}</span><button class="btn btn-light btn-small" data-op="logout">Salir ↗</button></div></header>
     <main class="container" id="page-content">${state.offline?'<div class="cloud-alert" role="alert">⚠️ Se perdió la conexión con el servidor. Puedes consultar los últimos datos visibles, pero los cambios no se enviarán. Conserva esta pestaña abierta.</div>':''}${location.protocol==='http:'&&!['localhost','127.0.0.1'].includes(location.hostname)?'<div class="cloud-alert" role="alert">⚠️ Modo LAN de pruebas sin cifrar: usa cuentas y datos ficticios. No introduzcas contraseñas reales. Para uso comercial necesitas HTTPS.</div>':''}${!state.draftPersisted?'<div class="cloud-alert" role="alert">⚠️ El navegador no pudo guardar el borrador en este dispositivo. No cierres esta pestaña con pedidos pendientes.</div>':''}${content()}</main></div></div>
     <div class="mobile-bottom">${ns.slice(0,5).map(([id,icon,name])=>`<button data-op="nav" data-page="${id}" class="${state.page===id?'active':''}"><span class="ico">${icon}</span>${esc(name)}</button>`).join('')}</div>`;
@@ -546,14 +553,23 @@ function openMenuImporter(){
  <label>Productos (uno por línea)<textarea class="field" rows="6" name="text" maxlength="60000" placeholder="Nombre | Categoría | Precio | Descripción"></textarea></label>
  <div class="kt-menu-import-actions"><button class="btn" type="submit">Revisar productos</button><button class="btn btn-light" type="button" data-op="menu-import-template">↓ Descargar plantilla CSV</button></div>
  </form>
- <div class="kt-menu-visual-divider"><strong>O convierte una foto o PDF en productos</strong><p>Toma una foto de la carta o selecciona un PDF. Verifica y corrige los precios antes de publicar.</p></div>
+ <div class="kt-menu-visual-divider"><strong>O convierte una foto o PDF en productos</strong><p>El reconocimiento gratuito se hace en tu teléfono o computadora. No se cobra por foto y el documento nunca se sube para leerlo.</p></div>
+ <form id="menu-free-ocr-form" class="cloud-form kt-menu-free-ocr" enctype="multipart/form-data">
+  <div class="kt-menu-free-banner"><span aria-hidden="true">✦</span><div><strong>OCR gratis en tu dispositivo</strong><small>Fotos y PDF de hasta 6 MB y 6 páginas. Necesita internet la primera vez para descargar el motor OCR; después podría usar los archivos en caché del navegador.</small></div></div>
+  <label>Foto o PDF del menú
+  <input class="field" type="file" name="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,application/pdf,.jpg,.jpeg,.png,.webp,.heic,.heif,.pdf" required></label>
+  <button class="btn" type="submit">📷 Reconocer gratis</button>
+  <p id="menu-free-status" class="cloud-head-note" aria-live="polite">El OCR puede equivocarse en nombres y precios: revisa cada producto antes de guardarlo.</p>
+ </form>
+ <details class="kt-menu-paid-advanced"><summary>IA avanzada (opcional, con costo por uso)</summary>
+ <p class="cloud-head-note">Solo esta opción envía el documento a una API externa cuando el negocio lo autoriza. No se activa automáticamente.</p>
  <form id="menu-visual-form" class="cloud-form" enctype="multipart/form-data">
  <label>Foto del menú o PDF (máx. 6 MB y 6 páginas)
  <input class="field" type="file" name="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,application/pdf,.jpg,.jpeg,.png,.webp,.heic,.heif,.pdf" required></label>
  <label class="kt-menu-ai-consent"><input type="checkbox" name="consent" required><span>Acepto analizar este archivo. Cuando la IA esté activada, la imagen o PDF se enviará a un proveedor externo para reconocer los productos. La vista previa no se guardará automáticamente.</span></label>
  <button class="btn" type="submit">✦ Analizar foto o PDF</button>
  </form>
- <p id="menu-visual-status" class="cloud-head-note" aria-live="polite">Consultando opciones de reconocimiento…</p>
+ <p id="menu-visual-status" class="cloud-head-note" aria-live="polite">Consultando opciones de IA avanzada…</p></details>
  <div id="menu-import-preview" aria-live="polite"></div></div>`);
  checkMenuVisionCapabilities().catch(()=>{});
 }
@@ -598,7 +614,7 @@ async function previewMenuImport(form){
 async function commitMenuImport(){
  if(!can('owner','platform'))throw Error('Solo el propietario puede importar');
  const data=menuImportPreview;
- if(!data||data.bid!==state.bid||!data.products?.length)throw Error('Primero revisa el menú para importar');
+ if(!data||data.bid!==state.bid||(!data.visual&&!data.products?.length))throw Error('Primero revisa el menú para importar');
  const bid=state.bid;
  const products=data.visual?collectVisualMenuRows():data.products;
  const result=await api('/businesses/'+encodeURIComponent(bid)+'/products/import','POST',{products});
@@ -701,6 +717,46 @@ function collectVisualMenuRows(){
  if(!selected.length)throw Error('Marca «Incluir» en al menos un producto');
  if(selected.length>200)throw Error('Máximo 200 productos por lote');
  return selected;
+}
+async function analyzeFreeMenu(form){
+ if(!can('owner','platform'))throw Error('Solo el propietario puede importar productos');
+ const engine=window.KiosTapMenuOCR;
+ if(!engine?.scanFile)throw Error('No se pudo cargar el reconocimiento gratuito. Recarga la página.');
+ const bid=state.bid;
+ const button=form.querySelector('button[type="submit"]');
+ const progress=document.getElementById('menu-free-status');
+ const output=document.getElementById('menu-import-preview');
+ let file=form.elements.namedItem('file')?.files?.[0];
+ if(!file)throw Error('Selecciona una foto o PDF');
+ if(file.size>6*1024*1024)throw Error('Máximo 6 MB por archivo');
+ if(menuOCRAbortController)menuOCRAbortController.abort();
+ const controller=new AbortController();menuOCRAbortController=controller;
+ menuImportPreview=null;
+ if(output)output.textContent='Preparando OCR sin subir el archivo…';
+ if(button){button.disabled=true;button.textContent='Reconociendo…'}
+ try{
+  // Safari/HEIC can be converted locally; PDFs are always read on the device.
+  if(!/\.pdf$/i.test(file.name)&&file.type!=='application/pdf')file=await prepareVisualMenuFile(file);
+  if(file.size>6*1024*1024)throw Error('La imagen convertida supera 6 MB');
+  const preview=await engine.scanFile(file,{
+   signal:controller.signal,
+   existing:state.products||[],
+   onProgress:message=>{
+    if(!controller.signal.aborted&&progress?.isConnected)progress.textContent=message;
+   }
+  });
+  if(controller.signal.aborted||bid!==state.bid||state.modal!=='menu-import')return;
+  showVisualMenuPreview(preview);
+  if(progress?.isConnected)progress.textContent='✓ Reconocimiento gratuito completado. Revisa cada precio y elige qué importar.';
+ }catch(error){
+  if(controller.signal.aborted)return;
+  if(output?.isConnected)output.textContent='';
+  if(progress?.isConnected)progress.textContent='No se completó el análisis gratuito. Puedes intentarlo con otra foto.';
+  throw error;
+ }finally{
+  if(menuOCRAbortController===controller)menuOCRAbortController=null;
+  if(button?.isConnected){button.disabled=false;button.textContent='📷 Reconocer gratis'}
+ }
 }
 async function analyzeVisualMenu(form){
  if(!can('owner','platform'))throw Error('Solo el propietario puede usar el reconocimiento');
@@ -973,7 +1029,13 @@ document.addEventListener('click',async e=>{
   if(!instant){state.locked=false;if(node.isConnected)node.removeAttribute('aria-busy');}
  }
 });
-document.addEventListener('change',e=>{const input=e.target;if(state.modal==='menu-import'&&input.matches('#menu-import-form input[name="file"]')&&input.files?.length){const pasted=document.querySelector('#menu-import-form textarea[name="text"]');if(pasted)pasted.value='';menuImportPreview=null;const preview=document.getElementById('menu-import-preview');if(preview)preview.textContent='';return;}if(state.modal==='product'&&input.closest('#cloud-form'))saveProductDraft(input.closest('#cloud-form'));
+document.addEventListener('change',e=>{const input=e.target;
+ if(state.modal==='menu-import'&&input.matches('#menu-free-ocr-form input[name="file"],#menu-visual-form input[name="file"]')){
+  menuImportPreview=null;const preview=document.getElementById('menu-import-preview');
+  if(preview)preview.textContent='';
+  if(menuOCRAbortController){menuOCRAbortController.abort();menuOCRAbortController=null;}
+ }
+ if(state.modal==='menu-import'&&input.matches('#menu-import-form input[name="file"]')&&input.files?.length){const pasted=document.querySelector('#menu-import-form textarea[name="text"]');if(pasted)pasted.value='';menuImportPreview=null;const preview=document.getElementById('menu-import-preview');if(preview)preview.textContent='';return;}if(state.modal==='product'&&input.closest('#cloud-form'))saveProductDraft(input.closest('#cloud-form'));
  if(input.name==='role'&&state.modal==='staff-add'){
   const defaults=new Set(staffModuleDefaults[input.value]||[]);
   document.querySelectorAll('.kt-staff-module-list input[name="modules"]').forEach(el=>{el.checked=defaults.has(el.value)});
@@ -981,7 +1043,7 @@ document.addEventListener('change',e=>{const input=e.target;if(state.modal==='me
  }
  if(input.id==='order-table'){ensureNoPending();state.tableId=input.value;state.orderKey=null;draftSave();return;}if(input.hasAttribute('data-extra')){if(input.checked)state.extraIds.add(input.dataset.extra);else state.extraIds.delete(input.dataset.extra);state.note=$('#cloud-note')?.value||'';render();return}});
 document.addEventListener('input',e=>{const input=e.target;if(state.modal==='menu-import'&&input.matches('#menu-import-form textarea[name="text"]')){const upload=document.querySelector('#menu-import-form input[name="file"]');if(upload&&input.value.trim())upload.value='';menuImportPreview=null;const preview=document.getElementById('menu-import-preview');if(preview)preview.textContent='';return;}if(state.modal==='product'&&input.closest('#cloud-form'))saveProductDraft(input.closest('#cloud-form'));if(input.id==='cloud-note'){state.note=input.value;return}if(input.id==='order-customer'){if(state.pendingSubmission)return;state.customer=input.value.slice(0,70);state.orderKey=null;draftSave();return}if(input.id==='product-search'){state.search=input.value;refreshOrderCatalog();return}if(input.id==='order-search'){state.search=input.value;const start=input.selectionStart;render();const n=$('#'+input.id);n?.focus();try{n?.setSelectionRange(start,start)}catch{}return}if(input.matches('[data-cash-input]')){const o=state.orders.find(x=>x.id===input.dataset.cashInput);const label=$('#change-'+CSS.escape(input.dataset.cashInput));if(o&&label){const paid=pesos(input.value);label.textContent=Number.isFinite(paid)?'Cambio: '+mxn(Math.max(0,paid-o.total_cents)):'Importe no válido';}}});
-document.addEventListener('submit',async e=>{e.preventDefault();if(state.locked){notice('La operación anterior todavía se está procesando. No repitas el cobro.',true);return;}state.locked=true;const form=e.target;try{if(form.id==='login-form')await login(form);else if(form.id==='module-redeem-form'){if(!can('owner','platform'))throw Error('Solo el propietario puede activar licencias');const input=form.elements.code;const code=String(input.value).trim();const legacy=code.toUpperCase().startsWith('KT-FP-');const r=legacy?await api('/flowpass/businesses/'+encodeURIComponent(state.bid)+'/redeem-code','POST',{code}):await api('/businesses/'+encodeURIComponent(state.bid)+'/activate-plan','POST',{code});input.value='';await loadModules();state.page='services';await refresh(true);notice(legacy?'FlowPass renovado ('+r.days_added+' días).':'Plan '+r.name+' activado en esta empresa.');}else if(form.id==='menu-import-form')await previewMenuImport(form);else if(form.id==='menu-visual-form')await analyzeVisualMenu(form);else if(form.id==='cloud-form')await saveForm(form);else if(form.id==='brand-form')await saveBrand(form);else if(form.id==='hero-upload-form')await uploadBrandAsset(form,'hero');else if(form.id==='logo-upload-form')await uploadBrandAsset(form,'logo')}catch(error){notice(errText(error),true)}finally{state.locked=false}});
+document.addEventListener('submit',async e=>{e.preventDefault();if(state.locked){notice('La operación anterior todavía se está procesando. No repitas el cobro.',true);return;}state.locked=true;const form=e.target;try{if(form.id==='login-form')await login(form);else if(form.id==='module-redeem-form'){if(!can('owner','platform'))throw Error('Solo el propietario puede activar licencias');const input=form.elements.code;const code=String(input.value).trim();const legacy=code.toUpperCase().startsWith('KT-FP-');const r=legacy?await api('/flowpass/businesses/'+encodeURIComponent(state.bid)+'/redeem-code','POST',{code}):await api('/businesses/'+encodeURIComponent(state.bid)+'/activate-plan','POST',{code});input.value='';await loadModules();state.page='services';await refresh(true);notice(legacy?'FlowPass renovado ('+r.days_added+' días).':'Plan '+r.name+' activado en esta empresa.');}else if(form.id==='menu-import-form')await previewMenuImport(form);else if(form.id==='menu-free-ocr-form')await analyzeFreeMenu(form);else if(form.id==='menu-visual-form')await analyzeVisualMenu(form);else if(form.id==='cloud-form')await saveForm(form);else if(form.id==='brand-form')await saveBrand(form);else if(form.id==='hero-upload-form')await uploadBrandAsset(form,'hero');else if(form.id==='logo-upload-form')await uploadBrandAsset(form,'logo')}catch(error){notice(errText(error),true)}finally{state.locked=false}});
 window.addEventListener('visibilitychange',()=>{if(!document.hidden&&state.token){loadModules().then(()=>refresh(true)).catch(()=>refresh(true));if(!state.connected&&navigator.onLine&&state.modules?.orders?.enabled&&canWatchOrders())connect()}});
 window.addEventListener('beforeunload',()=>{if(state.token&&state.cart.length)draftSave();if(state.modal==='product')saveProductDraft(document.querySelector('#cloud-form'))});
 async function boot(){
