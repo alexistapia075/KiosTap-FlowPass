@@ -76,6 +76,7 @@ function nonProductLine(value){
  if(/\b(?:kios?tap|kiostar|flowpass)\b/.test(text))return true;
  // Headers/footers of a photographed menu, often distorted by OCR.
  if(/(?:menu\s+(?:ficticio|de\s+prueba)|precios?\s*(?:en\s*)?m[xn]n|men[uú]\s+de\s+prueba|kios\s*tap|precios\s+enmxn|restaurant\s+menu|todos\s+los\s+precios|iva\s+incluido)/i.test(text))return true;
+ if(/^(?:personaliza(?:\s+tu)?\s+plato|anade\b|agrega\b|queso\s+extra\b|huevo\s+adicional\b|extras?\b|adicional\b|pagina\s+\d+\s*\/)/i.test(text))return true;
  if(/^(?:menu|carta|precios|precio|mxn|gracias\s+por\s+su\s+visita|siguenos|instagram|facebook|whatsapp|www\.)\b/i.test(text)
   && !/[$]\s*\d/.test(text))return true;
  return false;
