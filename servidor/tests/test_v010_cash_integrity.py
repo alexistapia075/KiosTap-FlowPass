@@ -30,7 +30,7 @@ with TestClient(server.app) as c:
  sales=[e for e in shift['events'] if e['kind']=='sale']
  assert len(sales)==1 and sales[0]['amount_cents']==total,shift
  assert shift['expected_cents']==5000+total,shift
- assert api(statusurl,'POST',{'status':'ready'},cashier).status_code==409,'Solo cocina o dueño preparan'
+ assert api(statusurl,'POST',{'status':'ready'},cashier).status_code==403,'Solo cocina o dueño preparan'
  kitchen=api('/businesses/'+bid+'/staff','POST',{'name':'Cocinero','email':'cocina@ejemplo.invalid','password':'ClaveCocinaPrueba2026!','role':'kitchen'},owner_token)
  assert kitchen.status_code==200
  kitchen_token=api('/login','POST',{'email':'cocina@ejemplo.invalid','password':'ClaveCocinaPrueba2026!'}).json()['token']
@@ -60,3 +60,4 @@ def test_cash_integrity_and_qr():
   res=subprocess.run([sys.executable,'-c',SCENARIO],cwd=str(ROOT),env=env,capture_output=True,text=True,timeout=60)
   assert res.returncode==0,res.stdout+'\n'+res.stderr
   assert 'OK: Caja íntegra' in res.stdout
+
