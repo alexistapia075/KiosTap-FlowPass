@@ -50,6 +50,16 @@ assert.deepEqual(result.rows.map(p=>p.price_cents),[
  5000,3500,4800,8500,12000,9500,5500,7000
 ]);
 assert(!result.rows.some(p=>/ficticio|enmxn|kiostap|^-\s*$/i.test(p.name+' '+p.category)));
+const referenceOCR=[
+ 'NY','MENÚ DE PRUEBA','KIOSTAP','BEBIDAS',
+ 'Café americano $50.00','Agua de horchata $35.00','Limonada mineral $48.00',
+ 'COMIDAS','Torta especial $85.00','Hamburguesa clásica $120.00',
+ 'Ensalada fresca $95.00','POSTRES','Flan casero $55.00',
+ 'Pastel de chocolate $70.00','MENÚ FICTICIO - PRECIOS EN MXN'
+].join('\\n');
+const reference=parse(referenceOCR,[],{confidence:92});
+assert.equal(reference.total,8,'Real photo OCR transcript should produce exactly eight items');
+assert.deepEqual(reference.rows.map(x=>x.price_cents),result.rows.map(x=>x.price_cents));
 const repeat=parse(simulatedScan,[{name:'Torta especial',category:'Comidas'}],{confidence:92});
 assert.equal(repeat.duplicate_count,1);
 assert.equal(repeat.ready_count,7);
