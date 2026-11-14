@@ -683,11 +683,12 @@ function showVisualMenuPreview(data){
  root.innerHTML='<div class="kt-menu-ai-results">'+
  '<h4>Productos detectados · edición rápida</h4>'+
  '<p class="cloud-head-note">Corrige cualquier dato que esté mal. Solo se guardarán los productos con «Incluir» marcado. Las lecturas dudosas y los duplicados empiezan desmarcados.</p>'+
- '<div class="kt-menu-import-summary"><strong>'+data.total+' detectados</strong><span>'+data.ready_count+' listos</span><span>'+data.review_count+' necesitan revisión</span><span>'+data.duplicate_count+' posibles duplicados</span></div>'+
+ '<div class="kt-menu-import-summary"><strong>'+data.total+' detectados</strong><span id="kt-menu-visual-selection-count">'+data.ready_count+' seleccionados</span><span>'+data.review_count+' necesitan revisión</span><span>'+data.duplicate_count+' posibles duplicados</span></div>'+
  (warnings?'<ul class="kt-menu-ai-warnings">'+warnings+'</ul>':'')+
  sourceDetails+
  '<div id="kt-menu-visual-rows" class="kt-menu-ai-rows">'+box+'</div>'+
  '<div class="kt-menu-import-actions"><button class="btn btn-light" type="button" data-op="menu-visual-add">＋ Añadir fila</button>'+
+  '<button class="btn btn-light" type="button" data-op="menu-visual-mark-reviewed">✓ Marcar datos completos</button>'+
  '<button class="btn kt-menu-import-confirm" type="button" data-op="menu-import-commit">Guardar productos incluidos</button></div>'+
  '<p class="cloud-head-note">No se reemplazan productos existentes. El sistema revisará duplicados de nuevo al guardar.</p></div>';
 }
@@ -696,7 +697,7 @@ function visualMenuRowMarkup(row,i){
  const status={ready:'Listo',review:'Revisar',duplicate:'Duplicado'}[row.status]||'Revisar';
  const value=(v,max)=>esc(String(v??'').slice(0,max));
  const price=row.price_cents==null?'':(Number(row.price_cents)/100).toFixed(2);
- return '<article class="kt-menu-ai-product" data-ai-row="'+id+'">'+
+ return '<article class="kt-menu-ai-product" data-ai-row="'+id+'" data-ai-status="'+value(row.status||'review',20)+'">'+
  '<div class="kt-menu-ai-product-head"><span>Producto '+(i+1)+'</span>'+
  '<span class="kt-import-status is-'+(row.status==='duplicate'?'duplicate':row.status==='ready'?'ready':'error')+'">'+status+'</span></div>'+
  (row.message?'<p class="kt-menu-ai-row-warning">'+esc(row.message)+'</p>':'')+
@@ -707,6 +708,37 @@ function visualMenuRowMarkup(row,i){
  '<label>Descripción<input class="field" data-ai-field="description" maxlength="200" value="'+value(row.description,200)+'"></label></div>'+
  '<div class="kt-menu-ai-product-foot"><label><input type="checkbox" data-ai-field="available" '+(row.available===false?'':'checked')+'> Disponible</label>'+
  '<label><input type="checkbox" data-ai-field="include" '+(row.include?'checked':'')+'> Incluir</label></div></article>';
+}
+function updateVisualMenuSelectionCount(){
+ const counter=document.getElementById('kt-menu-visual-selection-count');
+ if(counter)counter.textContent=document.querySelectorAll('#kt-menu-visual-rows [data-ai-field="include"]:checked').length+' seleccionados';
+}
+function markReviewedMenuRows(){
+ if(!menuImportPreview?.visual||menuImportPreview.bid!==state.bid||state.modal!=='menu-import')return;
+ const cards=[...document.querySelectorAll('#kt-menu-visual-rows .kt-menu-ai-product')];
+ if(!cards.length)return;
+ if(!confirm('Confirma que ya comparaste nombres, categorías y precios con el menú original. Solo se marcarán productos completos, nunca duplicados. ¿Continuar?'))return;
+ const field=(card,name)=>card.querySelector('[data-ai-field="'+name+'"]');
+ const key=(name,category)=>[name,category].map(s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es').trim().replace(/\s+/g,' ')).join('|');
+ const known=new Set((state.products||[]).map(p=>key(p.name,p.category||'General')));
+ for(const card of cards){
+  if(field(card,'include')?.checked)known.add(key(field(card,'name')?.value,field(card,'category')?.value));
+ }
+ let marked=0;
+ for(const card of cards){
+  const checkbox=field(card,'include');
+  if(!checkbox||checkbox.checked||card.dataset.aiStatus==='duplicate')continue;
+  const name=field(card,'name')?.value.trim()||'';
+  const category=field(card,'category')?.value.trim()||'';
+  const price=field(card,'price')?.value.trim()||'';
+  const k=key(name,category);
+  if(name.length<3||name.length>100||!category||category.length>60||
+     category.toLocaleLowerCase('es')==='general'||!/^\d{1,6}(?:[.,]\d{1,2})?$/.test(price)||
+     Number(price.replace(',','.'))>100000||known.has(k))continue;
+  checkbox.checked=true;known.add(k);marked++;
+ }
+ updateVisualMenuSelectionCount();
+ notice(marked?'Se marcaron '+marked+' productos completos. Revisa la lista antes de guardar.':'No hay más productos completos para marcar. Revisa los campos pendientes.');
 }
 function collectVisualMenuRows(){
  const cards=[...document.querySelectorAll('#kt-menu-visual-rows .kt-menu-ai-product')];
@@ -984,6 +1016,7 @@ async function handler(node){const op=node.dataset.op,id=node.dataset.id;
  if(op==='menu-import-open'){openMenuImporter();return}
  if(op==='menu-import-template'){downloadMenuImportTemplate();return}
  if(op==='menu-visual-add'){addVisualMenuRow();return}
+ if(op==='menu-visual-mark-reviewed'){markReviewedMenuRows();return}
  if(op==='menu-import-commit'){await commitMenuImport();return}
  if(op==='new-product'){productEditor();return}
  if(op==='edit-product'){productEditor(state.products.find(x=>x.id===id));return}
@@ -1025,7 +1058,7 @@ const instantOps=new Set([
  'nav','show-menu','hide-menu','close-modal','dismiss','business-picker',
  'order-category','cart-toggle','cart-close','expand','qty-up','qty-down',
  'auth-toggle','auth-guest','guest','flowpass-open','open-orders',
- 'staff-tab-active','staff-tab-archived','new-product','edit-product','menu-import-open','menu-import-template','menu-visual-add',
+ 'staff-tab-active','staff-tab-archived','new-product','edit-product','menu-import-open','menu-import-template','menu-visual-add','menu-visual-mark-reviewed',
  'staff-add','staff-permissions','staff-reset','change-password',
  'open-shift','close-shift','refund','platform-new'
 ]);
@@ -1043,6 +1076,7 @@ document.addEventListener('click',async e=>{
  }
 });
 document.addEventListener('change',e=>{const input=e.target;
+ if(input.matches('#kt-menu-visual-rows [data-ai-field="include"]'))updateVisualMenuSelectionCount();
  if(state.modal==='menu-import'&&input.matches('#menu-free-ocr-form input[name="file"],#menu-visual-form input[name="file"]')){
   menuImportPreview=null;const preview=document.getElementById('menu-import-preview');
   if(preview)preview.textContent='';
