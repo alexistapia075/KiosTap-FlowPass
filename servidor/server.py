@@ -620,7 +620,10 @@ async def menu_visual_preview(req:Request,bid:str,
     with connection() as con:
         existing={(menu_product_key(row['name']),menu_product_key(row['category']))
                   for row in con.execute('SELECT name,category FROM products WHERE business_id=?',(bid,))}
-    preview=normalize_extracted_rows(extracted,existing)
+    try:
+        preview=normalize_extracted_rows(extracted,existing)
+    except VisualMenuError as exc:
+        fail(exc.status,str(exc))
     return {**preview,'engine':engine,'external_ai_used':engine=='ai_vision',
             'saved':False}
 
