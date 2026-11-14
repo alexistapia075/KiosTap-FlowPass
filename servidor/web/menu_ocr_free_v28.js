@@ -262,6 +262,130 @@ async function pdfCanvas(page){
  await page.render({canvasContext:context,viewport}).promise;
  return canvas;
 }
+/* V31 — Reconstruct columns from OCR coordinates rather than joining
+   different product rows on the same baseline. No upload or paid API. */
+const PRICE_WITH_CENTS=/(?:[$]\s*)?\d{1,5}[.,]\d{2}\b/;
+function splitTsvWords(tsv){
+ if(typeof tsv!=='string'||!tsv.includes('left\t'))return [];
+ const lines=tsv.trim().split(/\r?\n/);
+ const heads=lines.shift().split('\t');
+ const id=name=>heads.indexOf(name);
+ const fields=['level','page_num','block_num','par_num','line_num','left','top','width','height','text'];
+ if(fields.some(name=>id(name)<0))return [];
+ return lines.map(line=>{
+  const v=line.split('\t'),level=Number(v[id('level')]);
+  return {
+   level,
+   id:[v[id('page_num')],v[id('block_num')],v[id('par_num')],v[id('line_num')]].join(':'),
+   x:Number(v[id('left')]),y:Number(v[id('top')]),w:Number(v[id('width')]),
+   text:String(v.slice(id('text')).join('\t')||'').trim()
+  };
+ }).filter(x=>x.level===5&&x.text&&Number.isFinite(x.x)&&Number.isFinite(x.y)&&Number.isFinite(x.w));
+}
+function tsvPriceColumns(words,pageWidth){
+ let left=0,right=0;
+ for(const w of words){
+  if(!PRICE_WITH_CENTS.test(w.text)||w.y<0)continue;
+  const x=w.x+w.w/2;
+  if(x<pageWidth*.50)left++;
+  else if(x>pageWidth*.56)right++;
+ }
+ return {left,right};
+}
+function twoColumnsFromText(text){
+ const lines=String(text||'').split(/\r?\n/);
+ let multiplePrices=0;
+ for(const line of lines){
+  if((line.match(new RegExp(PRICE_WITH_CENTS.source,'g'))||[]).length>=2)multiplePrices++;
+ }
+ return multiplePrices>=2;
+}
+function detectColumnLayout({tsv='',text='',pageWidth=0,pdfItems=[]}={}){
+ if(pageWidth<=0)return false;
+ const words=tsv?splitTsvWords(tsv):[];
+ const priceWords=pdfItems.length?
+  pdfItems.map(item=>({
+   text:String(item.str||''),
+   x:Number(item.transform?.[4]||0),
+   w:0,y:Number(item.transform?.[5]||0)
+  })):words;
+ const counts=tsvPriceColumns(priceWords,pageWidth);
+ if(counts.left>=2&&counts.right>=2)return true;
+ return twoColumnsFromText(text);
+}
+function columnTextFromTsv(words,width){
+ if(!words.length)return null;
+ const columns=[[],[]];
+ for(const w of words){
+  columns[w.x+w.w/2<width/2?0:1].push(w);
+ }
+ return columns.map(column=>{
+  const groups=new Map();
+  for(const word of column){
+   if(!groups.has(word.id))groups.set(word.id,{y:word.y,words:[]});
+   const row=groups.get(word.id);
+   row.y=Math.min(row.y,word.y);
+   row.words.push(word);
+  }
+  return [...groups.values()].sort((a,b)=>a.y-b.y).map(row=>
+   row.words.sort((a,b)=>a.x-b.x).map(item=>item.text).join(' ')
+  ).filter(Boolean).join('\n');
+ });
+}
+function croppedColumnCanvas(canvas,index){
+ const split=Math.floor(canvas.width/2);
+ const left=index===0?0:split;
+ const width=index===0?split:canvas.width-split;
+ if(width<=10)throw Error('Imagen demasiado estrecha para separar columnas');
+ const crop=root.document.createElement('canvas');
+ crop.width=width;crop.height=canvas.height;
+ const ctx=crop.getContext('2d');
+ if(!ctx)throw Error('No fue posible separar las columnas del menú');
+ ctx.fillStyle='#fff';ctx.fillRect(0,0,width,canvas.height);
+ ctx.drawImage(canvas,left,0,width,canvas.height,0,0,width,canvas.height);
+ return crop;
+}
+function pageColumnTexts(items,width){
+ const left=[],right=[];
+ for(const it of items||[]){
+  const x=Number(it.transform?.[4]||0);
+  if(x<width/2)left.push(it);
+  else right.push(it);
+ }
+ return [pdfLines(left),pdfLines(right)];
+}
+function combineScannedParts(parts,existing=[]){
+ const all=[],warnings=[],known=[...(existing||[])];
+ let multi=false;
+ for(const part of parts){
+  if(!part?.text?.trim())continue;
+  const parsed=parseTextSafely(part.text,known,Number.isFinite(part.confidence)?part.confidence:90);
+  if(!parsed.rows?.length)continue;
+  multi=multi||!!part.multicolumn;
+  for(const row of parsed.rows){
+   if(all.length>=MAX_PRODUCTS)break;
+   const candidate={...row,line:all.length+1};
+   if(part.multicolumn&&candidate.status!=='duplicate'){
+    candidate.status='review';
+    candidate.include=false;
+    candidate.message='Menú en dos columnas: verifica nombre, categoría y precio antes de incluir';
+   }
+   all.push(candidate);
+   known.push({name:candidate.name,category:candidate.category});
+  }
+ }
+ if(!all.length)throw Error('No pude identificar productos. Intenta otra foto o selecciona el diseño de columnas.');
+ if(multi)warnings.push('Detecté dos columnas. Se analizaron por separado y todos los productos quedaron pendientes de revisión.');
+ if(all.length>=MAX_PRODUCTS)warnings.push('Máximo de 200 productos por lote');
+ return {
+  rows:all,total:all.length,ready_count:all.filter(x=>x.include).length,
+  review_count:all.filter(x=>x.status==='review').length,
+  duplicate_count:all.filter(x=>x.status==='duplicate').length,
+  warnings,engine:'ocr_local',external_ai_used:false,saved:false,
+  raw_text:parts.map(part=>'['+(part.label||'Página')+']\n'+(part.text||'')).join('\n\n').slice(0,65000),
+  multi_column_detected:multi
+ };
+}
 function pdfLines(items){
  const lines=[];
  for(const item of items||[]){
@@ -368,5 +492,5 @@ function parseTextSafely(text,existing){
  catch{return {ready_count:0}}
 }
 root.KiosTapMenuOCR=Object.freeze({scanFile,parseText,parseTextSafely,
-  sourceVersion:'30',thirdParty:{tesseract:TESSERACT_SRC,pdfjs:PDF_SRC}});
+  sourceVersion:'31',thirdParty:{tesseract:TESSERACT_SRC,pdfjs:PDF_SRC}});
 })(typeof window!=='undefined'?window:globalThis);
