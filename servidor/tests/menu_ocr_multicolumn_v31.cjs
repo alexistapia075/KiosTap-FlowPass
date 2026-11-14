@@ -91,7 +91,8 @@ function makeTsv(left,right,width){
    let x=item.x;
    for(let j=0;j<words.length;j++){
     const word=words[j];
-    rows.push([5,1,side+1,1,item.group,j+1,x,Math.round(item.y),word.length*9,18,95,word].join('\t'));
+    const priceFragment=/^\d{1,5}[.,]\d{2}$/.test(item.text);
+    rows.push([5,1,side+(priceFragment?3:1),1,item.group,j+1,x,Math.round(item.y-(priceFragment?4:0)),word.length*9,18,95,word].join('\t'));
     x+=word.length*9+8;
    }
   }
@@ -182,6 +183,14 @@ assert.equal(api.sourceVersion,'31');
  ]);
  assert(!photo.rows.some(x=>/Guacamole.*Hamburguesa|Queso.*Rib eye/i.test(x.name)));
  assert.equal(calls,1,'Use TSV word coordinates to avoid three OCR passes');
+ // A real Tesseract invocation placed prices in separate blocks, slightly
+ // higher than names. Our fixture deliberately uses those two distortions.
+ const preceding=api.parseText('ENTRADAS\n$ 95.00\nGuacamole con totopos',[],{confidence:92});
+ assert.equal(preceding.rows.length,1);
+ assert.equal(preceding.rows[0].name,'Guacamole con totopos');
+ assert.equal(preceding.rows[0].price_cents,9500);
+ assert.equal(preceding.rows[0].include,false,'Preceding OCR price requires manual review');
+
  assert.equal(workers,1);assert.equal(ends,1);
  const document={name:'menu-complejo.pdf',type:'application/pdf',size:80000,
   async arrayBuffer(){return new Uint8Array([37,80,68,70]).buffer}};
@@ -194,6 +203,8 @@ assert.equal(api.sourceVersion,'31');
  assert.equal(calls,1,'Digital PDF must not trigger OCR image recognition');
  assert.equal(pdf.rows.filter(r=>r.category==='Postres').length,5);
  assert(!pdf.rows.some(r=>/PERSONALIZA TU PLATO|pollo extra|queso extra/i.test(r.name)));
+ const addons=api.parseText('ENTRADAS\nGuacamole con totopos $95.00\nPERSONALIZA TU PLATO\nAñade pollo +$45\nQueso extra +$25',[],{confidence:90});
+ assert.equal(addons.total,1,'Add-ons should not become independent dishes');
  assert(pdf.warnings.some(w=>w.includes('dos columnas')));
  // Force a manual single-column parse should reject mixed-row prices
  // rather than produce a false name/price pairing.
