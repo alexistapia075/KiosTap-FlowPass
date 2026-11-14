@@ -1663,6 +1663,11 @@ def brand_contrast_v21_js():
 def brand_contrast_v21_css():
     return FileResponse(WEB/'brand_contrast_v21.css',media_type='text/css',headers={'Cache-Control':'public, max-age=300'})
 
+@app.get('/menu_ocr_free_v28.js')
+def menu_ocr_free_v28_js():
+    return FileResponse(WEB/'menu_ocr_free_v28.js',media_type='application/javascript',
+                        headers={'Cache-Control':'public, max-age=300'})
+
 @app.get('/menu_import_v26.css')
 def menu_import_v26_css():
     return FileResponse(WEB/'menu_import_v26.css',media_type='text/css',headers={'Cache-Control':'public, max-age=300'})

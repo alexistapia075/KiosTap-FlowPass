@@ -4,6 +4,9 @@ on:
     paths:
       - 'servidor/web/premium_online.js'
       - 'servidor/web/menu_import_v26.css'
+      - 'servidor/web/menu_ocr_free_v28.js'
+      - 'servidor/tests/menu_ocr_free_v28.cjs'
+      - 'servidor/tests/menu_ocr_ui_v28.cjs'
       - 'servidor/tests/menu_import_v26.cjs'
       - 'servidor/tests/menu_visual_v27.cjs'
       - 'servidor/web/premium_online.html'
@@ -45,6 +48,9 @@ jobs:
           node --check servidor/web/premium_online.js
           node servidor/tests/menu_import_v26.cjs
           node servidor/tests/menu_visual_v27.cjs
+          node --check servidor/web/menu_ocr_free_v28.js
+          node servidor/tests/menu_ocr_free_v28.cjs
+          node servidor/tests/menu_ocr_ui_v28.cjs
           node servidor/tests/safari_first_tap_v24.cjs
           node --check servidor/web/visual_feedback_v4.js
           node --check servidor/tests/iphone_layout_v23_browser.cjs
