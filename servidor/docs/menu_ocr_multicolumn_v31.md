@@ -16,3 +16,9 @@ La primera fotografía del menú ficticio BRISA & FUEGO tiene **19 artículos** 
 `servidor/tests/menu_ocr_multicolumn_v31.cjs` comprueba la matriz completa de **19 artículos (foto 1)** y **39 (PDF 2 páginas)**, asignación de precios y categorías, palabras en bloques TSV distintos, precios sobre nombres y exclusión de adicionales; la simulación usa datos exactos del menú ficticio.
 
 Las regresiones de OCR V28, V29, V30 e interfaz también deben permanecer aprobadas. **No equivalen a una prueba visual realizada directamente en Safari**, que sigue siendo necesaria para confirmar la precisión con fotos reales.
+
+## Parche V31.1 — revisión segura
+- OCR con confianza menor a 60: ninguna fila se selecciona automáticamente.
+- Botón «Marcar datos completos» con confirmación explícita, exclusión de duplicados y validación local de campos; no reemplaza la revisión humana.
+- Contador de productos incluidos actualizado al cambiar casillas, y cache bust para Safari.
+- Pruebas añadidas para confianza 25 frente a 95.
