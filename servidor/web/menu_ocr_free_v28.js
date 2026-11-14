@@ -391,6 +391,8 @@ function combineScannedParts(parts,existing=[]){
   if(!part?.text?.trim())continue;
   const parsed=parseTextSafely(part.text,known,Number.isFinite(part.confidence)?part.confidence:90);
   if(!parsed.rows?.length)continue;
+   if(Number.isFinite(part.confidence)&&part.confidence<60&&!warnings.some(v=>v.includes('baja confianza')))
+    warnings.push('La lectura OCR tiene baja confianza. Revisa cada producto con el original antes de incluirlo.');
   multi=multi||!!part.multicolumn;
   for(const row of parsed.rows){
    if(all.length>=MAX_PRODUCTS)break;
@@ -565,8 +567,9 @@ async function scanFile(file,{onProgress=()=>{},signal=null,existing=[],layout='
   if(signal)signal.removeEventListener('abort',terminate);
  }
 }
-function parseTextSafely(text,existing){
- try{return parseText(text,existing,{confidence:90})}
+function parseTextSafely(text,existing,confidence=90){
+ const score=Number(confidence);
+ try{return parseText(text,existing,{confidence:Number.isFinite(score)?score:90})}
  catch{return {ready_count:0}}
 }
 root.KiosTapMenuOCR=Object.freeze({scanFile,parseText,parseTextSafely,
