@@ -277,3 +277,17 @@
  border-color:rgba(177,114,69,.55)!important;
  background:rgba(255,245,230,.72)!important;
 }
+
+/* V31: stable column selector so mixed row headings cannot silently import. */
+#overlay .kt-menu-free-ocr .kt-menu-ocr-layout{
+ appearance:auto;-webkit-appearance:menulist;
+ display:block;width:100%;min-width:0;
+ min-height:46px;padding:11px 13px;
+ border:1px solid rgba(62,122,89,.3);
+ border-radius:12px;background:rgba(255,255,255,.94);
+ color:#214c35;-webkit-text-fill-color:#214c35;
+ font-size:16px;line-height:1.35;
+}
+#overlay .kt-menu-free-ocr .kt-menu-ocr-layout:focus-visible{
+ outline:3px solid rgba(24,125,82,.48);outline-offset:2px;
+}
