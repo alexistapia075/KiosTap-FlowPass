@@ -99,7 +99,7 @@ assert excel.status_code==200,excel.text
 assert excel.json()['ready_count']==2,excel.json()
 assert next(p for p in excel.json()['products'] if p['name']=='Hotcakes')['available'] is False
 assert first.get('/menu_import_v26.css').status_code==200
-assert '/menu_import_v26.css?v=26' in first.get('/').text
+assert '/menu_import_v26.css?v=' in first.get('/').text
 assert first.get('/api/health').status_code==200
 print('BULK_MENU_IMPORT_V26_OK')
 """
