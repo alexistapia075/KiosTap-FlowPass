@@ -5,6 +5,7 @@ on:
       - 'servidor/web/premium_online.js'
       - 'servidor/web/menu_import_v26.css'
       - 'servidor/tests/menu_import_v26.cjs'
+      - 'servidor/tests/menu_visual_v27.cjs'
       - 'servidor/web/premium_online.html'
       - 'servidor/web/flowpass_panel.html'
       - 'servidor/web/planes.html'
@@ -43,6 +44,7 @@ jobs:
         run: |
           node --check servidor/web/premium_online.js
           node servidor/tests/menu_import_v26.cjs
+          node servidor/tests/menu_visual_v27.cjs
           node servidor/tests/safari_first_tap_v24.cjs
           node --check servidor/web/visual_feedback_v4.js
           node --check servidor/tests/iphone_layout_v23_browser.cjs
