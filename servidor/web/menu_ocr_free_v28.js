@@ -400,19 +400,19 @@ function pdfLines(items){
  return lines.sort((a,b)=>b.y-a.y).map(row=>row.words.sort((a,b)=>a.x-b.x).map(x=>x.text).join(' ')).join('\n');
 }
 function ensureActive(signal){if(signal?.aborted)throw Error('Análisis cancelado');}
-async function scanFile(file,{onProgress=()=>{},signal=null,existing=[]}={}){
+async function scanFile(file,{onProgress=()=>{},signal=null,existing=[],layout='auto'}={}){
  if(!file||!file.size)throw Error('Selecciona una foto o un PDF');
  if(file.size>MAX_BYTES)throw Error('Máximo 6 MB por archivo');
  const pdf=/\.pdf$/i.test(file.name||'')||file.type==='application/pdf';
  const picture=/\.(jpe?g|png|webp|heic|heif)$/i.test(file.name||'')||file.type.startsWith('image/');
  if(!pdf&&!picture)throw Error('Solo se admiten JPG, PNG, WebP, HEIC y PDF');
+ if(!['auto','single','two'].includes(layout))throw Error('Diseño de columnas no válido');
  ensureActive(signal);
  let worker=null,documentTask=null,pdfDoc=null;
- let tesseract=null;
  const ensureWorker=async()=>{
   if(worker)return worker;
   onProgress('Descargando OCR gratuito…');
-  tesseract=await loadScript(TESSERACT_SRC,'Tesseract');
+  const tesseract=await loadScript(TESSERACT_SRC,'Tesseract');
   ensureActive(signal);
   worker=await tesseract.createWorker('spa',1,{
    logger:event=>{
@@ -425,8 +425,57 @@ async function scanFile(file,{onProgress=()=>{},signal=null,existing=[]}={}){
  };
  const terminate=()=>{if(worker){try{worker.terminate()}catch{}worker=null}};
  if(signal)signal.addEventListener('abort',terminate,{once:true});
+ const parts=[];
+ async function scanCanvas(canvas,label){
+  ensureActive(signal);
+  const engine=await ensureWorker();
+  // Tesseract 6 disables TSV by default. Enable only its small word-position
+  // output, which allows column rebuilding without another network request.
+  const result=await engine.recognize(canvas,{}, {tsv:true});
+  ensureActive(signal);
+  const data=result?.data||{};
+  const confidence=Number(data.confidence)||0;
+  const fullText=String(data.text||'');
+  const multi=layout==='two'||(
+   layout==='auto'&&detectColumnLayout({
+    tsv:data.tsv,text:fullText,pageWidth:canvas.width
+   })
+  );
+  if(!multi){
+   parts.push({text:fullText,confidence,label,multicolumn:false});
+   return;
+  }
+  onProgress('Separando las dos columnas de '+label+'…');
+  const tsvParts=layout==='auto'?
+   columnTextFromTsv(splitTsvWords(data.tsv),canvas.width):null;
+  // Reuse the same OCR pass when its word coordinates reconstruct
+  // meaningful products on both sides; otherwise crop each column before
+  // recognizing again (especially useful for user-forced two-column mode).
+  const enoughTsv=tsvParts?.length===2&&tsvParts.every(x=>parseTextSafely(x,[],confidence).rows?.length>=2);
+  if(enoughTsv){
+   parts.push(
+    {text:tsvParts[0],confidence,label:label+' · izquierda',multicolumn:true},
+    {text:tsvParts[1],confidence,label:label+' · derecha',multicolumn:true}
+   );
+   return;
+  }
+  for(let side=0;side<2;side++){
+   ensureActive(signal);
+   onProgress('Leyendo columna '+(side+1)+'/2 de '+label+'…');
+   const crop=croppedColumnCanvas(canvas,side);
+   try{
+    const block=await engine.recognize(crop);
+    ensureActive(signal);
+    parts.push({
+     text:String(block?.data?.text||''),
+     confidence:Number(block?.data?.confidence)||0,
+     label:label+(side===0?' · izquierda':' · derecha'),
+     multicolumn:true
+    });
+   }finally{crop.width=0;crop.height=0}
+  }
+ }
  try{
-  let chunks=[],confidence=0,hadRecognized=0;
   if(pdf){
    onProgress('Abriendo PDF en tu dispositivo…');
    const pdfjs=await loadScript(PDF_SRC,'pdfjsLib');ensureActive(signal);
@@ -438,44 +487,43 @@ async function scanFile(file,{onProgress=()=>{},signal=null,existing=[]}={}){
    for(let i=1;i<=pdfDoc.numPages;i++){
     ensureActive(signal);
     const page=await pdfDoc.getPage(i);
-    const textContent=await page.getTextContent();
-    const selectable=pdfLines(textContent?.items);
-    if(selectable&&parseTextSafely(selectable,existing).ready_count>0){
-     chunks.push(selectable);
-     onProgress('Página '+i+'/'+pdfDoc.numPages+': texto leído sin IA');
-    }else{
-     onProgress('Página '+i+'/'+pdfDoc.numPages+': reconociendo escaneo…');
-     const canvas=await pdfCanvas(page);
-     try{
-      const engine=await ensureWorker();
-      const result=await engine.recognize(canvas);
-      ensureActive(signal);
-      chunks.push(String(result?.data?.text||''));
-      confidence+=Number(result?.data?.confidence)||0;
-      hadRecognized++;
-     }finally{canvas.width=0;canvas.height=0}
-    }
-    page.cleanup();
+    try{
+     const textContent=await page.getTextContent();
+     const items=textContent?.items||[];
+     const selectable=pdfLines(items);
+     const pageWidth=page.getViewport?.({scale:1})?.width||612;
+     const isTwo=layout==='two'||(
+      layout==='auto'&&detectColumnLayout({
+       pdfItems:items,text:selectable,pageWidth
+      })
+     );
+     const pageTexts=isTwo?pageColumnTexts(items,pageWidth):[selectable];
+     const hasSelectable=pageTexts.some(text=>parseTextSafely(text,[],90).rows?.length>0);
+     if(hasSelectable){
+      onProgress('Página '+i+'/'+pdfDoc.numPages+': texto leído por '+(isTwo?'columnas':'página'));
+      for(let col=0;col<pageTexts.length;col++){
+       parts.push({text:pageTexts[col],confidence:90,multicolumn:isTwo,
+        label:'Página '+i+(isTwo?(col===0?' · izquierda':' · derecha'):'')});
+      }
+     }else{
+      onProgress('Página '+i+'/'+pdfDoc.numPages+': reconociendo escaneo…');
+      const canvas=await pdfCanvas(page);
+      try{await scanCanvas(canvas,'Página '+i)}
+      finally{canvas.width=0;canvas.height=0}
+     }
+    }finally{page.cleanup?.()}
    }
   }else{
    onProgress('Preparando imagen…');
-   const canvas=await imageCanvas(file);ensureActive(signal);
-   try{
-    const engine=await ensureWorker();
-    const result=await engine.recognize(canvas);
-    ensureActive(signal);
-    chunks.push(String(result?.data?.text||''));
-    confidence=Number(result?.data?.confidence)||0;
-    hadRecognized=1;
-   }finally{canvas.width=0;canvas.height=0}
+   const canvas=await imageCanvas(file);
+   try{await scanCanvas(canvas,'Foto')}
+   finally{canvas.width=0;canvas.height=0}
   }
   ensureActive(signal);
-  const rawText=chunks.join('\n');
-  const preview=parseText(rawText,existing,{confidence:hadRecognized?
-   confidence/hadRecognized:90});
+  const preview=combineScannedParts(parts,existing);
   preview.warnings.unshift(pdf?
-   'PDF procesado en este dispositivo: revisa los precios de cada página.':
-   'Foto procesada en este dispositivo: revisa cada precio reconocido.');
+   'PDF procesado en este dispositivo: revisa nombres y precios antes de guardar.':
+   'Foto procesada en este dispositivo: revisa nombres y precios antes de guardar.');
   return preview;
  }catch(error){
   if(signal?.aborted)throw Error('Análisis cancelado');
