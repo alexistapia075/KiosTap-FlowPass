@@ -56,7 +56,7 @@ const referenceOCR=[
  'COMIDAS','Torta especial $85.00','Hamburguesa clásica $120.00',
  'Ensalada fresca $95.00','POSTRES','Flan casero $55.00',
  'Pastel de chocolate $70.00','MENÚ FICTICIO - PRECIOS EN MXN'
-].join('\\n');
+].join(String.fromCharCode(10));
 const reference=parse(referenceOCR,[],{confidence:92});
 assert.equal(reference.total,8,'Real photo OCR transcript should produce exactly eight items');
 assert.deepEqual(reference.rows.map(x=>x.price_cents),result.rows.map(x=>x.price_cents));
