@@ -54,13 +54,26 @@ const SECTION_NAMES=Object.freeze({
  hamburguesas:'Hamburguesas',pizzas:'Pizzas',tacos:'Tacos',
  ensaladas:'Ensaladas',sopas:'Sopas',snacks:'Snacks',
  'sin alcohol':'Sin alcohol',especialidades:'Especialidades',
- promos:'Promociones',promociones:'Promociones'
+ promos:'Promociones',promociones:'Promociones',
+ 'jugos':'Jugos','aguas frescas':'Aguas frescas','refrescos':'Refrescos',
+ 'bebidas sin alcohol':'Bebidas sin alcohol','licuados':'Licuados',
+ 'malteadas':'Malteadas','sándwiches':'Sándwiches','sandwiches':'Sándwiches',
+ 'tortas':'Tortas','mariscos':'Mariscos','sushi':'Sushi',
+ 'pastas':'Pastas','platos principales':'Platos principales',
+ 'acompanamientos':'Acompañamientos','guarniciones':'Guarniciones',
+ 'menú infantil':'Menú infantil','menu infantil':'Menú infantil'
+
 });
 function nonProductLine(value){
  const text=norm(trimDecorations(value));
  if(!text)return true;
- // Letter-spaced brand names are common in printed test menus.
- if(/^(?:kios?tap|flowpass|kiostapflowpass)$/.test(text.replace(/[^a-z]/g,'')))return true;
+ // Letter-spaced brand names and misread marks like "A KIOSTAR" must not
+ // become categories or products. These often appear above the real headings.
+ const compact=text.replace(/[^a-z0-9]/g,'');
+ const withoutLeadingArtifact=text.replace(/^[a-z]\s+/,'').replace(/[^a-z0-9]/g,'');
+ if(/^(?:kios?tap|kiostar|kiostap|flowpass|kiostapflowpass|fata(?:technologies)?)$/.test(compact)||
+    /^(?:kios?tap|kiostar|kiostap|flowpass|kiostapflowpass)$/.test(withoutLeadingArtifact))return true;
+ if(/\b(?:kios?tap|kiostar|flowpass)\b/.test(text))return true;
  // Headers/footers of a photographed menu, often distorted by OCR.
  if(/(?:menu\s+(?:ficticio|de\s+prueba)|precios?\s*(?:en\s*)?m[xn]n|men[uú]\s+de\s+prueba|kios\s*tap|precios\s+enmxn|restaurant\s+menu|todos\s+los\s+precios|iva\s+incluido)/i.test(text))return true;
  if(/^(?:menu|carta|precios|precio|mxn|gracias\s+por\s+su\s+visita|siguenos|instagram|facebook|whatsapp|www\.)\b/i.test(text)
@@ -69,17 +82,32 @@ function nonProductLine(value){
 }
 function categoryFromLine(line){
  if(nonProductLine(line))return null;
- const text=trimDecorations(line).replace(/:+$/,'').trim();
- const normalized=norm(text);
- if(SECTION_NAMES[normalized])return SECTION_NAMES[normalized];
- // A custom category must resemble a heading, not arbitrary text in a footer.
- const uppercase=text===text.toLocaleUpperCase('es');
- if(text.length>=3&&text.length<=32&&uppercase&&
-    /^[A-ZÁÉÍÓÚÜÑ][A-ZÁÉÍÓÚÜÑ\s&/+.'-]*$/.test(text)&&
-    text.split(/\s+/).length<=4&&!/\d/.test(text)&&
-    !/(?:FICTICIO|PRUEBA|PRECIO|VISITA|RESTAURANTE|KIOSTAP|MXN|MENU|MENÚ)/i.test(text))
-  return text.toLocaleLowerCase('es').replace(/(^|[\s/-])(\p{L})/gu,(_,sep,letter)=>sep+letter.toLocaleUpperCase('es'));
+ const title=trimDecorations(line).replace(/:+$/,'').trim();
+ // Only named food-service sections are trusted. The old fallback accepted
+ // ANY all-caps logo as a category, yielding "A Kiostar" in the test photo.
+ // Unknown headings remain General and can be corrected in the preview.
+ const normalized=norm(title);
+ const candidates=[
+  normalized,
+  normalized.replace(/^[a-z]\s+/,''),
+  normalized.replace(/\s+/g,'')
+ ];
+ const compactNames=Object.entries(SECTION_NAMES);
+ for(const candidate of candidates){
+  if(SECTION_NAMES[candidate])return SECTION_NAMES[candidate];
+  const withoutSpaces=candidate.replace(/\s+/g,'');
+  const found=compactNames.find(([key])=>key.replace(/\s+/g,'')===withoutSpaces);
+  if(found)return found[1];
+ }
  return null;
+}
+function normalizeOCRProductName(value){
+ let name=trimDecorations(value).replace(/^\d+\s*[.)-]\s*/,'').trim();
+ // Tesseract occasionally interprets a bullet or shadow at the left of
+ // a product as an isolated lowercase 's'/'x' before its capitalized name.
+ // Avoid stripping actual words, e.g. "Sin alcohol" or "Sopa".
+ name=name.replace(/^[sx]\s+(?=[A-ZÁÉÍÓÚÑ][a-záéíóúñ])/,'');
+ return name.trim();
 }
 function numericPrice(value){
  const raw=String(value??'').replace(/\s/g,'').replace(/^[\$]/,'');
@@ -124,11 +152,11 @@ function parseText(text,existing=[],options={}){
  const overallConfidence=Number(options.confidence);
  let category='General',matched=0,reviewed=0;
  const append=(name,price,index,needsReview=false)=>{
-  name=trimDecorations(name).replace(/^\d+\s*[.)-]\s*/,'').slice(0,100).trim();
+  name=normalizeOCRProductName(name).slice(0,100);
   if(name.length<3||!/[A-Za-zÁÉÍÓÚÑáéíóúñ]/.test(name)||nonProductLine(name))return;
   const k=norm(name)+'|'+norm(category);
   const duplicate=seen.has(k)||existingKeys.has(k);
-  const unreliable=needsReview||overallConfidence<60||price===null||price===0;
+  const unreliable=needsReview||overallConfidence<60||price===null||price===0||category==='General';
   const include=!duplicate&&!unreliable;
   const status=duplicate?'duplicate':include?'ready':'review';
   rows.push({
@@ -137,6 +165,7 @@ function parseText(text,existing=[],options={}){
    message:duplicate?'El producto ya existe o se repite en el menú':
     price===null?'No se reconoció un precio: escríbelo antes de incluir':
     price===0?'Precio detectado como $0.00: confirma el importe antes de incluir':
+    category==='General'?'Categoría no reconocida: selecciona la correcta antes de incluir':
     unreliable?'Lectura dudosa: confirma nombre y precio antes de incluir':
     'Comprueba el precio OCR antes de importar'
   });
@@ -339,5 +368,5 @@ function parseTextSafely(text,existing){
  catch{return {ready_count:0}}
 }
 root.KiosTapMenuOCR=Object.freeze({scanFile,parseText,parseTextSafely,
-  sourceVersion:'29',thirdParty:{tesseract:TESSERACT_SRC,pdfjs:PDF_SRC}});
+  sourceVersion:'30',thirdParty:{tesseract:TESSERACT_SRC,pdfjs:PDF_SRC}});
 })(typeof window!=='undefined'?window:globalThis);

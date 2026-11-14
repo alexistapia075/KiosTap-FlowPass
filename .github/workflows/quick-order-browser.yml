@@ -8,6 +8,7 @@ on:
       - 'servidor/tests/menu_ocr_free_v28.cjs'
       - 'servidor/tests/menu_ocr_ui_v28.cjs'
       - 'servidor/tests/menu_ocr_photo_v29.cjs'
+      - 'servidor/tests/menu_ocr_brand_v30.cjs'
       - 'servidor/tests/menu_import_v26.cjs'
       - 'servidor/tests/menu_visual_v27.cjs'
       - 'servidor/web/premium_online.html'
@@ -53,6 +54,7 @@ jobs:
           node servidor/tests/menu_ocr_free_v28.cjs
           node servidor/tests/menu_ocr_ui_v28.cjs
           node servidor/tests/menu_ocr_photo_v29.cjs
+          node servidor/tests/menu_ocr_brand_v30.cjs
           node servidor/tests/safari_first_tap_v24.cjs
           node --check servidor/web/visual_feedback_v4.js
           node --check servidor/tests/iphone_layout_v23_browser.cjs
