@@ -59,6 +59,8 @@ const SECTION_NAMES=Object.freeze({
 function nonProductLine(value){
  const text=norm(trimDecorations(value));
  if(!text)return true;
+ // Letter-spaced brand names are common in printed test menus.
+ if(/^(?:kios?tap|flowpass|kiostapflowpass)$/.test(text.replace(/[^a-z]/g,'')))return true;
  // Headers/footers of a photographed menu, often distorted by OCR.
  if(/(?:menu\s+(?:ficticio|de\s+prueba)|precios?\s*(?:en\s*)?m[xn]n|men[uú]\s+de\s+prueba|kios\s*tap|precios\s+enmxn|restaurant\s+menu|todos\s+los\s+precios|iva\s+incluido)/i.test(text))return true;
  if(/^(?:menu|carta|precios|precio|mxn|gracias\s+por\s+su\s+visita|siguenos|instagram|facebook|whatsapp|www\.)\b/i.test(text)
