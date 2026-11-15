@@ -145,7 +145,7 @@ async function call(path,options={}){
   const opts={...options,headers:{...(options.body?{'Content-Type':'application/json'}:{}),...(A.token?{Authorization:'Bearer '+A.token}:{}),...(options.headers||{})}};
   const controller=new AbortController();const t=setTimeout(()=>controller.abort(),12000);opts.signal=controller.signal;
   try{const r=await fetch('/api'+path,opts);clearTimeout(t);const d=await r.json().catch(()=>({}));
-    if(!r.ok)throw Error(d.detail||('Error '+r.status));A.online=true;return d;
+    if(!r.ok)throw Object.assign(Error(d.detail||('Error '+r.status)),{status:r.status});A.online=true;return d;
   }catch(e){clearTimeout(t);if(e.name==='AbortError'||e instanceof TypeError){A.online=false;connectionBanner()}throw e}
 }
 function loginView(signup=false){
@@ -261,9 +261,31 @@ async function handle(action,e){const el=e.target.closest('[data-action]');const
  case 'demo-export':downloadDemoBlob('Mesa_Lista_Datos_Demo_v0.9.json',new Blob([JSON.stringify(demoLoad(),null,2)],{type:'application/json'}));toast('Respaldo de demo exportado');break;
  case 'demo-reset':if(confirm('¿Borrar únicamente los datos de demostración de Mesa Lista v0.9 en este navegador?')){demoMemory=demoSample();demoSave();A.cart=[];A.lastCreated=null;A.tab='orders';A.bid=demoMemory.businesses[0].id;await refresh();toast('Datos de demo restablecidos');}break;
  }}catch(x){toast(x.message,true)} }
-async function shiftModal(){let data=await call('/businesses/'+A.bid+'/shift'),s=data.shift;if(!s){modal('Abrir turno',`<label class="label">Efectivo inicial MXN</label><input class="field" name="opening" min="0" step=".01" type="number" required value="0">`,async f=>{await request('POST','/businesses/'+A.bid+'/shift/open',{opening_cents:Math.round(Number(f.get('opening'))*100)});toast('Turno abierto')});return}
+async function submitCashMovement(bid,shiftId,kind,amount,note){
+ const key='kt-cash-movement:'+bid;
+ const values={shift_id:shiftId,kind,amount_cents:amount,note:String(note).trim()};
+ const pending=JSON.parse(sessionStorage.getItem(key)||'null');
+ if(pending&&JSON.stringify(pending.values)!==JSON.stringify(values))
+  throw Error('Hay un movimiento sin confirmar: '+pending.values.kind+' '+mxn(pending.values.amount_cents)+' · '+pending.values.note+'. Reintenta esos mismos datos antes de registrar otro.');
+ const operation=pending||{values,client_key:uuid()};
+ // Persist before sending: a lost response/reload must reuse the same key.
+ sessionStorage.setItem(key,JSON.stringify(operation));
+ try{
+  const result=await call('/businesses/'+bid+'/shift/movement',{method:'POST',body:JSON.stringify({...values,client_key:operation.client_key})});
+  sessionStorage.removeItem(key);
+  return result;
+ }catch(error){
+  // An explicit 4xx rejection did not commit a new movement. Network/5xx stays pending.
+  if(error.status>=400&&error.status<500)sessionStorage.removeItem(key);
+  throw error;
+ }
+}
+async function shiftModal(){const movementBid=A.bid;
+ const pendingMove=JSON.parse(sessionStorage.getItem('kt-cash-movement:'+movementBid)||'null');
+ if(pendingMove){const v=pendingMove.values;modal('Confirmar movimiento pendiente',`<p>Se perdió la confirmación de ${v.kind==='out'?'un retiro':'una entrada'} por ${mxn(v.amount_cents)}.</p><p>${esc(v.note)}</p><p>Pulsa Guardar para comprobar el mismo movimiento sin duplicarlo.</p>`,async()=>{await submitCashMovement(movementBid,v.shift_id,v.kind,v.amount_cents,v.note);toast('Movimiento confirmado');await refresh()});return;}
+ let data=await call('/businesses/'+movementBid+'/shift'),s=data.shift;if(!s){modal('Abrir turno',`<label class="label">Efectivo inicial MXN</label><input class="field" name="opening" min="0" step=".01" type="number" required value="0">`,async f=>{await request('POST','/businesses/'+A.bid+'/shift/open',{opening_cents:Math.round(Number(f.get('opening'))*100)});toast('Turno abierto')});return}
  if(s.closed_at){toast('El último turno está cerrado. Abre un nuevo turno desde el siguiente menú.');modal('Abrir un nuevo turno',`<p>El anterior terminó el ${new Date(s.closed_at).toLocaleString('es-MX')}</p><label class="label">Efectivo inicial MXN</label><input class="field" name="opening" type="number" step=".01" min="0" required value="0">`,async f=>{await request('POST','/businesses/'+A.bid+'/shift/open',{opening_cents:Math.round(Number(f.get('opening'))*100)});toast('Turno abierto')});return}
- modal('Turno abierto',`<div class="notice">Fondo inicial: <b>${mxn(s.opening_cents)}</b><br>Esperado en caja: <b>${mxn(s.expected_cents)}</b></div><label class="label">Acción</label><select class="field" name="kind"><option value="in">Entrada de efectivo</option><option value="out">Retiro / gasto</option><option value="close">Cerrar turno</option></select><label class="label">Importe (MXN)</label><input class="field" name="amount" type="number" min="0" step=".01" required><label class="label">Motivo (para entradas o retiros)</label><input class="field" name="note" value="Movimiento de efectivo">`,async f=>{const kind=f.get('kind'),v=Math.round(Number(f.get('amount'))*100);if(kind==='close'){const res=await request('POST','/businesses/'+A.bid+'/shift/close',{counted_cents:v});toast('Diferencia de caja: '+mxn(res.difference_cents));}else{await request('POST','/businesses/'+A.bid+'/shift/movement',{kind,amount_cents:v,note:f.get('note')});toast('Movimiento registrado')}});
+ modal('Turno abierto',`<div class="notice">Fondo inicial: <b>${mxn(s.opening_cents)}</b><br>Esperado en caja: <b>${mxn(s.expected_cents)}</b></div><label class="label">Acción</label><select class="field" name="kind"><option value="in">Entrada de efectivo</option><option value="out">Retiro / gasto</option><option value="close">Cerrar turno</option></select><label class="label">Importe (MXN)</label><input class="field" name="amount" type="number" min="0" step=".01" required><label class="label">Motivo (para entradas o retiros)</label><input class="field" name="note" value="Movimiento de efectivo">`,async f=>{const kind=f.get('kind'),v=Math.round(Number(f.get('amount'))*100);if(kind==='close'){const res=await request('POST','/businesses/'+A.bid+'/shift/close',{counted_cents:v});toast('Diferencia de caja: '+mxn(res.difference_cents));}else{await submitCashMovement(movementBid,s.id,kind,v,f.get('note'));toast('Movimiento registrado');await refresh()}});
 }
 document.addEventListener('click',e=>{const nav=e.target.closest('[data-nav]');if(nav){stayPage(nav.dataset.nav);return}const target=e.target.closest('[data-action]');if(target){e.preventDefault();handle(target.dataset.action,e)}});
 document.addEventListener('change',async e=>{if(e.target.matches('[data-extra]')){A.note=$('#item-note')?.value||'';if(e.target.checked)A.checked.add(e.target.dataset.extra);else A.checked.delete(e.target.dataset.extra);render()}if(e.target.matches('[name="mode"]')){A.mode=e.target.value;A.customer=$('#customer')?.value||'';A.checkoutKey=null;savedraft();render()}if(e.target.matches('[data-business-logo]')){if(A.role==='cashier'){toast('Solo lectura',true);return;}if(demoMode){toast('Las fotos requieren un servidor. Esta demo no las sube.',true);e.target.value='';return;}const file=e.target.files?.[0];if(!file)return;try{const fd=new FormData();fd.append('file',file);const r=await fetch('/api/businesses/'+A.bid+'/logo',{method:'POST',headers:{Authorization:'Bearer '+A.token},body:fd});const d=await r.json();if(!r.ok)throw Error(d.detail||'Error al subir el logo');getbiz().logo=d.url;toast('Logo actualizado');render()}catch(x){toast(x.message,true)}}if(e.target.matches('[data-upload]')){if(A.role==='cashier'){toast('Solo lectura',true);return;}if(demoMode){toast('La carga de fotos se prueba en el modo conectado.',true);e.target.value='';return;}const file=e.target.files?.[0];if(!file)return;try{const fd=new FormData();fd.append('file',file);const r=await fetch('/api/businesses/'+A.bid+'/products/'+e.target.dataset.upload+'/photo',{method:'POST',headers:{Authorization:'Bearer '+A.token},body:fd});const d=await r.json();if(!r.ok)throw Error(d.detail||'Error de imagen');toast('Foto guardada en servidor');await refresh()}catch(x){toast(x.message,true)}}});
@@ -275,4 +297,5 @@ function downloadDemoBlob(name,blob){const a=document.createElement('a'),url=URL
 function demoSettings(b){return head('Configuración · Demo local','Aquí personalizas el negocio solo para este navegador.')+`<div class="notice warning" style="margin-bottom:16px"><b>⚠️ No es una cuenta comercial</b><p>Los cambios de esta demostración se guardan en este navegador. No hay QR público ni sincronización con teléfonos de clientes.</p></div><div class="grid cols2"><div class="card"><h3>Identidad de prueba</h3><form id="brandform"><label class="label">Negocio</label><input class="field" name="name" required value="${esc(b.name)}"><label class="label">Color</label><input class="field" type="color" name="color" value="${esc(b.color)}"><button class="btn" style="margin-top:15px" type="submit">Guardar cambios</button></form></div><div class="card"><h3>Datos de demostración</h3><p class="muted">Puedes descargar una copia JSON de esta demo. No contiene datos del servidor ni importa automáticamente datos de v0.8.</p><button class="ghost" data-action="demo-export">⬇ Exportar respaldo</button><p class="muted" style="margin-top:20px">Restablecer solo esta versión de prueba:</p><button class="danger" data-action="demo-reset">Restablecer demo</button></div></div>`}
 
 window.addEventListener('load',()=>{init();});
+
 

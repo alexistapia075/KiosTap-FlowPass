@@ -181,6 +181,10 @@ def setup():
         CREATE TABLE IF NOT EXISTS shifts(id TEXT PRIMARY KEY,business_id TEXT NOT NULL,opened_by TEXT NOT NULL,opening_cents INTEGER NOT NULL,opened_at TEXT NOT NULL,closed_at TEXT,closing_cents INTEGER);
         CREATE TABLE IF NOT EXISTS cash_events(id TEXT PRIMARY KEY,shift_id TEXT NOT NULL,business_id TEXT NOT NULL,actor_id TEXT NOT NULL,kind TEXT NOT NULL,amount_cents INTEGER NOT NULL,note TEXT NOT NULL DEFAULT '',created_at TEXT NOT NULL,order_id TEXT);
         CREATE UNIQUE INDEX IF NOT EXISTS ix_one_open_shift ON shifts(business_id) WHERE closed_at IS NULL;
+        CREATE TABLE IF NOT EXISTS cash_movement_requests(
+          business_id TEXT NOT NULL,client_key TEXT NOT NULL,request_hash TEXT NOT NULL,
+          event_id TEXT NOT NULL,PRIMARY KEY(business_id,client_key),
+          FOREIGN KEY(event_id) REFERENCES cash_events(id));
         ''')
         # Imagen opcional por empresa. Migración aditiva: no toca ventas, usuarios o pedidos.
         if 'hero_image' not in {r['name'] for r in con.execute('PRAGMA table_info(businesses)')}:
@@ -875,7 +879,12 @@ def get_orders(req:Request,bid:str):
     require_business(req,bid)
     with connection() as con:
         con.execute('BEGIN IMMEDIATE');expire_pending(con,bid)
-        rows=con.execute('SELECT * FROM orders WHERE business_id=? ORDER BY created_at DESC LIMIT 250',(bid,)).fetchall()
+        # Keep the recent history window AND every unfinished, non-refunded order.
+        # Otherwise an older paid order disappears from kitchen after 250 new orders.
+        rows=con.execute('''SELECT * FROM orders WHERE business_id=? AND (
+          (status IN ('pending','paid','ready') AND refunded_at IS NULL AND split_at IS NULL)
+          OR id IN (SELECT id FROM orders WHERE business_id=? ORDER BY created_at DESC,id DESC LIMIT 250)
+        ) ORDER BY created_at DESC,id DESC''',(bid,bid)).fetchall()
     return {'orders':[order_json(o) for o in rows]}
 
 @app.post('/api/businesses/{bid}/orders')
@@ -1358,7 +1367,13 @@ def excel_report(req:Request,bid:str):
 
 class OpenShift(BaseModel): opening_cents:int=Field(ge=0,le=100000000)
 class CloseShift(BaseModel): counted_cents:int=Field(ge=0,le=100000000)
-class CashMove(BaseModel):kind:str=Field(pattern='^(in|out)$');amount_cents:int=Field(gt=0,le=100000000);note:str=Field(min_length=3,max_length=180)
+class CashMove(BaseModel):
+    kind:str=Field(pattern='^(in|out)$')
+    amount_cents:StrictInt=Field(gt=0,le=100000000)
+    note:str=Field(min_length=3,max_length=180)
+    # Check missing fields after authorization to preserve permission semantics.
+    client_key:str|None=Field(default=None,min_length=12,max_length=80)
+    shift_id:str|None=Field(default=None,min_length=1,max_length=80)
 @app.get('/api/businesses/{bid}/shift')
 def shift(req:Request,bid:str):
     require_business(req,bid,('owner','cashier'))
@@ -1373,6 +1388,7 @@ def shift(req:Request,bid:str):
 def open_shift(req:Request,bid:str,data:OpenShift):
     u,_=require_business(req,bid,('owner','cashier'))
     with connection() as con:
+        con.execute('BEGIN IMMEDIATE')
         if con.execute('SELECT 1 FROM shifts WHERE business_id=? AND closed_at IS NULL',(bid,)).fetchone():fail(409,'Ya hay un turno abierto')
         con.execute('INSERT INTO shifts(id,business_id,opened_by,opening_cents,opened_at) VALUES(?,?,?,?,?)',(tid(),bid,u['id'],data.opening_cents,now()))
         audit(con,bid,u['id'],'shift_open',{'opening_cents':data.opening_cents})
@@ -1380,16 +1396,35 @@ def open_shift(req:Request,bid:str,data:OpenShift):
 @app.post('/api/businesses/{bid}/shift/movement')
 def cash_movement(req:Request,bid:str,data:CashMove):
     u,_=require_business(req,bid,('owner',))
+    if not data.client_key or not data.shift_id:
+        fail(428,'Actualiza la aplicación antes de registrar movimientos de caja')
+    note=data.note.strip()
+    if len(note)<3:fail(422,'Indica un motivo de al menos 3 caracteres')
+    payload=json.dumps([u['id'],data.shift_id,data.kind,data.amount_cents,note],ensure_ascii=False,separators=(',',':'))
+    fingerprint=hmac.new(TRACK_KEY,payload.encode(),hashlib.sha256).hexdigest()
     with connection() as con:
+        con.execute('BEGIN IMMEDIATE')
+        previous=con.execute('SELECT request_hash,event_id FROM cash_movement_requests WHERE business_id=? AND client_key=?',(bid,data.client_key)).fetchone()
+        if previous:
+            if not hmac.compare_digest(previous['request_hash'],fingerprint):
+                fail(409,'Esta clave ya corresponde a otro movimiento de caja')
+            return {'ok':True,'event_id':previous['event_id']}
         s=con.execute('SELECT * FROM shifts WHERE business_id=? AND closed_at IS NULL',(bid,)).fetchone()
         if not s:fail(409,'No hay turno abierto')
-        con.execute('INSERT INTO cash_events VALUES(?,?,?,?,?,?,?,?,?)',(tid(),s['id'],bid,u['id'],data.kind,data.amount_cents,data.note,now(),None))
-        audit(con,bid,u['id'],'cash_movement',{'type':data.kind,'amount_cents':data.amount_cents,'note':data.note})
-    return {'ok':True}
+        if s['id']!=data.shift_id:fail(409,'El turno cambió. Revisa la caja antes de registrar el movimiento')
+        balance=s['opening_cents']+con.execute("SELECT coalesce(sum(CASE WHEN kind IN ('in','sale') THEN amount_cents ELSE -amount_cents END),0) FROM cash_events WHERE shift_id=?",(s['id'],)).fetchone()[0]
+        if data.kind=='out' and data.amount_cents>balance:
+            fail(409,'El retiro supera el efectivo disponible en el turno')
+        event_id=tid()
+        con.execute('INSERT INTO cash_events VALUES(?,?,?,?,?,?,?,?,?)',(event_id,s['id'],bid,u['id'],data.kind,data.amount_cents,note,now(),None))
+        con.execute('INSERT INTO cash_movement_requests VALUES(?,?,?,?)',(bid,data.client_key,fingerprint,event_id))
+        audit(con,bid,u['id'],'cash_movement',{'type':data.kind,'amount_cents':data.amount_cents,'note':note})
+    return {'ok':True,'event_id':event_id}
 @app.post('/api/businesses/{bid}/shift/close')
 def close_shift(req:Request,bid:str,data:CloseShift):
     u,_=require_business(req,bid,('owner','cashier'))
     with connection() as con:
+        con.execute('BEGIN IMMEDIATE')
         s=con.execute('SELECT * FROM shifts WHERE business_id=? AND closed_at IS NULL',(bid,)).fetchone()
         if not s:fail(409,'No hay turno abierto')
         events=con.execute('SELECT kind,amount_cents FROM cash_events WHERE shift_id=?',(s['id'],)).fetchall()
@@ -1865,3 +1900,4 @@ attach_restaurant(app,connection,require_business,public_business,audit,now,orde
 
 @app.get("/restaurant_ui.js")
 def restaurant_ui():return FileResponse(WEB/"restaurant_ui.js",media_type="application/javascript")
+
