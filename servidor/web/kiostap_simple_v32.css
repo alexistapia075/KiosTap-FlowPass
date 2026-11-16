@@ -110,3 +110,65 @@ body.kt-simple-v32 .quick-order-bar{touch-action:manipulation}
 @media(prefers-reduced-motion:reduce){
  body.kt-simple-v32 .kt32-action{transition:none!important;transform:none!important}
 }
+
+
+/* V32.1 — preserve readable task card ink; opt-in route only. */
+body.kt-simple-v32 .kt32-home :is(button,a).kt32-action:not(.kt32-action-primary){
+ color:#173b30!important;
+ background:linear-gradient(138deg,rgba(255,255,255,.98),rgba(241,251,248,.94))!important;
+ border-color:rgba(57,117,95,.18)!important;
+ opacity:1!important;
+}
+body.kt-simple-v32 .kt32-home :is(button,a).kt32-action:not(.kt32-action-primary) .kt32-action-text strong{
+ color:#173b30!important;opacity:1!important;
+}
+body.kt-simple-v32 .kt32-home :is(button,a).kt32-action:not(.kt32-action-primary) .kt32-action-text small{
+ color:#586f65!important;opacity:1!important;
+}
+body.kt-simple-v32 .kt32-home :is(button,a).kt32-action:not(.kt32-action-primary) .kt32-action-icon{
+ color:#27654d!important;background:rgba(42,143,102,.10)!important;
+}
+body.kt-simple-v32 .kt32-home :is(button,a).kt32-action-primary{
+ color:#fff!important;
+ background:linear-gradient(125deg,#123f32,#246751 78%,#3b8b75)!important;
+}
+body.kt-simple-v32 .kt32-home .kt32-action-primary .kt32-action-text strong{color:#fff!important}
+body.kt-simple-v32 .kt32-home .kt32-action-primary .kt32-action-text small{
+ color:#e0f9e9!important;opacity:1!important;
+}
+body.kt-simple-v32 .kt32-home .kt32-extra-link{
+ color:#285344!important;background:#f6fbf9!important;opacity:1!important;
+}
+/* Secondary tools are compact; primary actions keep their visual priority. */
+body.kt-simple-v32 .kt32-more-grid :is(.kt32-action,.kt32-extra-link){
+ min-height:54px!important;box-shadow:none!important;
+}
+body.kt-simple-v32 .kt32-more-grid .kt32-action{padding:11px 13px!important;gap:11px!important}
+body.kt-simple-v32 .kt32-more-grid .kt32-extra-link{padding:10px 14px!important}
+body.kt-simple-v32 .kt32-more-grid .kt32-action-icon{
+ width:34px!important;height:34px!important;flex:0 0 34px!important;font-size:17px!important;
+}
+/* Keep one clear operational status; remove duplicate peer and role badges. */
+body.kt-simple-v32 #app > .kt-integrated-shell .topbar-actions #online-peers,
+body.kt-simple-v32 #app > .kt-integrated-shell .topbar-actions .premium-role{
+ display:none!important;
+}
+body.kt-simple-v32 #app > .kt-integrated-shell .topbar-actions{
+ gap:8px!important;min-width:0!important;
+}
+body.kt-simple-v32 #app > .kt-integrated-shell .topbar-actions #kt-v4-sound-toggle{
+ padding:7px 10px!important;min-height:38px!important;
+ border-radius:11px!important;font-size:11px!important;
+}
+body.kt-simple-v32 #app > .kt-integrated-shell .topbar-actions .cloud-alert-toggle{
+ min-height:38px!important;padding:8px 11px!important;border-radius:11px!important;
+}
+body.kt-simple-v32 #app > .kt-integrated-shell .topbar .topbar-title{
+ font-weight:750;letter-spacing:-.025em;
+}
+@media(max-width:760px){
+ body.kt-simple-v32 .kt32-more-grid :is(.kt32-action,.kt32-extra-link){min-height:52px!important}
+ body.kt-simple-v32 #app > .kt-integrated-shell .topbar-actions #kt-v4-sound-toggle{
+  min-width:40px!important;width:40px!important;min-height:40px!important;padding:0!important;
+ }
+}
