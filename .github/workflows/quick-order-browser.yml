@@ -18,6 +18,7 @@ on:
       - 'servidor/web/kiostap_simple_v32.css'
       - 'servidor/tests/simple_workspace_v32.cjs'
       - 'servidor/tests/simple_workspace_v33.cjs'
+      - 'servidor/tests/simple_default_v39.cjs'
       - 'servidor/tests/service_view_v33.cjs'
       - 'servidor/web/service_workflow.js'
       - 'servidor/web/service_workflow.html'
@@ -77,6 +78,7 @@ jobs:
           node servidor/tests/mobile_cart_v25.cjs
           node servidor/tests/simple_workspace_v32.cjs
           node servidor/tests/simple_workspace_v33.cjs
+          node servidor/tests/simple_default_v39.cjs
           node servidor/tests/service_view_v33.cjs
           node --check servidor/web/service_workflow.js
           node servidor/tests/simple_workspace_v32_contrast.cjs

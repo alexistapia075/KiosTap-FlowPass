@@ -80,7 +80,7 @@ function updateButton(){
  b.setAttribute('aria-pressed',String(enabled));
  b.setAttribute('aria-label',enabled?'Silenciar los sonidos de KiosTap':'Activar los sonidos de KiosTap');
  b.setAttribute('title',enabled?'Sonidos activados; pulsar para silenciar':'Sonidos silenciados; pulsar para activar');
- b.innerHTML='<span class="kt-v4-icon" aria-hidden="true">'+(enabled?'♫':'♪')+'</span><span class="kt-v4-label">'+(enabled?'Sonidos: sí':'Sonidos: no')+'</span>';
+ b.innerHTML='<span class="kt-v4-icon" aria-hidden="true">'+(enabled?'🔊':'🔇')+'</span><span class="kt-v4-label">'+(enabled?'Sonido activado':'Sonido apagado')+'</span>';
 }
 window.KiosTapSound=Object.freeze({emit,play,enabled:()=>enabled});
 updateButton();
@@ -94,7 +94,7 @@ function soundToolbar(){
  if(surface==='flowpass-operator')return document.querySelector('body.fp-ui-v34 .fp34-sound-slot')||document.querySelector('.fp22-topbar-actions');
  if(surface==='operator'){
   if(document.body.classList.contains('kt-simple-v32')){
-   const host=document.querySelector('.kt33-sound-slot');
+   const host=document.querySelector('.kt39-sound-slot');
    if(host)return host;
   }
   return document.querySelector('#app > .kt-integrated-shell .topbar-actions')

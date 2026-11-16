@@ -1,4 +1,4 @@
-"""V32 isolated HTTP checks: the opt-in redesign and classic route share safe APIs."""
+"""KiosTap Simple V39: root and simple are daily defaults; /classic is fallback."""
 import os
 import subprocess
 import sys
@@ -11,15 +11,18 @@ from fastapi.testclient import TestClient
 from server import app
 
 c=TestClient(app)
-classic=c.get('/')
+root=c.get('/')
 simple=c.get('/simple')
-assert classic.status_code==200 and simple.status_code==200
-assert classic.text==simple.text,'Same authenticated UI binary; route chooses simple mode'
+cloud=c.get('/cloud')
+classic=c.get('/classic')
+assert all(x.status_code==200 for x in [root,simple,cloud,classic])
+assert root.text==simple.text==cloud.text==classic.text,'Same binary and backend; pathname controls classic fallback'
+assert 'data-ui-revision="39"' in root.text
 assert 'no-store' in simple.headers.get('cache-control','')
-assert '/kiostap_simple_v32.css?v=33' in simple.text
+assert '/kiostap_simple_v32.css?v=39' in simple.text
 js=c.get('/premium_online.js')
 assert js.status_code==200
-assert "const SIMPLE_MODE=location.pathname==='/simple'" in js.text
+assert "const SIMPLE_MODE=location.pathname!=='/classic'" in js.text
 css=c.get('/kiostap_simple_v32.css')
 assert css.status_code==200
 assert css.headers['content-type'].startswith('text/css')

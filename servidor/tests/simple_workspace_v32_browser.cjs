@@ -41,10 +41,12 @@ async function run(type){
   await page.locator('[data-op="simple-filter"][data-filter="unpaid"]').click();
   await page.locator('.kt33-settings > summary').click();
   await page.locator('.kt33-settings-panel #connection').waitFor({state:'visible'});
-  await page.locator('.kt33-settings-panel #kt-v4-sound-toggle').waitFor({state:'visible'});
+  await page.locator('.topbar-actions > .kt39-sound-slot #kt-v4-sound-toggle').waitFor({state:'visible'});
+  assert(await page.locator('#kt-v4-sound-toggle').getAttribute('aria-label'),'Sound button must stay accessible');
   assert.equal(await page.locator('.topbar-actions > .kt33-settings').count(),1,'One settings icon in header');
   await page.locator('.kt33-settings > summary').click();
-  assert.equal(await page.locator('.kt32-home a[href="/"]').count(),1,'Easy return to classic');
+  assert.equal(await page.locator('.kt32-home a[href="/"]').count(),0,'The daily dashboard must not link back to legacy');
+  assert(await page.locator('.kt32-home').innerText().then(t=>t.includes('Modo Simple activo')));
   assert.equal(await page.locator('.kt32-home [data-page="staff"]').count(),1,'Admin access remains in More');
   const noOverflow=await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1);
   assert(noOverflow,'Simple home must fit a mobile viewport');
@@ -68,6 +70,17 @@ async function run(type){
   await page.locator('.kt32-home').waitFor({state:'visible'});
   await page.setViewportSize({width:1280,height:780});
   assert.equal(await page.locator('.kt32-action').first().isVisible(),true);
+  // Regression: ordinary KiosTap URL must NOT show V31/classic again.
+  await page.goto(BASE+'/',{waitUntil:'domcontentloaded'});
+  await page.locator('.kt32-home').waitFor({state:'visible',timeout:16000});
+  assert(await page.locator('body').evaluate(el=>el.classList.contains('kt-simple-v32')),'Root must load Simple');
+  assert.match(await page.locator('.topbar .crumb').innerText(),/Simple V39/);
+  assert.equal(await page.locator('.kt32-home a[href="/"]').count(),0,'No return-to-legacy link');
+  await page.locator('.topbar-actions .kt39-sound-slot #kt-v4-sound-toggle').waitFor({state:'visible'});
+  await page.goto(BASE+'/classic',{waitUntil:'domcontentloaded'});
+  await page.locator('.module-card').first().waitFor({state:'visible',timeout:16000});
+  assert(!(await page.locator('body').evaluate(el=>el.classList.contains('kt-simple-v32'))),'Explicit classic fallback only');
+
   console.log(type.name()+': SIMPLE_WORKSPACE_V32_MOBILE_DESKTOP_OK');
  }finally{await browser.close();}
 }

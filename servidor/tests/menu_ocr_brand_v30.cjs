@@ -10,10 +10,10 @@ new Function('window',js);new Function(ui);
 const browser={};new Function('window',js)(browser);
 const parse=browser.KiosTapMenuOCR.parseText;
 assert.equal(browser.KiosTapMenuOCR.sourceVersion,'31');
-assert(html.includes('data-ui-revision="31"'));
+assert(html.includes('data-ui-revision="39"'));
 assert(html.includes('/menu_ocr_free_v28.js?v=31-1'));
-assert(html.includes('/premium_online.js?v=20261116-login-v38'));
-assert(ui.includes("SIMPLE_MODE?'Simple V32':'V31'"));
+assert(html.includes('/premium_online.js?v=20261116-simple-v39'));
+assert(ui.includes("SIMPLE_MODE?'Simple V39':'Clásico'"));
 const photoLines=[
  'MENÚ DE PRUEBA',
  'A Kiostar',

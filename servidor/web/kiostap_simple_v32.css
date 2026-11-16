@@ -382,3 +382,103 @@ body[data-kt-surface="operator"].kt-simple-v32 #app > .kt-integrated-shell
 }
 
 body.kt-simple-v32 .kt33-stats.kt33-stats-two{grid-template-columns:repeat(2,minmax(0,1fr))}
+
+
+/* V39 — Simple is the default: accessible sound and consistent Prismatic ink.
+   Scope everything to the new operator UI, never to customer orders/FlowPass. */
+body.kt-simple-v32 #app > .kt-integrated-shell .topbar-actions .kt39-sound-slot{
+ display:flex!important;align-items:center!important;justify-content:center;
+ min-width:0;flex:0 0 auto;
+}
+body.kt-simple-v32 #app > .kt-integrated-shell .topbar-actions .kt39-sound-slot #kt-v4-sound-toggle{
+ position:relative!important;inset:auto!important;
+ display:flex!important;align-items:center!important;justify-content:center!important;
+ gap:8px!important;width:auto!important;min-width:47px!important;min-height:44px!important;
+ height:44px!important;padding:8px 12px!important;margin:0!important;
+ border:1px solid #99cbb3!important;border-radius:14px!important;
+ background:linear-gradient(130deg,#f5fff9,#d9f1e5)!important;
+ color:#22533d!important;-webkit-text-fill-color:#22533d!important;
+ box-shadow:inset 0 1px rgba(255,255,255,.92),0 7px 16px rgba(23,83,52,.10)!important;
+ text-shadow:none!important;opacity:1!important;visibility:visible!important;
+ font-size:12px!important;font-weight:760!important;line-height:1.3!important;
+ transform:none!important;touch-action:manipulation;
+ z-index:0!important;
+}
+body.kt-simple-v32 #app > .kt-integrated-shell .topbar-actions .kt39-sound-slot #kt-v4-sound-toggle[aria-pressed="true"]{
+ background:linear-gradient(120deg,#165640,#298361)!important;
+ border-color:#34785e!important;
+ color:#fff!important;-webkit-text-fill-color:#fff!important;
+ box-shadow:inset 0 1px rgba(255,255,255,.22),0 7px 17px rgba(25,86,50,.14)!important;
+}
+body.kt-simple-v32 #app > .kt-integrated-shell .topbar-actions .kt39-sound-slot #kt-v4-sound-toggle :is(.kt-v4-icon,.kt-v4-label){
+ display:inline!important;position:relative!important;
+ width:auto!important;height:auto!important;
+ color:inherit!important;-webkit-text-fill-color:inherit!important;
+ opacity:1!important;visibility:visible!important;text-indent:0!important;
+ text-shadow:none!important;line-height:1.3!important;
+}
+body.kt-simple-v32 #app > .kt-integrated-shell .topbar-actions .kt39-sound-slot #kt-v4-sound-toggle .kt-v4-icon{
+ font-size:19px!important;line-height:1!important;
+}
+body.kt-simple-v32 #app > .kt-integrated-shell .topbar-actions .kt39-sound-slot #kt-v4-sound-toggle .kt-v4-label{
+ font-size:12px!important;white-space:nowrap!important;
+}
+/* Sound control is intended for the business workspace, not login. */
+body[data-kt-surface="operator"][data-role="locked"] #kt-v4-sound-toggle{
+ display:none!important;
+}
+body.kt-simple-v32 .kt39-sound-help{
+ margin:0!important;
+ font-size:12px!important;line-height:1.5!important;
+ color:#567565!important;-webkit-text-fill-color:#567565!important;
+}
+body.kt-simple-v32 #app > .kt-integrated-shell .topbar .topbar-title,
+body.kt-simple-v32 #app > .kt-integrated-shell .topbar .crumb,
+body.kt-simple-v32 .kt32-hero :is(h1,h2),
+body.kt-simple-v32 .kt33-live-list :is(h2,strong){
+ color:#194b37!important;-webkit-text-fill-color:#194b37!important;
+}
+body.kt-simple-v32 .kt32-home .kt32-action-primary,
+body.kt-simple-v32 .kt32-home .kt32-action-primary :is(strong,small,.kt32-action-icon,.kt32-action-arrow){
+ color:#f5fff8!important;-webkit-text-fill-color:#f5fff8!important;
+ text-shadow:none!important;opacity:1!important;
+}
+body.kt-simple-v32 .kt32-home .kt32-action:not(.kt32-action-primary),
+body.kt-simple-v32 .kt32-home .kt32-action:not(.kt32-action-primary) :is(strong,.kt32-action-arrow),
+body.kt-simple-v32 .kt32-home .kt32-extra-link{
+ color:#1a4e3b!important;-webkit-text-fill-color:#1a4e3b!important;
+ text-shadow:none!important;
+}
+body.kt-simple-v32 .kt32-home .kt32-action:not(.kt32-action-primary) small{
+ color:#537466!important;-webkit-text-fill-color:#537466!important;
+}
+body.kt-simple-v32 #app > .kt-integrated-shell .main :is(button.btn,a.btn):not(.btn-light):not(.danger):not(.ghost){
+ -webkit-text-fill-color:#fff!important;color:#fff!important;
+ text-shadow:none!important;
+}
+/* Keep the settings icon strong enough on pearl backgrounds. */
+body.kt-simple-v32 #app > .kt-integrated-shell .topbar-actions .kt33-settings>summary{
+ color:#194c37!important;-webkit-text-fill-color:#194c37!important;
+ border-color:#9bcbb2!important;background:linear-gradient(140deg,#fff,#dff4e7)!important;
+ opacity:1!important;
+}
+body.kt-simple-v32 #app > .kt-integrated-shell .topbar-actions .kt33-settings-panel :is(strong,button){
+ -webkit-text-fill-color:#224d3b!important;
+}
+body.kt-simple-v32 #app > .kt-integrated-shell .topbar-actions :is(#kt-v4-sound-toggle,.kt33-settings>summary):focus-visible{
+ outline:3px solid #218a6c!important;outline-offset:3px!important;
+}
+@media(max-width:760px){
+ body.kt-simple-v32 #app > .kt-integrated-shell .topbar-actions .kt39-sound-slot #kt-v4-sound-toggle{
+  min-width:42px!important;width:42px!important;height:42px!important;
+  min-height:42px!important;padding:0!important;gap:0!important;
+ }
+ body.kt-simple-v32 #app > .kt-integrated-shell .topbar-actions .kt39-sound-slot #kt-v4-sound-toggle .kt-v4-label{
+  display:none!important;
+ }
+}
+@media(prefers-reduced-motion:reduce){
+ body.kt-simple-v32 #app > .kt-integrated-shell .topbar-actions .kt39-sound-slot #kt-v4-sound-toggle{
+  transition:none!important;transform:none!important;
+ }
+}

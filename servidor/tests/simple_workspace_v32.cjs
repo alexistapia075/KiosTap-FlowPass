@@ -11,10 +11,13 @@ const css=read('kiostap_simple_v32.css');
 const server=fs.readFileSync(path.join(__dirname,'../server.py'),'utf8');
 new Function(js);
 assert(server.includes("@app.get('/simple')"));
+assert(server.includes("@app.get('/classic')"));
+assert(!js.includes('<a href="/">Interfaz clásica</a>'));
+assert(js.includes('Modo Simple activo'));
 assert(server.includes("@app.get('/kiostap_simple_v32.css')"));
-assert(html.includes('/kiostap_simple_v32.css?v=33'));
-assert(html.includes('/premium_online.js?v=20261116-login-v38'));
-assert(js.includes("const SIMPLE_MODE=location.pathname==='/simple'"));
+assert(html.includes('/kiostap_simple_v32.css?v=39'));
+assert(html.includes('/premium_online.js?v=20261116-simple-v39'));
+assert(js.includes("const SIMPLE_MODE=location.pathname!=='/classic'"));
 assert(css.includes('body.kt-simple-v32 .kt32-home'));
 assert(!css.includes('\n#app {'),'Simple stylesheet must not affect classic page');
 const extract=(a,b)=>{
