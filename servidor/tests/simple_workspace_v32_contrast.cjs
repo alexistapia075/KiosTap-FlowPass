@@ -15,7 +15,7 @@ assert(html.includes('/visual_experience_v3.js?v=38-login'));
 assert(js.includes("SIMPLE_MODE&&state.page==='services'?'Inicio'"));
 assert(js.includes("const simpleMoreOpen=SIMPLE_MODE&&state.page==='services'"));
 assert(js.includes("if(simpleMoreOpen)document.querySelector('.kt32-more')?.setAttribute('open','')"));
-assert(fx.includes("if(el.closest('.kt32-home'))return"));
+assert(fx.includes("if(el.closest('.kt32-home,#fp34-dashboard"));
 assert(css.includes('.kt32-action-text strong'));
 assert(css.includes('color:#173b30!important'));
 assert(css.includes('.kt32-more-grid'));
