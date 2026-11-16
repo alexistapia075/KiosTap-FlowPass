@@ -14,9 +14,9 @@ c=TestClient(app)
 for route in ('/','/simple'):
  response=c.get(route)
  assert response.status_code==200,(route,response.status_code)
- assert '/kiostap_login_v38.css?v=38' in response.text
- assert '/premium_online.js?v=20261116-simple-v39' in response.text
- assert '/visual_experience_v3.js?v=38-login' in response.text
+ assert '/kiostap_login_v38.css?v=40' in response.text
+ assert '/premium_online.js?v=20261116-brand-v40' in response.text
+ assert '/visual_experience_v3.js?v=40-contrast' in response.text
  assert 'no-store' in response.headers.get('cache-control','')
 css=c.get('/kiostap_login_v38.css')
 assert css.status_code==200
