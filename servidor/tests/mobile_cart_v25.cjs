@@ -8,7 +8,7 @@ const html=fs.readFileSync(path.join(web,'premium_online.html'),'utf8');
 new Function(js);
 assert(html.includes('/mobile_cart_v25.css?v=25'));
 assert(html.includes('/premium_online.js?v=20261116-simple-v39'));
-assert(html.includes('data-ui-revision="31"'));
+assert(html.includes('data-ui-revision="39"'));
 assert(js.includes("SIMPLE_MODE?'Simple V39':'Clásico'"));
 assert(css.includes('position:fixed!important'));
 assert(css.includes('#kt-mobile-cart-portal-v25 .quick-order-cart'));
