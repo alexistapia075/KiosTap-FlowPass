@@ -8,7 +8,7 @@ const html=fs.readFileSync(path.join(dir,'premium_online.html'),'utf8');
 const css=fs.readFileSync(path.join(dir,'menu_import_v26.css'),'utf8');
 new Function('window',core);new Function(ui);
 assert(html.includes('/menu_ocr_free_v28.js?v=31-1'));
-assert(html.includes('/premium_online.js?v=20261116-simple-v32-contrast1'));
+assert(html.includes('/premium_online.js?v=20261116-simple-v33'));
 assert(html.includes('data-ui-revision="31"'));
 assert(ui.includes('id="menu-free-ocr-form"'));
 assert(ui.includes('Reconocer gratis'));
