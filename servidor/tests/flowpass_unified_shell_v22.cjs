@@ -15,7 +15,7 @@ for(const html of [panel,customer,booking]){
   if(m[1])new Function(m[1]);
  }
 }
-assert(panel.includes('/flowpass_unified_shell_v22.js?v=22'));
+assert(panel.includes('/flowpass_unified_shell_v22.js?v=34'));
 assert(!panel.includes('/flowpass_prismatic_v21.js?v=21'),'Old drawer script double binds click');
 assert(panel.includes('class="fp22-topbar"'));
 assert(panel.includes('class="top fp22-hero"'));
