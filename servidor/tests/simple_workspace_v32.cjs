@@ -44,7 +44,7 @@ assert.deepEqual(owner.nav().map(x=>x[0]),['services','orders','cashier','kitche
 const ownerHome=owner.simpleHomePage();
 assert(ownerHome.includes('Nuevo pedido'));
 assert(!ownerHome.includes('Servicio y cobros'));
-assert(ownerHome.includes('href="/servicio?business=tenant-test&view=unpaid"'));
+assert(ownerHome.includes('href="/servicio?business=tenant-test&amp;view=unpaid"'));
 assert(ownerHome.includes('data-op="simple-filter"'));
 assert(ownerHome.includes('Más herramientas'));
 assert(ownerHome.includes('Editar menú'));
