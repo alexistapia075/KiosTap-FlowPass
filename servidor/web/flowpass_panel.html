@@ -664,7 +664,7 @@ function fpUpdatePayout(){
 financeWorkspace.addEventListener('input',e=>{if(e.target.closest('#fp-payout'))fpUpdatePayout()});
 financeWorkspace.addEventListener('change',e=>{if(e.target.closest('#fp-payout'))fpUpdatePayout()});
 financeWorkspace.addEventListener('change',e=>{if(e.target.id==='fp-fin-ticket'){ticketToCharge=e.target.value||null;pendingCharge=null;finRender();return}
- if(e.target.id==='fp-fin-service'){const f=qs('#fp-fin-charge'),x=fin?.services.find(s=>s.id===e.target.value);if(f&&x){f.querySelectorAll('[name=extra_service_ids]').forEach(c=>{if(c.value===x.id){c.checked=false;c.closest('label').hidden=true}else c.closest('label').hidden=false});f.elements.received.value=(x.price_cents/100).toFixed(2)}}
+ if(e.target.id==='fp-fin-service'){const f=qs('#fp-fin-charge'),x=fin?.services.find(s=>s.id===e.target.value);if(f&&x){f.querySelectorAll('[name=extra_service_ids]').forEach(c=>{if(c.value===x.id){c.checked=false;c.closest('label').hidden=true}else c.closest('label').hidden=false});f.elements.received.value=(x.price_cents/100).toFixed(2);if(!ticketToCharge){const submit=f.querySelector('button[type=submit]');if(submit)submit.disabled=!shiftIsOpen()||Number(x.price_cents)<=0;}}}
  if(e.target.matches('#fp-fin-charge [name=method]')){const row=qs('#fp-fin-cash-row');if(row)row.hidden=e.target.value!=='cash'}
  if(e.target.matches('#fp-fin-charge [name=customer_id]')&&e.target.value&&!ticketToCharge){const c=fin.customers.find(c=>c.id===e.target.value),f=qs('#fp-fin-charge');if(c&&f)f.elements.customer.value=c.name}
  if(e.target.closest('#fp-fin-charge'))updateFinBill();});
