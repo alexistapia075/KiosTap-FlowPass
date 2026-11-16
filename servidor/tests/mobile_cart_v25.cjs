@@ -9,7 +9,7 @@ new Function(js);
 assert(html.includes('/mobile_cart_v25.css?v=25'));
 assert(html.includes('/premium_online.js?v=20261116-simple-v32'));
 assert(html.includes('data-ui-revision="31"'));
-assert(js.includes('KiosTap V31'));
+assert(js.includes("SIMPLE_MODE?'Simple V32':'V31'"));
 assert(css.includes('position:fixed!important'));
 assert(css.includes('#kt-mobile-cart-portal-v25 .quick-order-cart'));
 assert(css.includes('body[data-kt-surface="operator"].kt-mobile-cart-open-v25'));
