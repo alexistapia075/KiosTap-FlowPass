@@ -78,7 +78,7 @@ body.kt-simple-v32 .kt32-more-grid .kt32-action{padding:13px 14px;gap:12px;borde
 body.kt-simple-v32 .kt32-more-grid .kt32-action-icon{width:36px;height:36px;flex-basis:36px;font-size:19px;border-radius:10px}
 body.kt-simple-v32 .kt32-more-grid .kt32-action-text strong{font-size:13px}
 body.kt-simple-v32 .kt32-more-grid .kt32-action-text small{font-size:11px}
-body.kt-simple-v32 .kt32-extra-link{display:flex;align-items:center;padding:14px 16px;border:1px solid rgba(57,117,95,.13);border-radius:14px;background:#f6fbf9;color:#285344;text-align:left;text-decoration:none;font:650 13px/1.35 inherit;cursor:pointer}
+body.kt-simple-v32 .kt32-extra-link{display:flex;align-items:center;padding:14px 16px;border:1px solid rgba(57,117,95,.13);border-radius:14px;background:#f6fbf9;color:#285344;text-align:left;text-decoration:none;font-size:13px;line-height:1.35;font-weight:650;cursor:pointer}
 body.kt-simple-v32 .kt32-footnote{display:flex;align-items:center;justify-content:space-between;gap:12px;color:#6e8079;font-size:12px;padding:2px 8px}
 body.kt-simple-v32 .kt32-footnote a{color:#256d54;font-weight:730}
 body.kt-simple-v32 .kt32-home :is(button,a,summary):focus-visible{outline:3px solid #419b81;outline-offset:3px}
