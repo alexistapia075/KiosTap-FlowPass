@@ -402,6 +402,7 @@ function simpleHomePage(){
   granted.has('orders')?'<a class="kt32-extra-link" href="/mesas?business='+encodeURIComponent(state.bid)+'">Mesas y cuentas</a>':''
  ].filter(Boolean).join('');
  const labels={unpaid:'Por cobrar',preparing:'En cocina',ready:'Listos'};
+ const visibleMetrics=cashAllowed||orderAllowed?['unpaid','preparing','ready']:['preparing','ready'];
  const metric=type=>{
   const selected=state.simpleFilter===type;
   return '<button type="button" class="kt33-metric'+(selected?' is-selected':'')+'" data-op="simple-filter" data-filter="'+type+'" aria-controls="kt33-live-list" aria-expanded="'+selected+'" aria-label="'+labels[type]+': '+sets[type].length+' pedidos. Ver lista">'+
@@ -423,7 +424,7 @@ function simpleHomePage(){
  return '<section class="kt32-home kt33-home">'+
   '<div class="kt32-hero kt33-hero"><div class="kt32-hero-top"><span class="kt32-eyebrow">KIOSTAP · OPERACIÓN EN VIVO</span><span class="kt32-today">'+esc(new Date().toLocaleDateString('es-MX',{day:'numeric',month:'long'}))+'</span></div>'+
   '<h1>'+esc(business().name)+'</h1><p>Todo lo importante de tu negocio, en un lugar.</p></div>'+
-  (protectedOrders?'<div class="kt32-stats kt33-stats" aria-label="Estado de pedidos. Toca una cifra para ver su lista">'+['unpaid','preparing','ready'].map(metric).join('')+'</div>'+selected:'')+
+  (protectedOrders?'<div class="kt32-stats kt33-stats'+(visibleMetrics.length===2?' kt33-stats-two':'')+'" aria-label="Estado de pedidos. Toca una cifra para ver su lista">'+visibleMetrics.map(metric).join('')+'</div>'+selected:'')+
   '<h2 class="kt32-heading">Acciones rápidas</h2><div class="kt32-actions kt33-actions">'+(primary||'<p>Las herramientas habilitadas aparecerán aquí.</p>')+'</div>'+
   (secondary?'<details class="kt32-more"><summary>Más herramientas <span>⌄</span></summary><div class="kt32-more-grid">'+secondary+'</div></details>':'')+
   '<div class="kt32-footnote"><span>Las herramientas se adaptan a tus permisos.</span><a href="/">Interfaz clásica</a></div>'+
