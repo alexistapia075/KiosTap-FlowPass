@@ -56,8 +56,100 @@ function start(){
  function activeTab(){
   return originalNav.querySelector('button[data-fin-tab].on')?.dataset.finTab||'turnos';
  }
+
+ /* V36: a guided payment workspace. Existing form, controls and payment API are
+    moved without cloning or reordering named controls (draft indices remain stable). */
+ function enhanceCharge(){
+  const finance=document.getElementById('fp-fin-workspace');
+  const form=finance?.querySelector('#fp-fin-charge');
+  if(!form||form.classList.contains('fp36-enhanced'))return;
+  const panel=form.closest('section.fp-fin-panel'),layout=panel?.parentElement;
+  if(!panel||!layout||!form.elements.service_id)return;
+  form.classList.add('fp36-enhanced');
+  layout.classList.add('fp36-charge-layout');
+
+  // The optional fields form one contiguous run before the payment breakdown.
+  // Their order must not change: FlowPass saves drafts using control indices.
+  const children=[...form.children];
+  const first=form.elements.customer?.closest('.fp-fin-fields');
+  const last=form.elements.customer_id?.closest('label');
+  const firstIndex=children.indexOf(first),lastIndex=children.indexOf(last);
+  if(firstIndex>=0&&lastIndex>=firstIndex){
+   const extra=document.createElement('details');
+   extra.className='fp36-extras';
+   const summary=document.createElement('summary');
+   summary.innerHTML='<span>Detalles opcionales</span><small>Cliente, turno, extras, descuento, propina y profesional</small><span class="fp36-chevron" aria-hidden="true">⌄</span>';
+   extra.append(summary);
+   form.insertBefore(extra,first);
+   const optionalEdited=!!form.elements.customer?.value?.trim()||
+    !!form.elements.ticket_id?.value||
+    !!form.elements.professional_id?.value||
+    !!form.elements.customer_id?.value||
+    Number(form.elements.discount?.value||0)!==0||
+    Number(form.elements.tip?.value||0)!==0||
+    [...form.querySelectorAll('[name=extra_service_ids]')].some(c=>c.checked);
+   extra.open=optionalEdited;
+   for(const node of children.slice(firstIndex,lastIndex+1))extra.append(node);
+  }
+  // Use the existing cash panel instead of a second large column.
+  const aside=[...layout.children].find(el=>el.tagName==='ASIDE');
+  if(aside){
+   const cash=document.createElement('details');cash.className='fp36-cash-more';
+   const title=document.createElement('summary');title.textContent='Estado y control de caja';
+   cash.append(title,aside);layout.append(cash);
+  }
+  const checklist=document.createElement('section');
+  checklist.className='fp36-ready-state';checklist.setAttribute('aria-label','Preparación del cobro');
+  panel.insertBefore(checklist,form);
+  const isShiftOpen=form.dataset.shiftOpen==='1';
+  // Attribute is rendered from authenticated finance data; no local cash state is invented.
+  const option=form.elements.service_id?.selectedOptions?.[0];
+  const price=()=>Math.max(0,Number(form.elements.service_id?.selectedOptions?.[0]?.dataset.priceCents)||0);
+  const blocked=!isShiftOpen||price()<=0;
+  let review=null;
+  if(blocked){
+   review=document.createElement('details');review.className='fp36-review';
+   const summary=document.createElement('summary');summary.textContent='Revisar formulario de cobro';
+   review.append(summary);form.before(review);review.append(form);
+   if(form.elements.customer?.value?.trim()||form.elements.ticket_id?.value)review.open=true;
+  }
+  const makeAction=(text,tab)=>{
+   const btn=document.createElement('button');
+   btn.type='button';btn.dataset.finTab=tab;btn.textContent=text;
+   btn.className='fp36-step-action';
+   return btn;
+  };
+  const showState=()=>{
+   const amount=price();checklist.replaceChildren();
+   if(isShiftOpen&&amount>0){
+    checklist.hidden=true;
+    if(review)review.open=true;
+    return;
+   }
+   checklist.hidden=false;
+   const heading=document.createElement('div');heading.className='fp36-checklist-heading';
+   const strong=document.createElement('strong');strong.textContent='Antes de cobrar';heading.append(strong);
+   const sub=document.createElement('span');sub.textContent='Completa los pasos pendientes para habilitar el cobro.';heading.append(sub);
+   checklist.append(heading);
+   if(amount<=0){
+    const item=document.createElement('div');item.className='fp36-step';
+    const copy=document.createElement('div');const title=document.createElement('strong');title.textContent='1. Configura un precio';
+    const desc=document.createElement('small');desc.textContent='El servicio seleccionado vale $0.00. No se pueden registrar cobros sin precio.';
+    copy.append(title,desc);item.append(copy,makeAction('Editar precios','servicios'));checklist.append(item);
+   }
+   if(!isShiftOpen){
+    const item=document.createElement('div');item.className='fp36-step';
+    const copy=document.createElement('div');const title=document.createElement('strong');title.textContent=(amount<=0?'2. ':'1. ')+'Abre la caja';
+    const desc=document.createElement('small');desc.textContent='FlowPass requiere un turno de caja abierto antes de registrar el pago.';
+    copy.append(title,desc);item.append(copy,makeAction('Abrir caja','caja'));checklist.append(item);
+   }
+  };
+  form.elements.service_id.addEventListener('change',showState);
+  showState();
+ }
  function update(){
   queued=false;
+  enhanceCharge();
   const loggedIn=!document.getElementById('auth')?.classList.contains('hidden');
   const license=!document.getElementById('license')?.classList.contains('hidden');
   const ready=!board.classList.contains('hidden')&&!loggedIn&&!license;
