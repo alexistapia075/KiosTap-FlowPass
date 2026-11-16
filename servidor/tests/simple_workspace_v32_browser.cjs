@@ -1,0 +1,63 @@
+/* Simple V32 browser check, mocks all API calls; no live orders or payments. */
+'use strict';
+const {chromium,webkit}=require('playwright');
+const fs=require('node:fs'),path=require('node:path');
+const assert=require('node:assert/strict');
+const BASE='http://127.0.0.1:8765';
+const html=fs.readFileSync(path.join(__dirname,'../web/premium_online.html'),'utf8');
+async function run(type){
+ const browser=await type.launch({headless:true});
+ try{
+  const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
+  await context.addCookies([{name:'kt_csrf',value:'test-cookie-only',url:BASE}]);
+  const page=await context.newPage();
+  await page.addInitScript(()=>sessionStorage.setItem('mesa-v093-token','test-session'));
+  await page.route('**/simple',r=>r.fulfill({contentType:'text/html',body:html}));
+  await page.route('**/api/**',async route=>{
+   const req=route.request(),url=new URL(req.url()),p=url.pathname;
+   const reply=(data,status=200)=>route.fulfill({status,contentType:'application/json',body:JSON.stringify(data)});
+   if(p==='/api/health')return reply({mode:'pilot'});
+   if(p==='/api/me')return reply({user:{id:'simple-owner',display_name:'Prueba',is_platform_admin:false},businesses:[{id:'simple-tenant',name:'Negocio Simple',slug:'simple-test',color:'#177b62',role:'owner'}]});
+   if(p==='/api/businesses/simple-tenant/modules')return reply({orders:{enabled:true},flowpass:{enabled:false},plan:{},navigation:['services','dashboard','orders','catalog','cashier','kitchen','history','products','staff','settings','audit']});
+   if(p==='/api/businesses/simple-tenant/orders')return reply({orders:[]});
+   if(p==='/api/businesses/simple-tenant/shift')return reply({shift:null});
+   if(p==='/api/businesses/simple-tenant/tables')return reply({tables:[{id:'table-1',name:'Mesa 1',active:true}]});
+   if(p==='/api/businesses/simple-tenant/products')return reply({products:[
+    {id:'cafe',name:'Café',category:'Bebidas',price_cents:4500,available:true,extras:[]},
+    {id:'torta',name:'Torta',category:'Comidas',price_cents:8500,available:true,extras:[]}
+   ]});
+   return reply({});
+  });
+  await page.goto(BASE+'/simple',{waitUntil:'domcontentloaded'});
+  await page.locator('.kt32-home').waitFor({state:'visible',timeout:16000});
+  assert(await page.locator('body').evaluate(el=>el.classList.contains('kt-simple-v32')));
+  assert.equal(await page.locator('.mobile-bottom button').count(),5,'Only five task tabs');
+  assert(await page.locator('.kt32-home').innerText().then(t=>t.includes('Servicio y cobros')));
+  assert.equal(await page.locator('.kt32-home a[href="/"]').count(),1,'Easy return to classic');
+  assert.equal(await page.locator('.kt32-home [data-page="staff"]').count(),1,'Admin access remains in More');
+  const noOverflow=await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1);
+  assert(noOverflow,'Simple home must fit a mobile viewport');
+  await page.locator('.kt32-home [data-page="orders"]').click();
+  await page.locator('#quick-order-products .product').first().waitFor({state:'visible'});
+  assert.equal(await page.locator('#quick-order-products .product').count(),2);
+  const preserved=await page.locator('#quick-order-products').elementHandle();
+  const search=await page.locator('#product-search').elementHandle();
+  await page.locator('.product[data-id="cafe"] [data-op="quick-add"]').click();
+  await page.locator('.product[data-id="cafe"] [data-op="quick-add"]').click();
+  assert.match(await page.locator('.quick-order-bar').innerText(),/🛒\s*2\b/);
+  assert.equal(await preserved.evaluate(el=>el===document.getElementById('quick-order-products')),true,'Products must not be rerendered on quick add');
+  assert.equal(await search.evaluate(el=>el===document.getElementById('product-search')),true,'Search input must preserve identity/focus');
+  await page.locator('.quick-order-bar').click();
+  await page.locator('#quick-order-cart').waitFor({state:'visible'});
+  await page.locator('[data-op="cart-qty"][data-index="0"][data-delta="1"]').click();
+  assert.match(await page.locator('.quick-cart-qty span').first().innerText(),/3/);
+  assert.equal(await preserved.evaluate(el=>el===document.getElementById('quick-order-products')),true,'Quantity update must not rerender catalog');
+  await page.locator('#quick-order-cart [data-op="cart-close"]').click();
+  await page.locator('.mobile-bottom [data-page="services"]').click();
+  await page.locator('.kt32-home').waitFor({state:'visible'});
+  await page.setViewportSize({width:1280,height:780});
+  assert.equal(await page.locator('.kt32-action').first().isVisible(),true);
+  console.log(type.name()+': SIMPLE_WORKSPACE_V32_MOBILE_DESKTOP_OK');
+ }finally{await browser.close();}
+}
+(async()=>{for(const type of [chromium,webkit])await run(type)})().catch(e=>{console.error(e);process.exitCode=1});
