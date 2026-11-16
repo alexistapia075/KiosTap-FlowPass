@@ -1,0 +1,92 @@
+/* KiosTap V32 simple workspace: permissions, navigation and fast cart.
+   Works on mock state without writing production orders or personal data. */
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path');
+const web=path.join(__dirname,'../web');
+const read=name=>fs.readFileSync(path.join(web,name),'utf8');
+const js=read('premium_online.js');
+const html=read('premium_online.html');
+const css=read('kiostap_simple_v32.css');
+const server=fs.readFileSync(path.join(__dirname,'../server.py'),'utf8');
+new Function(js);
+assert(server.includes("@app.get('/simple')"));
+assert(server.includes("@app.get('/kiostap_simple_v32.css')"));
+assert(html.includes('/kiostap_simple_v32.css?v=32'));
+assert(html.includes('/premium_online.js?v=20261116-simple-v32'));
+assert(js.includes("const SIMPLE_MODE=location.pathname==='/simple'"));
+assert(css.includes('body.kt-simple-v32 .kt32-home'));
+assert(!css.includes('\n#app {'),'Simple stylesheet must not affect classic page');
+const extract=(a,b)=>{
+ const start=js.indexOf(a),end=js.indexOf(b,start+a.length);
+ assert(start>=0&&end>start,'Missing '+a);
+ return js.slice(start,end);
+};
+const nav=extract('function nav(){','function moduleCheckboxes(');
+const home=extract('function simpleHomePage(){','function servicesPage(){');
+const make=(role,granted,flow=false,simple=true)=>{
+ const state={role,bid:'tenant-test',orders:[
+  {id:'1',status:'pending',service_managed:false},
+  {id:'2',status:'paid',service_managed:false},
+  {id:'3',status:'ready',service_managed:false}
+ ],offline:false,connected:true,modules:{orders:{enabled:true},flowpass:{enabled:flow}}};
+ const titles={services:'Mis servicios',orders:'Tomar pedidos',cashier:'Caja',products:'Menú',settings:'Negocio',kitchen:'Cocina',catalog:'Catálogo',history:'Historial'};
+ const symbols=Object.fromEntries(Object.keys(titles).map(k=>[k,'●']));
+ const esc=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ return new Function('state','SIMPLE_MODE','allowedPages','can','titles','symbols','esc','business','canWatchOrders',
+  nav+home+'return {nav,simpleHomePage};')(
+   state,simple,()=>granted,(...r)=>r.includes(role),titles,symbols,esc,
+   ()=>({name:'Negocio <prueba>'}),()=>granted.some(k=>['orders','cashier','kitchen'].includes(k))
+  );
+};
+const owner=make('owner',['services','dashboard','orders','catalog','cashier','kitchen','history','products','staff','settings','audit'],true);
+assert.deepEqual(owner.nav().map(x=>x[0]),['services','orders','cashier','products','settings']);
+const ownerHome=owner.simpleHomePage();
+assert(ownerHome.includes('Nuevo pedido'));
+assert(ownerHome.includes('Servicio y cobros'));
+assert(ownerHome.includes('Cobrar'));
+assert(ownerHome.includes('Turnos FlowPass'));
+assert(ownerHome.includes('/servicio?business=tenant-test'));
+assert(ownerHome.includes('Negocio &lt;prueba&gt;'));
+assert(!ownerHome.includes('Negocio <prueba>'));
+assert(ownerHome.includes('<details class="kt32-more">'));
+const waiter=make('waiter',['services','orders','catalog','history']);
+assert.deepEqual(waiter.nav().map(x=>x[0]),['services','orders','catalog','history']);
+assert(!waiter.simpleHomePage().includes('data-page="cashier"'));
+assert(!waiter.simpleHomePage().includes('data-page="staff"'));
+const kitchen=make('kitchen',['services','kitchen']);
+assert.deepEqual(kitchen.nav().map(x=>x[0]),['services','kitchen']);
+assert(!kitchen.simpleHomePage().includes('data-page="orders"'));
+const cashier=make('cashier',['services','cashier','catalog','history']);
+assert(!cashier.simpleHomePage().includes('data-page="orders"'));
+assert(cashier.simpleHomePage().includes('data-page="cashier"'));
+const classic=make('owner',['services','orders','cashier','kitchen','history','products','settings'],false,false);
+assert.equal(classic.nav().length,7,'Classic navigation remains unchanged');
+
+const cartPart=extract('function cartLinesHTML(){','function ordersPage(){');
+const state={page:'orders',cart:[{name:'Café',quantity:2,subtotal:9000,extras:[],note:''}],offline:false,pendingSubmission:null};
+const lineBox={innerHTML:''},total={textContent:''},checkout={disabled:true};
+const cart={querySelector:s=>({'.cart-lines':lineBox,'.cart-total .total-row strong':total,'.checkout-btn':checkout})[s]||null};
+const badge={textContent:''},amount={textContent:''};
+const bar={attrs:{},querySelector:s=>({'span':badge,'strong':amount})[s]||null,setAttribute(k,v){this.attrs[k]=v}};
+const doc={getElementById:id=>id==='quick-order-cart'?cart:null,querySelector:s=>s==='.quick-order-bar'?bar:null};
+let fullRenders=0;
+const factory=new Function('state','SIMPLE_MODE','document','render','mxn','totalCart','esc','blank',
+ cartPart+'return {refreshCartUI,cartLinesHTML};');
+const mount=(simple)=>factory(state,simple,doc,()=>fullRenders++,v=>'$'+(v/100).toFixed(2),
+ ()=>state.cart.reduce((a,b)=>a+b.subtotal,0),x=>String(x),()=>'<div>Vacío</div>');
+mount(true).refreshCartUI();
+assert.equal(fullRenders,0,'Fast update must not rebuild all product cards');
+assert.match(lineBox.innerHTML,/Café/);
+assert.match(lineBox.innerHTML,/data-op="cart-qty"/);
+assert.equal(badge.textContent,'🛒 2');
+assert.equal(amount.textContent,'$90.00 · Ver carrito ↑');
+assert.equal(total.textContent,'$90.00');
+assert.equal(checkout.disabled,false);
+assert.equal(bar.attrs['aria-label'],'Ver carrito: 2 artículos, $90.00');
+state.cart=[];
+mount(true).refreshCartUI();
+assert.equal(checkout.disabled,true);
+mount(false).refreshCartUI();
+assert.equal(fullRenders,1,'Classic cart still uses its original render path');
+console.log('SIMPLE_WORKSPACE_V32_ROLE_AND_CART_OK');

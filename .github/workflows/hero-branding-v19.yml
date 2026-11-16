@@ -21,6 +21,9 @@ on:
       - 'servidor/tests/menu_import_v26.cjs'
       - 'servidor/tests/test_menu_import_v26.py'
       - 'servidor/web/premium_online.html'
+      - 'servidor/web/kiostap_simple_v32.css'
+      - 'servidor/tests/simple_workspace_v32.cjs'
+      - 'servidor/tests/test_simple_workspace_v32.py'
       - 'servidor/flowpass_module.py'
       - 'servidor/flowpass_public_booking.py'
       - 'servidor/tests/safari_first_tap_v24.cjs'
@@ -82,6 +85,7 @@ jobs:
           node --check servidor/web/visual_feedback_v4.js
           node servidor/tests/iphone_layout_v23.cjs
           node servidor/tests/mobile_cart_v25.cjs
+          node servidor/tests/simple_workspace_v32.cjs
           node servidor/tests/menu_import_v26.cjs
           node servidor/tests/menu_visual_v27.cjs
           node --check servidor/web/menu_ocr_free_v28.js
@@ -93,4 +97,4 @@ jobs:
           node -e "const fs=require('fs'); for(const p of ['servidor/web/pedido.html','servidor/web/business_control.html']){const html=fs.readFileSync(p,'utf8'); for(const m of html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/g)){if(m[1])new Function(m[1])}}"
       - name: Tenant permissions, persistence, image validity, CSRF and regression
         run: |
-          python -m pytest -q servidor/tests/test_hero_branding_v19.py servidor/tests/test_customer_qr_v20.py servidor/tests/test_flowpass_prismatic_v21.py servidor/tests/test_flowpass_v22_resources.py servidor/tests/test_iphone_layout_v23.py servidor/tests/test_safari_first_tap_v24.py servidor/tests/test_mobile_cart_v25.py servidor/tests/test_menu_import_v26.py servidor/tests/test_menu_visual_v27.py servidor/tests/test_menu_ocr_v28_resources.py servidor/tests/test_v044_cookie_csrf.py servidor/tests/test_restaurant_operations.py
+          python -m pytest -q servidor/tests/test_hero_branding_v19.py servidor/tests/test_customer_qr_v20.py servidor/tests/test_flowpass_prismatic_v21.py servidor/tests/test_flowpass_v22_resources.py servidor/tests/test_iphone_layout_v23.py servidor/tests/test_safari_first_tap_v24.py servidor/tests/test_mobile_cart_v25.py servidor/tests/test_menu_import_v26.py servidor/tests/test_menu_visual_v27.py servidor/tests/test_menu_ocr_v28_resources.py servidor/tests/test_v044_cookie_csrf.py servidor/tests/test_restaurant_operations.py servidor/tests/test_simple_workspace_v32.py
