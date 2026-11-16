@@ -23,8 +23,8 @@ with TestClient(server.app) as c:
  ok(req('PUT',f'/platform/businesses/{bid}',admin['token'],{'active':True,'subscription':'flowpass_only'}))
  assert req('GET',base+'/appointments',other['token']).status_code==403
  ok(req('PUT',base+'/settings',tok,{'enabled':True,'business_type':'barbershop','service_minutes':30,'stations':1,'services':['Corte']}))
- f=ok(req('GET',base+'/finance',tok));service=f['services'][0]
- ok(req('PUT',base+'/finance/services/'+service['id'],tok,{'name':'Corte','minutes':30,'price_cents':30000}))
+ created=ok(req('POST',base+'/finance/services',tok,{'name':'Corte','minutes':30,'price_cents':30000}),201)
+ service=next(x for x in ok(req('GET',base+'/finance',tok))['services'] if x['id']==created['id'])
  pid=ok(req('POST',base+'/appointments/professionals',tok,{'name':'Valeria','days':[0,1,2,3,4,5,6],'opens':'00:00','closes':'23:59','active':True}),201)['id']
  assert req('POST',base+'/appointments/professionals',tok,{'name':'Bad','days':[0,0],'opens':'09:00','closes':'19:00'}).status_code==422
  local=datetime.now(ZoneInfo('America/Mexico_City'))
