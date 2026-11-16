@@ -15,7 +15,7 @@ const titles={services:'Mis servicios',dashboard:'Vista general',orders:'Tomar p
 const roles={platform:'Administrador general',owner:'Dueño del negocio',cashier:'Cajero · consulta y cobro',kitchen:'Personal de cocina',waiter:'Mesero'};
 const pages={platform:['services','platform','dashboard','orders','catalog','cashier','kitchen','history','products','staff','settings','audit'],owner:['services','dashboard','orders','catalog','cashier','kitchen','history','products','staff','settings','audit'],cashier:['services','catalog','cashier','history'],kitchen:['services','kitchen'],waiter:['services','orders','catalog','history']};
 const symbols={services:'◈',dashboard:'◫',orders:'✚',catalog:'☷',cashier:'▣',kitchen:'♨',history:'▤',products:'⚙',staff:'♙',settings:'◈',audit:'≡',platform:'⌘'};
-const state={modules:null,token:null,me:null,businesses:[],bid:'',role:'',page:'dashboard',products:[],tables:[],tableId:'',orders:[],staff:[],audit:[],shift:null,platformBusinesses:[],backupStatus:null,expanded:'',quantity:1,note:'',extraIds:new Set(),cart:[],mode:'here',customer:'',orderKey:null,pendingSubmission:null,lastSync:null,draftPersisted:true,editing:null,cashId:'',paidInput:'',modal:null,locked:false,connected:false,offline:!navigator.onLine,mobile:false,search:'',orderCategory:'',cartOpen:false,socket:null,poll:null,switching:false,registration:false,showArchivedStaff:false,showPassword:false,tabHidden:false,onlineCount:0,alertsEnabled:false,audioContext:null,heartbeat:null,reconnectTimer:null,retries:0,refreshing:false,production:false};
+const state={modules:null,token:null,me:null,businesses:[],bid:'',role:'',page:'dashboard',products:[],tables:[],tableId:'',orders:[],staff:[],audit:[],shift:null,platformBusinesses:[],backupStatus:null,expanded:'',quantity:1,note:'',extraIds:new Set(),cart:[],mode:'here',customer:'',orderKey:null,pendingSubmission:null,lastSync:null,draftPersisted:true,editing:null,cashId:'',paidInput:'',modal:null,locked:false,connected:false,offline:!navigator.onLine,mobile:false,search:'',orderCategory:'',cartOpen:false,socket:null,poll:null,switching:false,registration:false,showArchivedStaff:false,showPassword:false,simpleFilter:null,tabHidden:false,onlineCount:0,alertsEnabled:false,audioContext:null,heartbeat:null,reconnectTimer:null,retries:0,refreshing:false,production:false};
 const can=(...r)=>r.includes(state.role), business=()=>state.businesses.find(x=>x.id===state.bid)||state.businesses[0]||{name:'Mesa Lista',slug:'',color:'#177b62'};
 function notice(msg,bad=false){const root=$('#toast-zone');if(!root)return;const e=document.createElement('div');e.className='toast'+(bad?' error':'');e.textContent=msg;root.append(e);setTimeout(()=>e.remove(),4500)}
 function errText(e){return e?.message||'Error inesperado'}
@@ -270,7 +270,7 @@ async function navigate(page){
  // open menus remain protected by shouldProtectView().
  await refresh(false);
 }
-function clearBusinessData(){state.products=[];state.tables=[];state.tableId='';state.orders=[];state.staff=[];state.audit=[];state.shift=null;state.modules=null;state.cart=[];state.orderKey=null;state.pendingSubmission=null;state.customer='';state.mode='here';state.expanded='';state.cartOpen=false;state.orderCategory='';}
+function clearBusinessData(){state.products=[];state.tables=[];state.tableId='';state.orders=[];state.staff=[];state.audit=[];state.shift=null;state.modules=null;state.cart=[];state.orderKey=null;state.pendingSubmission=null;state.customer='';state.mode='here';state.expanded='';state.cartOpen=false;state.orderCategory='';state.simpleFilter=null;}
 async function setBusiness(id){try{sessionStorage.removeItem('kt-offline-context')}catch{};if(!state.businesses.some(b=>b.id===id))return;stopLive();clearBusinessData();state.bid=id;state.role=state.me?.user?.is_platform_admin?'platform':business().role;state.cart=[];draftLoad();state.page=state.role==='platform'?'platform':'services';state.modules=null;render();await loadModules();if(state.modules?.orders?.enabled&&canWatchOrders())connect();await refresh(true);}
 function pageHeader(kicker,title,description,actions=''){return `<header class="page-head"><div><p class="eyebrow">${esc(kicker)}</p><h1 class="page-title">${esc(title)}</h1><p class="page-desc">${esc(description)}</p></div>${actions?`<div class="page-actions">${actions}</div>`:''}</header>`}
 function blank(icon,title,description){return `<div class="cloud-empty"><span class="emoji">${icon}</span><strong>${title}</strong><p>${description}</p></div>`}
@@ -291,11 +291,11 @@ function canWatchOrders(){return allowedPages().some(k=>staffOrderModules.includ
 function nav(){
  if(!SIMPLE_MODE)return allowedPages().map(k=>[k,symbols[k],titles[k]]);
  const granted=new Set(allowedPages());
- const priority=can('owner','platform')?['services','orders','cashier','products','settings']:
-  can('waiter')?['services','orders','catalog','history']:
-  can('cashier')?['services','cashier','catalog','history']:
+ const priority=can('owner','platform')?['services','orders','cashier','kitchen']:
+  can('waiter')?['services','orders','history']:
+  can('cashier')?['services','cashier','history']:
   can('kitchen')?['services','kitchen']:['services'];
- const names={services:'Inicio',orders:'Pedidos',cashier:'Caja',kitchen:'Cocina',products:'Menú',settings:'Negocio',catalog:'Consultar',history:'Historial'};
+ const names={services:'Inicio',orders:'Pedidos',cashier:'Caja y corte',kitchen:'Cocina',history:'Historial'};
  return priority.filter(k=>granted.has(k)).map(k=>[k,symbols[k],names[k]||titles[k]]);
 }
 function moduleCheckboxes(selected=[]){
@@ -360,44 +360,73 @@ async function removeBusinessHero(){
 
 /* V32 simple start: tasks first, permissions from existing server modules. */
 function simpleHomePage(){
- const allowed=new Set(allowedPages());
- const enabled=!!state.modules?.orders?.enabled;
- const waiting=state.orders.filter(o=>o.status==='pending'&&!o.service_managed).length;
- const cooking=state.orders.filter(o=>o.service_managed?o.kitchen_stage==='preparing':o.status==='paid').length;
- const ready=state.orders.filter(o=>o.service_managed?o.kitchen_stage==='ready':o.status==='ready').length;
- const action=(label,caption,icon,page='',href='',featured=false)=>{
-  if(page&&!allowed.has(page))return '';
-  const attrs=href?'href="'+esc(href)+'"':'type="button" data-op="nav" data-page="'+esc(page)+'"';
-  const tag=href?'a':'button';
-  return '<'+tag+' class="kt32-action'+(featured?' kt32-action-primary':'')+'" '+attrs+'><span class="kt32-action-icon" aria-hidden="true">'+icon+'</span><span class="kt32-action-text"><strong>'+esc(label)+'</strong><small>'+esc(caption)+'</small></span><span class="kt32-action-arrow" aria-hidden="true">↗</span></'+tag+'>';
+ const granted=new Set(allowedPages()),enabled=!!state.modules?.orders?.enabled;
+ const protectedOrders=enabled&&canWatchOrders();
+ const valid=state.orders.filter(o=>!['cancelled','refunded','split'].includes(o.status));
+ const remaining=o=>o.paid_at?0:Math.max(0,(Number(o.total_cents)||0)-(Number(o.settled_cents)||0));
+ const statusOf=o=>o.kitchen_stage||({paid:'preparing',ready:'ready',delivered:'delivered'})[o.status]||'';
+ const sets={
+  unpaid:valid.filter(o=>o.status==='pending'||remaining(o)>0),
+  preparing:valid.filter(o=>statusOf(o)==='preparing'),
+  ready:valid.filter(o=>statusOf(o)==='ready')
  };
- const route='/servicio?business='+encodeURIComponent(state.bid);
- const extra=[
-  action('Historial','Pedidos anteriores','▤','history'),
-  action('Consultar menú','Productos disponibles','☷','catalog'),
-  action('Equipo y permisos','Accesos del personal','♙','staff'),
-  action('Configuración','Marca, QR y contraseña','⚙','settings'),
-  action('Auditoría','Movimientos del negocio','≡','audit'),
-  can('owner','platform')?'<a class="kt32-extra-link" href="/planes?business='+encodeURIComponent(state.bid)+'">◈ Planes y licencias ↗</a>':'',
-  allowed.has('products')?'<a class="kt32-extra-link" href="/inventario?business='+encodeURIComponent(state.bid)+'">▤ Inventario y costos ↗</a>':'',
-  allowed.has('orders')?'<a class="kt32-extra-link" href="/mesas?business='+encodeURIComponent(state.bid)+'">▦ Mesas y cuentas ↗</a>':'',
- ].filter(Boolean).join('');
+ const cashAllowed=granted.has('cashier')&&can('owner','cashier','platform');
+ const kitchenAllowed=granted.has('kitchen');
+ const orderAllowed=granted.has('orders')&&can('owner','waiter','platform');
+ const service='/servicio?business='+encodeURIComponent(state.bid);
+ const action=(name,description,icon,op,target,primary=false)=>{
+  const href=op==='link';
+  const attr=href?'href="'+esc(target)+'"':'type="button" data-op="nav" data-page="'+esc(target)+'"';
+  const tag=href?'a':'button';
+  return '<'+tag+' class="kt32-action'+(primary?' kt32-action-primary':'')+'" '+attr+'>'+
+   '<span class="kt32-action-icon" aria-hidden="true">'+icon+'</span>'+
+   '<span class="kt32-action-text"><strong>'+esc(name)+'</strong><small>'+esc(description)+'</small></span>'+
+   '<span class="kt32-action-arrow" aria-hidden="true">›</span></'+tag+'>';
+ };
  const primary=[
-  allowed.has('orders')?action('Nuevo pedido','Agrega artículos rápidamente','＋','orders','',true):'',
-  enabled&&can('owner','waiter','cashier','platform')&&canWatchOrders()?action('Servicio y cobros','Mesas, comandas y pagos mixtos','▦','',route,true):'',
-  allowed.has('cashier')?action('Cobrar','Ver pendientes de pago','▣','cashier'):'',
-  allowed.has('kitchen')?action('Cocina','Ver pedidos para preparar','♨','kitchen'):'',
-  allowed.has('products')?action('Editar menú','Precios y disponibilidad','☷','products'):'',
-  state.modules?.flowpass?.enabled?action('Turnos FlowPass','Atención y reservaciones','◉','','/flowpass-panel?business='+encodeURIComponent(state.bid)):''
+  orderAllowed?action('Nuevo pedido','Productos, mesas y comandas','＋','page','orders',true):'',
+  cashAllowed?action('Cobrar','Pagos, abonos y pendientes','▣','link',service+'&view=unpaid'):'',
+  kitchenAllowed?action('Cocina','Preparación y entregas','♨','page','kitchen'):''
  ].filter(Boolean).join('');
- return '<section class="kt32-home">'+
-  '<div class="kt32-hero"><div class="kt32-hero-top"><span class="kt32-eyebrow">KIOSTAP · CENTRO DE OPERACIONES</span><span class="kt32-today">'+esc(new Date().toLocaleDateString('es-MX',{day:'numeric',month:'long'}))+'</span></div>'+
-  '<h1>Todo listo para trabajar.</h1><p>'+esc(business().name)+' · Elige una acción sin recorrer varios menús.</p>'+
-  '<div class="kt32-live"><span class="kt32-live-dot"></span> '+(state.offline?'Sin conexión':state.connected?'Conectado en tiempo real':'Conectando al servidor')+'</div></div>'+
-  (enabled&&canWatchOrders()?'<section class="kt32-stats" aria-label="Estado de los pedidos"><div><strong>'+waiting+'</strong><span>Por cobrar</span></div><div><strong>'+cooking+'</strong><span>En cocina</span></div><div><strong>'+ready+'</strong><span>Listos</span></div></section>':'')+
-  '<h2 class="kt32-heading">¿Qué necesitas hacer?</h2><div class="kt32-actions">'+(primary||'<p>Las herramientas habilitadas aparecerán aquí.</p>')+'</div>'+
-  (extra?'<details class="kt32-more"><summary>Más herramientas <span>⌄</span></summary><div class="kt32-more-grid">'+extra+'</div></details>':'')+
-  '<div class="kt32-footnote"><span>Solo ves herramientas autorizadas para tu perfil.</span><a href="/">Usar la interfaz clásica</a></div>'+
+ const secondary=[
+  granted.has('products')?action('Editar menú','Precios, productos y disponibilidad','☷','page','products'):'',
+  state.modules?.flowpass?.enabled&&can('owner','cashier','platform')?action('Turnos FlowPass','Atención y reservaciones','◉','link','/flowpass-panel?business='+encodeURIComponent(state.bid)):'',
+  granted.has('history')?action('Historial','Pedidos anteriores','▤','page','history'):'',
+  granted.has('catalog')?action('Consultar menú','Productos disponibles','☷','page','catalog'):'',
+  cashAllowed?action('Caja y corte','Abrir y cerrar turno de caja','▣','page','cashier'):'',
+  granted.has('staff')?action('Equipo y permisos','Accesos del personal','♙','page','staff'):'',
+  granted.has('settings')?action('Configuración','Marca, QR y contraseña','⚙','page','settings'):'',
+  granted.has('audit')?action('Auditoría','Movimientos del negocio','≡','page','audit'):'',
+  can('owner','platform')?'<a class="kt32-extra-link" href="/planes?business='+encodeURIComponent(state.bid)+'">Planes y licencias</a>':'',
+  granted.has('products')?'<a class="kt32-extra-link" href="/inventario?business='+encodeURIComponent(state.bid)+'">Inventario y costos</a>':'',
+  granted.has('orders')?'<a class="kt32-extra-link" href="/mesas?business='+encodeURIComponent(state.bid)+'">Mesas y cuentas</a>':''
+ ].filter(Boolean).join('');
+ const labels={unpaid:'Por cobrar',preparing:'En cocina',ready:'Listos'};
+ const metric=type=>{
+  const selected=state.simpleFilter===type;
+  return '<button type="button" class="kt33-metric'+(selected?' is-selected':'')+'" data-op="simple-filter" data-filter="'+type+'" aria-controls="kt33-live-list" aria-expanded="'+selected+'" aria-label="'+labels[type]+': '+sets[type].length+' pedidos. Ver lista">'+
+   '<strong>'+sets[type].length+'</strong><span>'+labels[type]+'</span><span class="kt33-metric-chevron" aria-hidden="true">⌄</span></button>';
+ };
+ const active=state.simpleFilter,rows=active&&sets[active]?sets[active]:[];
+ const item=o=>'<div class="kt33-ticket"><div><strong>Pedido #'+esc(o.folio||'—')+'</strong><small>'+
+   esc(o.table_name||o.customer||(o.mode==='takeout'?'Para llevar':'Sin mesa'))+'</small></div>'+
+   '<span>'+esc(active==='unpaid'?mxn(remaining(o)):({preparing:'En preparación',ready:'Listo'})[active])+'</span></div>';
+ const selected=active&&protectedOrders?'<section id="kt33-live-list" class="kt33-live-list" aria-live="polite">'+
+  '<div class="kt33-live-list-head"><h2>'+labels[active]+' · '+rows.length+'</h2><button type="button" data-op="simple-filter" data-filter="'+active+'" aria-label="Cerrar lista">✕</button></div>'+
+  '<div class="kt33-ticket-list">'+(rows.length?rows.slice(0,40).map(item).join(''):'<p class="kt33-empty">No hay pedidos en esta lista.</p>')+'</div>'+
+  (rows.length>40?'<p class="kt33-empty">Se muestran los primeros 40 pedidos.</p>':'')+
+  (active==='unpaid'&&cashAllowed?'<a class="kt33-list-link" href="'+esc(service+'&view=unpaid')+'">Abrir cobros</a>':
+   active==='preparing'&&kitchenAllowed?'<button class="kt33-list-link" type="button" data-op="nav" data-page="kitchen">Abrir cocina</button>':
+   active==='ready'&&kitchenAllowed?'<button class="kt33-list-link" type="button" data-op="nav" data-page="kitchen">Ver entregas</button>':
+   '<a class="kt33-list-link" href="'+esc(service+'&view='+active)+'">Ver pedidos</a>')+
+  '</section>':'';
+ return '<section class="kt32-home kt33-home">'+
+  '<div class="kt32-hero kt33-hero"><div class="kt32-hero-top"><span class="kt32-eyebrow">KIOSTAP · OPERACIÓN EN VIVO</span><span class="kt32-today">'+esc(new Date().toLocaleDateString('es-MX',{day:'numeric',month:'long'}))+'</span></div>'+
+  '<h1>'+esc(business().name)+'</h1><p>Todo lo importante de tu negocio, en un lugar.</p></div>'+
+  (protectedOrders?'<div class="kt32-stats kt33-stats" aria-label="Estado de pedidos. Toca una cifra para ver su lista">'+['unpaid','preparing','ready'].map(metric).join('')+'</div>'+selected:'')+
+  '<h2 class="kt32-heading">Acciones rápidas</h2><div class="kt32-actions kt33-actions">'+(primary||'<p>Las herramientas habilitadas aparecerán aquí.</p>')+'</div>'+
+  (secondary?'<details class="kt32-more"><summary>Más herramientas <span>⌄</span></summary><div class="kt32-more-grid">'+secondary+'</div></details>':'')+
+  '<div class="kt32-footnote"><span>Las herramientas se adaptan a tus permisos.</span><a href="/">Interfaz clásica</a></div>'+
  '</section>';
 }
 function servicesPage(){if(SIMPLE_MODE)return simpleHomePage();const mod=state.modules||{},flow=mod.flowpass||{},orders=mod.orders||{},owner=can('owner','platform');const date=flow.paid_until?new Date(flow.paid_until).toLocaleDateString('es-MX',{day:'2-digit',month:'long',year:'numeric'}):'';
