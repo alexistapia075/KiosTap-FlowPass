@@ -145,7 +145,9 @@ def attach_flowpass_finance(app, connection, require_business, require_license, 
         # A booked appointment stores the service name as a historical
         # snapshot and check-in verifies it against configured queue names.
         # Renaming/removing it would strand the customer's reservation.
-        if con.execute("SELECT 1 FROM fp_appointments WHERE business_id=? AND service_id=? AND status IN ('booked','checked_in') LIMIT 1",
+        # Checked-in appointments are guarded by their active queue tickets;
+        # old completed check-ins should not block edits forever.
+        if con.execute("SELECT 1 FROM fp_appointments WHERE business_id=? AND service_id=? AND status='booked' LIMIT 1",
                        (bid,sid)).fetchone():
             raise HTTPException(409,'El servicio tiene citas pendientes. Termina o cancela esas citas antes de cambiar su nombre o quitarlo.')
         if con.execute("SELECT 1 FROM flowpass_tickets WHERE business_id=? AND service=? AND status IN ('waiting','called','serving') LIMIT 1",
