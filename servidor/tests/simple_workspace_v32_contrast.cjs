@@ -1,0 +1,38 @@
+/* Screenshot-driven V32.1 regression: readable cards, one FlowPass shortcut,
+   compact secondary links and no global glass override in /simple. */
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path');
+const web=path.join(__dirname,'../web');
+const js=fs.readFileSync(path.join(web,'premium_online.js'),'utf8');
+const fx=fs.readFileSync(path.join(web,'visual_experience_v3.js'),'utf8');
+const css=fs.readFileSync(path.join(web,'kiostap_simple_v32.css'),'utf8');
+const html=fs.readFileSync(path.join(web,'premium_online.html'),'utf8');
+new Function(js);new Function(fx);
+assert(html.includes('/kiostap_simple_v32.css?v=32-1'));
+assert(html.includes('/premium_online.js?v=20261116-simple-v32-contrast1'));
+assert(html.includes('/visual_experience_v3.js?v=3-simple32-1'));
+assert(js.includes("SIMPLE_MODE&&state.page==='services'?'Inicio'"));
+assert(fx.includes("if(el.closest('.kt32-home'))return"));
+assert(css.includes('.kt32-action-text strong'));
+assert(css.includes('color:#173b30!important'));
+assert(css.includes('.kt32-more-grid'));
+assert(css.includes('display:none!important'));
+const start=js.indexOf('function simpleHomePage(){');
+const end=js.indexOf('function servicesPage(){',start);
+assert(start>0&&end>start);
+const snippet=js.slice(start,end);
+const state={bid:'business-1',role:'owner',modules:{orders:{enabled:true},flowpass:{enabled:true}},orders:[],connected:true,offline:false};
+const f=new Function('state','allowedPages','can','canWatchOrders','esc','business',snippet+'return simpleHomePage;');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const render=f(state,()=>['services','orders','cashier','kitchen','catalog','products','staff','settings','audit','history'],(...r)=>r.includes('owner'),()=>true,esc,()=>({name:'Negocio de prueba'}));
+const labels=render.match(/Turnos FlowPass/g)||[];
+assert.equal(labels.length,1,'FlowPass must appear only once');
+assert.equal((render.match(/Pantalla de cocina/g)||[]).length,0,'Kitchen is a primary tool');
+assert(render.includes('href="/flowpass-panel?business=business-1"'));
+assert(!render.includes('data-op="flowpass-open"'),'Avoid global button glass and a duplicate button');
+assert(render.includes('Más herramientas <span>⌄</span>'));
+assert(render.includes('class="kt32-action"'));
+assert(render.includes('class="kt32-action kt32-action-primary"'));
+assert(!render.includes('Más herramientas y administración'));
+console.log('SIMPLE_WORKSPACE_V32_CONTRAST_AND_CLARITY_OK');
