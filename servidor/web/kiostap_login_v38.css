@@ -94,7 +94,7 @@
  font-weight:850;
 }
 #app .kt38-auth-page .kt38-subtitle{
- margin:0 0:0;
+ margin:0;
  font-size:clamp(16px,2vw,22px);
  line-height:1.5;color:#5c8175!important;
  -webkit-text-fill-color:#5c8175!important;
@@ -187,7 +187,7 @@
  color:#245443!important;-webkit-text-fill-color:#245443!important;
  box-shadow:0 5px 14px rgba(21,106,75,.06)!important;
  text-align:center;text-decoration:none!important;
- font:700 12px/1.35 inherit;cursor:pointer;
+ font-family:inherit;font-weight:700;font-size:12px;line-height:1.35;cursor:pointer;
  opacity:1!important;text-shadow:none!important;
 }
 #app .kt38-auth-page .cloud-login-extra > :is(button,a):hover{
@@ -240,7 +240,7 @@
 #app .kt38-auth-page .kt38-security-message{
  display:flex;flex-direction:column;align-items:center;gap:7px;
  text-align:center;
- margin:-5px 0 auto;
+ margin:-5px 0 0;
 }
 #app .kt38-auth-page .kt38-security-message strong{
  color:#388a75!important;-webkit-text-fill-color:#388a75!important;
