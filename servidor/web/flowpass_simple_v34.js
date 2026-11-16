@@ -48,6 +48,7 @@ function start(){
   if(!btn)return;
   body.classList.remove('fp34-home-mode');
   body.classList.add('fp34-workspace-mode');
+  document.querySelector('.fp34-settings')?.removeAttribute('open');
   btn.click(); // Existing permission-aware, server-backed handler.
   schedule();
   window.scrollTo({top:0,behavior:'instant'});
@@ -55,6 +56,7 @@ function start(){
  function showHome(){
   body.classList.remove('fp34-workspace-mode');
   body.classList.add('fp34-home-mode');
+  document.querySelector('.fp34-settings')?.removeAttribute('open');
   schedule();
   window.scrollTo({top:0,behavior:'instant'});
  }
@@ -70,6 +72,7 @@ function start(){
   }
  });
  window.addEventListener('fp34-home',showHome);
+ document.getElementById('fp34-back')?.addEventListener('click',showHome);
  new MutationObserver(schedule).observe(board,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['class','hidden']});
  new MutationObserver(schedule).observe(originalNav,{childList:true,subtree:true,attributes:true,attributeFilter:['class','hidden','disabled']});
  for(const id of ['auth','license']){const node=document.getElementById(id);if(node)new MutationObserver(schedule).observe(node,{attributes:true,attributeFilter:['class']});}
