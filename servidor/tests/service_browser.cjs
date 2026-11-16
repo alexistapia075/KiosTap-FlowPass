@@ -1,0 +1,27 @@
+// Run only against an isolated local test server with test storage.
+const assert=require('node:assert/strict');
+const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES+'/playwright':'playwright');
+(async()=>{const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--no-sandbox']});try{
+const ctx=await browser.newContext({viewport:{width:390,height:844}}),page=await ctx.newPage(),origin='http://127.0.0.1:8789';
+const errors=[];page.on('pageerror',e=>errors.push(e.message));
+const slug='browser-'+Date.now();const r=await ctx.request.post(origin+'/api/register',{data:{business_name:'Servicio prueba',slug,name:'Owner',email:slug+'@test.invalid',password:'SecurePassword123!',template:'blank'}});assert.equal(r.status(),201,await r.text());const {business_id:bid}=await r.json();
+await page.goto(origin+'/servicio?business='+bid);await page.waitForSelector('#business:text("Servicio prueba")');
+const api=async(method,path,data)=>page.evaluate(async({method,path,data})=>{const r=await fetch('/api'+path,{method,headers:{'Content-Type':'application/json'},body:data?JSON.stringify(data):undefined});const body=await r.json();if(!r.ok)throw Error(r.status+' '+JSON.stringify(body));return body;},{method,path,data});
+const base='/businesses/'+bid;const p=await api('POST',base+'/products',{name:'Comida',category:'Platos',price_cents:10000,extras:[{name:'Queso',price_cents:2000}]});
+await api('POST',base+'/shift/open',{opening_cents:1000});await api('POST',base+'/orders',{client_key:crypto.randomUUID(),lines:[{product_id:p.id,quantity:1}]});
+await page.getByRole('button',{name:'Actualizar',exact:true}).click();await page.getByRole('button',{name:'Enviar a cocina',exact:true}).click();await page.getByText('En preparación',{exact:true}).waitFor();
+await page.getByRole('button',{name:'Registrar cobro / abono'}).click();await page.locator('[name=cash]').fill('30.00');await page.locator('[name=received]').fill('50.00');await page.locator('[name=card]').fill('20.00');await page.locator('[name=confirmed]').check();
+let lost=false;await page.route('**/orders/*/payments',async route=>{if(route.request().method()==='POST'&&!lost){lost=true;await route.fetch();await route.abort('failed');}else await route.continue();});
+await page.getByRole('button',{name:'Confirmar',exact:true}).click();await page.getByText('Operación sin confirmar',{exact:true}).waitFor();await page.reload();await page.getByRole('button',{name:'Comprobar operación'}).click();await page.getByText('Por cobrar: $50.00',{exact:true}).waitFor();
+assert.equal((await api('GET',base+'/shift')).shift.expected_cents,4000);assert.equal((await api('GET',base+'/orders')).orders[0].settled_cents,5000);
+await page.getByRole('button',{name:'Marcar listo',exact:true}).click();await page.getByRole('button',{name:'Entregar',exact:true}).click();await page.getByText('Entregado',{exact:true}).waitFor();
+await page.getByRole('button',{name:'Registrar cobro / abono'}).click();await page.locator('[name=cash]').fill('0');await page.locator('[name=transfer]').fill('50');await page.locator('[name=confirmed]').check();await page.getByRole('button',{name:'Confirmar',exact:true}).click();await page.getByText('No hay pedidos en esta vista.',{exact:true}).waitFor();
+await page.locator('#filter').selectOption('recent');await page.getByText('Liquidado',{exact:true}).waitFor();
+assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'mobile overflow');
+await page.getByRole('button',{name:'Devoluciones',exact:true}).click();await page.locator('[name=amount]').fill('5');await page.locator('[name=reason]').fill('Cliente solicita ajuste');await page.locator('#editor input[type=checkbox]').check();await page.getByRole('button',{name:'Confirmar',exact:true}).click();await page.getByText('Devuelto: $5.00 (no reabre la deuda)',{exact:true}).waitFor();
+// Offline extras, quantity and note survive a page reload without submission.
+const me=await api('GET','/me'),products=(await api('GET',base+'/products')).products;
+await page.evaluate(({bid,uid,products})=>{const session=uid+':test',draftKey='browser-offline-draft';localStorage.setItem('kt-offline-session',session);sessionStorage.setItem('kt-offline-context',JSON.stringify({bid,userId:uid,name:'Test',session,savedAt:Date.now(),draftKey}));localStorage.setItem('kt-offline-catalog-'+uid+'-'+bid,JSON.stringify({products,tables:[]}));localStorage.removeItem(draftKey);},{bid,uid:me.user.id,products});
+await page.goto(origin+'/sin-conexion');await page.locator('#catalog input[type=checkbox]').check();await page.getByRole('button',{name:'Añadir Comida',exact:true}).click();await page.getByRole('spinbutton',{name:'Cantidad de Comida'}).fill('2');await page.getByRole('spinbutton',{name:'Cantidad de Comida'}).blur();await page.getByRole('textbox',{name:'Indicaciones de Comida'}).fill('Sin cebolla');await page.getByRole('textbox',{name:'Indicaciones de Comida'}).blur();await page.reload();await page.getByText('Total a revisar: $240.00',{exact:true}).waitFor();assert.equal(await page.getByRole('textbox',{name:'Indicaciones de Comida'}).inputValue(),'Sin cebolla');
+assert.deepEqual(errors,[]);console.log('PASS mobile service, lost-payment response/reload/replay, mixed payments, delivery, refund, offline extras/quantity/note');
+}finally{await browser.close();}})().catch(e=>{console.error(e);process.exit(1)});

@@ -10,6 +10,7 @@ from menu_visual_import import (validate_visual_file, extract_visual_menu, norma
 from reliability_core import order_request_fingerprint
 from inventory_core import create_schema as create_inventory_schema, require_stock as settle_inventory, profitability as inventory_profitability
 from restaurant_operations import schema as restaurant_schema, resolve_table, attach_restaurant
+from service_workflow import schema as service_schema, ROLE_SQL
 from operations import operating_mode, verify_production_config
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
@@ -210,6 +211,7 @@ def setup():
         con.execute("CREATE UNIQUE INDEX IF NOT EXISTS ix_one_refund_per_order ON cash_events(business_id,order_id) WHERE kind='refund'")
         create_inventory_schema(con)
         restaurant_schema(con)
+        service_schema(con)
 setup()
 
 def now(): return datetime.now(timezone.utc).isoformat()
@@ -264,7 +266,7 @@ def require_login(req:Request):
 # Secciones de la interfaz KiosTap: visibilidad separada de acciones con privilegios.
 # Los perfiles antiguos conservan sus secciones actuales si no tienen asignación.
 EMPLOYEE_SECTIONS=('dashboard','orders','catalog','cashier','kitchen','history','products','settings')
-EMPLOYEE_DEFAULTS={'cashier':('catalog','cashier','history'),'kitchen':('kitchen',)}
+EMPLOYEE_DEFAULTS={'cashier':('catalog','cashier','history'),'kitchen':('kitchen',),'waiter':('orders','catalog','history')}
 EMPLOYEE_PRODUCT_SECTIONS=frozenset(('dashboard','orders','catalog','cashier','kitchen','products'))
 EMPLOYEE_ORDER_SECTIONS=frozenset(('dashboard','orders','cashier','kitchen','history'))
 def validate_employee_sections(modules:list[str]):
@@ -299,7 +301,7 @@ def require_business(req:Request, business_id:str, roles=None):
         if not b:fail(404,'Negocio no encontrado')
         return user, {**serialize(b),'role':'owner'}
     with connection() as con:
-        found=con.execute('''SELECT b.id,b.name,b.slug,b.active,b.subscription,m.role FROM memberships m JOIN businesses b ON b.id=m.business_id WHERE m.business_id=? AND m.user_id=? AND m.active=1''',(business_id,user['id'])).fetchone()
+        found=con.execute(f'''SELECT b.id,b.name,b.slug,b.active,b.subscription,{ROLE_SQL} AS role FROM memberships m JOIN businesses b ON b.id=m.business_id WHERE m.business_id=? AND m.user_id=? AND m.active=1''',(business_id,user['id'])).fetchone()
     if not found: fail(403,'No tienes permiso para entrar a este negocio')
     role=found['role']
     # New KiosTap seat table is independent from FlowPass; never grant access by
@@ -348,7 +350,7 @@ def audit(con,bid,actor,action,details=None,oid=None):
 
 def expire_pending(con,bid):
     deadline=(datetime.now(timezone.utc)-timedelta(minutes=15)).isoformat()
-    rows=con.execute("SELECT id FROM orders WHERE business_id=? AND status='pending' AND table_id IS NULL AND parent_order_id IS NULL AND created_at<?",(bid,deadline)).fetchall()
+    rows=con.execute("SELECT id FROM orders WHERE business_id=? AND status='pending' AND table_id IS NULL AND parent_order_id IS NULL AND kitchen_stage IS NULL AND settled_cents=0 AND created_at<?",(bid,deadline)).fetchall()
     for row in rows:
         con.execute("UPDATE orders SET status='cancelled',updated_at=? WHERE id=? AND status='pending'",(now(),row['id']))
         audit(con,bid,None,'auto_cancel',{'reason':'15 minutos sin pago'},row['id'])
@@ -420,7 +422,7 @@ class StaffData(BaseModel):
     name:str=Field(min_length=2,max_length=100)
     email:str=Field(min_length=6,max_length=254)
     password:str=Field(min_length=12,max_length=128)
-    role:str=Field(pattern='^(cashier|kitchen)$')
+    role:str=Field(pattern='^(cashier|kitchen|waiter)$')
     modules:list[str]|None=Field(default=None,max_length=8)
 class StaffModulesUpdate(BaseModel):
     modules:list[str]=Field(default_factory=list,max_length=8)
@@ -540,7 +542,7 @@ def me(req:Request):
         if user.get('is_platform_admin'):
             rows=con.execute("SELECT id,slug,name,color,logo,hero_image,'owner' AS role FROM businesses ORDER BY name").fetchall()
         else:
-            rows=con.execute('SELECT b.id,b.slug,b.name,b.color,b.logo,b.hero_image,m.role FROM memberships m JOIN businesses b ON b.id=m.business_id WHERE m.user_id=? AND m.active=1 AND b.active=1 ORDER BY b.name',(user['id'],)).fetchall()
+            rows=con.execute(f'SELECT b.id,b.slug,b.name,b.color,b.logo,b.hero_image,{ROLE_SQL} AS role FROM memberships m JOIN businesses b ON b.id=m.business_id WHERE m.user_id=? AND m.active=1 AND b.active=1 ORDER BY b.name',(user['id'],)).fetchall()
     return {'user':user,'businesses':[serialize(r) for r in rows]}
 
 @app.get('/api/businesses/{bid}/modules')
@@ -770,7 +772,7 @@ def snapshot_lines(con,bid,lines):
         for exid in line.extra_ids:
             extra=next((e for e in extras if e['id']==exid),None)
             if not extra:fail(400,'Extra no disponible')
-            selected.append({'name':extra['name'],'price_cents':extra['price_cents']})
+            selected.append({'id':extra['id'],'name':extra['name'],'price_cents':extra['price_cents']})
         unit=product['price_cents']+sum(e['price_cents'] for e in selected)
         sub=unit*line.quantity
         if sub>100000000 or total+sub>100000000:fail(400,'Pedido supera el límite permitido')
@@ -792,7 +794,7 @@ def websocket_authorized(token,bid):
           (bid,digest(token),int(time.time()))).fetchone()
     if member:
         with connection() as con:
-            current=con.execute('''SELECT u.id,u.is_platform_admin,m.role FROM sessions s
+            current=con.execute(f'''SELECT u.id,u.is_platform_admin,{ROLE_SQL} AS role FROM sessions s
               JOIN users u ON u.id=s.user_id
               LEFT JOIN memberships m ON m.business_id=? AND m.user_id=u.id AND m.active=1
               WHERE s.token_hash=?''',(bid,digest(token))).fetchone()
@@ -889,13 +891,16 @@ def get_orders(req:Request,bid:str):
 
 @app.post('/api/businesses/{bid}/orders')
 async def staff_order(req:Request,bid:str,data:OrderData):
-    user,_=require_business(req,bid,('owner',))
+    user,member=require_business(req,bid,('owner','waiter'))
+    if member['role']=='waiter':
+        with connection() as con:
+            if 'orders' not in employee_sections(con,bid,user['id'],member['role']):fail(403,'No tienes permiso para tomar pedidos')
     return await create_order(bid,data,actor_id=user['id'])
 
 @app.get('/api/businesses/{bid}/orders/by-client-key/{client_key}')
 def locate_order(req:Request,bid:str,client_key:str):
     # Para resolver envíos inciertos, no para buscar datos de otro establecimiento.
-    require_business(req,bid,('owner',))
+    require_business(req,bid,('owner','waiter'))
     if not 12 <= len(client_key) <= 80:fail(400,'Clave de pedido inválida')
     with connection() as con:
         row=con.execute('SELECT * FROM orders WHERE business_id=? AND client_key=? AND public_order=0',(bid,client_key)).fetchone()
@@ -919,6 +924,7 @@ async def change_status(req:Request,bid:str,oid:str,data:ChangeStatus):
         con.execute('BEGIN IMMEDIATE')
         order=con.execute('SELECT * FROM orders WHERE business_id=? AND id=?',(bid,oid)).fetchone()
         if not order:fail(404,'Pedido no encontrado')
+        if order['service_managed']:fail(409,'Continúa este pedido desde Servicio y cobros')
         if data.expected_revision is not None and order['revision']!=data.expected_revision:fail(409,'El pedido cambió. Actualiza antes de cobrar o cambiar su estado')
         if order['refunded_at']:fail(409,'Este pedido ya fue devuelto')
         if member['role'] not in allowed.get(order['status'],{}).get(data.status,[]):fail(409,'Cambio no permitido o sin permisos')
@@ -953,6 +959,7 @@ async def full_cash_refund(req:Request,bid:str,oid:str,data:FullCashRefund):
         con.execute('BEGIN IMMEDIATE')
         order=con.execute('SELECT * FROM orders WHERE business_id=? AND id=?',(bid,oid)).fetchone()
         if not order:fail(404,'Pedido no encontrado')
+        if con.execute('SELECT 1 FROM restaurant_payments WHERE business_id=? AND order_id=?',(bid,oid)).fetchone():fail(409,'Devuelve cada cobro desde Servicio y cobros, por su método original')
         if order['refunded_at']:fail(409,'La devolución ya fue registrada')
         if order['status'] not in ('paid','ready','delivered') or not order['paid_at']:
             fail(409,'Solo se devuelven pedidos cobrados')
@@ -1002,9 +1009,9 @@ def public_tracking(slug:str,oid:str,token:str=''):
     if len(token)<30:fail(403,'Código de seguimiento inválido')
     with connection() as con:
         con.execute('BEGIN IMMEDIATE');expire_pending(con,b['id'])
-        order=con.execute('SELECT id,folio,status,total_cents,tracking_hash,created_at,refunded_at,split_at FROM orders WHERE id=? AND business_id=? AND public_order=1',(oid,b['id'])).fetchone()
+        order=con.execute('SELECT id,folio,status,total_cents,tracking_hash,created_at,refunded_at,split_at,kitchen_stage,settled_cents,paid_at FROM orders WHERE id=? AND business_id=? AND public_order=1',(oid,b['id'])).fetchone()
     if not order or not order['tracking_hash'] or not hmac.compare_digest(order['tracking_hash'],digest(token)):fail(404,'Seguimiento no encontrado')
-    result={'folio':order['folio'],'status':'refunded' if order['refunded_at'] else order['status'],'total_cents':order['total_cents'],'created_at':order['created_at']}
+    result={'folio':order['folio'],'status':'refunded' if order['refunded_at'] else order['status'],'total_cents':order['total_cents'],'created_at':order['created_at'],'kitchen_stage':order['kitchen_stage'],'remaining_cents':0 if order['paid_at'] else order['total_cents']-order['settled_cents']}
     if order['split_at']:
         with connection() as con:
             children=con.execute('SELECT folio,status,total_cents,refunded_at FROM orders WHERE business_id=? AND parent_order_id=? ORDER BY folio',(b['id'],oid)).fetchall()
@@ -1017,7 +1024,7 @@ def public_tracking(slug:str,oid:str,token:str=''):
 def waiting_screen(slug:str):
     b=public_business(slug)
     with connection() as con:
-        rows=con.execute("SELECT folio,status FROM orders WHERE business_id=? AND business_day=? AND status IN ('paid','ready') AND refunded_at IS NULL ORDER BY updated_at DESC LIMIT 30",(b['id'],datetime.now(BUSINESS_TIMEZONE).strftime('%Y-%m-%d'))).fetchall()
+        rows=con.execute("SELECT folio,CASE WHEN kitchen_stage='preparing' THEN 'paid' WHEN kitchen_stage='ready' THEN 'ready' ELSE status END AS status FROM orders WHERE business_id=? AND business_day=? AND (kitchen_stage IN ('preparing','ready') OR (kitchen_stage IS NULL AND status IN ('paid','ready'))) AND status!='cancelled' AND refunded_at IS NULL ORDER BY updated_at DESC LIMIT 30",(b['id'],datetime.now(BUSINESS_TIMEZONE).strftime('%Y-%m-%d'))).fetchall()
     return {'business':b['name'],'ready':[r['folio'] for r in rows if r['status']=='ready'],'preparing':[r['folio'] for r in rows if r['status']=='paid']}
 
 @app.get('/api/public/{slug}/qr.png')
@@ -1035,7 +1042,7 @@ def qr(slug:str,req:Request,table:str|None=None):
 def staff(req:Request,bid:str):
     require_business(req,bid,('owner',))
     with connection() as con:
-        rows=con.execute("""SELECT u.id,u.email,u.display_name,m.role,m.active,CASE WHEN arch.user_id IS NULL THEN 0 ELSE 1 END archived,
+        rows=con.execute(f"""SELECT u.id,u.email,u.display_name,{ROLE_SQL} AS role,m.active,CASE WHEN arch.user_id IS NULL THEN 0 ELSE 1 END archived,
           COALESCE(ks.enabled,0) kiosk_seat_enabled,
           COALESCE(ks.suspended_plan,0) kiosk_suspended_plan
           FROM memberships m JOIN users u ON u.id=m.user_id
@@ -1075,9 +1082,11 @@ def add_staff(req:Request,bid:str,data:StaffData):
         add_to_flowpass=(data.assign_flowpass or (commercial['plan'] is not None and commercial['flowpass_tier'] is not None and not commercial['orders']))
         add_to_kiosk=bool(commercial['plan'] in ('kiostap_esencial','kiostap_pro','combo_pro_negocio'))
         if add_to_kiosk:verify_kiosk_staff_add(con,bid)
+        if data.role=='waiter' and add_to_flowpass:fail(422,'El perfil de mesero es exclusivo de KiosTap')
         if add_to_flowpass:verify_flowpass_staff_add(con,bid,data.role)
         con.execute('INSERT INTO users(id,email,display_name,password_hash,active) VALUES(?,?,?,?,1)',(uid,email,data.name.strip(),new_hash(data.password)))
-        con.execute('INSERT INTO memberships VALUES(?,?,?,1)',(bid,uid,data.role))
+        con.execute('INSERT INTO memberships VALUES(?,?,?,1)',(bid,uid,'kitchen' if data.role=='waiter' else data.role))
+        if data.role=='waiter':con.execute("INSERT INTO restaurant_staff_roles VALUES(?,?,'waiter')",(bid,uid))
         modules=save_employee_sections(con,bid,uid,data.modules if data.modules is not None else list(EMPLOYEE_DEFAULTS[data.role]))
         if add_to_flowpass:assign_flowpass_staff(con,bid,uid)
         if add_to_kiosk:assign_kiosk_staff(con,bid,uid)
@@ -1196,6 +1205,7 @@ def enable_flowpass_seat(bid:str,user_id:str,req:Request):
         con.execute('BEGIN IMMEDIATE')
         m=con.execute("SELECT active,role FROM memberships WHERE business_id=? AND user_id=?",(bid,user_id)).fetchone()
         if not m or m['role']=='owner' or not m['active']:fail(400,'Empleado no disponible')
+        if con.execute('SELECT 1 FROM restaurant_staff_roles WHERE business_id=? AND user_id=?',(bid,user_id)).fetchone():fail(422,'El perfil de mesero es exclusivo de KiosTap')
         assigned=con.execute('SELECT enabled FROM flowpass_staff_seats WHERE business_id=? AND user_id=?',(bid,user_id)).fetchone()
         if not assigned or not assigned['enabled']:
             verify_flowpass_staff_add(con,bid,m['role'])
@@ -1316,14 +1326,17 @@ def audit_log(req:Request,bid:str):
 def report_data(con,bid):
     # Venta bruta en día del cobro; devolución en día de devolución.
     # Mantiene ambas operaciones auditables, incluidos cierres de caja distintos.
-    rows=con.execute("SELECT items,total_cents,paid_at,refunded_at FROM orders WHERE business_id=? AND status IN ('paid','ready','delivered') AND paid_at IS NOT NULL ORDER BY paid_at DESC LIMIT 30000",(bid,)).fetchall()
+    rows=con.execute("SELECT id,items,total_cents,paid_at,refunded_at FROM orders WHERE business_id=? AND status IN ('paid','ready','delivered') AND paid_at IS NOT NULL ORDER BY paid_at DESC LIMIT 30000",(bid,)).fetchall()
     day=defaultdict(int);hour=defaultdict(int);product=defaultdict(lambda:[0,0])
     gross=0;refunded=0;count=0;refunded_count=0
     for row in rows:
         sold_at=datetime.fromisoformat(row['paid_at']).astimezone(BUSINESS_TIMEZONE)
-        value=row['total_cents'];gross+=value
-        day[sold_at.strftime('%Y-%m-%d')]+=value
-        hour[sold_at.strftime('%Y-%m-%dT%H')]+=value
+        value=row['total_cents']
+        recorded=con.execute('SELECT 1 FROM restaurant_payments WHERE business_id=? AND order_id=?',(bid,row['id'])).fetchone()
+        if not recorded:
+            gross+=value
+            day[sold_at.strftime('%Y-%m-%d')]+=value
+            hour[sold_at.strftime('%Y-%m-%dT%H')]+=value
         is_refunded=bool(row['refunded_at'])
         if is_refunded:
             refunded+=value;refunded_count+=1
@@ -1334,6 +1347,15 @@ def report_data(con,bid):
             count+=1
             for item in json.loads(row['items']):
                 p=product[item['name']];p[0]+=item['quantity'];p[1]+=item['subtotal_cents']
+    # Recorded partial tenders count on their own collection date, once only.
+    for row in con.execute('SELECT amount_cents,created_at FROM restaurant_payments WHERE business_id=?',(bid,)):
+        at=datetime.fromisoformat(row['created_at']).astimezone(BUSINESS_TIMEZONE)
+        value=row['amount_cents'];gross+=value
+        day[at.strftime('%Y-%m-%d')]+=value;hour[at.strftime('%Y-%m-%dT%H')]+=value
+    for row in con.execute('SELECT amount_cents,created_at FROM restaurant_refunds WHERE business_id=?',(bid,)):
+        at=datetime.fromisoformat(row['created_at']).astimezone(BUSINESS_TIMEZONE)
+        value=row['amount_cents'];refunded+=value
+        day[at.strftime('%Y-%m-%d')]-=value;hour[at.strftime('%Y-%m-%dT%H')]-=value
     net=gross-refunded
     return {'total_cents':net,'net_cents':net,'gross_cents':gross,'refunded_cents':refunded,
             'count':count,'gross_count':len(rows),'refunded_count':refunded_count,
@@ -1550,9 +1572,10 @@ def inventory_list(req:Request,bid:str):
     require_business(req,bid,('owner',))
     with connection() as con:
         ingredients=con.execute('SELECT * FROM inventory_ingredients WHERE business_id=? ORDER BY name',(bid,)).fetchall()
+        extra_recipes=con.execute('SELECT * FROM inventory_extra_recipes WHERE business_id=?',(bid,)).fetchall()
         recipes=con.execute('SELECT * FROM inventory_recipes WHERE business_id=? ORDER BY product_id',(bid,)).fetchall()
         movements=con.execute('SELECT * FROM inventory_movements WHERE business_id=? ORDER BY id DESC LIMIT 100',(bid,)).fetchall()
-    return {'ingredients':[serialize(x) for x in ingredients], 'recipes':[serialize(x) for x in recipes],
+    return {'ingredients':[serialize(x) for x in ingredients], 'recipes':[serialize(x) for x in recipes],'extra_recipes':[serialize(x) for x in extra_recipes],
             'movements':[serialize(x) for x in movements]}
 
 @app.post('/api/businesses/{bid}/inventory/ingredients',status_code=201)
@@ -1617,6 +1640,23 @@ def inventory_recipe(req:Request,bid:str,pid:str,data:RecipeData):
             con.execute('''INSERT INTO inventory_recipes(business_id,product_id,ingredient_id,quantity_milli)
               VALUES(?,?,?,?)''',(bid,pid,part.ingredient_id,part.quantity_milli))
         audit(con,bid,actor['id'],'recipe_updated',{'product_id':pid,'ingredient_count':len(ids)})
+    return {'ok':True}
+
+@app.put('/api/businesses/{bid}/inventory/products/{pid}/extras/{eid}/recipe')
+def inventory_extra_recipe(req:Request,bid:str,pid:str,eid:str,data:RecipeData):
+    actor,_=require_business(req,bid,('owner',))
+    ids=[part.ingredient_id for part in data.ingredients]
+    if len(ids)!=len(set(ids)):fail(400,'Ingrediente repetido')
+    with connection() as con:
+        con.execute('BEGIN IMMEDIATE')
+        product=con.execute('SELECT extras FROM products WHERE business_id=? AND id=?',(bid,pid)).fetchone()
+        if not product or not any(e['id']==eid for e in json.loads(product['extras'])):fail(404,'Extra inexistente en este producto')
+        for part in data.ingredients:
+            if not con.execute('SELECT 1 FROM inventory_ingredients WHERE business_id=? AND id=?',(bid,part.ingredient_id)).fetchone():fail(400,'Ingrediente inexistente o ajeno al negocio')
+        con.execute('DELETE FROM inventory_extra_recipes WHERE business_id=? AND product_id=? AND extra_id=?',(bid,pid,eid))
+        for part in data.ingredients:
+            con.execute('INSERT INTO inventory_extra_recipes VALUES(?,?,?,?,?)',(bid,pid,eid,part.ingredient_id,part.quantity_milli))
+        audit(con,bid,actor['id'],'extra_recipe_updated',{'product_id':pid,'extra_id':eid,'ingredient_count':len(ids)})
     return {'ok':True}
 
 @app.get('/api/businesses/{bid}/profitability')
@@ -1901,3 +1941,7 @@ attach_restaurant(app,connection,require_business,public_business,audit,now,orde
 @app.get("/restaurant_ui.js")
 def restaurant_ui():return FileResponse(WEB/"restaurant_ui.js",media_type="application/javascript")
 
+
+import sys as _sys
+from service_workflow import attach as attach_service_workflow
+attach_service_workflow(_sys.modules[__name__])

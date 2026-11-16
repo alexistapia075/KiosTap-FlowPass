@@ -63,7 +63,7 @@ def attach_restaurant(app,connection,require_business,public_business,audit,now,
     def pending(con,bid,oid,revision):
         row=con.execute('SELECT * FROM orders WHERE business_id=? AND id=?',(bid,oid)).fetchone()
         if not row:denied(404,'Pedido no encontrado')
-        if row['status']!='pending' or row['split_at'] or row['refunded_at']:denied(409,'Solo se puede modificar un pedido pendiente sin cobrar')
+        if row['status']!='pending' or row['split_at'] or row['refunded_at'] or row['kitchen_stage'] or row['settled_cents']:denied(409,'Solo se puede modificar un pedido pendiente sin cobrar')
         if row['revision']!=revision:denied(409,'El pedido cambió en otra pantalla. Actualiza antes de continuar')
         return row
 
@@ -74,7 +74,7 @@ def attach_restaurant(app,connection,require_business,public_business,audit,now,
     def tables(bid:str,request:Request):
         require_business(request,bid)
         with connection() as con:
-            rows=con.execute('''SELECT t.*,count(o.id) open_orders,coalesce(sum(CASE WHEN o.status='pending' THEN o.total_cents ELSE 0 END),0) pending_cents
+            rows=con.execute('''SELECT t.*,count(o.id) open_orders,coalesce(sum(CASE WHEN o.status='pending' THEN o.total_cents-o.settled_cents ELSE 0 END),0) pending_cents
             FROM restaurant_tables t LEFT JOIN orders o ON o.table_id=t.id AND o.business_id=t.business_id
               AND o.status IN ('pending','paid','ready') AND o.refunded_at IS NULL
             WHERE t.business_id=? GROUP BY t.id ORDER BY t.name''',(bid,)).fetchall()
@@ -171,3 +171,4 @@ def attach_restaurant(app,connection,require_business,public_business,audit,now,
             record(con,bid,data.client_key,fp,response)
         await send_live(bid,'order_updated',{'id':oid,'split':True})
         return response
+
