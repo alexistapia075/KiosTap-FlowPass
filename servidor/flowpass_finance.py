@@ -166,6 +166,8 @@ def attach_flowpass_finance(app, connection, require_business, require_license, 
             if len(names)>=12:
                 raise HTTPException(409,'La lista de turnos tiene 12 categorías. Edita la configuración de turnos antes de agregar otra.')
             names.append(new_name)
+        if len(set(n.casefold() for n in names))!=len(names):
+            raise HTTPException(409,'El nombre ya existe como motivo de atención en turnos')
         if not names:names=['Atención general']
         con.execute('UPDATE flowpass_settings SET services=?,updated_at=? WHERE business_id=?',
                     (json.dumps(names,ensure_ascii=False),now(),bid))
@@ -415,6 +417,8 @@ def attach_flowpass_finance(app, connection, require_business, require_license, 
             row=con.execute('SELECT * FROM flowpass_settings WHERE business_id=?',(bid,)).fetchone()
             if row:
                 names=json.loads(row['services'])
+                if name.casefold() in (entry.casefold() for entry in names) and name not in names:
+                    raise HTTPException(409,'La categoría de turnos ya existe con una escritura diferente')
                 if name not in names:
                     if len(names)>=12:
                         raise HTTPException(409,'Máximo 12 categorías de turnos. Ajusta las categorías antes de agregar un servicio.')
