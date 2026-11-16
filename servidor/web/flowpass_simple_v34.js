@@ -1,0 +1,86 @@
+/* FlowPass Simple V34 — navigation and presentation only.
+   Existing finTabs, appointments, queue and payment handlers remain authoritative. */
+(()=>{'use strict';
+function start(){
+ const body=document.body;
+ if(!body?.classList.contains('fp-ui-v34'))return;
+ const dashboard=document.getElementById('fp34-dashboard');
+ const board=document.getElementById('board');
+ const originalNav=document.querySelector('.fp-fin-tabs');
+ const label=document.getElementById('fp22-section-label');
+ if(!dashboard||!board||!originalNav)return;
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const title={turnos:'Turnos',agenda:'Agenda',cobrar:'Cobrar',personal:'Profesionales',caja:'Caja',ventas:'Ventas',servicios:'Servicios y precios',clientes:'Clientes',comisiones:'Comisiones',gastos:'Gastos',reportes:'Reportes',combinado:'Vista conjunta'};
+ const metrics={waiting:'n-waiting',called:'n-called',serving:'n-serving'};
+ let queued=false;
+ function activeTab(){
+  return originalNav.querySelector('button[data-fin-tab].on')?.dataset.finTab||'turnos';
+ }
+ function update(){
+  queued=false;
+  const loggedIn=!document.getElementById('auth')?.classList.contains('hidden');
+  const license=!document.getElementById('license')?.classList.contains('hidden');
+  const ready=!board.classList.contains('hidden')&&!loggedIn&&!license;
+  dashboard.hidden=!ready||!body.classList.contains('fp34-home-mode');
+  const allowed=new Set([...originalNav.querySelectorAll('button[data-fin-tab]')]
+   .filter(b=>!b.disabled&&!b.hidden).map(b=>b.dataset.finTab));
+  for(const btn of dashboard.querySelectorAll('[data-fp34-tab]')){
+   const target=btn.dataset.fp34Tab;
+   btn.hidden=!allowed.has(target);
+  }
+  for(const [key,src] of Object.entries(metrics)){
+   const value=document.getElementById(src)?.textContent?.trim()||'—';
+   const el=document.getElementById('fp34-'+key);
+   if(el && el.textContent!==value)el.textContent=value;
+  }
+  const home=body.classList.contains('fp34-home-mode');
+  if(label)label.textContent=home?'Inicio':title[activeTab()]||'FlowPass';
+  const homeButton=document.querySelector('.fp34-nav-home');
+  if(homeButton){
+   if(home)homeButton.setAttribute('aria-current','page');
+   else homeButton.removeAttribute('aria-current');
+  }
+ }
+ function schedule(){if(queued)return;queued=true;requestAnimationFrame(update);}
+ function openTab(key){
+  const btn=[...originalNav.querySelectorAll('button[data-fin-tab]')]
+   .find(b=>b.dataset.finTab===key&&!b.disabled&&!b.hidden);
+  if(!btn)return;
+  body.classList.remove('fp34-home-mode');
+  body.classList.add('fp34-workspace-mode');
+  btn.click(); // Existing permission-aware, server-backed handler.
+  schedule();
+  window.scrollTo({top:0,behavior:'instant'});
+ }
+ function showHome(){
+  body.classList.remove('fp34-workspace-mode');
+  body.classList.add('fp34-home-mode');
+  schedule();
+  window.scrollTo({top:0,behavior:'instant'});
+ }
+ document.addEventListener('click',e=>{
+  const button=e.target.closest('[data-fp34-tab]');
+  if(button){e.preventDefault();openTab(button.dataset.fp34Tab);return;}
+  const tab=e.target.closest('.fp-fin-tabs [data-fin-tab]');
+  if(tab){
+   // Sidebar delegates to this exact original button. No duplicate business logic.
+   body.classList.remove('fp34-home-mode');
+   body.classList.add('fp34-workspace-mode');
+   schedule();
+  }
+ });
+ window.addEventListener('fp34-home',showHome);
+ new MutationObserver(schedule).observe(board,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['class','hidden']});
+ new MutationObserver(schedule).observe(originalNav,{childList:true,subtree:true,attributes:true,attributeFilter:['class','hidden','disabled']});
+ for(const id of ['auth','license']){const node=document.getElementById(id);if(node)new MutationObserver(schedule).observe(node,{attributes:true,attributeFilter:['class']});}
+ const select=document.getElementById('business');
+ if(select)select.addEventListener('change',()=>{showHome();schedule();});
+ const settings=document.querySelector('.fp34-settings');
+ if(settings){
+  document.addEventListener('pointerdown',e=>{if(settings.open&&!settings.contains(e.target))settings.open=false;},{passive:true});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&settings.open){settings.open=false;settings.querySelector('summary')?.focus();}});
+ }
+ schedule();
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+})();
