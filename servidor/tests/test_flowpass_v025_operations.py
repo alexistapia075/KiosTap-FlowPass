@@ -17,8 +17,9 @@ with TestClient(server.app) as c:
  ok(req('PUT','/platform/businesses/'+bid+'/flowpass-license',ad['token'],{'active':True,'paid_until':expiry,'payment_reference':'TEST-V025'}))
  ok(req('PUT','/platform/businesses/'+bid,ad['token'],{'active':True,'subscription':'flowpass_only'}))
  ok(req('PUT',base+'/settings',t,{'enabled':True,'business_type':'barbershop','service_minutes':30,'stations':1,'services':['Corte','Barba']}))
+ for name,price in [('Corte',30000),('Barba',15000)]:
+  ok(req('POST',base+'/finance/services',t,{'name':name,'price_cents':price,'minutes':30}),201)
  f=ok(req('GET',base+'/finance',t));s={x['name']:x for x in f['services']}
- for name,price in [('Corte',30000),('Barba',15000)]:ok(req('PUT',base+'/finance/services/'+s[name]['id'],t,{'name':name,'price_cents':price,'minutes':30}))
  pro=ok(req('POST',base+'/appointments/professionals',t,{'name':'Carla','days':[0,1,2,3,4,5],'opens':'09:00','closes':'18:00','active':True}),201)['id']
  assert req('PUT',base+'/finance/commissions',bt,{'professional_id':pro,'rate_bps':2000}).status_code==403
  assert req('PUT',base+'/finance/commissions',t,{'professional_id':'unknown','rate_bps':2000}).status_code==404
