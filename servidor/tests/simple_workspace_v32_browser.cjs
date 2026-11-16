@@ -41,10 +41,12 @@ async function run(type){
   await page.locator('[data-op="simple-filter"][data-filter="unpaid"]').click();
   await page.locator('.kt33-settings > summary').click();
   await page.locator('.kt33-settings-panel #connection').waitFor({state:'visible'});
-  await page.locator('.kt33-settings-panel #kt-v4-sound-toggle').waitFor({state:'visible'});
+  await page.locator('.topbar-actions > .kt39-sound-slot #kt-v4-sound-toggle').waitFor({state:'visible'});
+  assert(await page.locator('#kt-v4-sound-toggle').getAttribute('aria-label'),'Sound button must stay accessible');
   assert.equal(await page.locator('.topbar-actions > .kt33-settings').count(),1,'One settings icon in header');
   await page.locator('.kt33-settings > summary').click();
-  assert.equal(await page.locator('.kt32-home a[href="/"]').count(),1,'Easy return to classic');
+  assert.equal(await page.locator('.kt32-home a[href="/"]').count(),0,'The daily dashboard must not link back to legacy');
+  assert(await page.locator('.kt32-home').innerText().then(t=>t.includes('Modo Simple activo')));
   assert.equal(await page.locator('.kt32-home [data-page="staff"]').count(),1,'Admin access remains in More');
   const noOverflow=await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1);
   assert(noOverflow,'Simple home must fit a mobile viewport');
