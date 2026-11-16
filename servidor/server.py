@@ -1756,6 +1756,11 @@ def menu_ocr_free_v28_js():
 def menu_import_v26_css():
     return FileResponse(WEB/'menu_import_v26.css',media_type='text/css',headers={'Cache-Control':'public, max-age=300'})
 
+@app.get('/kiostap_login_v38.css')
+def kiostap_login_v38_css():
+    return FileResponse(WEB/'kiostap_login_v38.css',media_type='text/css',
+                        headers={'Cache-Control':'public, max-age=300'})
+
 @app.get('/mobile_cart_v25.css')
 def mobile_cart_v25_css():
     return FileResponse(WEB/'mobile_cart_v25.css',media_type='text/css',
