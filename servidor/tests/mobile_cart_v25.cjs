@@ -7,7 +7,7 @@ const css=fs.readFileSync(path.join(web,'mobile_cart_v25.css'),'utf8');
 const html=fs.readFileSync(path.join(web,'premium_online.html'),'utf8');
 new Function(js);
 assert(html.includes('/mobile_cart_v25.css?v=25'));
-assert(html.includes('/premium_online.js?v=20261114-review-v31-1'));
+assert(html.includes('/premium_online.js?v=20261116-simple-v32'));
 assert(html.includes('data-ui-revision="31"'));
 assert(js.includes('KiosTap V31'));
 assert(css.includes('position:fixed!important'));
