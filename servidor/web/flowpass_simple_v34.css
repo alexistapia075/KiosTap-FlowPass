@@ -170,7 +170,8 @@ body.fp-ui-v34 #fp23-plan-link{display:none!important}
 body.fp-ui-v34.fp34-home-mode #board{display:none!important}
 body.fp-ui-v34.fp34-workspace-mode #fp34-dashboard,body.fp-ui-v34.fp34-workspace-mode .fp22-hero{display:none!important}
 body.fp-ui-v34.fp34-workspace-mode .fp22-topbar{margin-bottom:25px!important;}
-body.fp-ui-v34.fp34-workspace-mode #board{display:block!important}
+body.fp-ui-v34.fp34-workspace-mode #board:not(.hidden){display:block!important}
+body.fp-ui-v34 #board.hidden{display:none!important}
 body.fp-ui-v34 .fp-fin-panel,body.fp-ui-v34 .panel{scroll-margin-top:110px!important;}
 /* Category grouping in the permission-derived existing sidebar. */
 body.fp-ui-v34 #fp22-nav .fp34-nav-heading{
