@@ -20,17 +20,7 @@ const esc=x=>String(x||'');
 const stage=o=>o.kitchen_stage||({paid:'preparing',ready:'ready',delivered:'delivered'})[o.status];
 const remaining=o=>o.paid_at?0:o.total_cents-(o.settled_cents||0);
 const stageNames={preparing:'En preparación',ready:'Listo para entregar',delivered:'Entregado'};
-const render=new Function('
-const check=(v,inc,exc)=>{
- filter.value=v;render();
- for(const name of inc)assert(result.innerHTML.includes(name),v+' should include '+name);
- for(const name of exc)assert(!result.innerHTML.includes(name),v+' should exclude '+name);
-};
-check('unpaid',['Pendiente'],['Preparando','Listo','Cancelado']);
-check('preparing',['Preparando'],['Pendiente','Listo','Cancelado']);
-check('ready',['Listo'],['Pendiente','Preparando','Cancelado']);
-check('active',['Pendiente','Preparando','Listo'],['Cancelado']);
-console.log('SERVICE_VIEW_V33_FILTERS_OK');,'S','stage','remaining','can','owner','esc','money','recoverView','stageNames',source+'return render;')($,S,stage,remaining,()=>false,()=>false,esc,money,()=>{},stageNames);
+const render=new Function('$','S','stage','remaining','can','owner','esc','money','recoverView','stageNames',source+'return render;')($,S,stage,remaining,()=>false,()=>false,esc,money,()=>{},stageNames);
 const check=(v,inc,exc)=>{
  filter.value=v;render();
  for(const name of inc)assert(result.innerHTML.includes(name),v+' should include '+name);
