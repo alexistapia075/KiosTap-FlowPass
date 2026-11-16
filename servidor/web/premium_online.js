@@ -366,7 +366,7 @@ function simpleHomePage(){
  const remaining=o=>o.paid_at?0:Math.max(0,(Number(o.total_cents)||0)-(Number(o.settled_cents)||0));
  const statusOf=o=>o.kitchen_stage||({paid:'preparing',ready:'ready',delivered:'delivered'})[o.status]||'';
  const sets={
-  unpaid:valid.filter(o=>o.status==='pending'||remaining(o)>0),
+  unpaid:valid.filter(o=>o.status==='pending'||(o.service_managed&&!o.paid_at&&remaining(o)>0)),
   preparing:valid.filter(o=>statusOf(o)==='preparing'),
   ready:valid.filter(o=>statusOf(o)==='ready')
  };
