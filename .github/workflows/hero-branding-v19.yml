@@ -4,6 +4,8 @@ on:
     paths:
       - 'servidor/server.py'
       - 'servidor/web/premium_online.js'
+      - 'servidor/web/kiostap_login_v38.css'
+      - 'servidor/tests/login_liquid_glass_v38.cjs'
       - 'servidor/menu_import_tools.py'
       - 'servidor/menu_visual_import.py'
       - 'servidor/requirements.txt'
@@ -94,6 +96,7 @@ jobs:
           python -m py_compile servidor/server.py servidor/menu_import_tools.py servidor/menu_visual_import.py servidor/flowpass_module.py servidor/flowpass_finance.py servidor/flowpass_appointments.py servidor/flowpass_public_booking.py
           node servidor/tests/safari_first_tap_v24.cjs
           node --check servidor/web/premium_online.js
+          node servidor/tests/login_liquid_glass_v38.cjs
           node --check servidor/web/brand_contrast_v21.js
           node --check servidor/web/flowpass_prismatic_v21.js
           node --check servidor/web/flowpass_unified_shell_v22.js
