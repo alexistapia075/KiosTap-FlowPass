@@ -36,7 +36,7 @@
   const apply=el=>{
     // Simple V32 owns its cards' readable ink and translucent backgrounds.
     // The global glass enhancer previously painted pale task buttons white-on-white.
-    if(el.closest('.kt32-home'))return;
+    if(el.closest('.kt32-home,#fp34-dashboard'))return;
     if(el.dataset.ktV3 === '1')return;
     if(el.closest('[hidden],[aria-hidden="true"]') && !el.matches('.kt-mobile-cart')) return;
     // Read the original theme before applying glass: do not turn blue/red/orange actions green.

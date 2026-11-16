@@ -7,7 +7,7 @@ body.fp-ui-v34{
 body.fp-ui-v34 .fp22-main{max-width:1520px!important;margin:0 auto!important;padding:16px clamp(15px,3vw,42px) 65px!important;}
 body.fp-ui-v34 .fp22-topbar{
  display:flex!important;
- position:sticky!important;top:12px!important;z-index:50!important;
+ position:relative!important;top:auto!important;z-index:50!important;
  min-height:70px!important;margin:0 0 24px!important;
  padding:12px clamp(14px,2vw,23px)!important;
  border:1px solid rgba(255,255,255,.87)!important;
@@ -199,7 +199,7 @@ body.fp-ui-v34:has(#license:not(.hidden)) #fp34-dashboard,
 body.fp-ui-v34:has(#auth:not(.hidden)) #fp34-dashboard{display:none!important}
 @media(max-width:760px){
  body.fp-ui-v34 .fp22-main{padding:10px 12px 60px!important;}
- body.fp-ui-v34 .fp22-topbar{top:8px!important;min-height:65px!important;padding:10px!important;gap:9px!important;margin-bottom:16px!important;}
+ body.fp-ui-v34 .fp22-topbar{position:relative!important;top:auto!important;min-height:65px!important;padding:10px!important;gap:9px!important;margin-bottom:16px!important;}
  body.fp-ui-v34 .fp22-topbar-actions{gap:7px!important;}
  body.fp-ui-v34 .fp22-topbar-actions #business{max-width:132px!important;min-width:90px!important;min-height:41px!important;font-size:12px!important;}
  body.fp-ui-v34 .fp22-topbar-actions #status{display:none!important}
@@ -239,3 +239,86 @@ body.fp-ui-v34 #fp34-back{
 body.fp-ui-v34.fp34-workspace-mode #fp34-back{display:inline-flex!important;align-items:center;min-height:27px!important;}
 body.fp-ui-v34 #fp34-back:focus-visible{outline:3px solid #419b81!important;outline-offset:2px}
 @media(max-width:760px){body.fp-ui-v34 .fp22-topbar-copy small{display:none!important}body.fp-ui-v34 #fp34-back{font-size:11px!important;}}
+
+
+/* V34.1 — Screenshot-confirmed Safari fixes.
+   Protect navigation and label contrast from the older dark-glass layer. */
+body.fp-ui-v34 .fp34-dashboard button.fp34-action:not(.fp34-action-primary),
+body.fp-ui-v34 .fp34-dashboard .fp34-more-grid button,
+body.fp-ui-v34 .fp34-dashboard button.fp34-metric{
+ color:#1d4a39!important;
+ -webkit-text-fill-color:#1d4a39!important;
+ opacity:1!important;
+ text-shadow:none!important;
+}
+body.fp-ui-v34 .fp34-dashboard button.fp34-action:not(.fp34-action-primary) strong,
+body.fp-ui-v34 .fp34-dashboard button.fp34-action:not(.fp34-action-primary) .fp34-action-symbol,
+body.fp-ui-v34 .fp34-dashboard .fp34-more-grid button,
+body.fp-ui-v34 .fp34-dashboard button.fp34-metric strong{
+ color:#184b38!important;
+ -webkit-text-fill-color:#184b38!important;
+ opacity:1!important;
+ text-shadow:none!important;
+}
+body.fp-ui-v34 .fp34-dashboard button.fp34-action:not(.fp34-action-primary) small,
+body.fp-ui-v34 .fp34-dashboard button.fp34-metric span{
+ color:#506e60!important;
+ -webkit-text-fill-color:#506e60!important;
+ opacity:1!important;
+}
+body.fp-ui-v34 .fp34-dashboard button.fp34-action.fp34-action-primary,
+body.fp-ui-v34 .fp34-dashboard button.fp34-action.fp34-action-primary strong,
+body.fp-ui-v34 .fp34-dashboard button.fp34-action.fp34-action-primary small,
+body.fp-ui-v34 .fp34-dashboard button.fp34-action.fp34-action-primary .fp34-action-symbol{
+ color:#fff!important;
+ -webkit-text-fill-color:#fff!important;
+ opacity:1!important;
+}
+/* Legacy glass decorators should not own the bright new dashboard cards. */
+body.fp-ui-v34 .fp34-dashboard :is(.fp34-action,.fp34-metric,.fp34-more-grid button).kt-glass{
+ background:linear-gradient(140deg,#fff,#f0faf5)!important;
+ --kt-v3-ink:#1d4a39;
+}
+body.fp-ui-v34 .fp34-dashboard .fp34-action-primary.kt-glass{
+ background:linear-gradient(125deg,#174d38,#247352 83%,#358869)!important;
+ --kt-v3-ink:#fff;
+}
+/* The dashboard's single header and intro remain in ordinary flow, never stacked. */
+body.fp-ui-v34.fp34-home-mode .fp22-hero,
+body.fp-ui-v34.fp34-workspace-mode .fp22-hero{
+ display:none!important;
+}
+body.fp-ui-v34 .fp34-dashboard{
+ position:relative;z-index:1;
+ padding-top:clamp(8px,1.8vw,17px);
+}
+body.fp-ui-v34 .fp34-intro{
+ position:relative;isolation:isolate;
+ padding:8px 3px 4px;
+}
+body.fp-ui-v34 .fp34-intro h2{
+ color:#244a37!important;
+ -webkit-text-fill-color:#244a37!important;
+ text-shadow:none!important;
+ opacity:1!important;
+}
+body.fp-ui-v34 #fp-queue-workspace .panel-heading{
+ display:flex;flex-wrap:wrap;gap:10px;
+}
+body.fp-ui-v34 #fp-queue-workspace #queue-toggle{
+ position:relative!important;
+ margin:0!important;
+ flex:0 1 auto;
+ color:#173f35!important;
+ -webkit-text-fill-color:#173f35!important;
+}
+/* In the existing 'open' state use its established theme without ink loss. */
+body.fp-ui-v34 #fp-queue-workspace #queue-toggle.is-open{
+ color:#fff!important;
+ -webkit-text-fill-color:#fff!important;
+ background:linear-gradient(125deg,#174d3b,#276d52)!important;
+}
+body.fp-ui-v34 .fp34-dashboard :is(button,summary):focus-visible{
+ outline:3px solid #258d6d!important;outline-offset:3px!important;
+}
+
