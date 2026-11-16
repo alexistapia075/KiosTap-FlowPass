@@ -8,7 +8,7 @@ const ui=fs.readFileSync(path.join(rootPath,'premium_online.js'),'utf8');
 const html=fs.readFileSync(path.join(rootPath,'premium_online.html'),'utf8');
 new Function('window',core);new Function(ui);
 assert(html.includes('/menu_ocr_free_v28.js?v=31-1'));
-assert(html.includes('/premium_online.js?v=20261116-simple-v32-contrast1'));
+assert(html.includes('/premium_online.js?v=20261116-simple-v33'));
 assert(html.includes('data-ui-revision="31"'));
 assert(ui.includes('name="layout"'));
 assert(ui.includes("layout:form.elements.namedItem('layout')?.value||'auto'"));

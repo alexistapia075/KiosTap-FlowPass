@@ -93,6 +93,10 @@ function soundToolbar(){
  const surface=document.body.dataset.ktSurface;
  if(surface==='flowpass-operator')return document.querySelector('.fp22-topbar-actions');
  if(surface==='operator'){
+  if(document.body.classList.contains('kt-simple-v32')){
+   const host=document.querySelector('.kt33-sound-slot');
+   if(host)return host;
+  }
   return document.querySelector('#app > .kt-integrated-shell .topbar-actions')
    ||document.querySelector('.shell > .header');
  }
