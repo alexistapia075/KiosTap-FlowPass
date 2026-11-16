@@ -53,7 +53,7 @@ assert(!main.includes('↗'),'in-app actions use a chevron, not external-link ar
 assert(home.includes('<details class="kt32-more">'));
 assert(home.includes('Editar menú'));
 assert(home.includes('Turnos FlowPass'));
-assert(home.includes('href="/servicio?business=test-biz&amp;view=unpaid"'));
+assert(home.includes('href="/servicio?business=test-biz&amp;from=simple&amp;view=unpaid"'));
 assert.equal((home.match(/data-op="simple-filter"/g)||[]).length,3);
 assert(home.includes('aria-controls="kt33-live-list"'));
 assert(home.includes('Por cobrar: 2 pedidos'));
