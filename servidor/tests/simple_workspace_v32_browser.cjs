@@ -31,7 +31,7 @@ async function run(type){
   await page.goto(BASE+'/simple',{waitUntil:'domcontentloaded'});
   await page.locator('.kt32-home').waitFor({state:'visible',timeout:16000});
   assert(await page.locator('body').evaluate(el=>el.classList.contains('kt-simple-v32')));
-  assert.equal(await page.locator('.mobile-bottom button').count(),5,'Only five task tabs');
+  assert.equal(await page.locator('.mobile-bottom button').count(),4,'Only four operational tabs');
   assert(await page.locator('.kt32-home').innerText().then(t=>t.includes('Servicio y cobros')));
   assert.equal(await page.locator('.kt32-home a[href="/"]').count(),1,'Easy return to classic');
   assert.equal(await page.locator('.kt32-home [data-page="staff"]').count(),1,'Admin access remains in More');
