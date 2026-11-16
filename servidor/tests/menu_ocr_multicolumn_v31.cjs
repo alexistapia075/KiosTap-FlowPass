@@ -12,7 +12,7 @@ assert(html.includes('/premium_online.js?v=20261116-simple-v32'));
 assert(html.includes('data-ui-revision="31"'));
 assert(ui.includes('name="layout"'));
 assert(ui.includes("layout:form.elements.namedItem('layout')?.value||'auto'"));
-assert(ui.includes('KiosTap V31'));
+assert(ui.includes("SIMPLE_MODE?'Simple V32':'V31'"));
 const LEFT1=[
  ['ENTRADAS',[
   ['Guacamole con totopos',9500],['Queso fundido con chistorra',13500],
