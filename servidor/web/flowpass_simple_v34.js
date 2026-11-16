@@ -6,6 +6,11 @@ function start(){
  if(!body?.classList.contains('fp-ui-v34'))return;
  const dashboard=document.getElementById('fp34-dashboard');
  const board=document.getElementById('board');
+ // The queue toggle originally lived inside the retired hero. Keep it
+ // available in the actual Turnos view, still wired to its original API.
+ const queueToggle=document.getElementById('queue-toggle');
+ const queueHeading=board?.querySelector('#fp-queue-workspace .panel-heading');
+ if(queueToggle&&queueHeading)queueHeading.append(queueToggle);
  const originalNav=document.querySelector('.fp-fin-tabs');
  const label=document.getElementById('fp22-section-label');
  if(!dashboard||!board||!originalNav)return;
