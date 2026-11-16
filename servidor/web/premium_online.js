@@ -439,7 +439,7 @@ function simpleHomePage(){
   (protectedOrders?'<div class="kt32-stats kt33-stats'+(visibleMetrics.length===2?' kt33-stats-two':'')+'" aria-label="Estado de pedidos. Toca una cifra para ver su lista">'+visibleMetrics.map(metric).join('')+'</div>'+selected:'')+
   '<h2 class="kt32-heading">Acciones rápidas</h2><div class="kt32-actions kt33-actions">'+(primary||'<p>Las herramientas habilitadas aparecerán aquí.</p>')+'</div>'+
   (secondary?'<details class="kt32-more"><summary>Más herramientas <span>⌄</span></summary><div class="kt32-more-grid">'+secondary+'</div></details>':'')+
-  '<div class="kt32-footnote"><span>Las herramientas se adaptan a tus permisos.</span><a href="/">Interfaz clásica</a></div>'+
+  '<div class="kt32-footnote"><span>Las herramientas se adaptan a tus permisos.</span><span>Modo Simple activo</span></div>'+
  '</section>';
 }
 function servicesPage(){if(SIMPLE_MODE)return simpleHomePage();const mod=state.modules||{},flow=mod.flowpass||{},orders=mod.orders||{},owner=can('owner','platform');const date=flow.paid_until?new Date(flow.paid_until).toLocaleDateString('es-MX',{day:'2-digit',month:'long',year:'numeric'}):'';
