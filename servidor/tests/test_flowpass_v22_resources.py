@@ -22,7 +22,7 @@ assert p.count('id="fp22-nav"')==1
 assert p.count('id="queue-toggle"')==1
 assert p.count('id="refresh"')==1
 assert p.count('id="business"')==1
-assert '/flowpass_unified_shell_v22.js?v=34' in p
+assert '/flowpass_unified_shell_v22.js?v=35' in p
 assert 'class="fp22-topbar"' in p
 assert 'class="top fp22-hero"' in p
 assert 'data-prism-theme="flowpass"' not in p
