@@ -373,7 +373,7 @@ function simpleHomePage(){
  const cashAllowed=granted.has('cashier')&&can('owner','cashier','platform');
  const kitchenAllowed=granted.has('kitchen');
  const orderAllowed=granted.has('orders')&&can('owner','waiter','platform');
- const service='/servicio?business='+encodeURIComponent(state.bid);
+ const service='/servicio?business='+encodeURIComponent(state.bid)+'&from=simple';
  const action=(name,description,icon,op,target,primary=false)=>{
   const href=op==='link';
   const attr=href?'href="'+esc(target)+'"':'type="button" data-op="nav" data-page="'+esc(target)+'"';
@@ -558,7 +558,7 @@ function refreshCartUI(){
  bar.setAttribute('aria-label','Ver carrito: '+count+' artículos, '+mxn(totalCart()));
 }
 function ordersPage(){if(!can('owner','platform','waiter'))return pageHeader('PEDIDOS · CONSULTA','Tomar pedidos','Este empleado puede consultar órdenes; solo el dueño crea pedidos desde este módulo.')+'<div class="cloud-card-list">'+(state.orders.map(o=>orderCard(o,'read')).join('')||blank('◌','Sin pedidos','No hay pedidos para consultar.'))+'</div>';
- const b=business();return pageHeader('TOMA DE PEDIDOS','Nuevo pedido','Agrega con un toque o entra a Opciones para personalizar. El servidor verifica los precios.',`<button class="btn btn-light" data-op="guest">♢ Abrir menú QR</button>${SIMPLE_MODE?`<a class="btn btn-light" href="/mesas?business=${encodeURIComponent(state.bid)}">Mesas</a><a class="btn btn-light" href="/servicio?business=${encodeURIComponent(state.bid)}&view=active">Comandas y servicio</a>`:''}`)+
+ const b=business();return pageHeader('TOMA DE PEDIDOS','Nuevo pedido','Agrega con un toque o entra a Opciones para personalizar. El servidor verifica los precios.',`<button class="btn btn-light" data-op="guest">♢ Abrir menú QR</button>${SIMPLE_MODE?`<a class="btn btn-light" href="/mesas?business=${encodeURIComponent(state.bid)}">Mesas</a><a class="btn btn-light" href="/servicio?business=${encodeURIComponent(state.bid)}&view=active&from=simple">Comandas y servicio</a>`:''}`)+
  `${pendingNotice()}`+
  `${state.offline?'<div class="cloud-alert">⚠️ Sin conexión. El borrador se conserva si el navegador permite almacenamiento; no se enviará ninguna orden.</div>':''}`+
  `<div class="cloud-menu-grid quick-order" id="quick-order"><section class="quick-order-catalog"><div class="quick-order-heading"><strong>Productos</strong><span>Pulsa ＋ para agregar</span></div><div class="order-tools"><div class="search"><span class="search-icon">⌕</span><input id="product-search" type="search" placeholder="Buscar producto o categoría..." autocomplete="off" value="${esc(state.search)}"></div></div><div class="quick-category-row" id="order-category-row">${orderCategories().map(c=>`<button type="button" class="quick-category-chip ${state.orderCategory===c?'selected':''}" data-op="order-category" data-category="${esc(c)}" aria-pressed="${state.orderCategory===c}">${esc(c||'Todos')}</button>`).join('')}</div><div class="product-grid" id="quick-order-products">${orderProductsMarkup()}</div></section>
