@@ -13,7 +13,7 @@ assert.equal(browser.KiosTapMenuOCR.sourceVersion,'31');
 assert(html.includes('data-ui-revision="31"'));
 assert(html.includes('/menu_ocr_free_v28.js?v=31-1'));
 assert(html.includes('/premium_online.js?v=20261116-simple-v32'));
-assert(ui.includes('KiosTap V31'));
+assert(ui.includes("SIMPLE_MODE?'Simple V32':'V31'"));
 const photoLines=[
  'MENÚ DE PRUEBA',
  'A Kiostar',
