@@ -360,3 +360,23 @@ body.kt-simple-v32 #app > .kt-integrated-shell .topbar-actions{overflow:visible!
 @media(prefers-reduced-motion:reduce){
  body.kt-simple-v32 .kt33-metric{transition:none!important;transform:none!important}
 }
+
+/* Overrides for older iPhone toolbar rules that hide logout and status. */
+body[data-kt-surface="operator"].kt-simple-v32 #app > .kt-integrated-shell
+ .topbar-actions .kt33-settings-panel #connection{
+ display:block!important;position:static!important;max-width:none!important;
+}
+body[data-kt-surface="operator"].kt-simple-v32 #app > .kt-integrated-shell
+ .topbar-actions .kt33-settings-panel button.kt33-setting-row[data-op="logout"]{
+ display:block!important;
+}
+body[data-kt-surface="operator"].kt-simple-v32 #app > .kt-integrated-shell
+ .topbar-actions .kt33-settings-panel .kt33-sound-slot #kt-v4-sound-toggle{
+ display:flex!important;position:relative!important;inset:auto!important;
+ width:100%!important;min-width:0!important;min-height:43px!important;
+}
+body[data-kt-surface="operator"].kt-simple-v32 #app > .kt-integrated-shell
+ .topbar-actions .kt33-settings-panel .kt33-sound-slot #kt-v4-sound-toggle .kt-v4-label{
+ display:inline!important;color:inherit!important;visibility:visible!important;
+ font-size:12px!important;text-indent:0!important;
+}
