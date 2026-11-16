@@ -14,7 +14,7 @@ const parse=browser.KiosTapMenuOCR.parseText;
 assert.equal(browser.KiosTapMenuOCR.sourceVersion,'31');
 assert(html.includes('/menu_ocr_free_v28.js?v=31-1'));
 assert(html.includes('/premium_online.js?v=20261116-simple-v39'));
-assert(html.includes('data-ui-revision="31"'));
+assert(html.includes('data-ui-revision="39"'));
 assert(ui.includes('Ver texto detectado por el OCR'));
 assert(ui.includes('placeholder="Precio pendiente"'));
 assert(css.includes('.kt-ocr-source'));
