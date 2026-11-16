@@ -37,7 +37,7 @@ assert(finance.includes("@app.put('/api/flowpass/businesses/{bid}/finance/servic
 assert(finance.includes("@app.delete('/api/flowpass/businesses/{bid}/finance/services/{sid}')"));
 assert(finance.includes("UPDATE fp_services SET enabled=0"), 'Preserve past sales via soft-disable');
 assert(!finance.includes('DELETE FROM fp_services'));
-assert(finance.includes("FROM fp_appointments WHERE business_id=? AND service_id=? AND status IN ('booked','checked_in')"));
+assert(finance.includes("FROM fp_appointments WHERE business_id=? AND service_id=? AND status='booked'"));
 assert(finance.includes("FROM flowpass_tickets WHERE business_id=? AND service=? AND status IN ('waiting','called','serving')"));
 assert(finance.includes("auth(request,bid,True)"), 'Owner-restricted changes');
 assert(publicBooking.includes("not (s['name']=='Atención general' and int(s['price_cents'])==0)"));
