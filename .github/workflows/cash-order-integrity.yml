@@ -3,6 +3,14 @@ on:
   pull_request:
     paths:
       - 'servidor/server.py'
+      - 'servidor/service_workflow.py'
+      - 'servidor/inventory_core.py'
+      - 'servidor/restaurant_operations.py'
+      - 'servidor/web/service_workflow.*'
+      - 'servidor/web/offline.js'
+      - 'servidor/web/premium_online.js'
+      - 'servidor/tests/test_service_workflow.py'
+      - 'servidor/tests/service_dom.cjs'
       - 'servidor/web/cloud.html'
       - 'servidor/web/index.html'
       - 'servidor/web/unified_app.js'
@@ -30,7 +38,11 @@ jobs:
           MESA_PRODUCTION: '0'
           MESA_ENABLE_DAILY_BACKUPS: '0'
         run: |
-          for module in test_cash_movements_and_active_orders test_v010_cash_integrity test_v010_refunds test_restaurant_operations test_release_integrated_inventory test_employee_permissions test_offline_quotes test_v045_reliability test_v039_kios_security test_v010_restart_persistence test_v010_operations; do
+          for module in test_service_workflow test_release_inventory_details test_cash_movements_and_active_orders test_v010_cash_integrity test_v010_refunds test_restaurant_operations test_release_integrated_inventory test_employee_permissions test_offline_quotes test_v045_reliability test_v039_kios_security test_v010_restart_persistence test_v010_operations; do
             python -m pytest -q "tests/$module.py" || exit 1
           done
           node tests/cash_movement_retry.cjs
+      - name: Check service and offline forms without a browser
+        run: |
+          npm install --prefix /tmp/kiostap-dom-check jsdom@31.0.1 --no-audit --no-fund
+          JSDOM_MODULE=/tmp/kiostap-dom-check/node_modules/jsdom node servidor/tests/service_dom.cjs
