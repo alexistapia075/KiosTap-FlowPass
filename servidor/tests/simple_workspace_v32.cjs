@@ -13,7 +13,7 @@ new Function(js);
 assert(server.includes("@app.get('/simple')"));
 assert(server.includes("@app.get('/kiostap_simple_v32.css')"));
 assert(html.includes('/kiostap_simple_v32.css?v=33'));
-assert(html.includes('/premium_online.js?v=20261116-simple-v33'));
+assert(html.includes('/premium_online.js?v=20261116-login-v38'));
 assert(js.includes("const SIMPLE_MODE=location.pathname==='/simple'"));
 assert(css.includes('body.kt-simple-v32 .kt32-home'));
 assert(!css.includes('\n#app {'),'Simple stylesheet must not affect classic page');

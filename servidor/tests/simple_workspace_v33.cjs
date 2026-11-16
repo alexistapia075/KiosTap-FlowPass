@@ -7,7 +7,7 @@ const read=p=>fs.readFileSync(path.join(web,p),'utf8');
 const js=read('premium_online.js'),html=read('premium_online.html'),css=read('kiostap_simple_v32.css');
 const sound=read('visual_feedback_v4.js'),service=read('service_workflow.js'),servicePage=read('service_workflow.html');
 new Function(js);new Function(sound);new Function(service);
-assert(html.includes('/premium_online.js?v=20261116-simple-v33'));
+assert(html.includes('/premium_online.js?v=20261116-login-v38'));
 assert(html.includes('/kiostap_simple_v32.css?v=33'));
 assert(html.includes('/visual_feedback_v4.js?v=33'));
 assert(sound.includes("document.querySelector('.kt33-sound-slot')"));

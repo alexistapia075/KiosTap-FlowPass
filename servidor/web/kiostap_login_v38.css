@@ -1,0 +1,300 @@
+/* KiosTap × FlowPass Login V38
+   Screenshot-inspired Liquid Glass sign-in; scoped to authenticated-out view.
+   Only presentation changes: the real login form and /login /register remain intact. */
+#app .kt38-auth-page{
+ --kt38-ink:#123c30;--kt38-muted:#527e72;
+ position:relative;isolation:isolate;min-height:100vh;min-height:100dvh;
+ display:grid;place-items:center;
+ padding:clamp(20px,3vw,52px);
+ overflow:hidden;
+ background:
+ radial-gradient(ellipse 42% 65% at 1% 42%,rgba(66,227,175,.54),transparent 76%),
+ radial-gradient(ellipse 34% 47% at 74% 5%,rgba(124,240,213,.45),transparent 75%),
+ radial-gradient(ellipse 50% 48% at 100% 100%,rgba(35,203,219,.42),transparent 69%),
+ radial-gradient(ellipse 30% 40% at 26% 98%,rgba(89,218,182,.35),transparent 70%),
+ linear-gradient(130deg,#f4faf6 1%,#dff5ec 50%,#edfafd);
+ color:var(--kt38-ink);
+ font-family:inherit;
+}
+#app .kt38-auth-page::before,#app .kt38-auth-page::after{
+ content:"";position:absolute;pointer-events:none;
+ border-radius:50%;z-index:-1;
+ filter:blur(52px);-webkit-filter:blur(52px);
+ opacity:.72;
+}
+#app .kt38-auth-page::before{
+ top:-19%;left:3%;width:52%;height:53%;
+ background:radial-gradient(circle at 45% 58%,#1ebd8eaa,transparent 68%);
+}
+#app .kt38-auth-page::after{
+ bottom:-24%;right:-4%;width:58%;height:68%;
+ background:radial-gradient(circle at 40% 40%,#3bd8d4a8,transparent 70%);
+}
+#app .kt38-auth-page *{box-sizing:border-box}
+#app .kt38-auth-page .kt38-auth-shell{
+ position:relative;
+ display:grid;
+ grid-template-columns:minmax(0,1.24fr) minmax(0,.9fr);
+ gap:clamp(14px,2vw,22px);
+ width:min(1180px,100%);
+ min-height:clamp(615px,76vh,785px);
+ padding:clamp(13px,1.55vw,20px);
+ border:1px solid rgba(255,255,255,.88);
+ border-radius:clamp(28px,3vw,39px);
+ background:linear-gradient(138deg,rgba(247,255,252,.32),rgba(241,255,250,.27) 53%,rgba(214,250,244,.36));
+ box-shadow:0 32px 95px rgba(16,93,67,.15),inset 0 2px 1px rgba(255,255,255,.83),0 1px 0 rgba(255,255,255,.65);
+ backdrop-filter:blur(36px) saturate(145%);
+ -webkit-backdrop-filter:blur(36px) saturate(145%);
+}
+#app .kt38-auth-page .kt38-auth-form-column{
+ display:flex;flex-direction:column;
+ min-width:0;
+ padding:clamp(20px,3.2vw,44px) clamp(14px,3.4vw,52px);
+}
+#app .kt38-auth-page .kt38-brand{
+ display:flex;align-items:center;gap:12px;
+ margin-bottom:clamp(28px,4.1vh,41px);
+ width:100%;
+ color:#0d513b;
+}
+#app .kt38-auth-page .kt38-brand-icon{
+ width:45px;height:45px;flex:0 0 45px;
+ display:grid;place-items:center;
+ border-radius:14px;
+ border:1px solid rgba(255,255,255,.78);
+ background:linear-gradient(145deg,#e3fff2,#b9f2d8);
+ color:#125d44;font-size:29px;line-height:1;
+ box-shadow:0 7px 18px rgba(23,110,79,.12),inset 0 1px 0 #fff;
+}
+#app .kt38-auth-page .kt38-brand strong{
+ color:#114b38;font-size:clamp(20px,2vw,26px);
+ line-height:1;letter-spacing:-.05em;font-weight:830;
+}
+#app .kt38-auth-page .kt38-brand-dot{
+ width:3px;height:3px;background:#7cae98;border-radius:50%;margin-left:0;
+}
+#app .kt38-auth-page .kt38-brand small{
+ font-size:12px;letter-spacing:.01em;color:#3e8b6b;font-weight:680;
+}
+#app .kt38-auth-page .kt38-form-box{
+ display:flex;flex-direction:column;
+ max-width:555px;width:100%;
+ margin:auto 0;
+}
+#app .kt38-auth-page .kt38-eyebrow{
+ display:none;
+ font-size:10px;font-weight:850;letter-spacing:.14em;color:#2c8566;
+}
+#app .kt38-auth-page .kt38-form-box h1{
+ margin:0 0 5px;
+ font-size:clamp(37px,4.1vw,58px);
+ line-height:1.08;letter-spacing:-.065em;
+ color:#0e4838!important;
+ -webkit-text-fill-color:#0e4838!important;
+ font-weight:850;
+}
+#app .kt38-auth-page .kt38-subtitle{
+ margin:0;
+ font-size:clamp(16px,2vw,22px);
+ line-height:1.5;color:#5c8175!important;
+ -webkit-text-fill-color:#5c8175!important;
+ font-weight:480;
+}
+#app .kt38-auth-page #login-form{
+ display:grid;gap:clamp(11px,1.5vh,16px);
+ width:100%;
+ margin-top:clamp(22px,3.3vh,34px);
+}
+#app .kt38-auth-page #login-form>label{
+ display:grid;gap:7px;
+ font-size:13px;font-weight:780;color:#214f40;
+ -webkit-text-fill-color:#214f40;
+ line-height:1.35;
+}
+#app .kt38-auth-page #login-form .auth-input{
+ display:block;width:100%;min-width:0;
+ min-height:49px;height:49px;
+ padding:11px 16px;
+ border:1px solid rgba(255,255,255,.96)!important;
+ border-radius:16px!important;
+ background:linear-gradient(145deg,rgba(255,255,255,.90),rgba(243,253,248,.77))!important;
+ color:#143f31!important;
+ -webkit-text-fill-color:#143f31!important;
+ box-shadow:inset 0 1px 1px #fff,0 2px 9px rgba(33,128,96,.045)!important;
+ outline:none!important;font-family:inherit;font-size:14px;
+ transition:border-color .15s,box-shadow .15s,background .15s;
+}
+#app .kt38-auth-page #login-form .auth-input::placeholder{
+ color:#74988b!important;-webkit-text-fill-color:#74988b!important;
+ opacity:1;
+}
+#app .kt38-auth-page #login-form .auth-input:focus{
+ border-color:#42ba96!important;
+ box-shadow:0 0 0 3px rgba(31,161,118,.20),inset 0 1px 1px #fff!important;
+ background:rgba(255,255,255,.98)!important;
+}
+#app .kt38-auth-page .kt38-password-wrap{
+ position:relative;display:block;min-width:0;
+}
+#app .kt38-auth-page .kt38-password-wrap .auth-input{
+ padding-right:58px;
+}
+#app .kt38-auth-page .kt38-show-password{
+ position:absolute;right:5px;top:50%;transform:translateY(-50%);
+ display:grid;place-items:center;
+ width:43px;height:43px;min-height:43px;
+ padding:9px;border:0!important;border-radius:12px;
+ background:transparent!important;color:#5b8c7c!important;
+ -webkit-text-fill-color:#5b8c7c!important;cursor:pointer;
+ box-shadow:none!important;opacity:1!important;
+ touch-action:manipulation;
+}
+#app .kt38-auth-page .kt38-show-password svg{
+ display:block;width:23px;height:23px;
+}
+#app .kt38-auth-page .kt38-show-password:hover{
+ background:rgba(49,161,121,.12)!important;color:#145b45!important;
+}
+#app .kt38-auth-page #login-form>.kt38-submit{
+ min-height:53px;width:100%;margin-top:8px;
+ display:flex;align-items:center;justify-content:center;
+ border:1px solid rgba(132,236,199,.43)!important;
+ border-radius:16px!important;
+ background:linear-gradient(108deg,#07855e,#17ae7d 55%,#25ba9c)!important;
+ color:#fff!important;-webkit-text-fill-color:#fff!important;
+ text-shadow:none!important;font-family:inherit;
+ font-weight:790;font-size:15px;letter-spacing:-.012em;
+ box-shadow:inset 0 2px 1px rgba(255,255,255,.32),0 11px 22px rgba(5,129,93,.20)!important;
+ cursor:pointer;touch-action:manipulation;
+ transition:box-shadow .17s,filter .17s,transform .17s;
+}
+#app .kt38-auth-page #login-form>.kt38-submit:hover{
+ filter:brightness(1.045);transform:translateY(-1px);
+ box-shadow:inset 0 2px 1px rgba(255,255,255,.34),0 15px 27px rgba(5,129,93,.24)!important;
+}
+#app .kt38-auth-page #login-form>.kt38-submit:active{transform:translateY(1px)}
+#app .kt38-auth-page .cloud-login-extra{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:9px;margin:clamp(16px,2.1vh,22px) 0 0;
+}
+#app .kt38-auth-page .cloud-login-extra > :is(button,a){
+ min-width:0;min-height:44px;
+ display:flex;align-items:center;justify-content:center;
+ padding:10px 12px;
+ border:1px solid rgba(255,255,255,.92)!important;
+ border-radius:14px!important;
+ background:rgba(255,255,255,.82)!important;
+ color:#245443!important;-webkit-text-fill-color:#245443!important;
+ box-shadow:0 5px 14px rgba(21,106,75,.06)!important;
+ text-align:center;text-decoration:none!important;
+ font-family:inherit;font-weight:700;font-size:12px;line-height:1.35;cursor:pointer;
+ opacity:1!important;text-shadow:none!important;
+}
+#app .kt38-auth-page .cloud-login-extra > :is(button,a):hover{
+ background:rgba(255,255,255,.98)!important;border-color:#9fdbbd!important;
+}
+#app .kt38-auth-page .cloud-login-extra > :last-child:nth-child(3){
+ grid-column:1/-1;justify-self:start;min-width:63%;
+}
+#app .kt38-auth-page .cloud-login-extra > :last-child:nth-child(4){grid-column:1/-1}
+#app .kt38-auth-page .kt38-auth-footer{
+ display:flex;justify-content:flex-start;align-items:center;gap:10px;flex-wrap:wrap;
+ margin:clamp(23px,3.5vh,39px) 0 0;
+ color:#678b7e;font-size:11px;line-height:1.5;
+}
+#app .kt38-auth-page .kt38-auth-footer a{
+ color:#507c70!important;-webkit-text-fill-color:#507c70!important;
+ font-size:11px;text-decoration:underline;text-underline-offset:3px;
+}
+#app .kt38-auth-page .kt38-auth-help{
+ margin:8px 0 0;max-width:530px;color:#668c7d;
+ font-size:10.5px;line-height:1.45;
+}
+#app .kt38-auth-page #login-form .legal-check{
+ display:flex!important;align-items:flex-start;gap:10px;
+ color:#285945!important;font-size:12px;
+}
+#app .kt38-auth-page #login-form .legal-check input{
+ accent-color:#178965;width:18px;height:18px;
+}
+#app .kt38-auth-page #login-form .legal-check a{color:#157854}
+#app .kt38-auth-page .kt38-security-panel{
+ display:flex;flex-direction:column;align-items:center;justify-content:center;
+ min-width:0;min-height:0;
+ position:relative;
+ padding:35px 25px;
+ border:1px solid rgba(255,255,255,.89);
+ border-radius:clamp(25px,2.5vw,35px);
+ background:
+ radial-gradient(circle at 54% 42%,rgba(232,255,250,.83),transparent 58%),
+ linear-gradient(145deg,rgba(255,255,255,.97),rgba(249,255,252,.83) 56%,rgba(225,251,252,.90))!important;
+ box-shadow:inset 0 2px 1px #fff,0 12px 36px rgba(30,112,79,.08);
+ overflow:hidden;
+}
+#app .kt38-auth-page .kt38-security-art{
+ width:min(290px,94%);margin:0 auto 2px;
+ aspect-ratio:300/290;
+ filter:drop-shadow(0 12px 17px rgba(14,125,102,.10));
+}
+#app .kt38-auth-page .kt38-security-art svg{width:100%;height:100%;display:block}
+#app .kt38-auth-page .kt38-security-message{
+ display:flex;flex-direction:column;align-items:center;gap:7px;
+ text-align:center;
+ margin:-5px 0 0;
+}
+#app .kt38-auth-page .kt38-security-message strong{
+ color:#388a75!important;-webkit-text-fill-color:#388a75!important;
+ font-size:17px;font-weight:650;
+}
+#app .kt38-auth-page .kt38-security-message span{
+ color:#8aac9d!important;font-size:11px;
+}
+#app .kt38-auth-page .kt38-security-footer{
+ position:absolute;bottom:clamp(28px,5vh,48px);
+ font-size:16px;font-weight:800;letter-spacing:-.045em;
+ color:#258368!important;-webkit-text-fill-color:#258368!important;
+}
+#app .kt38-auth-page .kt38-security-footer span{margin:0 3px;color:#73c7ad}
+#app .kt38-auth-page :is(button,a,input):focus-visible{
+ outline:3px solid #2d9a78!important;outline-offset:3px!important;
+}
+@media(min-width:921px){
+ #app .kt38-auth-page .kt38-auth-form-column{padding-bottom:42px}
+ #app .kt38-auth-page .kt38-security-art{margin-top:10px}
+}
+@media(max-height:790px) and (min-width:921px){
+ #app .kt38-auth-page .kt38-auth-shell{min-height:0}
+ #app .kt38-auth-page .kt38-auth-form-column{padding-top:26px;padding-bottom:25px}
+ #app .kt38-auth-page .kt38-brand{margin-bottom:18px}
+ #app .kt38-auth-page .kt38-subtitle{font-size:18px}
+ #app .kt38-auth-page #login-form{margin-top:17px;gap:10px}
+ #app .kt38-auth-page .kt38-auth-footer{margin-top:18px}
+}
+@media(max-width:920px){
+ #app .kt38-auth-page{padding:20px 14px}
+ #app .kt38-auth-page .kt38-auth-shell{
+  display:block;min-height:0;max-width:630px;
+  padding:5px;border-radius:29px;
+ }
+ #app .kt38-auth-page .kt38-auth-form-column{padding:clamp(22px,5vw,43px)}
+ #app .kt38-auth-page .kt38-brand{margin-bottom:28px}
+ #app .kt38-auth-page .kt38-security-panel{display:none}
+ #app .kt38-auth-page .kt38-auth-footer{margin-top:24px}
+}
+@media(max-width:480px){
+ #app .kt38-auth-page{padding:12px 9px;min-height:100dvh}
+ #app .kt38-auth-page .kt38-auth-shell{border-radius:24px}
+ #app .kt38-auth-page .kt38-auth-form-column{padding:24px 18px 27px}
+ #app .kt38-auth-page .kt38-brand{gap:9px;margin-bottom:25px}
+ #app .kt38-auth-page .kt38-brand strong{font-size:23px}
+ #app .kt38-auth-page .kt38-form-box h1{font-size:38px}
+ #app .kt38-auth-page .kt38-subtitle{font-size:16px}
+ #app .kt38-auth-page #login-form{margin-top:22px;gap:13px}
+ #app .kt38-auth-page .cloud-login-extra{grid-template-columns:1fr}
+ #app .kt38-auth-page .cloud-login-extra > *{grid-column:1/-1!important;justify-self:stretch!important}
+ #app .kt38-auth-page .kt38-auth-help{font-size:10px}
+}
+@media(prefers-reduced-motion:reduce){
+ #app .kt38-auth-page :is(.kt38-submit,.auth-input){transition:none!important;transform:none!important}
+ #app .kt38-auth-page::before,#app .kt38-auth-page::after{filter:none;opacity:.3}
+}

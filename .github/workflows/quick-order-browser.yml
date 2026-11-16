@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'servidor/web/premium_online.js'
+      - 'servidor/web/kiostap_login_v38.css'
+      - 'servidor/tests/login_liquid_glass_v38.cjs'
       - 'servidor/web/menu_import_v26.css'
       - 'servidor/web/menu_ocr_free_v28.js'
       - 'servidor/tests/menu_ocr_free_v28.cjs'
@@ -59,6 +61,7 @@ jobs:
       - name: Syntax validation
         run: |
           node --check servidor/web/premium_online.js
+          node servidor/tests/login_liquid_glass_v38.cjs
           node servidor/tests/menu_import_v26.cjs
           node servidor/tests/menu_visual_v27.cjs
           node --check servidor/web/menu_ocr_free_v28.js
