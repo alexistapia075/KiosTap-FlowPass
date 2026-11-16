@@ -22,8 +22,8 @@ with TestClient(server.app) as c:
  ok(req('PUT',f'/platform/businesses/{bid}/flowpass-license',admin['token'],{'active':True,'paid_until':until,'payment_reference':'V021-TEST'}))
  ok(req('PUT',f'/platform/businesses/{bid}',admin['token'],{'active':True,'subscription':'flowpass_only'}))
  ok(req('PUT',base+'/settings',tok,{'enabled':True,'business_type':'barbershop','service_minutes':30,'stations':1,'services':['Corte']}))
- service=ok(req('GET',base+'/finance',tok))['services'][0]
- ok(req('PUT',base+'/finance/services/'+service['id'],tok,{'name':'Corte','minutes':30,'price_cents':25000}))
+ created=ok(req('POST',base+'/finance/services',tok,{'name':'Corte','minutes':30,'price_cents':25000}),201)
+ service=next(x for x in ok(req('GET',base+'/finance',tok))['services'] if x['id']==created['id'])
  pid=ok(req('POST',base+'/appointments/professionals',tok,{'name':'Ana','days':[0,1,2,3,4,5,6],'opens':'09:00','closes':'20:00'}),201)['id']
  day=(datetime.now(ZoneInfo('America/Mexico_City'))+timedelta(days=2)).date().isoformat()
  days2=(datetime.now(ZoneInfo('America/Mexico_City'))+timedelta(days=3)).date().isoformat()
