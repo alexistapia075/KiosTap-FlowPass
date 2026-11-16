@@ -54,7 +54,7 @@ def attach_public_booking(app, connection, public_business, require_license, aud
         configured=json.loads(conf['services']) if conf else []
         services=[{'id':s['id'],'name':s['name'],'minutes':s['minutes'],'price_cents':s['price_cents']}
                   for s in db.execute('SELECT * FROM fp_services WHERE business_id=? AND enabled=1 ORDER BY name',(bid,))
-                  if s['name'] in configured and 1<=int(s['minutes'])<=240]
+                  if s['name'] in configured and not (s['name']=='Atención general' and int(s['price_cents'])==0) and 1<=int(s['minutes'])<=240]
         staff=[{'id':p['id'],'name':p['name'],'days':json.loads(p['days_json']), 'opens':p['opens'],'closes':p['closes']}
                for p in db.execute('SELECT * FROM fp_professionals WHERE business_id=? AND active=1 ORDER BY name',(bid,))]
         return services,staff
