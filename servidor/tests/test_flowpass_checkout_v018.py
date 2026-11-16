@@ -27,9 +27,9 @@ with TestClient(server.app) as c:
  ok(req('PUT',f'/platform/businesses/{bid}/flowpass-license',admin['token'],{'active':True,'paid_until':expiry,'payment_reference':'VALID-TEST-018'}))
  ok(req('PUT',f'/platform/businesses/{bid}',admin['token'],{'active':True,'subscription':'flowpass_only'}))
  ok(req('PUT',base+'/settings',token,{'enabled':True,'business_type':'barbershop','service_minutes':30,'stations':1,'services':['Corte','Barba','Peinado']}))
- fin=ok(req('GET',base+'/finance',token));items={s['name']:s for s in fin['services']}
  for name,price in [('Corte',30000),('Barba',15000),('Peinado',10000)]:
-  ok(req('PUT',base+'/finance/services/'+items[name]['id'],token,{'name':name,'price_cents':price,'minutes':30}))
+  ok(req('POST',base+'/finance/services',token,{'name':name,'price_cents':price,'minutes':30}),201)
+ fin=ok(req('GET',base+'/finance',token));items={s['name']:s for s in fin['services']}
  person=ok(req('POST',base+'/finance/customers',token,{'name':'Mariana Sol'}),201)
  same_name=ok(req('POST',base+'/finance/customers',token,{'name':'Mariana Sol'}),201)
  assert person['id']!=same_name['id']

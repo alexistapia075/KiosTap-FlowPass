@@ -133,15 +133,46 @@ def attach_flowpass_finance(app, connection, require_business, require_license, 
         return user
 
     def services(con,bid):
-        # Preserve the queue's configured services and their independently priced products.
-        conf=con.execute('SELECT services FROM flowpass_settings WHERE business_id=?',(bid,)).fetchone()
-        names=json.loads(conf['services']) if conf else ['Atención general']
-        existing={r['name']:dict(r) for r in con.execute('SELECT * FROM fp_services WHERE business_id=?',(bid,)).fetchall()}
-        for name in names:
-            if name not in existing:
-                sid=str(uuid4())
-                con.execute('INSERT OR IGNORE INTO fp_services(id,business_id,name,price_cents,minutes) VALUES(?,?,?,?,?)',(sid,bid,name,0,30))
-        return [dict(r) for r in con.execute('SELECT * FROM fp_services WHERE business_id=? AND enabled=1 ORDER BY name',(bid,)).fetchall() if r['name'] in names]
+        # Queue categories (for example "Atención general") are not billable
+        # products. Do not silently create $0 catalogue items when settings
+        # or the queue is viewed.
+        return [dict(r) for r in con.execute(
+            "SELECT * FROM fp_services WHERE business_id=? AND enabled=1 "
+            "AND NOT (name='Atención general' AND price_cents=0) "
+            "ORDER BY name COLLATE NOCASE",(bid,)).fetchall()]
+
+    def ensure_service_not_in_use(con,bid,sid,name):
+        # A booked appointment stores the service name as a historical
+        # snapshot and check-in verifies it against configured queue names.
+        # Renaming/removing it would strand the customer's reservation.
+        # Checked-in appointments are guarded by their active queue tickets;
+        # old completed check-ins should not block edits forever.
+        if con.execute("SELECT 1 FROM fp_appointments WHERE business_id=? AND service_id=? AND status='booked' LIMIT 1",
+                       (bid,sid)).fetchone():
+            raise HTTPException(409,'El servicio tiene citas pendientes. Termina o cancela esas citas antes de cambiar su nombre o quitarlo.')
+        if con.execute("SELECT 1 FROM flowpass_tickets WHERE business_id=? AND service=? AND status IN ('waiting','called','serving') LIMIT 1",
+                       (bid,name)).fetchone():
+            raise HTTPException(409,'Hay turnos activos con este servicio. Finalízalos antes de cambiar su nombre o quitarlo.')
+
+    def update_queue_catalog(con,bid,old_name,new_name):
+        row=con.execute('SELECT services FROM flowpass_settings WHERE business_id=?',(bid,)).fetchone()
+        if not row:return
+        names=json.loads(row['services'])
+        if old_name in names:
+            idx=names.index(old_name)
+            if new_name is None:
+                names.pop(idx)
+            else:
+                names[idx]=new_name
+        elif new_name is not None:
+            if len(names)>=12:
+                raise HTTPException(409,'La lista de turnos tiene 12 categorías. Edita la configuración de turnos antes de agregar otra.')
+            names.append(new_name)
+        if len(set(n.casefold() for n in names))!=len(names):
+            raise HTTPException(409,'El nombre ya existe como motivo de atención en turnos')
+        if not names:names=['Atención general']
+        con.execute('UPDATE flowpass_settings SET services=?,updated_at=? WHERE business_id=?',
+                    (json.dumps(names,ensure_ascii=False),now(),bid))
 
     def open_shift(con,bid):
         return con.execute('SELECT * FROM fp_shifts WHERE business_id=? AND closed_at IS NULL',(bid,)).fetchone()
@@ -365,38 +396,80 @@ def attach_flowpass_finance(app, connection, require_business, require_license, 
 
     @app.post('/api/flowpass/businesses/{bid}/finance/services',status_code=201)
     def service_add(bid:str, body:ServicePrice, request:Request):
-        user=auth(request,bid,True);name=body.name.strip()
+        user=auth(request,bid,True)
+        name=body.name.strip()
+        if name.casefold()=='atención general':
+            raise HTTPException(422,'Atención general es una categoría para turnos, no un servicio cobrable. Usa un nombre específico.')
         with connection() as con:
             con.execute('BEGIN IMMEDIATE')
-            current=services(con,bid)
-            if len(current)>=12:raise HTTPException(409,'Máximo 12 servicios')
-            if any(s['name'].casefold()==name.casefold() for s in current):raise HTTPException(409,'Servicio ya registrado')
-            if con.execute('SELECT 1 FROM fp_services WHERE business_id=? AND name=?',(bid,name)).fetchone():raise HTTPException(409,'El nombre ya se usó antes')
-            sid=str(uuid4())
-            con.execute('INSERT INTO fp_services(id,business_id,name,price_cents,minutes) VALUES(?,?,?,?,?)',(sid,bid,name,body.price_cents,body.minutes))
+            if len(services(con,bid))>=12:
+                raise HTTPException(409,'Máximo 12 servicios cobrables')
+            old=next((r for r in con.execute('SELECT * FROM fp_services WHERE business_id=?',(bid,)).fetchall()
+                      if r['name'].casefold()==name.casefold()),None)
+            if old and old['enabled']:
+                raise HTTPException(409,'Servicio ya registrado')
+            if old:
+                con.execute('UPDATE fp_services SET enabled=1,name=?,price_cents=?,minutes=? WHERE business_id=? AND id=?',
+                            (name,body.price_cents,body.minutes,bid,old['id']))
+                sid=old['id']
+            else:
+                sid=str(uuid4())
+                con.execute('INSERT INTO fp_services(id,business_id,name,price_cents,minutes) VALUES(?,?,?,?,?)',
+                            (sid,bid,name,body.price_cents,body.minutes))
             row=con.execute('SELECT * FROM flowpass_settings WHERE business_id=?',(bid,)).fetchone()
             if row:
                 names=json.loads(row['services'])
-                if name not in names:names.append(name)
-                con.execute('UPDATE flowpass_settings SET services=?,updated_at=? WHERE business_id=?',(json.dumps(names,ensure_ascii=False),now(),bid))
+                if name.casefold() in (entry.casefold() for entry in names) and name not in names:
+                    raise HTTPException(409,'La categoría de turnos ya existe con una escritura diferente')
+                if name not in names:
+                    if len(names)>=12:
+                        raise HTTPException(409,'Máximo 12 categorías de turnos. Ajusta las categorías antes de agregar un servicio.')
+                    names.append(name)
+                    con.execute('UPDATE flowpass_settings SET services=?,updated_at=? WHERE business_id=?',
+                                (json.dumps(names,ensure_ascii=False),now(),bid))
             else:
                 con.execute('INSERT INTO flowpass_settings(business_id,enabled,business_type,service_minutes,stations,services,updated_at) VALUES (?,?,?,?,?,?,?)',
                             (bid,0,'general',15,1,json.dumps(['Atención general',name],ensure_ascii=False),now()))
-            audit(con,bid,user['id'],'flowpass_service_added',{'name':name,'price_cents':body.price_cents})
+            audit(con,bid,user['id'],'flowpass_service_added',{'id':sid,'name':name,'price_cents':body.price_cents})
             return {'id':sid}
 
     @app.put('/api/flowpass/businesses/{bid}/finance/services/{sid}')
     def service_update(bid:str,sid:str,body:ServicePrice,request:Request):
         user=auth(request,bid,True)
+        name=body.name.strip()
+        if name.casefold()=='atención general':
+            raise HTTPException(422,'Atención general solo es una categoría de la fila.')
         with connection() as con:
             con.execute('BEGIN IMMEDIATE')
-            old=con.execute('SELECT * FROM fp_services WHERE id=? AND business_id=?',(sid,bid)).fetchone()
-            if not old:raise HTTPException(404,'Servicio inexistente')
-            if body.name.strip()!=old['name']:
-                raise HTTPException(422,'Para renombrar, usa la configuración de turnos; aquí solo se modifican precios y duración')
-            con.execute('UPDATE fp_services SET price_cents=?,minutes=? WHERE id=? AND business_id=?',(body.price_cents,body.minutes,sid,bid))
-            audit(con,bid,user['id'],'flowpass_service_priced',{'service_id':sid,'price_cents':body.price_cents})
-        return {'ok':True}
+            old=con.execute('SELECT * FROM fp_services WHERE id=? AND business_id=? AND enabled=1',(sid,bid)).fetchone()
+            if not old:
+                raise HTTPException(404,'Servicio inexistente o desactivado')
+            renamed=name!=old['name']
+            if renamed:
+                clash=next((r for r in con.execute('SELECT id,name FROM fp_services WHERE business_id=? AND id!=?',(bid,sid))
+                            if r['name'].casefold()==name.casefold()),None)
+                if clash:raise HTTPException(409,'Ya existe un servicio con ese nombre')
+                ensure_service_not_in_use(con,bid,sid,old['name'])
+                update_queue_catalog(con,bid,old['name'],name)
+            con.execute('UPDATE fp_services SET name=?,price_cents=?,minutes=? WHERE id=? AND business_id=?',
+                        (name,body.price_cents,body.minutes,sid,bid))
+            audit(con,bid,user['id'],'flowpass_service_updated',
+                  {'service_id':sid,'old_name':old['name'],'name':name,'price_cents':body.price_cents,'minutes':body.minutes})
+        return {'ok':True,'id':sid}
+
+    @app.delete('/api/flowpass/businesses/{bid}/finance/services/{sid}')
+    def service_disable(bid:str,sid:str,request:Request):
+        user=auth(request,bid,True)
+        with connection() as con:
+            con.execute('BEGIN IMMEDIATE')
+            old=con.execute('SELECT * FROM fp_services WHERE id=? AND business_id=? AND enabled=1',(sid,bid)).fetchone()
+            if not old:raise HTTPException(404,'Servicio inexistente o ya desactivado')
+            ensure_service_not_in_use(con,bid,sid,old['name'])
+            con.execute('UPDATE fp_services SET enabled=0 WHERE id=? AND business_id=?',(sid,bid))
+            update_queue_catalog(con,bid,old['name'],None)
+            audit(con,bid,user['id'],'flowpass_service_disabled',{'service_id':sid,'name':old['name']})
+        # Retain historical sale and appointment snapshots. No DELETE on fp_sales.
+        return {'ok':True,'id':sid,'disabled':True}
 
     @app.post('/api/flowpass/businesses/{bid}/finance/shift/open')
     def shift_open(bid:str,body:ShiftOpen,request:Request):

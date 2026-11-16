@@ -14,7 +14,7 @@ c = TestClient(app)
 panel = c.get('/flowpass-panel')
 assert panel.status_code == 200
 assert 'fp-ui-v34 fp34-home-mode' in panel.text
-assert 'FLOWPASS · SIMPLE V36' in panel.text
+assert 'FLOWPASS · SIMPLE V37' in panel.text
 assert 'id="fp34-dashboard"' in panel.text
 for path, media in (
     ('/flowpass_simple_v34.css', 'text/css'),

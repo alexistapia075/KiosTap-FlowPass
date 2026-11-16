@@ -253,7 +253,7 @@ def attach_flowpass_appointments(app,connection,require_business,require_license
             if body.day.weekday() not in json.loads(pro['days_json']):
                 raise HTTPException(409,'El profesional no trabaja ese día')
             svc=db.execute('SELECT * FROM fp_services WHERE business_id=? AND id=? AND enabled=1',(bid,body.service_id)).fetchone()
-            if not svc:raise HTTPException(422,'Servicio no disponible')
+            if not svc or (svc['name']=='Atención general' and svc['price_cents']==0):raise HTTPException(422,'Servicio no disponible')
             duration=int(svc['minutes'])
             if duration<1 or duration>240:raise HTTPException(422,'Duración inválida')
             end_local=start_local+timedelta(minutes=duration)

@@ -22,8 +22,7 @@ with TestClient(server.app) as c:
  ok(req('PUT',f'/platform/businesses/{bid}/flowpass-license',admin['token'],{'active':True,'paid_until':until,'payment_reference':'V022'}))
  ok(req('PUT',f'/platform/businesses/{bid}',admin['token'],{'active':True,'subscription':'flowpass_only'}))
  ok(req('PUT',base+'/settings',tok,{'enabled':True,'business_type':'barbershop','service_minutes':30,'stations':2,'services':['Corte']}))
- sid=ok(req('GET',base+'/finance',tok))['services'][0]['id']
- ok(req('PUT',base+'/finance/services/'+sid,tok,{'name':'Corte','minutes':30,'price_cents':25000}))
+ sid=ok(req('POST',base+'/finance/services',tok,{'name':'Corte','minutes':30,'price_cents':25000}),201)['id']
  pid=ok(req('POST',base+'/appointments/professionals',tok,{'name':'Sol','days':[0,1,2,3,4,5,6],'opens':'09:00','closes':'20:00'}),201)['id']
  day=(datetime.now(ZoneInfo('America/Mexico_City'))+timedelta(days=2)).date().isoformat()
  path='/flowpass/public/remind22-a/booking'

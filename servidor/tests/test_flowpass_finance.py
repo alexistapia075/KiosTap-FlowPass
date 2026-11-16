@@ -29,8 +29,9 @@ with TestClient(server.app) as c:
  assert req('GET',base,other_token).status_code==403
  f=ok(req('GET',base,token))
  assert not f['shift'] and f['totals']['net_cents']==0
- assert len(f['services'])==1
- srv=f['services'][0]
+ assert f['services']==[], 'La categoría de turnos no debe crear un servicio cobrable'
+ created=ok(req('POST',base+'/services',token,{'name':'Corte','price_cents':0,'minutes':25}),201)
+ srv=next(s for s in ok(req('GET',base,token))['services'] if s['id']==created['id'])
  charge={'service_id':srv['id'],'customer':'Mara','ticket_id':None,'method':'cash','received_cents':40000,'client_key':'unique-charge-one-001'}
  assert req('POST',base+'/charges',token,charge).status_code==409
  # Cannot charge an unpriced service. Cashier cannot define prices.
