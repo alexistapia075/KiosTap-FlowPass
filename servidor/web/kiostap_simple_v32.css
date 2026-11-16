@@ -486,12 +486,12 @@ body.kt-simple-v32 #app > .kt-integrated-shell .topbar-actions :is(#kt-v4-sound-
 
 /* V40 — Mobile contrast is stateful: active means deep green, not faint mint.
    Global prismatic controls may not override these operation-critical labels. */
-body[data-kt-surface="operator"].kt-simple-v32 #app > .kt-integrated-shell .mobile-bottom{
+body[data-kt-surface="operator"].kt-simple-v32 #app .mobile-bottom{
  border:1px solid rgba(52,112,81,.22)!important;
  background:rgba(248,255,250,.97)!important;
  box-shadow:0 -8px 32px rgba(26,91,58,.09),inset 0 1px #fff!important;
 }
-body[data-kt-surface="operator"].kt-simple-v32 #app > .kt-integrated-shell .mobile-bottom button[data-op="nav"]{
+body[data-kt-surface="operator"].kt-simple-v32 #app .mobile-bottom button[data-op="nav"]{
  background:linear-gradient(145deg,rgba(255,255,255,.97),rgba(224,245,233,.92))!important;
  border:1px solid #badbc8!important;
  box-shadow:inset 0 1px #fff,0 3px 9px rgba(16,81,49,.075)!important;
@@ -502,18 +502,18 @@ body[data-kt-surface="operator"].kt-simple-v32 #app > .kt-integrated-shell .mobi
  filter:none!important;
  font-weight:790!important;
 }
-body[data-kt-surface="operator"].kt-simple-v32 #app > .kt-integrated-shell .mobile-bottom button[data-op="nav"] :is(span,.ico){
+body[data-kt-surface="operator"].kt-simple-v32 #app .mobile-bottom button[data-op="nav"] :is(span,.ico){
  color:inherit!important;-webkit-text-fill-color:inherit!important;
  text-shadow:none!important;opacity:1!important;filter:none!important;
 }
-body[data-kt-surface="operator"].kt-simple-v32 #app > .kt-integrated-shell .mobile-bottom button[data-op="nav"].active{
+body[data-kt-surface="operator"].kt-simple-v32 #app .mobile-bottom button[data-op="nav"].active{
  background:linear-gradient(135deg,#104e39,#176f50 70%,#248460)!important;
  border-color:#2b8b62!important;
  box-shadow:0 7px 15px rgba(10,88,53,.23),inset 0 1px rgba(255,255,255,.22)!important;
  color:#fff!important;
  -webkit-text-fill-color:#fff!important;
 }
-body[data-kt-surface="operator"].kt-simple-v32 #app > .kt-integrated-shell .mobile-bottom button[data-op="nav"].active :is(span,.ico){
+body[data-kt-surface="operator"].kt-simple-v32 #app .mobile-bottom button[data-op="nav"].active :is(span,.ico){
  color:#fff!important;-webkit-text-fill-color:#fff!important;
 }
 body[data-kt-surface="operator"].kt-simple-v32 #page-content .quick-category-row{
@@ -542,7 +542,7 @@ body[data-kt-surface="operator"].kt-simple-v32 #page-content .quick-category-chi
  color:#fff!important;-webkit-text-fill-color:#fff!important;
 }
 body[data-kt-surface="operator"].kt-simple-v32 #page-content .quick-category-chip[data-op="order-category"]:focus-visible,
-body[data-kt-surface="operator"].kt-simple-v32 #app > .kt-integrated-shell .mobile-bottom button[data-op="nav"]:focus-visible{
+body[data-kt-surface="operator"].kt-simple-v32 #app .mobile-bottom button[data-op="nav"]:focus-visible{
  outline:3px solid #24a77b!important;outline-offset:3px!important;
 }
 /* High-contrast inline actions, not pale disabled-looking mint buttons. */
@@ -556,7 +556,7 @@ body[data-kt-surface="operator"].kt-simple-v32 #page-content .quick-order button
  opacity:.58!important;cursor:not-allowed!important;
 }
 @media(max-width:760px){
- body[data-kt-surface="operator"].kt-simple-v32 #app > .kt-integrated-shell .mobile-bottom button[data-op="nav"]{
+ body[data-kt-surface="operator"].kt-simple-v32 #app .mobile-bottom button[data-op="nav"]{
   font-size:11px!important;
   min-height:61px!important;
   padding:7px 3px!important;
