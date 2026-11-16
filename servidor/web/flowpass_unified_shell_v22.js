@@ -13,6 +13,7 @@
  function start(){
   if(document.body?.dataset.ktSurface!=='flowpass-operator')return;
   const body=document.body;
+  const simplified=body.classList.contains('fp-ui-v34');
   const sidebar=document.getElementById('fp21-sidebar');
   const openBtn=document.getElementById('fp21-menu-toggle');
   const closeBtn=document.getElementById('fp21-close');
@@ -66,6 +67,24 @@
    if(signature===lastSignature)return;
    lastSignature=signature;
    nav.replaceChildren();
+   let primaryGroup=null,extraGroup=null,extraItems=null;
+   if(simplified){
+    const home=document.createElement('button');
+    home.type='button';home.className='fp34-nav-home';home.textContent='⌂  Inicio';
+    home.addEventListener('click',()=>{
+      window.dispatchEvent(new Event('fp34-home'));
+      toggle(false,true);
+    });
+    nav.append(home);
+    primaryGroup=document.createElement('div');primaryGroup.className='fp34-nav-primary';
+    const heading=document.createElement('span');heading.className='fp34-nav-heading';heading.textContent='OPERACIÓN DIARIA';
+    primaryGroup.append(heading);nav.append(primaryGroup);
+    extraGroup=document.createElement('details');extraGroup.className='fp34-nav-more';
+    const summary=document.createElement('summary');summary.textContent='Más herramientas';
+    extraGroup.append(summary);
+    extraItems=document.createElement('div');extraItems.className='fp34-nav-extra';
+    extraGroup.append(extraItems);
+   }
    if(!available.length){
     const text=document.createElement('span');text.className='fp22-nav-loading';
     text.textContent='Tus módulos aparecerán al iniciar sesión.';
@@ -92,9 +111,13 @@
       workspace?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
      });
     });
-    nav.append(button);
+    if(simplified){
+      const target=['turnos','agenda','cobrar'].includes(source.dataset.finTab)?primaryGroup:extraItems;
+      target.append(button);
+    }else nav.append(button);
    }
-   if(sectionLabel)sectionLabel.textContent=active.textContent.trim()||'Vista general';
+   if(simplified && extraItems.childElementCount)nav.append(extraGroup);
+   if(sectionLabel)sectionLabel.textContent=simplified&&body.classList.contains('fp34-home-mode')?'Inicio':active.textContent.trim()||'Vista general';
   }
   function schedule(){if(scheduled)return;scheduled=true;requestAnimationFrame(sync);}
   if(originalNav){
