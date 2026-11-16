@@ -107,6 +107,13 @@
      actual.click();
      toggle(false,true);
      requestAnimationFrame(()=>{
+      if(simplified){
+       // The V34 sidebar could auto-scroll users to the *bottom* of a long
+       // Turnos screen. Always open the module at the start instead.
+       window.scrollTo(0,0);
+       requestAnimationFrame(()=>window.scrollTo(0,0));
+       return;
+      }
       const workspace=document.getElementById(source.dataset.finTab==='turnos'?'fp-queue-workspace':'fp-fin-workspace');
       workspace?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
      });
