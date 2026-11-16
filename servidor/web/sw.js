@@ -1,6 +1,6 @@
 /* Public fallback only. Never cache authenticated APIs, orders or booking receipts. */
-const CACHE='kiostap-static-v043';
-const FILES=['/sin-conexion','/offline.js','/manifest.webmanifest','/icon-192.png','/icon-512.png'];
+const CACHE='kiostap-static-v040-brand';
+const FILES=['/sin-conexion','/offline.js','/manifest.webmanifest','/kiostap-icon-192.png','/kiostap-icon-512.png','/kiostap-icon-maskable-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const key of await caches.keys()){if(key.startsWith('kiostap-static-')&&key!==CACHE)await caches.delete(key)}await self.clients.claim()})()));
 self.addEventListener('fetch',e=>{

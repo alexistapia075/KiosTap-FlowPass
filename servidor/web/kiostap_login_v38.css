@@ -298,3 +298,40 @@
  #app .kt38-auth-page :is(.kt38-submit,.auth-input){transition:none!important;transform:none!important}
  #app .kt38-auth-page::before,#app .kt38-auth-page::after{filter:none;opacity:.3}
 }
+
+/* V40: the official existing KiosTap graphic replaces the placeholder star. */
+#app .kt38-auth-page .kt38-brand-icon{
+ overflow:hidden!important;
+ border:1px solid rgba(255,255,255,.84)!important;
+ padding:4px!important;
+ background:linear-gradient(145deg,#ffffff,#def9e8)!important;
+ box-shadow:0 8px 17px rgba(15,96,68,.13),inset 0 1px #fff!important;
+}
+#app .kt38-auth-page .kt38-brand-icon img{
+ display:block!important;
+ width:100%!important;height:100%!important;
+ max-width:none!important;max-height:none!important;
+ object-fit:contain!important;object-position:center!important;
+ border-radius:10px!important;
+ filter:none!important;opacity:1!important;
+}
+
+/* V40 mobile secondary actions: no washed-out text behind iOS browser chrome. */
+#app .kt38-auth-page .cloud-login-extra > :is(button,a).btn{
+ background:linear-gradient(135deg,#fff,#f0fbf5)!important;
+ border:1px solid #b6d8c5!important;
+ color:#194b38!important;
+ -webkit-text-fill-color:#194b38!important;
+ opacity:1!important;filter:none!important;text-shadow:none!important;
+ box-shadow:0 5px 15px rgba(22,93,59,.085)!important;
+ font-weight:780!important;
+}
+#app .kt38-auth-page .cloud-login-extra > :is(button,a).btn:focus-visible{
+ outline:3px solid #288e6c!important;outline-offset:3px!important;
+}
+@media(max-width:480px){
+ #app .kt38-auth-page{padding-bottom:calc(82px + env(safe-area-inset-bottom))!important;}
+ #app .kt38-auth-page .cloud-login-extra > :is(button,a).btn{
+   min-height:47px!important;font-size:13px!important;
+ }
+}
