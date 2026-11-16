@@ -1680,7 +1680,13 @@ def cloud():return FileResponse(WEB/'premium_online.html',headers={'Cache-Contro
 
 @app.get('/simple')
 def simple_workspace():
-    # Same authenticated application and server APIs; opt-in frontend selection only.
+    # KiosTap Simple is the production default, also served from / and /cloud.
+    return FileResponse(WEB/'premium_online.html',headers={'Cache-Control':'no-store, max-age=0, must-revalidate'})
+
+@app.get('/classic')
+def classic_workspace():
+    # Emergency compatibility view only. Not linked from the daily workflow.
+    # Uses the same API, data and permissions; never creates another tenant.
     return FileResponse(WEB/'premium_online.html',headers={'Cache-Control':'no-store, max-age=0, must-revalidate'})
 
 @app.get('/kiostap_simple_v32.css')
