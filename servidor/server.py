@@ -1678,6 +1678,15 @@ def root():return FileResponse(WEB/'premium_online.html',headers={'Cache-Control
 @app.get('/cloud')
 def cloud():return FileResponse(WEB/'premium_online.html',headers={'Cache-Control':'no-store, max-age=0, must-revalidate'})
 
+@app.get('/simple')
+def simple_workspace():
+    # Same authenticated application and server APIs; opt-in frontend selection only.
+    return FileResponse(WEB/'premium_online.html',headers={'Cache-Control':'no-store, max-age=0, must-revalidate'})
+
+@app.get('/kiostap_simple_v32.css')
+def kiostap_simple_v32_css():
+    return FileResponse(WEB/'kiostap_simple_v32.css',media_type='text/css',headers={'Cache-Control':'public, max-age=300'})
+
 @app.get('/kiostap_prismatic_phase1.css')
 def kiostap_prismatic_phase1_css():
     return FileResponse(WEB/'kiostap_prismatic_phase1.css',media_type='text/css',
