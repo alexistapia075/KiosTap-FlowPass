@@ -58,7 +58,7 @@ assert(ownerHome.includes('Negocio &lt;prueba&gt;'));
 assert(!ownerHome.includes('Negocio <prueba>'));
 assert(ownerHome.includes('<details class="kt32-more">'));
 const waiter=make('waiter',['services','orders','history']);
-assert.deepEqual(waiter.nav().map(x=>x[0]),['services','orders','catalog','history']);
+assert.deepEqual(waiter.nav().map(x=>x[0]),['services','orders','history']);
 assert(!waiter.simpleHomePage().includes('data-page="cashier"'));
 assert(!waiter.simpleHomePage().includes('data-page="staff"'));
 const kitchen=make('kitchen',['services','kitchen']);
