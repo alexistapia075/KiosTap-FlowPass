@@ -11,7 +11,7 @@ const effects=read('web/visual_experience_v3.js');
 const server=read('server.py');
 new Function(js);
 new Function(effects);
-assert(html.includes('/premium_online.js?v=20261116-login-v38'));
+assert(html.includes('/premium_online.js?v=20261116-simple-v39'));
 assert(html.includes('/kiostap_login_v38.css?v=38'));
 assert(html.includes('/visual_experience_v3.js?v=38-login'));
 assert(server.includes("@app.get('/kiostap_login_v38.css')"));
