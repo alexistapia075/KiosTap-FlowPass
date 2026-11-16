@@ -1069,6 +1069,11 @@ document.addEventListener('keydown',event=>{
 async function handler(node){const op=node.dataset.op,id=node.dataset.id;
  if(op==='close-modal'||op==='dismiss'){closeModal();return}
  if(op==='auth-toggle'){state.registration=!state.registration;displayAuth();return}
+ if(op==='auth-password-toggle'){
+  const input=document.querySelector('#login-form input[name="password"]');
+  if(input){const visible=input.type==='password';input.type=visible?'text':'password';node.setAttribute('aria-pressed',String(visible));node.setAttribute('aria-label',visible?'Ocultar contraseña':'Mostrar contraseña');node.title=visible?'Ocultar contraseña':'Mostrar contraseña';}
+  return;
+ }
  if(op==='auth-guest'){notice('Solicita al restaurante su código QR para abrir el menú de clientes.');return}
  if(op==='offline-prepare'){
  if(state.role!=='owner'||!state.modules?.orders?.enabled)throw Error('No autorizado');
@@ -1185,7 +1190,7 @@ async function handler(node){const op=node.dataset.op,id=node.dataset.id;
 const instantOps=new Set([
  'nav','show-menu','hide-menu','close-modal','dismiss','business-picker',
  'order-category','simple-filter','cart-toggle','cart-close','expand','qty-up','qty-down',
- 'auth-toggle','auth-guest','guest','flowpass-open','open-orders',
+ 'auth-toggle','auth-password-toggle','auth-guest','guest','flowpass-open','open-orders',
  'staff-tab-active','staff-tab-archived','new-product','edit-product','menu-import-open','menu-import-template','menu-visual-add','menu-visual-mark-reviewed',
  'staff-add','staff-permissions','staff-reset','change-password',
  'open-shift','close-shift','refund','platform-new'
