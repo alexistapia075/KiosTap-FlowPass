@@ -26,9 +26,8 @@ with TestClient(server.app) as c:
   ok(req('PUT',f'/platform/businesses/{bid}',plat['token'],{'active':True,'subscription':'flowpass_only'}))
   base=f'/flowpass/businesses/{bid}'
   ok(req('PUT',base+'/settings',x['token'],{'enabled':True,'business_type':'barbershop','service_minutes':30,'stations':2,'services':['Corte']}))
-  finance=ok(req('GET',base+'/finance',x['token']))
-  service=finance['services'][0]
-  ok(req('PUT',base+'/finance/services/'+service['id'],x['token'],{'name':'Corte','minutes':30,'price_cents':35000}))
+  created=ok(req('POST',base+'/finance/services',x['token'],{'name':'Corte','minutes':30,'price_cents':35000}),201)
+  service=next(x for x in ok(req('GET',base+'/finance',x['token']))['services'] if x['id']==created['id'])
   pro=ok(req('POST',base+'/appointments/professionals',x['token'],{'name':'Valeria','days':[0,1,2,3,4,5,6],'opens':'09:00','closes':'19:00','active':True}),201)
   x['service_id']=service['id'];x['pro_id']=pro['id']
  day=(datetime.now(ZoneInfo('America/Mexico_City'))+timedelta(days=2)).date().isoformat()
