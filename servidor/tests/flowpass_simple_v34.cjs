@@ -38,7 +38,7 @@ assert(html.includes('class="fp34-settings-panel"')&&html.includes('class="fp34-
 assert(sounds.includes("document.querySelector('body.fp-ui-v34 .fp34-sound-slot')"),'Sound inside options');
 for(const id of ['refresh','business','status','settings','queue','call','board','license','auth']){
  const reg=new RegExp('id="'+id+'"','g');
- assert.equal((html.match(reg)||[]).length,1,'Missing or duplicate '#id);
+ assert.equal((html.match(reg)||[]).length,1,'Missing or duplicate '+id);
 }
 assert(html.includes("finNav.addEventListener('click'"),'Original queue/booking/payment tab controller remains');
 assert(html.includes("api('/flowpass/businesses/'"),'Existing data service preserved');
