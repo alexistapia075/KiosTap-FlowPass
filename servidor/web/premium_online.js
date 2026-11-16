@@ -459,7 +459,9 @@ document.addEventListener('keydown',e=>{
 const mobileCartBreakpoint=window.matchMedia('(max-width: 760px)');
 if(mobileCartBreakpoint.addEventListener)mobileCartBreakpoint.addEventListener('change',()=>{if(state.token&&state.page==='orders')render()});
 else if(mobileCartBreakpoint.addListener)mobileCartBreakpoint.addListener(()=>{if(state.token&&state.page==='orders')render()});
-function render(){document.body.classList.toggle('kt-simple-v32',SIMPLE_MODE);if(!state.token){document.getElementById('kt-mobile-cart-portal-v25')?.remove();document.body.classList.remove('kt-mobile-cart-open-v25');displayAuth();return;}const orderScroll=$('#app')?.dataset.page==='orders'&&state.page==='orders'?window.scrollY:null;const sidebarScroll=$('#kt-business-sidebar')?.scrollTop??0;const b=business();const selectedBrand=/^#[0-9a-fA-F]{6}$/.test(b.color||'')?b.color:'#177b62';document.documentElement.style.setProperty('--brand',selectedBrand);globalThis.KiosTapBrand?.apply(selectedBrand);document.body.dataset.role=state.role;
+function render(){document.body.classList.toggle('kt-simple-v32',SIMPLE_MODE);
+ const simpleMoreOpen=SIMPLE_MODE&&state.page==='services'&&!!document.querySelector('.kt32-more[open]');
+ if(!state.token){document.getElementById('kt-mobile-cart-portal-v25')?.remove();document.body.classList.remove('kt-mobile-cart-open-v25');displayAuth();return;}const orderScroll=$('#app')?.dataset.page==='orders'&&state.page==='orders'?window.scrollY:null;const sidebarScroll=$('#kt-business-sidebar')?.scrollTop??0;const b=business();const selectedBrand=/^#[0-9a-fA-F]{6}$/.test(b.color||'')?b.color:'#177b62';document.documentElement.style.setProperty('--brand',selectedBrand);globalThis.KiosTapBrand?.apply(selectedBrand);document.body.dataset.role=state.role;
   if(!allowedPages().includes(state.page))state.page='services';const ns=nav();
   $('#app').innerHTML=`<div class="app kt-integrated-shell"><div class="backdrop ${state.mobile?'show':''}" data-op="hide-menu" aria-hidden="true"></div><aside id="kt-business-sidebar" class="sidebar ${state.mobile?'open':''}" aria-label="Menú de navegación de KiosTap" aria-hidden="${!state.mobile}" ${state.mobile?'':'inert'}>
     <div class="logo"><img class="logo-mark" src="/kiostap-logo-official-64.png?v=2" alt="Logo oficial de KiosTap" width="42" height="42" style="object-fit:cover;border-radius:13px"><div><div class="logo-title">KiosTap</div><div class="logo-sub">Business Studio · ${SIMPLE_MODE?'Simple V32':'V31'}</div></div><button type="button" class="kt-drawer-close" data-op="hide-menu" aria-label="Cerrar menú" title="Cerrar menú">×</button></div>
@@ -477,6 +479,7 @@ function render(){document.body.classList.toggle('kt-simple-v32',SIMPLE_MODE);if
   // Rebuilding a desktop page must not jump the independent sidebar back to the top.
   const nextSidebar=$('#kt-business-sidebar');if(nextSidebar)nextSidebar.scrollTop=sidebarScroll;
   $('#app').dataset.page=state.page;
+  if(simpleMoreOpen)document.querySelector('.kt32-more')?.setAttribute('open','');
   syncMobileCartPortal();
   if(orderScroll!==null)window.scrollTo(0,orderScroll);
   connectionIndicator();
