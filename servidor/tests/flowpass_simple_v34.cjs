@@ -46,7 +46,7 @@ assert(css.includes('position:relative!important;top:auto!important'), 'No overl
 assert(css.includes('-webkit-text-fill-color:#184b38!important'), 'Safari readable dark ink');
 assert(css.includes('button.fp34-action.fp34-action-primary strong'), 'Dark primary action remains white text');
 const globalFX=fs.readFileSync(path.join(web,'visual_experience_v3.js'),'utf8');
-assert(globalFX.includes("el.closest('.kt32-home,#fp34-dashboard')"), 'Global glass must exclude FlowPass dashboard');
+assert(globalFX.includes("el.closest('.kt32-home,#fp34-dashboard,.fp36-ready-state,.fp36-extras,.fp36-cash-more,.fp36-review')"), 'Global glass must exclude FlowPass dashboard and new payment controls');
 assert(sounds.includes("document.querySelector('body.fp-ui-v34 .fp34-sound-slot')"),'Sound inside options');
 for(const id of ['refresh','business','status','settings','queue','call','board','license','auth']){
  const reg=new RegExp('id="'+id+'"','g');
