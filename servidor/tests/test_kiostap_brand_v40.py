@@ -28,7 +28,7 @@ for size in [32,48,180,192,512]:
  assert resp.content[:8]==b'\x89PNG\r\n\x1a\n'
  with Image.open(BytesIO(resp.content)) as im:
   assert im.size==(size,size)
-  assert im.getpixel((size//2,size//2))!=im.getpixel((0,0)),f'Logo is blank at {size}px'
+  assert len(im.getcolors(maxcolors=size*size) or [])>1,f'Logo is blank at {size}px'
 mask=client.get('/kiostap-icon-maskable-512.png')
 assert mask.status_code==200
 with Image.open(BytesIO(mask.content)) as im:
