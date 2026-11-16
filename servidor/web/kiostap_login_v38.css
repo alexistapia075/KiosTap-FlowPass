@@ -298,3 +298,20 @@
  #app .kt38-auth-page :is(.kt38-submit,.auth-input){transition:none!important;transform:none!important}
  #app .kt38-auth-page::before,#app .kt38-auth-page::after{filter:none;opacity:.3}
 }
+
+/* V40: the official existing KiosTap graphic replaces the placeholder star. */
+#app .kt38-auth-page .kt38-brand-icon{
+ overflow:hidden!important;
+ border:1px solid rgba(255,255,255,.84)!important;
+ padding:4px!important;
+ background:linear-gradient(145deg,#ffffff,#def9e8)!important;
+ box-shadow:0 8px 17px rgba(15,96,68,.13),inset 0 1px #fff!important;
+}
+#app .kt38-auth-page .kt38-brand-icon img{
+ display:block!important;
+ width:100%!important;height:100%!important;
+ max-width:none!important;max-height:none!important;
+ object-fit:contain!important;object-position:center!important;
+ border-radius:10px!important;
+ filter:none!important;opacity:1!important;
+}
