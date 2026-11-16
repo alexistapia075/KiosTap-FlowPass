@@ -503,12 +503,32 @@ function refreshOrderCatalog(){
  const grid=$('#quick-order-products');if(grid)grid.innerHTML=orderProductsMarkup();
  const row=$('#order-category-row');row?.querySelectorAll('button[data-op="order-category"]').forEach(btn=>{const selected=btn.dataset.category===state.orderCategory;btn.classList.toggle('selected',selected);btn.setAttribute('aria-pressed',String(selected));});
 }
+/* Fast cart updates in /simple: preserve search focus, scroll and product cards.
+   No API writes, no order side effects. A missing DOM falls back to full render. */
+function cartLinesHTML(){return state.cart.length?state.cart.map((l,i)=>`<div class="cloud-cart-line"><div class="cart-line-body"><strong>${esc(l.name)}</strong><div class="quick-cart-qty"><button type="button" data-op="cart-qty" data-index="${i}" data-delta="-1" aria-label="Restar uno de ${esc(l.name)}" ${state.pendingSubmission||l.quantity===1?'disabled':''}>−</button><span aria-label="${l.quantity} unidades">${l.quantity}</span><button type="button" data-op="cart-qty" data-index="${i}" data-delta="1" aria-label="Agregar uno de ${esc(l.name)}" ${state.pendingSubmission||l.quantity>=99?'disabled':''}>＋</button></div><small style="display:block;color:#839786">${esc(l.extras.map(x=>x.name).join(' · '))}${l.note?' · '+esc(l.note):''}</small></div><div class="cart-line-right"><strong>${mxn(l.subtotal)}</strong><button class="link-btn red" data-op="remove" data-index="${i}" ${state.pendingSubmission?'disabled':''}>Quitar</button></div></div>`).join(''):blank('🛒','Carrito vacío','Elige tus productos favoritos.');}
+function refreshCartUI(){
+ if(!SIMPLE_MODE||state.page!=='orders')return render();
+ const cart=document.getElementById('quick-order-cart');
+ const bar=document.querySelector('.quick-order-bar');
+ const lines=cart?.querySelector('.cart-lines');
+ if(!cart||!bar||!lines)return render();
+ lines.innerHTML=cartLinesHTML();
+ const total=cart.querySelector('.cart-total .total-row strong');
+ if(total)total.textContent=mxn(totalCart());
+ const checkout=cart.querySelector('.checkout-btn');
+ if(checkout)checkout.disabled=!(state.cart.length&&!state.offline&&!state.pendingSubmission);
+ const count=state.cart.reduce((sum,item)=>sum+item.quantity,0);
+ const bubble=bar.querySelector('span'),amount=bar.querySelector('strong');
+ if(bubble)bubble.textContent='🛒 '+count;
+ if(amount)amount.textContent=mxn(totalCart())+' · Ver carrito ↑';
+ bar.setAttribute('aria-label','Ver carrito: '+count+' artículos, '+mxn(totalCart()));
+}
 function ordersPage(){if(!can('owner','platform','waiter'))return pageHeader('PEDIDOS · CONSULTA','Tomar pedidos','Este empleado puede consultar órdenes; solo el dueño crea pedidos desde este módulo.')+'<div class="cloud-card-list">'+(state.orders.map(o=>orderCard(o,'read')).join('')||blank('◌','Sin pedidos','No hay pedidos para consultar.'))+'</div>';
  const b=business();return pageHeader('TOMA DE PEDIDOS','Nuevo pedido','Agrega con un toque o entra a Opciones para personalizar. El servidor verifica los precios.',`<button class="btn btn-light" data-op="guest">♢ Abrir menú QR</button>`)+
  `${pendingNotice()}`+
  `${state.offline?'<div class="cloud-alert">⚠️ Sin conexión. El borrador se conserva si el navegador permite almacenamiento; no se enviará ninguna orden.</div>':''}`+
  `<div class="cloud-menu-grid quick-order" id="quick-order"><section class="quick-order-catalog"><div class="quick-order-heading"><strong>Productos</strong><span>Pulsa ＋ para agregar</span></div><div class="order-tools"><div class="search"><span class="search-icon">⌕</span><input id="product-search" type="search" placeholder="Buscar producto o categoría..." autocomplete="off" value="${esc(state.search)}"></div></div><div class="quick-category-row" id="order-category-row">${orderCategories().map(c=>`<button type="button" class="quick-category-chip ${state.orderCategory===c?'selected':''}" data-op="order-category" data-category="${esc(c)}" aria-pressed="${state.orderCategory===c}">${esc(c||'Todos')}</button>`).join('')}</div><div class="product-grid" id="quick-order-products">${orderProductsMarkup()}</div></section>
- <aside class="card cart quick-order-cart ${state.cartOpen?'is-open':''}" id="quick-order-cart" aria-label="Resumen del pedido"><div class="cart-title"><div><h3>🛒 Pedido actual</h3><p>Guardado automáticamente hasta confirmar.</p></div><button class="quick-cart-close" type="button" data-op="cart-close">Cerrar ✕</button></div><div class="cart-lines">${state.cart.length?state.cart.map((l,i)=>`<div class="cloud-cart-line"><div class="cart-line-body"><strong>${esc(l.name)}</strong><div class="quick-cart-qty"><button type="button" data-op="cart-qty" data-index="${i}" data-delta="-1" aria-label="Restar uno de ${esc(l.name)}" ${state.pendingSubmission||l.quantity===1?'disabled':''}>−</button><span aria-label="${l.quantity} unidades">${l.quantity}</span><button type="button" data-op="cart-qty" data-index="${i}" data-delta="1" aria-label="Agregar uno de ${esc(l.name)}" ${state.pendingSubmission||l.quantity>=99?'disabled':''}>＋</button></div><small style="display:block;color:#839786">${esc(l.extras.map(x=>x.name).join(' · '))}${l.note?' · '+esc(l.note):''}</small></div><div class="cart-line-right"><strong>${mxn(l.subtotal)}</strong><button class="link-btn red" data-op="remove" data-index="${i}" ${state.pendingSubmission?'disabled':''}>Quitar</button></div></div>`).join(''):blank('🛒','Carrito vacío','Elige tus productos favoritos.')}</div>
+ <aside class="card cart quick-order-cart ${state.cartOpen?'is-open':''}" id="quick-order-cart" aria-label="Resumen del pedido"><div class="cart-title"><div><h3>🛒 Pedido actual</h3><p>Guardado automáticamente hasta confirmar.</p></div><button class="quick-cart-close" type="button" data-op="cart-close">Cerrar ✕</button></div><div class="cart-lines">${cartLinesHTML()}</div>
  <button class="btn btn-light" data-op="cart-reprice" ${state.pendingSubmission||state.offline?'disabled':''}>Actualizar precios del carrito</button><div class="cart-service"><div class="cart-label"><strong>Tipo de servicio</strong></div><div class="service-switch"><button class="${state.mode==='here'?'selected':''}" data-op="mode" data-mode="here" ${state.pendingSubmission?'disabled':''}>🍽️ Comer aquí</button><button class="${state.mode==='takeout'?'selected':''}" data-op="mode" data-mode="takeout" ${state.pendingSubmission?'disabled':''}>🥡 Para llevar</button></div><label class="customer-label" for="order-table">Mesa</label><select class="customer-input" id="order-table" ${state.mode!=='here'||state.pendingSubmission?'disabled':''}><option value="">Sin mesa</option>${state.tables.filter(t=>t.active).map(t=>`<option value="${esc(t.id)}" ${state.tableId===t.id?'selected':''}>${esc(t.name)}</option>`).join('')}</select><label class="customer-label">Referencia del pedido</label><input class="customer-input" id="order-customer" maxlength="70" ${state.pendingSubmission?'disabled':''} placeholder="Nombre o mesa (opcional)" value="${esc(state.customer)}"></div>
  <div class="cart-total"><div class="total-row" style="display:flex;justify-content:space-between;align-items:center"><span>Total</span><strong>${mxn(totalCart())}</strong></div><button class="btn checkout-btn" style="width:100%" data-op="checkout" ${state.cart.length&&!state.offline&&!state.pendingSubmission?'':'disabled'}>Confirmar pedido →</button></div></aside></div><div class="quick-order-backdrop ${state.cartOpen?'is-open':''}" data-op="cart-close"></div><button class="quick-order-bar" type="button" data-op="cart-toggle" aria-controls="quick-order-cart" aria-expanded="${state.cartOpen}"><span>🛒 ${state.cart.reduce((n,l)=>n+l.quantity,0)}</span><strong>${mxn(totalCart())} · Ver carrito ↑</strong></button>`}
 function cashShift(){const s=state.shift;return `<div class="cash-shift-banner ${!s||s.closed_at?'closed':''}"><span class="cash-shift-avatar">▣</span><div class="cash-shift-details"><span class="cash-eyebrow">TURNO DE CAJA</span><strong>${s&&!s.closed_at?'Turno abierto':'No hay turno activo'}</strong><small>${s&&!s.closed_at?'Efectivo inicial: '+mxn(s.opening_cents):'Abre un turno para registrar cobros.'}</small></div><div class="cash-shift-balance"><span>Esperado ${s&&!s.closed_at?'ahora':'en caja'}</span><strong>${mxn(s&&!s.closed_at?s.expected_cents:0)}</strong></div>${s&&!s.closed_at?`<button class="btn btn-light" data-op="close-shift">Cerrar caja</button>`:`<button class="btn btn-light" data-op="open-shift">Abrir caja</button>`}</div>`}
@@ -1031,14 +1051,14 @@ async function handler(node){const op=node.dataset.op,id=node.dataset.id;
   const matching=state.cart.find(l=>l.product_id===id&&!(l.extra_ids||[]).length&&!l.note);
   if(matching){if(matching.quantity>=99)throw Error('Máximo 99 unidades por producto.');matching.quantity++;matching.subtotal+=p.price_cents;}
   else state.cart.push({product_id:p.id,name:p.name,quantity:1,extra_ids:[],extras:[],note:'',subtotal:p.price_cents});
-  state.orderKey=null;draftSave();render();window.KiosTapSound?.emit('cart');return;
+  state.orderKey=null;draftSave();refreshCartUI();window.KiosTapSound?.emit('cart');return;
  }
  if(op==='cart-qty'){
   ensureNoPending();const line=state.cart[Number(node.dataset.index)],delta=Number(node.dataset.delta);
   if(!line||![1,-1].includes(delta))throw Error('Artículo no disponible.');
   const next=line.quantity+delta;if(next<1||next>99)return;
   const unit=line.subtotal/line.quantity;if(!Number.isInteger(unit))throw Error('Actualiza los precios del carrito.');
-  line.quantity=next;line.subtotal=unit*next;state.orderKey=null;draftSave();render();return;
+  line.quantity=next;line.subtotal=unit*next;state.orderKey=null;draftSave();refreshCartUI();return;
  }
  if(op==='remove-hero'){await removeBusinessHero();return}
  if(op==='logout'){await logout();return}
@@ -1058,7 +1078,7 @@ async function handler(node){const op=node.dataset.op,id=node.dataset.id;
  if(op==='qty-up'){state.quantity=Math.min(99,state.quantity+1);render();return}
  if(op==='qty-down'){state.quantity=Math.max(1,state.quantity-1);render();return}
  if(op==='cart-add'){ensureNoPending();const p=state.products.find(x=>x.id===id);if(!p||!p.available)throw Error('Producto agotado');const extra=(p.extras||[]).filter(x=>state.extraIds.has(x.id));const line={product_id:id,name:p.name,quantity:state.quantity,extra_ids:extra.map(x=>x.id),extras:extra.map(x=>({name:x.name,price_cents:x.price_cents})),note:state.note,subtotal:(p.price_cents+extra.reduce((s,x)=>s+x.price_cents,0))*state.quantity};state.cart.push(line);state.orderKey=null;state.expanded='';draftSave();render();notice('Producto añadido');window.KiosTapSound?.emit('cart');return}
- if(op==='remove'){ensureNoPending();state.cart.splice(Number(node.dataset.index),1);state.orderKey=null;draftSave();render();return}
+ if(op==='remove'){ensureNoPending();state.cart.splice(Number(node.dataset.index),1);state.orderKey=null;draftSave();refreshCartUI();return}
  if(op==='mode'){ensureNoPending();state.mode=node.dataset.mode;if(state.mode==='takeout')state.tableId='';draftSave();render();return}
  if(op==='pending-check'){if(await reconcilePending())await refresh(true);else notice('No consta en el servidor. Puedes reintentar usando la misma clave.');return}
  if(op==='pending-retry'){await retryPending();return}
