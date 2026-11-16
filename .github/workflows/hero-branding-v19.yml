@@ -53,6 +53,7 @@ on:
       - 'servidor/web/flowpass_simple_v34.css'
       - 'servidor/web/flowpass_simple_v34.js'
       - 'servidor/tests/flowpass_simple_v34.cjs'
+      - 'servidor/tests/flowpass_turnos_v35.cjs'
       - 'servidor/tests/test_flowpass_simple_v34.py'
       - 'servidor/web/planes.html'
       - 'servidor/web/iphone_layout_v23.css'
@@ -94,6 +95,7 @@ jobs:
           node servidor/tests/flowpass_unified_shell_v22.cjs
           node --check servidor/web/flowpass_simple_v34.js
           node servidor/tests/flowpass_simple_v34.cjs
+          node servidor/tests/flowpass_turnos_v35.cjs
           node servidor/tests/brand_contrast_v21.cjs
           node --check servidor/web/visual_feedback_v4.js
           node servidor/tests/iphone_layout_v23.cjs
