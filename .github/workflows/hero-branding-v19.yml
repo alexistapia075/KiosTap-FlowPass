@@ -55,6 +55,10 @@ on:
       - 'servidor/tests/flowpass_simple_v34.cjs'
       - 'servidor/tests/flowpass_turnos_v35.cjs'
       - 'servidor/tests/flowpass_cobrar_v36.cjs'
+      - 'servidor/tests/flowpass_service_catalog_v37.cjs'
+      - 'servidor/tests/test_flowpass_service_catalog_v37.py'
+      - 'servidor/flowpass_finance.py'
+      - 'servidor/flowpass_appointments.py'
       - 'servidor/tests/test_flowpass_simple_v34.py'
       - 'servidor/web/planes.html'
       - 'servidor/web/iphone_layout_v23.css'
@@ -87,7 +91,7 @@ jobs:
         run: python -m pip install -r servidor/requirements-test.txt
       - name: Compile and syntax-check
         run: |
-          python -m py_compile servidor/server.py servidor/menu_import_tools.py servidor/menu_visual_import.py servidor/flowpass_module.py servidor/flowpass_public_booking.py
+          python -m py_compile servidor/server.py servidor/menu_import_tools.py servidor/menu_visual_import.py servidor/flowpass_module.py servidor/flowpass_finance.py servidor/flowpass_appointments.py servidor/flowpass_public_booking.py
           node servidor/tests/safari_first_tap_v24.cjs
           node --check servidor/web/premium_online.js
           node --check servidor/web/brand_contrast_v21.js
@@ -98,6 +102,7 @@ jobs:
           node servidor/tests/flowpass_simple_v34.cjs
           node servidor/tests/flowpass_turnos_v35.cjs
           node servidor/tests/flowpass_cobrar_v36.cjs
+          node servidor/tests/flowpass_service_catalog_v37.cjs
           node servidor/tests/brand_contrast_v21.cjs
           node --check servidor/web/visual_feedback_v4.js
           node servidor/tests/iphone_layout_v23.cjs
@@ -118,4 +123,4 @@ jobs:
           node -e "const fs=require('fs'); for(const p of ['servidor/web/pedido.html','servidor/web/business_control.html']){const html=fs.readFileSync(p,'utf8'); for(const m of html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/g)){if(m[1])new Function(m[1])}}"
       - name: Tenant permissions, persistence, image validity, CSRF and regression
         run: |
-          python -m pytest -q servidor/tests/test_hero_branding_v19.py servidor/tests/test_customer_qr_v20.py servidor/tests/test_flowpass_prismatic_v21.py servidor/tests/test_flowpass_v22_resources.py servidor/tests/test_flowpass_simple_v34.py servidor/tests/test_iphone_layout_v23.py servidor/tests/test_safari_first_tap_v24.py servidor/tests/test_mobile_cart_v25.py servidor/tests/test_menu_import_v26.py servidor/tests/test_menu_visual_v27.py servidor/tests/test_menu_ocr_v28_resources.py servidor/tests/test_v044_cookie_csrf.py servidor/tests/test_restaurant_operations.py servidor/tests/test_simple_workspace_v32.py
+          python -m pytest -q servidor/tests/test_hero_branding_v19.py servidor/tests/test_customer_qr_v20.py servidor/tests/test_flowpass_prismatic_v21.py servidor/tests/test_flowpass_v22_resources.py servidor/tests/test_flowpass_simple_v34.py servidor/tests/test_flowpass_service_catalog_v37.py servidor/tests/test_flowpass_finance.py servidor/tests/test_flowpass_checkout_v018.py servidor/tests/test_flowpass_ticket_checkout.py servidor/tests/test_flowpass_appointments_v019.py servidor/tests/test_flowpass_public_booking_v020.py servidor/tests/test_flowpass_v025_operations.py servidor/tests/test_flowpass_confirm_reminders_v022.py servidor/tests/test_flowpass_staff_v021.py servidor/tests/test_iphone_layout_v23.py servidor/tests/test_safari_first_tap_v24.py servidor/tests/test_mobile_cart_v25.py servidor/tests/test_menu_import_v26.py servidor/tests/test_menu_visual_v27.py servidor/tests/test_menu_ocr_v28_resources.py servidor/tests/test_v044_cookie_csrf.py servidor/tests/test_restaurant_operations.py servidor/tests/test_simple_workspace_v32.py
