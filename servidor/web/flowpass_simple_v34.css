@@ -227,3 +227,15 @@ body.fp-ui-v34:has(#auth:not(.hidden)) #fp34-dashboard{display:none!important}
  body.fp-ui-v34 :is(.fp34-action,.fp34-metric){transition:none!important;transform:none!important;}
 }
 @media print{body.fp-ui-v34 #fp34-dashboard,body.fp-ui-v34 .fp34-settings{display:none!important}body.fp-ui-v34 #board{display:block!important}}
+
+/* One-tap return to daily overview without reopening the sidebar. */
+body.fp-ui-v34 #fp34-back{
+ display:none!important;padding:3px 0;margin:1px 0 0;
+ border:0!important;background:transparent!important;
+ box-shadow:none!important;text-align:left;
+ color:#267659!important;font-size:12px!important;font-weight:780!important;
+ cursor:pointer;touch-action:manipulation;
+}
+body.fp-ui-v34.fp34-workspace-mode #fp34-back{display:inline-flex!important;align-items:center;min-height:27px!important;}
+body.fp-ui-v34 #fp34-back:focus-visible{outline:3px solid #419b81!important;outline-offset:2px}
+@media(max-width:760px){body.fp-ui-v34 .fp22-topbar-copy small{display:none!important}body.fp-ui-v34 #fp34-back{font-size:11px!important;}}
