@@ -373,7 +373,6 @@ function simpleHomePage(){
  };
  const route='/servicio?business='+encodeURIComponent(state.bid);
  const extra=[
-  action('Pantalla de cocina','Comandas en preparación','♨','kitchen'),
   action('Historial','Pedidos anteriores','▤','history'),
   action('Consultar menú','Productos disponibles','☷','catalog'),
   action('Equipo y permisos','Accesos del personal','♙','staff'),
@@ -382,7 +381,6 @@ function simpleHomePage(){
   can('owner','platform')?'<a class="kt32-extra-link" href="/planes?business='+encodeURIComponent(state.bid)+'">◈ Planes y licencias ↗</a>':'',
   allowed.has('products')?'<a class="kt32-extra-link" href="/inventario?business='+encodeURIComponent(state.bid)+'">▤ Inventario y costos ↗</a>':'',
   allowed.has('orders')?'<a class="kt32-extra-link" href="/mesas?business='+encodeURIComponent(state.bid)+'">▦ Mesas y cuentas ↗</a>':'',
-  state.modules?.flowpass?.enabled?'<button class="kt32-extra-link" type="button" data-op="flowpass-open">◉ FlowPass · Turnos ↗</button>':''
  ].filter(Boolean).join('');
  const primary=[
   allowed.has('orders')?action('Nuevo pedido','Agrega artículos rápidamente','＋','orders','',true):'',
@@ -390,7 +388,7 @@ function simpleHomePage(){
   allowed.has('cashier')?action('Cobrar','Ver pendientes de pago','▣','cashier'):'',
   allowed.has('kitchen')?action('Cocina','Ver pedidos para preparar','♨','kitchen'):'',
   allowed.has('products')?action('Editar menú','Precios y disponibilidad','☷','products'):'',
-  state.modules?.flowpass?.enabled?'<button class="kt32-action" type="button" data-op="flowpass-open"><span class="kt32-action-icon">◉</span><span class="kt32-action-text"><strong>Turnos FlowPass</strong><small>Atención y reservaciones</small></span><span class="kt32-action-arrow">↗</span></button>':''
+  state.modules?.flowpass?.enabled?action('Turnos FlowPass','Atención y reservaciones','◉','','/flowpass-panel?business='+encodeURIComponent(state.bid)):''
  ].filter(Boolean).join('');
  return '<section class="kt32-home">'+
   '<div class="kt32-hero"><div class="kt32-hero-top"><span class="kt32-eyebrow">KIOSTAP · CENTRO DE OPERACIONES</span><span class="kt32-today">'+esc(new Date().toLocaleDateString('es-MX',{day:'numeric',month:'long'}))+'</span></div>'+
@@ -398,7 +396,7 @@ function simpleHomePage(){
   '<div class="kt32-live"><span class="kt32-live-dot"></span> '+(state.offline?'Sin conexión':state.connected?'Conectado en tiempo real':'Conectando al servidor')+'</div></div>'+
   (enabled&&canWatchOrders()?'<section class="kt32-stats" aria-label="Estado de los pedidos"><div><strong>'+waiting+'</strong><span>Por cobrar</span></div><div><strong>'+cooking+'</strong><span>En cocina</span></div><div><strong>'+ready+'</strong><span>Listos</span></div></section>':'')+
   '<h2 class="kt32-heading">¿Qué necesitas hacer?</h2><div class="kt32-actions">'+(primary||'<p>Las herramientas habilitadas aparecerán aquí.</p>')+'</div>'+
-  (extra?'<details class="kt32-more"><summary>Más herramientas y administración <span>⌄</span></summary><div class="kt32-more-grid">'+extra+'</div></details>':'')+
+  (extra?'<details class="kt32-more"><summary>Más herramientas <span>⌄</span></summary><div class="kt32-more-grid">'+extra+'</div></details>':'')+
   '<div class="kt32-footnote"><span>Solo ves herramientas autorizadas para tu perfil.</span><a href="/">Usar la interfaz clásica</a></div>'+
  '</section>';
 }
@@ -472,7 +470,7 @@ function render(){document.body.classList.toggle('kt-simple-v32',SIMPLE_MODE);if
     ${state.modules?.orders?.enabled&&canWatchOrders()?`<a class="nav-item" href="/servicio?business=${encodeURIComponent(state.bid)}" style="margin:10px 8px;display:flex;text-decoration:none">Servicio y cobros ↗</a>`:''}
     ${state.modules?.orders?.enabled&&can('owner','platform')?`<a class="nav-item" href="/inventario?business=${encodeURIComponent(state.bid)}" style="margin:10px 8px;display:flex;align-items:center;gap:9px;text-decoration:none"><span class="ico">▤</span><span>Inventario y costos ↗</span></a>`:''}
     ${state.modules?.flowpass?.enabled&&can('owner','cashier','platform')?`<button class="nav-item" data-op="flowpass-open" style="margin:16px 8px 0;border:1px solid #b8e4c64d;border-radius:12px"><span class="ico">◉</span><span>FlowPass · Turnos</span><span style="font-size:9px;opacity:.7">↗</span></button>`:''}<a class="nav-item" href="https://flowpass-clinicas.onrender.com/" target="_blank" rel="noopener noreferrer" style="margin:10px 8px;display:flex;align-items:center;gap:9px;text-decoration:none"><span class="ico">✚</span><span>FlowPass Clínicas · Piloto ↗</span></a><button type="button" class="nav-item kt-v23-mobile-alerts" data-op="enable-alerts" ${state.alertsEnabled?'disabled':''}><span class="ico">♫</span><span>${state.alertsEnabled?'Avisos activos':'Activar avisos de pedidos'}</span></button><button type="button" class="nav-item kt-v23-mobile-logout" data-op="logout"><span class="ico">↪</span><span>Salir de mi cuenta</span></button><div class="sb-bottom"><div class="local-badge"><span class="dot"></span>Servidor conectado</div><p>La sesión y los permisos se verifican en el servidor, no en este navegador. Guarda tus contraseñas en un lugar seguro.</p></div>
-    </aside><div class="main"><header class="topbar"><div style="display:flex;align-items:center;gap:12px"><button class="icon-btn mobile-toggle" data-op="show-menu" aria-label="${state.mobile?'Cerrar menú':'Abrir menú'}" aria-expanded="${state.mobile}" aria-controls="kt-business-sidebar">☰</button><div><span class="crumb">KiosTap ${SIMPLE_MODE?'Simple V32':'V31'} / ${esc(b.name)}</span><div class="topbar-title">${esc(titles[state.page])}</div></div></div>
+    </aside><div class="main"><header class="topbar"><div style="display:flex;align-items:center;gap:12px"><button class="icon-btn mobile-toggle" data-op="show-menu" aria-label="${state.mobile?'Cerrar menú':'Abrir menú'}" aria-expanded="${state.mobile}" aria-controls="kt-business-sidebar">☰</button><div><span class="crumb">KiosTap ${SIMPLE_MODE?'Simple V32':'V31'} / ${esc(b.name)}</span><div class="topbar-title">${esc(SIMPLE_MODE&&state.page==='services'?'Inicio':titles[state.page])}</div></div></div>
     <div class="topbar-actions"><span id="connection" class="cloud-status">● Conectando…</span><span id="online-peers" class="cloud-peers" title="Sesiones conectadas a este establecimiento">—</span><button class="btn btn-light btn-small cloud-alert-toggle" data-op="enable-alerts" ${state.alertsEnabled?'disabled':''} title="Activar notificaciones sonoras en esta pantalla">${state.alertsEnabled?'♫ Avisos activos':'♫ Activar avisos'}</button><span class="premium-role" title="${esc(roles[state.role])}">${esc(state.me?.user?.display_name||'Usuario')} · ${esc(roles[state.role])}</span><button class="btn btn-light btn-small" data-op="logout">Salir ↗</button></div></header>
     <main class="container" id="page-content">${state.offline?'<div class="cloud-alert" role="alert">⚠️ Se perdió la conexión con el servidor. Puedes consultar los últimos datos visibles, pero los cambios no se enviarán. Conserva esta pestaña abierta.</div>':''}${location.protocol==='http:'&&!['localhost','127.0.0.1'].includes(location.hostname)?'<div class="cloud-alert" role="alert">⚠️ Modo LAN de pruebas sin cifrar: usa cuentas y datos ficticios. No introduzcas contraseñas reales. Para uso comercial necesitas HTTPS.</div>':''}${!state.draftPersisted?'<div class="cloud-alert" role="alert">⚠️ El navegador no pudo guardar el borrador en este dispositivo. No cierres esta pestaña con pedidos pendientes.</div>':''}${content()}</main></div></div>
     <div class="mobile-bottom">${ns.slice(0,5).map(([id,icon,name])=>`<button data-op="nav" data-page="${id}" class="${state.page===id?'active':''}"><span class="ico">${icon}</span>${esc(name)}</button>`).join('')}</div>`;
