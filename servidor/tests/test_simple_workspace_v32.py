@@ -16,7 +16,7 @@ simple=c.get('/simple')
 assert classic.status_code==200 and simple.status_code==200
 assert classic.text==simple.text,'Same authenticated UI binary; route chooses simple mode'
 assert 'no-store' in simple.headers.get('cache-control','')
-assert '/kiostap_simple_v32.css?v=32' in simple.text
+assert '/kiostap_simple_v32.css?v=32-1' in simple.text
 js=c.get('/premium_online.js')
 assert js.status_code==200
 assert "const SIMPLE_MODE=location.pathname==='/simple'" in js.text
