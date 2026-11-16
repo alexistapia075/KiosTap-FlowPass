@@ -12,6 +12,7 @@ from inventory_core import create_schema as create_inventory_schema, require_sto
 from restaurant_operations import schema as restaurant_schema, resolve_table, attach_restaurant
 from service_workflow import schema as service_schema, ROLE_SQL
 from operations import operating_mode, verify_production_config
+from functools import lru_cache
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
@@ -1916,10 +1917,55 @@ def kiostap_official_logo():
 def official_brand_symbol():
     return FileResponse(WEB/'kiostap-logo-symbol.jpg',media_type='image/jpeg',headers={'Cache-Control':'public, max-age=3600'})
 
+# One brand source for Safari, Home Screen and installable PWA.
+# The official KiosTap PNG already ships with the repository. Generate the
+# platform-required resolutions with Pillow, which is a pinned dependency.
+@lru_cache(maxsize=18)
+def kiostap_icon_asset(size:int, maskable:bool=False, format:str='PNG')->bytes:
+    if size not in (32,48,180,192,256,512):
+        raise HTTPException(404,'Ícono no disponible')
+    with Image.open(WEB/'kiostap-logo-official-64.png') as source:
+        brand=source.convert('RGBA')
+    # Keep the entire trademark within a mint-safe background. Maskable icons
+    # have a 68% safe area, so launchers cannot clip the logo.
+    target=round(size*(0.68 if maskable else 0.89))
+    brand=ImageOps.contain(brand,(target,target),method=Image.Resampling.LANCZOS)
+    canvas=Image.new('RGBA',(size,size),(239,252,245,255))
+    canvas.alpha_composite(brand,((size-brand.width)//2,(size-brand.height)//2))
+    output=io.BytesIO()
+    if format=='ICO':
+        canvas.save(output,format='ICO',sizes=[(16,16),(32,32),(48,48)])
+    else:
+        canvas.save(output,format='PNG',optimize=True)
+    return output.getvalue()
+
+def _brand_icon_response(size:int, maskable:bool=False, fmt:str='PNG'):
+    content=kiostap_icon_asset(size,maskable,fmt)
+    return Response(content=content,
+        media_type='image/x-icon' if fmt=='ICO' else 'image/png',
+        headers={'Cache-Control':'public, max-age=3600'})
+
+@app.get('/favicon.ico')
+def kiostap_favicon():
+    return _brand_icon_response(256,fmt='ICO')
+
+@app.get('/apple-touch-icon.png')
+def kiostap_apple_icon():
+    return _brand_icon_response(180)
+
+@app.get('/kiostap-icon-maskable-512.png')
+def kiostap_maskable_icon():
+    return _brand_icon_response(512,maskable=True)
+
+@app.get('/kiostap-icon-{size}.png')
+def kiostap_pwa_icon(size:int):
+    return _brand_icon_response(size)
+
 @app.get('/icon-{size}.png')
 def icons(size:int):
     if size not in (192,512):fail(404,'No existe')
-    return FileResponse(WEB/('icon-'+str(size)+'.png'))
+    # Old manifests may still be cached: return the correct brand there too.
+    return _brand_icon_response(size)
 
 # FlowPass se integra sin modificar rutas existentes de pedidos/caja/cocina.
 from commercial_plans import attach_commercial_plans
