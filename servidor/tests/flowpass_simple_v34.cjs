@@ -1,0 +1,48 @@
+/* FlowPass V34 regression: opt-in view, navigation, rights, existing logic and static routes */
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path');
+const web=path.join(__dirname,'../web');
+const html=fs.readFileSync(path.join(web,'flowpass_panel.html'),'utf8');
+const shell=fs.readFileSync(path.join(web,'flowpass_unified_shell_v22.js'),'utf8');
+const js=fs.readFileSync(path.join(web,'flowpass_simple_v34.js'),'utf8');
+const css=fs.readFileSync(path.join(web,'flowpass_simple_v34.css'),'utf8');
+const sounds=fs.readFileSync(path.join(web,'visual_feedback_v4.js'),'utf8');
+const backend=fs.readFileSync(path.join(__dirname,'../server.py'),'utf8');
+new Function(shell);new Function(js);new Function(sounds);
+assert(html.includes('class="fp-ui-v31 fp-ui-v34 fp34-home-mode"'));
+assert(html.includes('FLOWPASS · SIMPLE V34'));
+assert(html.includes('id="fp34-back"'), 'One-tap return from modules');
+assert(js.includes("document.getElementById('fp34-back')?.addEventListener('click',showHome)"));
+assert(css.includes('fp34-workspace-mode #fp34-back'));
+assert(!html.includes('FLOWPASS · CONSOLA V24'));
+assert(html.includes('/flowpass_simple_v34.css?v=34'));
+assert(html.includes('/flowpass_simple_v34.js?v=34'));
+assert(html.includes('/flowpass_unified_shell_v22.js?v=34'));
+for(const endpoint of ['/flowpass_simple_v34.css','/flowpass_simple_v34.js']) assert(backend.includes("@app.get('"+endpoint+"')"));
+assert(!html.includes('id="fp34-dashboard" hidden'),'Dashboard should be available when licensed');
+for(const key of ['agenda','turnos','cobrar','personal','servicios','caja','ventas','clientes','comisiones','gastos','reportes'])assert(html.includes('data-fp34-tab="'+key+'"'),'Missing '+key);
+assert.equal((html.match(/class="fp34-action(?: fp34-action-primary)?"/g)||[]).length,3,'Three daily actions');
+assert.equal((html.match(/class="fp34-metric"/g)||[]).length,3,'Three live queue metrics');
+assert(html.includes('id="fp34-waiting"')&&html.includes('id="n-waiting"'));
+assert(html.includes('id="fp34-called"')&&html.includes('id="n-called"'));
+assert(html.includes('id="fp34-serving"')&&html.includes('id="n-serving"'));
+assert(shell.includes("['turnos','agenda','cobrar'].includes(source.dataset.finTab)"),'Separate everyday tools');
+assert(shell.includes("nav.append(extraGroup)"),'Secondary tools collapsed');
+assert(shell.includes("window.dispatchEvent(new Event('fp34-home'))"),'Return home from sidebar');
+assert(js.includes("btn.click(); // Existing permission-aware"),'Use actual source tab rather than duplicate workflow');
+assert(js.includes("btn.hidden=!allowed.has(target)"),'Hide unlicensed or ungranted routes');
+assert(js.includes("dashboard.hidden=!ready||!body.classList.contains('fp34-home-mode')"),'License and login state guards');
+assert(js.includes("const value=document.getElementById(src)?.textContent"),'Metrics use real live values');
+assert(css.includes('body.fp-ui-v34 #board.hidden{display:none!important}'),'Never display unauthorized board');
+assert(css.includes('body.fp-ui-v34 .fp-fin-tabs{position:absolute'),'Keep original tab event handlers with hidden presentation');
+assert(css.includes('body.fp-ui-v34 button.fp34-action.fp34-action-primary'),'Readable primary card');
+assert(html.includes('class="fp34-settings-panel"')&&html.includes('class="fp34-sound-slot"'));
+assert(sounds.includes("document.querySelector('body.fp-ui-v34 .fp34-sound-slot')"),'Sound inside options');
+for(const id of ['refresh','business','status','settings','queue','call','board','license','auth']){
+ const reg=new RegExp('id="'+id+'"','g');
+ assert.equal((html.match(reg)||[]).length,1,'Missing or duplicate '+id);
+}
+assert(html.includes("finNav.addEventListener('click'"),'Original queue/booking/payment tab controller remains');
+assert(html.includes("api('/flowpass/businesses/'"),'Existing data service preserved');
+console.log('FLOWPASS_SIMPLE_V34_STRUCTURE_AND_RIGHTS_OK');
