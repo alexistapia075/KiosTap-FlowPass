@@ -6,6 +6,7 @@ body.fp-ui-v34{
 }
 body.fp-ui-v34 .fp22-main{max-width:1520px!important;margin:0 auto!important;padding:16px clamp(15px,3vw,42px) 65px!important;}
 body.fp-ui-v34 .fp22-topbar{
+ display:flex!important;
  position:sticky!important;top:12px!important;z-index:50!important;
  min-height:70px!important;margin:0 0 24px!important;
  padding:12px clamp(14px,2vw,23px)!important;
