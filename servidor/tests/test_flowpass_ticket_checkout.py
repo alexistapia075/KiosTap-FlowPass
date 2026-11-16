@@ -22,9 +22,9 @@ with TestClient(server.app) as c:
  ok(req('PUT',f'/platform/businesses/{bid}/flowpass-license',at,{'active':True,'paid_until':expiry,'payment_reference':'VALID-2026-TEST'}))
  ok(req('PUT',f'/platform/businesses/{bid}',at,{'active':True,'subscription':'flowpass_only'}))
  ok(req('PUT',base+'/settings',token,{'enabled':True,'business_type':'barbershop','service_minutes':20,'stations':1,'services':['Corte de cabello','Barba y delineado']}))
- data=ok(req('GET',base+'/finance',token));service=data['services'][0]
- for item in data['services']:
-  ok(req('PUT',base+'/finance/services/'+item['id'],token,{'name':item['name'],'price_cents':25000 if item['name']=='Corte de cabello' else 18000,'minutes':25}))
+ for name,price in [('Corte de cabello',25000),('Barba y delineado',18000)]:
+  ok(req('POST',base+'/finance/services',token,{'name':name,'price_cents':price,'minutes':25}),201)
+ data=ok(req('GET',base+'/finance',token));service=next(x for x in data['services'] if x['name']=='Corte de cabello')
  ok(req('POST',base+'/finance/shift/open',token,{'opening_cents':0}))
  res=ok(req('POST','/flowpass/public/barberia-sol/join',data={'service':'Corte de cabello','name':'Mariana','client_key':'visitor-mariana-2026'}),201)
  ticket=res['ticket']; tid=ticket['id']; assert ticket['status']=='waiting'
