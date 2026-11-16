@@ -127,7 +127,7 @@ body.fp-ui-v34 button.fp34-action{
  transition:transform .15s ease,box-shadow .15s ease;
 }
 body.fp-ui-v34 button.fp34-action:hover,body.fp-ui-v34 button.fp34-metric:hover{transform:translateY(-2px);box-shadow:0 13px 27px rgba(20,85,50,.12)!important}
-body.fp-ui-v34 .fp34-action-primary{
+body.fp-ui-v34 button.fp34-action.fp34-action-primary{
  background:linear-gradient(125deg,#174d38,#247352 83%,#358869)!important;
  color:#fff!important;border-color:rgba(255,255,255,.25)!important;
 }
