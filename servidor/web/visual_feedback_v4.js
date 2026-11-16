@@ -91,7 +91,7 @@ updateButton();
 const liveSoundButton=document.getElementById('kt-v4-sound-toggle');
 function soundToolbar(){
  const surface=document.body.dataset.ktSurface;
- if(surface==='flowpass-operator')return document.querySelector('.fp22-topbar-actions');
+ if(surface==='flowpass-operator')return document.querySelector('body.fp-ui-v34 .fp34-sound-slot')||document.querySelector('.fp22-topbar-actions');
  if(surface==='operator'){
   if(document.body.classList.contains('kt-simple-v32')){
    const host=document.querySelector('.kt33-sound-slot');
