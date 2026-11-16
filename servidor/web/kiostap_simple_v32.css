@@ -380,3 +380,5 @@ body[data-kt-surface="operator"].kt-simple-v32 #app > .kt-integrated-shell
  display:inline!important;color:inherit!important;visibility:visible!important;
  font-size:12px!important;text-indent:0!important;
 }
+
+body.kt-simple-v32 .kt33-stats.kt33-stats-two{grid-template-columns:repeat(2,minmax(0,1fr))}
