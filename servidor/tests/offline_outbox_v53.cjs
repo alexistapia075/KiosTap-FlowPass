@@ -23,6 +23,8 @@ assert(main.includes("orders/by-client-key/"),'Always verify previous receipt be
 assert(main.includes("if(known.found){order=known.order}"),'Duplicate prevention via existing order missing');
 assert(main.includes("await storage.mark(ctx,id,'uncertain'"),'Ambiguous sends must persist uncertain state');
 assert(main.includes("incompatible?'needs_review':'uncertain'"),'Quote changes must not auto-overwrite local order');
+assert(main.includes('async function discardOfflineOrder(id)'),'An unsendable order needs an explicit resolution');
+assert(main.includes("orders/by-client-key/"),'Resolve/discard must first check server receipt');
 assert(main.includes("state.role!=='owner'"),'Offline device review must be owner-only');
 assert(main.includes("if(op==='offline-review')"),'Orders UI must have review action');
 assert(main.includes("if(op==='offline-prepare')"),'Owner preparation action must still exist');
@@ -70,6 +72,9 @@ async function exercise(){
  const again=await db.enqueue(ctx,stale.revision+1);
  assert.notEqual(again.id,item.id);
  assert.equal((await db.list(ctx)).length,2);
+ await db.mark(ctx,again.id,'discarded',{message:'Recreado manualmente'});
+ assert.equal((await db.list(ctx))[1].status,'discarded');
+ await assert.rejects(db.mark(ctx,again.id,'pending_review'),/cerrado/);
  console.log('OFFLINE_OUTBOX_V53_ATOMIC_REPLAY_SCOPES_OK');
 }
 exercise().catch(err=>{console.error(err);process.exitCode=1});
