@@ -32,6 +32,7 @@ for(const [page,source] of [['control',control],['console',consoleHtml],['plans'
 assert(consoleHtml.includes('id="plans-link"'),'License catalog shortcut must remain for preview');
 assert(consoleHtml.includes('id="classic-link"'),'License pilot shortcut must remain for preview');
 assert(consoleHtml.includes('id="new-business"')&&consoleHtml.includes('id="module-redeem-form"')===false,'Registration & commercial license controls remain separate');
+assert(consoleHtml.includes("new URLSearchParams(location.search).get('new')==='1'"),'Register business deeplink must open the modal');
 assert(consoleHtml.includes('id="issue-form"'),'Commercial issue form must remain');
 assert(plans.includes('id="form"'),'Plan editing form must remain');
 assert(control.includes("if(!(next in pages))return"),'Deep link must validate destination');
@@ -69,4 +70,5 @@ assert(home.includes('$1249.00'),'Reference price should not be treated as actua
 assert(home.includes('registrados · mes')&&!home.includes('Ingresos de los restaurantes'),'Finance labels inconsistent');
 assert(home.includes('data-go="team"')&&home.includes('data-go="finances"'),'Native shortcuts broken');
 assert(home.includes('href="/platform/console"')&&home.includes('href="/platform/plans"'),'External shortcuts broken');
+assert(home.includes('href="/platform/console?new=1"'),'New company shortcut not wired');
 console.log('ADMIN_CENTER_V47_NAV_DEEPLINKS_HOME_PERMISSIONS_OK');
