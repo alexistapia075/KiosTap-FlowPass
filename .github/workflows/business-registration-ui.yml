@@ -5,6 +5,7 @@ on:
       - 'servidor/web/commercial_console.html'
       - 'servidor/web/business_control.html'
       - 'servidor/web/platform_plans.html'
+      - 'servidor/web/platform.html'
       - 'servidor/web/admin_contrast_v46.css'
       - 'servidor/web/visual_experience_v3.js'
       - 'servidor/web/visual_feedback_v4.js'
