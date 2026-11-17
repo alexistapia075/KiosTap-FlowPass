@@ -279,3 +279,38 @@ body[data-kt-surface="business-control"].kt50-embedded .summary{margin-top:10px}
   grid-template-columns:1fr!important
  }
 }
+
+
+/* Advanced legacy administration stays available, but without another shell. */
+body[data-kt-surface="business-control"] .kt50-side-advanced{
+ display:inline-block;max-width:100%;line-height:1.5;
+ font-weight:800;color:#d3f9e5!important;-webkit-text-fill-color:#d3f9e5!important;
+}
+body[data-kt-surface="business-control"] .kt50-side-help-dot{color:#8dbeab;padding:0 5px}
+body[data-kt-surface="business-control"].kt50-embedded>div:first-of-type{
+ display:none!important
+}
+body[data-kt-surface="business-control"].kt50-embedded>div:nth-of-type(2){
+ max-width:none!important;width:100%!important;margin:0!important;padding:12px 0 45px!important
+}
+body[data-kt-surface="business-control"].kt50-embedded>div:nth-of-type(2)>.space:first-child{
+ display:none!important
+}
+body[data-kt-surface="business-control"].kt50-embedded>aside[aria-label="Aviso de prueba"]{
+ display:none!important
+}
+body[data-kt-surface="business-control"].kt50-embedded #result{
+ width:100%;min-width:0;overflow-x:auto
+}
+body[data-kt-surface="business-control"].kt50-embedded #result>.grid,
+body[data-kt-surface="business-control"].kt50-embedded #result>.card{
+ max-width:100%;min-width:0
+}
+body[data-kt-surface="business-control"].kt50-embedded #result .table{
+ min-width:940px
+}
+@media(max-width:760px){
+ body[data-kt-surface="business-control"] .kt50-side-advanced{
+  margin-bottom:5px;font-size:12px
+ }
+}
