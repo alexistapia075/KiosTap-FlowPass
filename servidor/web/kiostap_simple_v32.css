@@ -896,3 +896,106 @@ body.kt-simple-v32 .kt43-onboard :is(a,button,input):focus-visible{
 @media(prefers-reduced-motion:reduce){
  body.kt-simple-v32 .kt43-welcome-mark{transform:none!important}
 }
+
+
+/* V44 — KiosTap is the current workspace; FlowPass has one compact external entry. */
+body.kt-simple-v32 .kt44-flow-link{
+ display:flex;align-items:center;justify-content:space-between;gap:16px;min-width:0;
+ padding:15px 20px;border:1px solid rgba(134,223,208,.35);border-radius:22px;
+ background:linear-gradient(114deg,#163941 0%,#1a5256 72%,#247769 100%);
+ box-shadow:0 14px 30px rgba(23,73,78,.12),inset 0 1px rgba(255,255,255,.20)
+}
+body.kt-simple-v32 .kt44-flow-brand{display:flex;align-items:center;gap:13px;min-width:0;color:#f6fffa}
+body.kt-simple-v32 .kt44-flow-brand>span{
+ display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;
+ border-radius:14px;background:rgba(209,255,244,.12);border:1px solid rgba(255,255,255,.16);
+ color:#e6fff7;font-size:23px
+}
+body.kt-simple-v32 .kt44-flow-brand>div{display:flex;flex-direction:column;gap:4px;min-width:0}
+body.kt-simple-v32 .kt44-flow-brand strong{color:#fff!important;-webkit-text-fill-color:#fff!important;font-size:16px;font-weight:840;letter-spacing:-.02em}
+body.kt-simple-v32 .kt44-flow-brand small{color:#d1eeea!important;-webkit-text-fill-color:#d1eeea!important;font-size:12px}
+body.kt-simple-v32 .kt44-flow-link>a{
+ display:inline-flex;align-items:center;justify-content:center;gap:13px;min-height:44px;
+ padding:10px 17px;text-decoration:none;border-radius:13px;
+ color:#154b48!important;-webkit-text-fill-color:#154b48!important;
+ font-size:13px;font-weight:820;background:#e2fff3!important;border:1px solid rgba(255,255,255,.58);
+ white-space:nowrap;touch-action:manipulation
+}
+body.kt-simple-v32 .kt44-flow-addon{
+ display:flex;align-items:center;justify-content:space-between;gap:15px;min-width:0;
+ padding:15px 19px;border:1px solid rgba(42,105,78,.16);border-radius:19px;
+ background:rgba(255,255,255,.82)
+}
+body.kt-simple-v32 .kt44-flow-addon>div{display:flex;flex-direction:column;gap:5px;min-width:0}
+body.kt-simple-v32 .kt44-flow-addon strong{color:#234936;font-size:13px;font-weight:790}
+body.kt-simple-v32 .kt44-flow-addon span{color:#587767;font-size:12px;line-height:1.5}
+body.kt-simple-v32 .kt44-flow-addon button,
+body.kt-simple-v32 .kt44-flow-settings{
+ display:inline-flex;align-items:center;justify-content:center;gap:10px;flex:0 0 auto;
+ padding:10px 14px;border-radius:12px;border:1px solid #b2d3bf;background:#edf8f1!important;
+ color:#1b5c44!important;-webkit-text-fill-color:#1b5c44!important;
+ font-size:12px;font-weight:820;cursor:pointer;touch-action:manipulation
+}
+body.kt-simple-v32 .kt44-settings-license{margin:0 0 20px;max-width:1040px}
+body.kt-simple-v32 .kt44-settings-license details.kt41-license{scroll-margin-top:90px}
+body.kt-simple-v32 .kt44-flow-only{
+ display:grid;gap:17px;max-width:1060px;margin:0 auto;padding:4px 0 32px;color:#193e35
+}
+body.kt-simple-v32 .kt44-flow-hero{
+ display:flex;flex-direction:column;align-items:flex-start;gap:16px;min-height:280px;
+ padding:clamp(27px,4.2vw,48px);border:1px solid rgba(117,220,205,.38);
+ border-radius:29px;box-shadow:0 24px 49px rgba(18,68,76,.16),inset 0 1px rgba(255,255,255,.18);
+ background:linear-gradient(120deg,#14343f,#15515b 65%,#277b70);
+ color:#f2fffb
+}
+body.kt-simple-v32 .kt44-flow-eyebrow{
+ font-size:11px;font-weight:830;letter-spacing:.13em;
+ color:#a8eee0!important;-webkit-text-fill-color:#a8eee0!important
+}
+body.kt-simple-v32 .kt44-flow-hero h1{
+ margin:0;color:#fff!important;-webkit-text-fill-color:#fff!important;
+ font-weight:820;font-size:clamp(29px,4.2vw,48px);letter-spacing:-.047em;line-height:1.13
+}
+body.kt-simple-v32 .kt44-flow-hero>p{
+ max-width:560px;margin:0;color:#d0ebe7!important;-webkit-text-fill-color:#d0ebe7!important;
+ font-size:14px;line-height:1.55
+}
+body.kt-simple-v32 .kt44-flow-open{
+ display:inline-flex;align-items:center;justify-content:center;gap:18px;
+ min-height:49px;padding:12px 22px;border-radius:14px;background:#e5fff4!important;
+ border:1px solid rgba(255,255,255,.55);text-decoration:none;
+ color:#134e46!important;-webkit-text-fill-color:#134e46!important;
+ font-size:14px;font-weight:840;touch-action:manipulation
+}
+body.kt-simple-v32 .kt44-flow-restricted{font-weight:650}
+body.kt-simple-v32 .kt44-flow-details{
+ display:flex;align-items:center;justify-content:space-between;gap:15px;
+ padding:21px 25px;border:1px solid rgba(72,131,104,.17);
+ border-radius:22px;background:rgba(255,255,255,.89)
+}
+body.kt-simple-v32 .kt44-flow-details>div{display:grid;grid-template-columns:42px minmax(0,1fr);column-gap:13px;row-gap:4px;align-items:center;min-width:0}
+body.kt-simple-v32 .kt44-flow-details>div>span{
+ grid-row:span 2;display:grid;place-items:center;width:42px;height:42px;
+ background:#e4f5ee;border-radius:14px;color:#246652;font-size:22px
+}
+body.kt-simple-v32 .kt44-flow-details strong{color:#194c3d;font-size:14px}
+body.kt-simple-v32 .kt44-flow-details p{margin:0;color:#577b69;font-size:12px;line-height:1.55}
+body.kt-simple-v32 .kt44-flow-only :is(button,a):focus-visible,
+body.kt-simple-v32 .kt44-settings-license :is(summary,button,a,input):focus-visible{
+ outline:3px solid #43ba91!important;outline-offset:3px!important
+}
+@media(max-width:760px){
+ body.kt-simple-v32 .kt44-flow-only{padding-bottom:100px}
+ body.kt-simple-v32 .kt44-flow-hero{min-height:0;padding:27px 24px}
+ body.kt-simple-v32 .kt44-flow-link{padding:14px}
+ body.kt-simple-v32 .kt44-flow-details{padding:19px}
+}
+@media(max-width:590px){
+ body.kt-simple-v32 .kt44-flow-link,
+ body.kt-simple-v32 .kt44-flow-addon,
+ body.kt-simple-v32 .kt44-flow-details{flex-direction:column;align-items:stretch}
+ body.kt-simple-v32 .kt44-flow-link>a,
+ body.kt-simple-v32 .kt44-flow-addon button,
+ body.kt-simple-v32 .kt44-flow-settings{width:100%;min-height:45px}
+ body.kt-simple-v32 .kt44-flow-brand{margin-bottom:1px}
+}
