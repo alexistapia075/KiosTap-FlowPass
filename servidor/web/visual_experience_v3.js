@@ -6,7 +6,8 @@
   // V46: admin panels have their own contrast and semantic controls.
   // Repainting company/plan buttons with global green glass hid their text in Safari.
   // Keep the global glass enhancer for operator, booking and customer screens only.
-  if(body.dataset.ktSurface==='business-control') return;
+  if(body.dataset.ktSurface==='business-control'||body.dataset.ktSurface==='customer-order') return;
+  // Customer screens already use bespoke, high-contrast glass controls (V51).
   const dark=(body.dataset.ktSurface||'').startsWith('flowpass');
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const targets='button,.btn,.button,[role="button"],a.btn,a.button,.cloud-pill,.pick,.slot,.date-pick';
