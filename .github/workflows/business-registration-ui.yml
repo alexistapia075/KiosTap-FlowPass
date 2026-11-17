@@ -3,6 +3,12 @@ on:
   pull_request:
     paths:
       - 'servidor/web/commercial_console.html'
+      - 'servidor/web/business_control.html'
+      - 'servidor/web/platform_plans.html'
+      - 'servidor/web/admin_contrast_v46.css'
+      - 'servidor/web/visual_experience_v3.js'
+      - 'servidor/web/visual_feedback_v4.js'
+      - 'servidor/tests/admin_contrast_v46.cjs'
       - 'servidor/tests/business_registration_browser.cjs'
       - 'servidor/tests/business_control_v45.cjs'
       - '.github/workflows/business-registration-ui.yml'
@@ -18,6 +24,8 @@ jobs:
           node-version: '22'
       - name: Validate admin dashboard state, filters, escaping and code issuance
         run: node servidor/tests/business_control_v45.cjs
+      - name: Validate admin contrast on Control, License Console and Plans
+        run: node servidor/tests/admin_contrast_v46.cjs
   registration-form:
     runs-on: ubuntu-24.04
     permissions:
