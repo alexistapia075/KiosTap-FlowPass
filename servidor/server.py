@@ -11,6 +11,8 @@ from reliability_core import order_request_fingerprint
 from inventory_core import create_schema as create_inventory_schema, require_stock as settle_inventory, profitability as inventory_profitability
 from restaurant_operations import schema as restaurant_schema, resolve_table, attach_restaurant
 from service_workflow import schema as service_schema, ROLE_SQL
+from qr_settings_v52 import schema as qr_schema, attach as attach_qr_settings
+from operational_print_v52 import attach as attach_operational_print
 from operations import operating_mode, verify_production_config
 from functools import lru_cache
 from contextlib import contextmanager
@@ -90,7 +92,7 @@ async def restrict_orders_addon(req: Request, call_next):
     """FlowPass-only businesses cannot reach the ordering APIs by bypassing the UI."""
     parts = req.url.path.split('/')
     # /api/businesses/{bid}/orders|products|shift|reports...
-    if len(parts)>4 and parts[1:3]==['api','businesses'] and parts[4] in ('orders','products','shift','reports','reports.xlsx','inventory','profitability','tables'):
+    if len(parts)>4 and parts[1:3]==['api','businesses'] and parts[4] in ('orders','products','shift','reports','reports.xlsx','inventory','profitability','tables','qr-settings'):
         with connection() as con:
             row=con.execute('SELECT subscription FROM businesses WHERE id=?',(parts[3],)).fetchone()
         if row and row['subscription']=='flowpass_only':
@@ -213,6 +215,7 @@ def setup():
         create_inventory_schema(con)
         restaurant_schema(con)
         service_schema(con)
+        qr_schema(con)
 setup()
 
 def now(): return datetime.now(timezone.utc).isoformat()
@@ -309,7 +312,7 @@ def require_business(req:Request, business_id:str, roles=None):
     # editing buttons or keeping a stale token after a downgrade.
     path=req.url.path
     segment=path.split('/')[4] if path.startswith('/api/businesses/'+business_id+'/') and len(path.split('/'))>4 else ''
-    if role!='owner' and segment in ('products','orders','shift','reports','reports.xlsx','connections','audit','inventory','profitability','tables'):
+    if role!='owner' and segment in ('products','orders','shift','reports','reports.xlsx','connections','audit','inventory','profitability','tables','qr-settings'):
         with connection() as gate:
             if gate.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='kiosk_staff_seats'").fetchone():
                 license=gate.execute('SELECT plan FROM commercial_licenses WHERE business_id=?',(business_id,)).fetchone()
@@ -856,6 +859,11 @@ async def create_order(bid,data,public=False,device_hash=None,ip_hash=None, acto
             ipcap=con.execute("SELECT COUNT(*) FROM orders WHERE business_id=? AND public_order=1 AND ip_hash=? AND status='pending'",(bid,ip_hash)).fetchone()[0]
             if cap>=3 or ipcap>=20:fail(429,'Hay demasiados pedidos sin pagar desde este dispositivo o red')
         table=resolve_table(con,bid,data.table_id,data.mode)
+        qr_mode='pay_first'
+        if public and table and data.mode=='here':
+            settings=con.execute('SELECT qr_mode FROM businesses WHERE id=?',(bid,)).fetchone()
+            if settings and settings['qr_mode']=='staff_approval':
+                qr_mode='staff_approval'
         items,total=snapshot_lines(con,bid,data.lines)
         if data.expected_total_cents is not None and data.expected_total_cents!=total:
             fail(422,'Los precios cambiaron. Actualiza los precios del carrito y revisa el total antes de enviar.')
@@ -864,8 +872,8 @@ async def create_order(bid,data,public=False,device_hash=None,ip_hash=None, acto
         oid=tid();ts=now()
         con.execute('INSERT INTO orders(id,business_id,folio,business_day,status,items,total_cents,mode,customer,public_order,device_hash,ip_hash,tracking_hash,client_key,created_at,updated_at,request_hash) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
             (oid,bid,folio,business_day,'pending',json.dumps(items,ensure_ascii=False),total,data.mode,data.customer.strip(),int(public),device_hash,ip_hash,digest(token) if token else None,data.client_key,ts,ts,request_hash))
-        con.execute('UPDATE orders SET table_id=?,table_name=? WHERE id=?',(table['id'] if table else None,table['name'] if table else None,oid))
-        audit(con,bid,None if public else actor_id,'order_created',{'public':public,'total_cents':total},oid)
+        con.execute('UPDATE orders SET table_id=?,table_name=?,qr_mode=? WHERE id=?',(table['id'] if table else None,table['name'] if table else None,qr_mode,oid))
+        audit(con,bid,None if public else actor_id,'order_created',{'public':public,'total_cents':total,'qr_mode':qr_mode},oid)
         order=order_json(con.execute('SELECT * FROM orders WHERE id=?',(oid,)).fetchone())
     await send_live(bid,'order_created',{'id':oid,'folio':folio,'status':'pending'})
     return {'order':order, 'tracking_token':token} if public else {'order':order}
@@ -984,7 +992,7 @@ def public_menu(slug:str,req:Request):
     b=public_business(slug)
     with connection() as con:
         p=con.execute('SELECT * FROM products WHERE business_id=? AND available=1 ORDER BY category,name',(b['id'],)).fetchall()
-    response=JSONResponse({'business':{'name':b['name'],'slug':b['slug'],'color':b['color'],'logo':b['logo'],'hero_image':b.get('hero_image')},'products':[read_product(x) for x in p]})
+    response=JSONResponse({'business':{'name':b['name'],'slug':b['slug'],'color':b['color'],'logo':b['logo'],'hero_image':b.get('hero_image'),'qr_mode':b.get('qr_mode','pay_first')},'products':[read_product(x) for x in p]})
     # Fijar identificador de dispositivo al abrir menú ANTES de intentar comprar.
     # Si se pierde la respuesta del POST, el reintento conserva la misma cookie.
     raw=req.cookies.get('ml_device','')
@@ -1010,9 +1018,9 @@ def public_tracking(slug:str,oid:str,token:str=''):
     if len(token)<30:fail(403,'Código de seguimiento inválido')
     with connection() as con:
         con.execute('BEGIN IMMEDIATE');expire_pending(con,b['id'])
-        order=con.execute('SELECT id,folio,status,total_cents,tracking_hash,created_at,refunded_at,split_at,kitchen_stage,settled_cents,paid_at FROM orders WHERE id=? AND business_id=? AND public_order=1',(oid,b['id'])).fetchone()
+        order=con.execute('SELECT id,folio,status,total_cents,tracking_hash,created_at,refunded_at,split_at,kitchen_stage,settled_cents,paid_at,qr_mode FROM orders WHERE id=? AND business_id=? AND public_order=1',(oid,b['id'])).fetchone()
     if not order or not order['tracking_hash'] or not hmac.compare_digest(order['tracking_hash'],digest(token)):fail(404,'Seguimiento no encontrado')
-    result={'folio':order['folio'],'status':'refunded' if order['refunded_at'] else order['status'],'total_cents':order['total_cents'],'created_at':order['created_at'],'kitchen_stage':order['kitchen_stage'],'remaining_cents':0 if order['paid_at'] else order['total_cents']-order['settled_cents']}
+    result={'folio':order['folio'],'status':'refunded' if order['refunded_at'] else order['status'],'total_cents':order['total_cents'],'created_at':order['created_at'],'kitchen_stage':order['kitchen_stage'],'qr_mode':order['qr_mode'],'remaining_cents':0 if order['paid_at'] else order['total_cents']-order['settled_cents']}
     if order['split_at']:
         with connection() as con:
             children=con.execute('SELECT folio,status,total_cents,refunded_at FROM orders WHERE business_id=? AND parent_order_id=? ORDER BY folio',(b['id'],oid)).fetchall()
@@ -2026,6 +2034,8 @@ from business_control import attach_business_control
 attach_business_control(app, connection, platform_auth, audit, now)
 
 attach_restaurant(app,connection,require_business,public_business,audit,now,order_json,snapshot_lines,OrderLine,send_live,TRACK_KEY,BUSINESS_TIMEZONE,WEB)
+attach_qr_settings(app,connection,require_business,audit)
+attach_operational_print(app,connection,require_business,employee_sections,order_json,WEB)
 
 @app.get("/restaurant_ui.js")
 def restaurant_ui():return FileResponse(WEB/"restaurant_ui.js",media_type="application/javascript")
