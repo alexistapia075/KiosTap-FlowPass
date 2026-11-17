@@ -1270,7 +1270,11 @@ async function handler(node){const op=node.dataset.op,id=node.dataset.id;
  localStorage.setItem('kt-offline-context-v53',JSON.stringify(ctx));
  const registration=await navigator.serviceWorker.register('/sw.js');
  await navigator.serviceWorker.ready;
- if(!registration.active)throw Error('No se activó el modo offline. Comprueba la instalación de la app.');
+ if(!registration.active||!window.caches)throw Error('No se activó el modo offline. Comprueba la instalación de la app.');
+ // Do not rely on an older worker completing its update later: pre-cache the
+ // exact V53 offline shell before saying this device is prepared.
+ const cache=await caches.open('kiostap-static-v053-offline');
+ await cache.addAll(['/sin-conexion','/offline.js','/offline_store_v53.js','/manifest.webmanifest']);
  location.assign('/sin-conexion');return;
  }
  if(op==='cart-reprice'){
