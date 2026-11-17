@@ -1,0 +1,109 @@
+/* KiosTap Business Control / Plans / Licenses — V46.
+   Admin surfaces have their own UI semantics; never let generic colored-glass
+   decoration reduce contrast of business names, pricing or status labels. */
+body[data-kt-surface="business-control"]{
+ --kt-admin-ink:#173d30;
+ --kt-admin-muted:#49675b;
+ --kt-admin-border:#d2e5da;
+ --kt-admin-paper:#f9fdfb;
+ color:var(--kt-admin-ink);
+}
+/* Solid pearl surfaces are readable on macOS Safari (no paint over text). */
+body[data-kt-surface="business-control"] .company-button,
+body[data-kt-surface="business-control"] .company,
+body[data-kt-surface="business-control"] .plan{
+ background:linear-gradient(137deg,#ffffff 0%,#f5faf7 100%)!important;
+ color:var(--kt-admin-ink)!important;
+ -webkit-text-fill-color:var(--kt-admin-ink)!important;
+ border-color:var(--kt-admin-border)!important;
+ box-shadow:inset 0 1px rgba(255,255,255,.9),0 5px 13px rgba(28,83,54,.045)!important;
+ text-shadow:none!important;
+}
+body[data-kt-surface="business-control"] .company-button.selected,
+body[data-kt-surface="business-control"] .company.current,
+body[data-kt-surface="business-control"] .plan.active{
+ background:linear-gradient(135deg,#e6f7ed 0%,#d9f1e5 100%)!important;
+ border-color:#47a47e!important;
+ box-shadow:0 0 0 2px rgba(51,153,105,.13),0 9px 22px rgba(26,93,60,.075)!important;
+ color:#154732!important;
+ -webkit-text-fill-color:#154732!important;
+}
+body[data-kt-surface="business-control"] :is(.company-button,.company,.plan) :is(b,strong,.name,.price){
+ color:#194837!important;
+ -webkit-text-fill-color:#194837!important;
+ text-shadow:none!important;
+}
+body[data-kt-surface="business-control"] :is(.company-button,.company,.plan) :is(small,.tiny,.meta,.bc45-company-meta-secondary){
+ color:#4a6859!important;
+ -webkit-text-fill-color:#4a6859!important;
+ opacity:1!important;
+ text-shadow:none!important;
+}
+body[data-kt-surface="business-control"] :is(.company-button,.company,.plan) :is(.tag,.status,.license-status){
+ -webkit-text-fill-color:currentColor;
+ text-shadow:none!important;
+}
+/* Covers any stale, previously cached V3 class while Safari refreshes assets. */
+body[data-kt-surface="business-control"] :is(.company-button,.company,.plan).kt-glass::before,
+body[data-kt-surface="business-control"] :is(.company-button,.company,.plan).kt-glass::after{
+ display:none!important;
+}
+body[data-kt-surface="business-control"] :is(.company-button,.company,.plan):hover{
+ border-color:#73b89a!important;
+ box-shadow:0 7px 18px rgba(30,104,70,.095)!important;
+}
+body[data-kt-surface="business-control"] :is(.company-button,.company,.plan):focus-visible,
+body[data-kt-surface="business-control"] :is(.bc45-chip,.bc45-priority-item):focus-visible{
+ outline:3px solid #2f9974!important;
+ outline-offset:3px!important;
+}
+/* Quick filters stay readable whether active or inactive. */
+body[data-kt-surface="business-control"] .bc45-chip:not(.active){
+ background:#fff!important;color:#28543d!important;-webkit-text-fill-color:#28543d!important;
+ border-color:#c5ddd0!important;
+}
+body[data-kt-surface="business-control"] .bc45-chip.active{
+ background:linear-gradient(125deg,#135a42,#247858)!important;
+ color:#fff!important;-webkit-text-fill-color:#fff!important;border-color:#276b50!important;
+}
+body[data-kt-surface="business-control"] .bc45-priority-item{
+ background:#fff!important;color:#1b4936!important;-webkit-text-fill-color:#1b4936!important;
+ border-color:#d4e5da!important;
+}
+body[data-kt-surface="business-control"] .bc45-priority-item :is(strong,b){
+ color:#194733!important;-webkit-text-fill-color:#194733!important;
+}
+body[data-kt-surface="business-control"] .bc45-priority-item>span:not(.status){
+ color:#4e695b!important;-webkit-text-fill-color:#4e695b!important;
+}
+/* Preserve intentionally dark navigation and intentionally light action labels. */
+body[data-kt-surface="business-control"] :is(.side,.sidebar,.nav) :is(a,button).active,
+body[data-kt-surface="business-control"] .side-nav .selected{
+ text-shadow:none;
+}
+body[data-kt-surface="business-control"] .btn.primary,
+body[data-kt-surface="business-control"] .btn:not(.ghost):not(.danger):not(.muted-button){
+ color:#fff;
+ -webkit-text-fill-color:#fff;
+}
+body[data-kt-surface="business-control"] .btn.ghost,
+body[data-kt-surface="business-control"] .btn.muted-button{
+ -webkit-text-fill-color:#164936;
+}
+body[data-kt-surface="business-control"] :is(input,textarea,select){
+ -webkit-text-fill-color:#173c2e;
+}
+body[data-kt-surface="business-control"] :is(input,textarea)::placeholder{
+ color:#637b6c!important;-webkit-text-fill-color:#637b6c!important;opacity:1;
+}
+body[data-kt-surface="business-control"] #shell .header{scroll-margin-top:104px}
+body[data-kt-surface="business-control"] #shell .content{padding-top:max(26px,2.25vw)}
+@media(max-width:760px){
+ body[data-kt-surface="business-control"] #shell .content{padding-top:21px}
+ body[data-kt-surface="business-control"] .company-button,
+ body[data-kt-surface="business-control"] .company,
+ body[data-kt-surface="business-control"] .plan{min-width:0;overflow-wrap:anywhere}
+}
+@media(prefers-reduced-motion:reduce){
+ body[data-kt-surface="business-control"] :is(.company-button,.company,.plan){transition:none!important}
+}
