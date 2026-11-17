@@ -661,3 +661,53 @@ body.kt-simple-v32 #app .sidebar .kt41-flow-side-link :is(.ico,span){color:#f0ff
 @media(prefers-reduced-motion:reduce){
  body.kt-simple-v32 .kt41-app-cta{transition:none!important;transform:none!important}
 }
+
+
+/* V42 — subscription management is secondary to daily operations. */
+body.kt-simple-v32 details.kt41-license{
+ display:block;overflow:hidden;min-width:0;scroll-margin-top:112px;padding:0;
+ border:1px solid rgba(47,107,82,.18);border-radius:20px;
+ background:rgba(255,255,255,.85);box-shadow:0 8px 22px rgba(27,85,58,.035)
+}
+body.kt-simple-v32 .kt42-license-summary{
+ display:flex;align-items:center;gap:13px;min-height:73px;padding:15px 20px;
+ list-style:none;cursor:pointer;touch-action:manipulation;user-select:none;
+ color:#1d4535!important;-webkit-text-fill-color:#1d4535!important
+}
+body.kt-simple-v32 .kt42-license-summary::-webkit-details-marker{display:none}
+body.kt-simple-v32 .kt42-license-glyph{
+ flex:none;width:38px;height:38px;display:grid;place-items:center;
+ border-radius:12px;background:#e7f5ed;color:#27704c!important;-webkit-text-fill-color:#27704c!important;
+ font-size:18px;font-weight:800
+}
+body.kt-simple-v32 .kt42-license-summary-copy{display:flex;flex-direction:column;min-width:0;gap:3px;flex:1}
+body.kt-simple-v32 .kt42-license-summary-copy strong{font-size:14px;line-height:1.25;font-weight:790;color:#174734!important;-webkit-text-fill-color:#174734!important}
+body.kt-simple-v32 .kt42-license-summary-copy small{
+ font-size:11px;line-height:1.35;color:#64806e!important;-webkit-text-fill-color:#64806e!important;
+ overflow:hidden;text-overflow:ellipsis;white-space:nowrap
+}
+body.kt-simple-v32 .kt42-license-summary-action{
+ font-size:12px;font-weight:800;color:#1c6e4e!important;-webkit-text-fill-color:#1c6e4e!important;
+ display:inline-flex;align-items:center;gap:10px;white-space:nowrap
+}
+body.kt-simple-v32 .kt42-license-summary-action span{display:inline-block;transition:transform .15s ease}
+body.kt-simple-v32 details.kt41-license[open] .kt42-license-summary-action span{transform:rotate(180deg)}
+body.kt-simple-v32 .kt42-license-body{
+ display:grid;gap:15px;padding:18px 21px 21px;
+ border-top:1px solid rgba(38,105,72,.13)
+}
+body.kt-simple-v32 .kt42-license-body>small{color:#5a7765;font-size:11px;line-height:1.45}
+body.kt-simple-v32 details.kt41-license[open]{border-color:rgba(45,128,89,.36)}
+body.kt-simple-v32 .kt42-license-summary:focus-visible{outline:3px solid #2b956d!important;outline-offset:-3px}
+@media(max-width:640px){
+ body.kt-simple-v32 details.kt41-license{scroll-margin-top:85px;border-radius:18px}
+ body.kt-simple-v32 .kt42-license-summary{padding:13px;min-height:65px;gap:10px}
+ body.kt-simple-v32 .kt42-license-glyph{height:36px;width:36px}
+ body.kt-simple-v32 .kt42-license-summary-copy strong{font-size:13px}
+ body.kt-simple-v32 .kt42-license-summary-copy small{font-size:10px}
+ body.kt-simple-v32 .kt42-license-summary-action{font-size:11px;gap:5px}
+ body.kt-simple-v32 .kt42-license-body{padding:17px 14px}
+}
+@media(prefers-reduced-motion:reduce){
+ body.kt-simple-v32 .kt42-license-summary-action span{transition:none}
+}
