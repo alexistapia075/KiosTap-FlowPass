@@ -266,6 +266,10 @@ async function load(){
   renderPriority();renderList();renderActivity();
   if(selected&&overview.businesses.some(b=>b.id===selected))await openBusiness(selected);
   else if(selected){selected='';detail=null;$('#detail').innerHTML='<div class="detail-empty">Selecciona una empresa para ver sus licencias.</div>'}
+  if(!demo&&new URLSearchParams(location.search).get('new')==='1'){
+   history.replaceState(null,'',location.pathname);
+   $('#new-business').click();
+  }
  }catch(e){
   if(e.httpStatus===401||e.httpStatus===403||(!overview&&!demo)){
    signout();$('#login-message').textContent=e.message;$('#login-message').classList.remove('hidden');
