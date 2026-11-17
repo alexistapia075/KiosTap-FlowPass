@@ -719,3 +719,65 @@ body[data-kt-surface="customer-order"] .kt51-top-cart:focus-visible{
  body[data-kt-surface="customer-order"] .kt-guest-hero,
  body[data-kt-surface="customer-order"] .kt51-add-button{transition:none!important}
 }
+
+
+/* V51: quiet audio toggle belongs inside the topbar, never over the menu/cart. */
+body[data-kt-surface="customer-order"] .kt51-top-actions .kt-v4-audio{
+ position:relative!important;inset:auto!important;
+ right:auto!important;top:auto!important;bottom:auto!important;left:auto!important;
+ z-index:auto!important;min-height:41px!important;width:41px!important;
+ max-width:41px!important;flex:0 0 41px;
+ border-radius:13px!important;padding:9px!important;margin:0!important;
+ box-shadow:none!important;transform:none!important;
+}
+body[data-kt-surface="customer-order"] .kt51-top-actions .kt-v4-label{display:none!important}
+body[data-kt-surface="customer-order"] .kt51-top-actions .kt-v4-icon{
+ font-size:17px!important;line-height:1!important
+}
+/* Post-checkout timeline: no fabricated delivery estimate. */
+body[data-kt-surface="customer-order"] .kt-order-success{
+ display:grid;place-items:center;width:64px;height:64px;margin:0 auto 12px;
+ border-radius:22px;background:linear-gradient(140deg,#c9f4dd,#e7fff0);
+ color:#167244;font-size:35px;font-weight:800;border:1px solid #a7ddbb
+}
+body[data-kt-surface="customer-order"] .kt-order-steps{
+ display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;
+ margin:24px auto;padding:0;max-width:570px
+}
+body[data-kt-surface="customer-order"] .kt-order-step{
+ display:flex;flex-direction:column;align-items:center;gap:9px;
+ padding:13px 5px;border:1px solid #e0ebe3;border-radius:14px;
+ background:#f7fbf8;color:#647c6c;font-size:11px;font-weight:730;line-height:1.3;
+}
+body[data-kt-surface="customer-order"] .kt-order-step>span{
+ display:grid;place-items:center;width:30px;height:30px;border-radius:10px;
+ background:#e4eee6;color:#527963;font-weight:830;font-size:12px
+}
+body[data-kt-surface="customer-order"] .kt-order-step.current{
+ border-color:#91c7a5;background:#e6f6eb;color:#1e6645
+}
+body[data-kt-surface="customer-order"] .kt-order-step.current>span,
+body[data-kt-surface="customer-order"] .kt-order-step.done>span{
+ background:#267d54;color:#fff
+}
+body[data-kt-surface="customer-order"] .kt-order-step.done{
+ background:#f0faf3;border-color:#c1e2cd;color:#347456
+}
+body[data-kt-surface="customer-order"] #status-box{
+ display:grid;justify-content:center;justify-items:center;gap:8px;margin:12px auto;
+ color:#2c5a43;line-height:1.5
+}
+body[data-kt-surface="customer-order"] #status-box .status{
+ padding:10px 17px;font-size:12px
+}
+@media(max-width:450px){
+ body[data-kt-surface="customer-order"] .kt51-top-actions{gap:5px}
+ body[data-kt-surface="customer-order"] .kt51-top-cart{padding:8px 9px}
+ body[data-kt-surface="customer-order"] .kt51-top-actions .kt-v4-audio{
+  min-height:38px!important;width:38px!important;max-width:38px!important;flex-basis:38px
+ }
+ body[data-kt-surface="customer-order"] .kt-order-step{
+  font-size:10px;letter-spacing:-.01em;padding:10px 2px;border-radius:11px
+ }
+ body[data-kt-surface="customer-order"] .kt-order-step>span{width:25px;height:25px}
+}
