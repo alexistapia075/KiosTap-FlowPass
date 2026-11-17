@@ -12,7 +12,7 @@ for(const page of labels){
  assert(root.includes('data-page="'+page+'"'),'Missing shared sidebar action '+page);
 }
 assert(root.includes("page==='licenses'||page==='plans'"),'Embed route handling missing');
-assert(root.includes("page==='licenses'?'/platform/licenses?embed=1':'/platform/plans?embed=1'"),'Module URLs not connected');
+assert(root.includes("page==='licenses'?'/platform/licenses?embed=1':page==='plans'?'/platform/plans?embed=1':'/platform?embed=1'"),'Module URLs not connected');
 assert(root.includes('id="kt50-admin-frame"'),'Module iframe missing');
 assert(root.includes("advanced:'Herramientas avanzadas'"),'Legacy advanced tools must stay accessible');
 assert(root.includes("'/platform?embed=1'"),'Advanced tools must also stay inside the app');
