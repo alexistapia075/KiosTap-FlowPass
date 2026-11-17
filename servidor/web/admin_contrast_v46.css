@@ -81,8 +81,7 @@ body[data-kt-surface="business-control"] :is(.side,.sidebar,.nav) :is(a,button).
 body[data-kt-surface="business-control"] .side-nav .selected{
  text-shadow:none;
 }
-body[data-kt-surface="business-control"] .btn.primary,
-body[data-kt-surface="business-control"] .btn:not(.ghost):not(.danger):not(.muted-button){
+body[data-kt-surface="business-control"] .btn.primary{
  color:#fff;
  -webkit-text-fill-color:#fff;
 }
