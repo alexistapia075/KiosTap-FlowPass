@@ -111,9 +111,8 @@ if(token)load();
   scheduled=false;
   const content=document.getElementById('result');
   const form=document.getElementById('authcard');
-  const h=Math.max(500,Math.ceil(document.body.scrollHeight||0),
-   Math.ceil(content?.getBoundingClientRect().bottom||0),
-   Math.ceil(form?.getBoundingClientRect().bottom||0));
+  const container=content?.parentElement;
+  const h=Math.max(500,Math.ceil(container?.scrollHeight||0)+20);
   parent.postMessage({type:'kt50:height',section:'advanced',height:h},location.origin);
  }
  function schedule(){if(scheduled)return;scheduled=true;requestAnimationFrame(report)}
