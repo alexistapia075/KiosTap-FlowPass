@@ -168,8 +168,11 @@ window.addEventListener('message',event=>{
   return;
  }
  if(msg.type==='kt50:navigate'){
-  let next=String(msg.page||'');
-  if(next in pages)navigate(next).catch(err=>notify(err.message,true));
+  const next=String(msg.page||'');
+  if(next in pages){
+   if(next==='licenses'&&msg.newBusiness===true)history.replaceState(null,'',location.pathname+'?new=1#licenses');
+   navigate(next).catch(err=>notify(err.message,true));
+  }
  }
 });
 
