@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="es"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Imprimir pedido · KiosTap</title>
+<style>
+:root{color-scheme:light;font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#163e2c}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;padding:24px 15px;background:#f0f7f1}
+.shell{max-width:640px;margin:auto}
+.top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:0 0 22px}
+h1{font-size:24px;margin:0;letter-spacing:-.045em}
+small,.muted{color:#617b6b}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin:18px 0}
+button,a.button{min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:12px;border:1px solid #bbd9c7;background:#fff;color:#235b40;padding:10px 14px;font:750 13px/1.2 inherit;text-decoration:none;cursor:pointer}
+button.primary{background:#186a47;color:#fff;border-color:#186a47}
+button:disabled{opacity:.48;cursor:not-allowed}
+.alert{border:1px solid #e8c5a3;background:#fff8ef;color:#7d3c24;border-radius:14px;padding:15px;margin:15px 0;white-space:pre-wrap}
+.paper-wrap{display:flex;justify-content:center;background:linear-gradient(140deg,#e2efe5,#f7faf7);padding:24px 10px;border-radius:24px;border:1px solid #dbeade}
+.paper{width:var(--paper-width,80mm);max-width:100%;min-height:150px;background:#fff;padding:7mm 4mm 8mm;box-shadow:0 15px 35px #19482c22;color:#141414;font:12px/1.4 Arial,sans-serif;word-wrap:break-word;overflow-wrap:anywhere}
+.paper h2{font-size:18px;line-height:1.15;word-break:break-word;text-align:center;margin:0 0 6px}
+.paper .center{text-align:center}
+.paper .small{font-size:10px;line-height:1.35}
+.paper .type{text-align:center;font-size:13px;font-weight:900;letter-spacing:.07em;margin:12px 0}
+.paper .rule{border-top:1px dashed #555;margin:11px 0}
+.paper .pair{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.paper .pair>*:last-child{text-align:right}
+.paper .item{padding:7px 0}
+.paper .item .name{font-weight:800;font-size:12px}
+.paper .item .extra{font-size:11px;padding-left:13px}
+.paper .total{font-size:15px;font-weight:900}
+.paper .important{padding:7px;border:1px solid #555;font-size:10px;text-align:center;font-weight:750;margin:10px 0}
+.paper .muted{color:#444}
+body[data-roll="58"]{--paper-width:58mm}
+@media(max-width:440px){body{padding:15px 9px}.paper-wrap{padding:16px 6px}.paper{box-shadow:0 6px 20px #153d2820;padding:6mm 3mm}.actions button{flex:1}}
+@media print{
+ @page{margin:0}
+ html,body{width:auto!important;min-height:0!important;background:#fff!important;padding:0!important;margin:0!important}
+ .top,.actions,.instructions,#error,.paper-wrap:before{display:none!important}
+ .shell,.paper-wrap{padding:0!important;margin:0!important;max-width:none!important;display:block!important;box-shadow:none!important;border:0!important;background:#fff!important}
+ .paper{width:var(--paper-width,80mm)!important;min-height:0;max-width:none!important;box-shadow:none!important;border:0!important;padding:4mm 3mm 7mm!important;margin:0!important;page-break-inside:avoid}
+}
+</style></head>
+<body data-roll="80">
+<main class="shell">
+ <div class="top"><div><small>KIOSTAP · IMPRESIÓN</small><h1>Tickets y comandas</h1><p class="muted" style="margin:4px 0">Selecciona el ancho y utiliza la impresora de tu dispositivo.</p></div><a class="button" href="javascript:history.back()">Volver</a></div>
+ <div class="actions">
+  <button type="button" id="roll58" aria-pressed="false">Rollo de 58 mm</button>
+  <button type="button" id="roll80" aria-pressed="true">Rollo de 80 mm</button>
+  <button type="button" class="primary" id="print" disabled>Imprimir</button>
+ </div>
+ <div id="error" class="alert" role="status" aria-live="polite">Cargando pedido…</div>
+ <div class="paper-wrap"><article id="paper" class="paper" aria-label="Vista previa del ticket"></article></div>
+ <p class="instructions muted">No es una factura CFDI. Para imprimir en una impresora térmica, selecciónala desde el diálogo de impresión de tu navegador. La conexión directa automática a impresoras requerirá configurar un dispositivo compatible.</p>
+</main>
+<script>
+(function(){
+ 'use strict';
+ const $=id=>document.getElementById(id),params=new URLSearchParams(location.search);
+ const money=cents=>new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN'}).format(Number(cents||0)/100);
+ const el=(tag,text='',cls='')=>{const x=document.createElement(tag);if(cls)x.className=cls;x.textContent=String(text);return x};
+ const paper=$('paper');
+ const add=(tag,text='',cls='')=>{const x=el(tag,text,cls);paper.appendChild(x);return x};
+ const line=()=>add('div','','rule');
+ const center=(text,cls='')=>add('div',text,'center '+cls);
+ const pair=(label,value,cls='')=>{const p=add('div','','pair '+cls);p.append(el('span',label),el('strong',value));return p};
+ function roll(mm){document.body.dataset.roll=mm;$('roll58').setAttribute('aria-pressed',String(mm==='58'));$('roll80').setAttribute('aria-pressed',String(mm==='80'))}
+ $('roll58').onclick=()=>roll('58');$('roll80').onclick=()=>roll('80');
+ $('print').onclick=()=>window.print();
+ function draw(data){
+  const order=data.ticket,kitchen=order.kind==='kitchen',paid=order.paid&&!order.refunded;
+  paper.replaceChildren();
+  const business=String(data.business_name||'Mi negocio').slice(0,150);
+  add('h2',business);
+  center('KiosTap · #'+order.folio);
+  center(order.business_day||'', 'small');
+  line();
+  add('div',kitchen?'COMANDA PARA COCINA':(paid?'COMPROBANTE NO FISCAL':'PRECUENTA · PENDIENTE DE PAGO'),'type');
+  if(order.refunded)add('div','DEVOLUCIÓN REGISTRADA · COPIA NO VÁLIDA COMO COBRO','important');
+  pair('Servicio',order.mode==='takeout'?'Para llevar':'Comer aquí');
+  if(order.table_name)pair('Mesa',order.table_name);
+  if(order.customer)pair('Referencia',order.customer);
+  const date=new Date(order.created_at);
+  if(Number.isFinite(date.getTime()))pair('Hora',date.toLocaleString('es-MX',{dateStyle:'short',timeStyle:'short'}));
+  line();
+  for(const item of order.items||[]){
+   const box=add('div','','item');
+   const title=el('div',item.quantity+' × '+item.name,'name');box.appendChild(title);
+   for(const extra of item.extras||[])box.appendChild(el('div','+ '+extra.name,'extra'));
+   if(item.note)box.appendChild(el('div','Nota: '+item.note,'extra'));
+   if(!kitchen)box.appendChild(el('div',money(item.subtotal_cents),'pair'));
+  }
+  line();
+  if(kitchen){
+   center('Documento interno de preparación · sin cobro','small');
+   if(order.kitchen_stage)pair('Estado',String(order.kitchen_stage));
+  }else{
+   pair('Total',money(order.total_cents),'total');
+   if(!paid)pair('Saldo pendiente',money(order.remaining_cents));
+   center('Documento no fiscal. No sustituye una factura CFDI.','small');
+  }
+  line();center('Generado con KiosTap','small');
+  $('error').hidden=true;$('print').disabled=false;
+ }
+ async function load(){
+  const bid=params.get('business'),oid=params.get('order'),kind=params.get('kind')||'kitchen';
+  if(!bid||!oid||!['kitchen','receipt'].includes(kind)){ $('error').textContent='Enlace de impresión inválido.';return}
+  try{
+   const url='/api/businesses/'+encodeURIComponent(bid)+'/orders/'+encodeURIComponent(oid)+'/print-preview?kind='+encodeURIComponent(kind);
+   const response=await fetch(url,{credentials:'same-origin',cache:'no-store'});
+   const data=await response.json();
+   if(!response.ok)throw Error(typeof data.detail==='string'?data.detail:'No se pudo cargar el pedido.');
+   draw(data);
+  }catch(err){$('error').hidden=false;$('error').textContent=err.message||'Error de conexión. Revisa tu sesión.'}
+ }
+ load();
+})();
+</script></body></html>
