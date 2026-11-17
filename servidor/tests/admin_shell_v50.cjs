@@ -3,7 +3,7 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const base=path.join(__dirname,'..','web');
 const read=file=>fs.readFileSync(path.join(base,file),'utf8');
-const root=read('business_control.html'),license=read('commercial_console.html'),plans=read('platform_plans.html'),css=read('admin_center_v47.css');
+const root=read('business_control.html'),license=read('commercial_console.html'),plans=read('platform_plans.html'),advanced=read('platform.html'),css=read('admin_center_v47.css');
 const rootJs=root.match(/<script>([\s\S]*?)<\/script>/)?.[1];
 assert(rootJs,'Admin controller missing');new Function(rootJs);
 const labels=['home','companies','finances','licenses','team','plans','alerts','activity'];
@@ -14,6 +14,9 @@ for(const page of labels){
 assert(root.includes("page==='licenses'||page==='plans'"),'Embed route handling missing');
 assert(root.includes("page==='licenses'?'/platform/licenses?embed=1':'/platform/plans?embed=1'"),'Module URLs not connected');
 assert(root.includes('id="kt50-admin-frame"'),'Module iframe missing');
+assert(root.includes("advanced:'Herramientas avanzadas'"),'Legacy advanced tools must stay accessible');
+assert(root.includes("'/platform?embed=1'"),'Advanced tools must also stay inside the app');
+assert(root.includes('href="#advanced"'),'Advanced tools link missing from sidebar');
 assert(root.includes("event.origin!==location.origin"),'Message receiver requires same-origin');
 assert(root.includes('event.source!==frame.contentWindow'),'Frame message sender verification missing');
 assert(root.includes("msg.type==='kt50:height'"),'Embedded iframe needs dynamic height');
@@ -58,4 +61,9 @@ for(const [section,html,canonical] of [['licenses',license,'/platform/licenses']
  assert.equal(embed.redirected,'');
  assert.deepEqual(embed.classes,['kt50-embedded']);
 }
+assert(advanced.includes("sessionStorage.getItem('kt-platform-token')"),'Advanced tools must share admin session');
+assert(advanced.includes("params.get('embed')==='1'"),'Advanced tools iframe mode missing');
+assert(advanced.includes("location.pathname==='/platform'"),'Old advanced URL should lead to one app');
+assert(advanced.includes("type:'kt50:height'"),'Advanced iframe height bridge missing');
+assert(advanced.includes('admin_center_v47.css?v=50'),'Advanced page must load embedded styles');
 console.log('ADMIN_SHELL_V50_UNIFIED_ROUTES_SIDEBAR_IFRAME_OK');
