@@ -184,7 +184,7 @@ body[data-kt-surface="business-control"] .bc45-team-badge.off{background:#f5edeb
  const embed=params.get('embed')==='1'&&window.parent!==window;
  if(embed){document.body.classList.add('kt50-embedded');return}
  // An old standalone admin bookmark now leads into the shared workspace.
- location.replace('/platform/control'+(params.get('new')==='1'?'?new=1':'')+'#licenses');
+ if(location.pathname==='/platform/licenses')location.replace('/platform/control'+(params.get('new')==='1'?'?new=1':'')+'#licenses');
 })();
 </script>
 <div id="preview-banner" class="preview-bar hidden">Vista visual sin servidor: los datos son ficticios y los botones que alteran licencias están desactivados.</div>
