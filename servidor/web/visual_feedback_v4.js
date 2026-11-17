@@ -1,7 +1,8 @@
 /* KiosTap + FlowPass V4 · short original feedback tones, success-only events.
    No external audio files, no sensitive data, no network calls. */
 (()=>{'use strict';
-if(!document.body || !document.body.dataset.ktSurface)return;
+// V46: admin surfaces have no order sounds; a floating sound control blocks the toolbar.
+if(!document.body || !document.body.dataset.ktSurface || document.body.dataset.ktSurface==='business-control')return;
 const KEY='kiostap-ui-sounds-v4';
 let enabled=true;
 try {enabled=localStorage.getItem(KEY)!=='off';}catch{}
