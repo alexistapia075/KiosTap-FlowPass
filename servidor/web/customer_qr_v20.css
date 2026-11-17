@@ -781,3 +781,21 @@ body[data-kt-surface="customer-order"] #status-box .status{
  }
  body[data-kt-surface="customer-order"] .kt-order-step>span{width:25px;height:25px}
 }
+
+
+/* Customer feedback remains visible above the floating order bar. */
+body[data-kt-surface="customer-order"] .toast{
+ z-index:165!important;left:auto;right:14px;bottom:18px;
+ max-width:min(350px,calc(100vw - 28px));font-size:13px;
+ border-radius:15px;line-height:1.4;
+ box-shadow:0 13px 32px rgba(9,45,31,.22)
+}
+@media(max-width:800px){
+ body[data-kt-surface="customer-order"] .toast{
+  bottom:calc(92px + env(safe-area-inset-bottom));left:14px;right:14px;
+  max-width:none;text-align:center
+ }
+ body[data-kt-surface="customer-order"].kt-qr-cart-open .toast{
+  bottom:auto;top:calc(14px + env(safe-area-inset-top))
+ }
+}
