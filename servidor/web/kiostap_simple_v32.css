@@ -711,3 +711,188 @@ body.kt-simple-v32 .kt42-license-summary:focus-visible{outline:3px solid #2b956d
 @media(prefers-reduced-motion:reduce){
  body.kt-simple-v32 .kt42-license-summary-action span{transition:none}
 }
+
+
+/* V43 — first-use onboarding, only rendered when both commercial modules are inaccessible. */
+body.kt-simple-v32 .kt43-onboard{
+ width:min(1060px,100%);margin:0 auto;padding:4px 0 44px;
+ display:grid;gap:20px;min-width:0;color:#183f31;
+}
+body.kt-simple-v32 .kt43-welcome{
+ position:relative;isolation:isolate;overflow:hidden;
+ padding:clamp(27px,4vw,45px);border-radius:29px;
+ border:1px solid rgba(216,245,228,.85);
+ background:linear-gradient(118deg,rgba(245,255,249,.98) 0%,rgba(225,247,235,.94) 60%,rgba(221,242,245,.92) 100%);
+ box-shadow:0 22px 55px rgba(28,86,64,.08),inset 0 1px rgba(255,255,255,.9);
+ display:flex;align-items:center;justify-content:space-between;gap:26px;
+}
+body.kt-simple-v32 .kt43-welcome::before{
+ content:"";position:absolute;z-index:-1;width:460px;height:420px;right:-140px;top:-230px;
+ background:radial-gradient(circle,rgba(67,173,134,.23),rgba(178,230,212,.08) 50%,transparent 74%);
+ border-radius:50%;pointer-events:none
+}
+body.kt-simple-v32 .kt43-welcome-copy{min-width:0;max-width:630px}
+body.kt-simple-v32 .kt43-welcome-pill{
+ display:inline-flex;align-items:center;gap:8px;
+ margin-bottom:23px;padding:8px 13px;
+ background:rgba(255,255,255,.78);border:1px solid rgba(61,132,94,.20);
+ border-radius:100px;color:#23634a!important;-webkit-text-fill-color:#23634a!important;
+ font-size:10px;font-weight:850;letter-spacing:.105em;
+}
+body.kt-simple-v32 .kt43-welcome-pill span{font-size:14px}
+body.kt-simple-v32 .kt43-welcome h1{
+ margin:0 0 13px;color:#174432!important;-webkit-text-fill-color:#174432!important;
+ font-size:clamp(28px,3.7vw,44px);line-height:1.12;letter-spacing:-.055em;font-weight:820
+}
+body.kt-simple-v32 .kt43-welcome p{
+ margin:0;max-width:540px;color:#4c7260!important;-webkit-text-fill-color:#4c7260!important;
+ font-size:clamp(13px,1.35vw,15px);line-height:1.58
+}
+body.kt-simple-v32 .kt43-welcome-mark{
+ flex:0 0 125px;height:125px;width:125px;display:grid;place-items:center;
+ background:linear-gradient(135deg,rgba(255,255,255,.9),rgba(224,252,239,.50));
+ border:1px solid rgba(255,255,255,.95);border-radius:37px;
+ box-shadow:0 16px 30px rgba(26,89,67,.08),inset 0 1px #fff;
+ transform:rotate(-5deg)
+}
+body.kt-simple-v32 .kt43-welcome-mark img{width:78px;height:78px;object-fit:cover;border-radius:22px}
+body.kt-simple-v32 .kt43-app-heading{
+ display:flex;justify-content:space-between;align-items:end;gap:15px;
+ padding:0 4px;min-width:0
+}
+body.kt-simple-v32 .kt43-overline{
+ margin:0 0 6px;color:#438069!important;-webkit-text-fill-color:#438069!important;
+ font-size:10px;letter-spacing:.12em;font-weight:850
+}
+body.kt-simple-v32 .kt43-app-heading h2{
+ margin:0;color:#173e30!important;-webkit-text-fill-color:#173e30!important;
+ font-weight:800;font-size:clamp(19px,2.15vw,25px);letter-spacing:-.035em
+}
+body.kt-simple-v32 .kt43-app-heading>span{color:#607e6e;font-size:12px;font-weight:650}
+body.kt-simple-v32 .kt43-app-grid{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;
+}
+body.kt-simple-v32 .kt43-app-card{
+ display:flex;flex-direction:column;align-items:flex-start;
+ min-width:0;min-height:210px;padding:23px 26px;border:1px solid rgba(52,108,77,.16);border-radius:24px;
+ background:linear-gradient(145deg,#fff 0%,#f0faf4 100%);
+ box-shadow:0 12px 29px rgba(29,88,62,.055),inset 0 1px #fff
+}
+body.kt-simple-v32 .kt43-app-top{display:flex;align-items:center;justify-content:space-between;width:100%;gap:11px}
+body.kt-simple-v32 .kt43-app-icon{
+ flex:none;width:48px;height:48px;display:grid;place-items:center;border-radius:15px;
+ font-size:27px;font-weight:740;
+}
+body.kt-simple-v32 .kt43-app-icon-kios{background:#e5f6eb;border:1px solid #cce9d7}
+body.kt-simple-v32 .kt43-app-icon-kios img{width:37px;height:37px;object-fit:cover;border-radius:11px}
+body.kt-simple-v32 .kt43-app-icon-flow{background:rgba(197,255,236,.16);color:#f2fff9}
+body.kt-simple-v32 .kt43-app-state{
+ display:inline-flex;align-items:center;gap:6px;white-space:nowrap;
+ padding:6px 10px;border-radius:100px;border:1px solid #d1e6da;background:#eef8f1;
+ color:#426d58!important;-webkit-text-fill-color:#426d58!important;font-size:11px;font-weight:820
+}
+body.kt-simple-v32 .kt43-app-state span{color:inherit!important;-webkit-text-fill-color:inherit!important}
+body.kt-simple-v32 .kt43-app-card h3{
+ font-size:clamp(22px,2.3vw,28px);margin:16px 0 5px;font-weight:830;
+ letter-spacing:-.042em;line-height:1.1;color:#194531!important;-webkit-text-fill-color:#194531!important
+}
+body.kt-simple-v32 .kt43-app-card p{
+ margin:0 0 15px;color:#527364!important;-webkit-text-fill-color:#527364!important;
+ font-size:13px;line-height:1.55;max-width:380px
+}
+body.kt-simple-v32 .kt43-app-caption{
+ margin-top:auto;color:#4a8166!important;-webkit-text-fill-color:#4a8166!important;
+ font-size:11px;font-weight:750
+}
+body.kt-simple-v32 .kt43-app-card.kt43-app-flow{
+ background:linear-gradient(135deg,#143643 0%,#174956 55%,#216d68 100%);
+ border-color:rgba(129,221,205,.33);box-shadow:0 17px 33px rgba(22,76,83,.17),inset 0 1px rgba(255,255,255,.15)
+}
+body.kt-simple-v32 .kt43-app-flow :is(h3,p,.kt43-app-caption){
+ color:#f2fffb!important;-webkit-text-fill-color:#f2fffb!important
+}
+body.kt-simple-v32 .kt43-app-flow p{color:#d2eae5!important;-webkit-text-fill-color:#d2eae5!important}
+body.kt-simple-v32 .kt43-app-flow .kt43-app-state{
+ color:#eefff7!important;-webkit-text-fill-color:#eefff7!important;
+ background:rgba(186,248,229,.12);border-color:rgba(207,255,238,.32)
+}
+body.kt-simple-v32 .kt43-activation{
+ border:1px solid rgba(67,140,94,.22);border-radius:25px;padding:clamp(20px,3vw,29px);
+ background:linear-gradient(140deg,rgba(252,255,253,.98),rgba(234,248,239,.95));
+ box-shadow:0 12px 33px rgba(26,78,50,.048),inset 0 1px #fff;
+ display:grid;gap:17px;min-width:0
+}
+body.kt-simple-v32 .kt43-activation-head{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}
+body.kt-simple-v32 .kt43-activation h2{
+ margin:0;color:#194635!important;-webkit-text-fill-color:#194635!important;
+ font-size:clamp(20px,2.1vw,25px);font-weight:820;letter-spacing:-.036em
+}
+body.kt-simple-v32 .kt43-activation-head p:not(.kt43-overline){
+ margin:7px 0 0;color:#587564!important;-webkit-text-fill-color:#587564!important;font-size:12px;line-height:1.45
+}
+body.kt-simple-v32 .kt43-plans-link{
+ font-size:12px;font-weight:790;text-decoration:underline;text-underline-offset:4px;
+ color:#17644a!important;-webkit-text-fill-color:#17644a!important;white-space:nowrap
+}
+body.kt-simple-v32 .kt43-activation-form{display:grid;gap:9px;min-width:0}
+body.kt-simple-v32 .kt43-activation-form label{
+ color:#28563f!important;-webkit-text-fill-color:#28563f!important;font-weight:780;font-size:12px
+}
+body.kt-simple-v32 .kt43-activation-row{display:flex;gap:10px;min-width:0}
+body.kt-simple-v32 .kt43-activation-row input{
+ flex:1 1 250px;min-width:0;min-height:51px;width:100%;padding:12px 15px;
+ border:1px solid #a9cfba;border-radius:14px;background:#fff!important;
+ color:#17452e!important;-webkit-text-fill-color:#17452e!important;
+ font-size:14px;letter-spacing:.012em;font-weight:700;box-shadow:inset 0 1px 2px rgba(27,60,39,.035)
+}
+body.kt-simple-v32 .kt43-activation-row input::placeholder{
+ color:#668375!important;-webkit-text-fill-color:#668375!important;font-weight:500
+}
+body.kt-simple-v32 .kt43-activation-row button{
+ display:inline-flex;align-items:center;justify-content:center;gap:13px;min-height:51px;
+ padding:11px 21px;border:1px solid #19563d;border-radius:14px;touch-action:manipulation;
+ background:linear-gradient(135deg,#11573d,#257c56)!important;color:#fff!important;-webkit-text-fill-color:#fff!important;
+ font-size:13px;font-weight:800;white-space:nowrap;cursor:pointer;box-shadow:0 7px 18px rgba(23,92,53,.15)
+}
+body.kt-simple-v32 .kt43-activation-row button span{font-size:19px;line-height:1}
+body.kt-simple-v32 .kt43-activation-note{
+ margin:0;color:#587865!important;-webkit-text-fill-color:#587865!important;font-size:11px;line-height:1.5
+}
+body.kt-simple-v32 .kt43-staff-locked{
+ display:flex;align-items:center;gap:15px;padding:23px;
+ border:1px solid rgba(64,126,96,.22);border-radius:21px;background:rgba(249,255,250,.86)
+}
+body.kt-simple-v32 .kt43-staff-locked>span{font-size:25px}
+body.kt-simple-v32 .kt43-staff-locked strong{color:#1c4736;font-size:14px}
+body.kt-simple-v32 .kt43-staff-locked p{color:#597968;margin:6px 0 0;font-size:12px;line-height:1.5}
+body.kt-simple-v32 .kt43-onboard-footnote{
+ text-align:center;margin:0;color:#678375!important;-webkit-text-fill-color:#678375!important;
+ font-size:11px;line-height:1.5
+}
+body.kt-simple-v32 .kt43-onboard :is(a,button,input):focus-visible{
+ outline:3px solid #2f9b78!important;outline-offset:3px!important
+}
+@media(max-width:760px){
+ body.kt-simple-v32 .kt43-onboard{gap:17px;padding-bottom:100px}
+ body.kt-simple-v32 .kt43-welcome{padding:25px 22px;border-radius:24px}
+ body.kt-simple-v32 .kt43-welcome-mark{width:80px;height:80px;flex-basis:80px;border-radius:24px}
+ body.kt-simple-v32 .kt43-welcome-mark img{width:53px;height:53px;border-radius:15px}
+ body.kt-simple-v32 .kt43-app-heading>span{display:none}
+ body.kt-simple-v32 .kt43-app-card{padding:20px;min-height:190px}
+}
+@media(max-width:590px){
+ body.kt-simple-v32 .kt43-welcome-mark{display:none}
+ body.kt-simple-v32 .kt43-welcome-pill{margin-bottom:17px;font-size:9px}
+ body.kt-simple-v32 .kt43-app-grid{grid-template-columns:1fr;gap:10px}
+ body.kt-simple-v32 .kt43-app-card{min-height:170px;padding:20px}
+ body.kt-simple-v32 .kt43-app-card h3{margin:11px 0 5px}
+ body.kt-simple-v32 .kt43-app-card p{margin-bottom:10px}
+ body.kt-simple-v32 .kt43-activation-row{flex-direction:column}
+ body.kt-simple-v32 .kt43-activation-row input,
+ body.kt-simple-v32 .kt43-activation-row button{width:100%;flex:auto}
+ body.kt-simple-v32 .kt43-activation-head{align-items:flex-start}
+ body.kt-simple-v32 .kt43-activation-head .kt43-plans-link{white-space:normal}
+}
+@media(prefers-reduced-motion:reduce){
+ body.kt-simple-v32 .kt43-welcome-mark{transform:none!important}
+}
