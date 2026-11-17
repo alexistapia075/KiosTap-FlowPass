@@ -1,0 +1,21 @@
+name: KiosTap customer QR menu usability
+on:
+  pull_request:
+    paths:
+      - 'servidor/web/pedido.html'
+      - 'servidor/web/customer_qr_v20.css'
+      - 'servidor/web/visual_experience_v3.js'
+      - 'servidor/tests/customer_qr_v49.cjs'
+      - '.github/workflows/customer-qr-v49.yml'
+jobs:
+  customer-menu:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate customer menu, category filters and order checkout invariants
+        run: node servidor/tests/customer_qr_v49.cjs
