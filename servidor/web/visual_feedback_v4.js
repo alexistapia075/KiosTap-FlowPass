@@ -101,7 +101,7 @@ function soundToolbar(){
   return document.querySelector('#app > .kt-integrated-shell .topbar-actions')
    ||document.querySelector('.shell > .header');
  }
- if(surface==='customer-order')return document.querySelector('.kt-guest-top');
+ if(surface==='customer-order')return document.querySelector('.kt51-top-actions')||document.querySelector('.kt-guest-top');
  return null;
 }
 function moveSoundControl(){
