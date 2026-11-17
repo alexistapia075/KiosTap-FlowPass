@@ -11,6 +11,11 @@ const valid=()=>Boolean(ctx&&ctx.session===localStorage.getItem('kt-offline-sess
   Date.now()>=ctx.savedAt-60000&&Date.now()-ctx.savedAt<86400000);
 function block(text){locked=true;$('#workspace').hidden=true;message(text)}
 const clean=d=>JSON.parse(JSON.stringify(d));
+function shadowLegacy(){
+ // Keep the connected cart from reopening a checkout already in the local outbox.
+ // IndexedDB is authoritative for the queue.
+ try{localStorage.setItem(ctx.draftKey,JSON.stringify(draft));return true}catch{return false}
+}
 async function refreshList(){
  const list=$('#offline-queue'),records=await store.list(ctx);
  const awaiting=records.filter(x=>x.status!=='confirmed');
@@ -88,7 +93,7 @@ async function mutate(fn){
  try{
   const changed=clean(draft);fn(changed);changed.orderKey=null;
   const saved=await store.writeDraft(ctx,changed,revision);
-  draft=saved.draft;revision=saved.revision;busy=false;draw();
+  draft=saved.draft;revision=saved.revision;busy=false;const mirrored=shadowLegacy();draw();if(!mirrored)message('Cambio guardado en IndexedDB; el carrito conectado podría estar desactualizado. Revisa la cola.');
  }catch(e){busy=false;block('No se guardó el cambio: '+e.message+'. No sigas tomando pedidos en este dispositivo.')}
 }
 async function queueOrder(){
@@ -99,7 +104,8 @@ async function queueOrder(){
  try{
   const entry=await store.enqueue(ctx,revision);
   const saved=await store.readDraft(ctx);
-  draft=saved.draft;revision=saved.revision;busy=false;draw();await refreshList();
+  draft=saved.draft;revision=saved.revision;busy=false;const mirrored=shadowLegacy();draw();await refreshList();
+  if(!mirrored)message('Pedido en IndexedDB. Revisa la cola antes del carrito conectado: el borrador anterior no pudo actualizarse.');
   message('Pedido local guardado ('+entry.id.slice(0,8)+'). No está confirmado por el restaurante. Sincronízalo desde Tomar pedidos.');
  }catch(e){busy=false;block('No fue posible guardar el pedido: '+e.message+'. Verifica el almacenamiento antes de continuar.')}
 }
@@ -120,7 +126,7 @@ async function boot(){
    const legacy=JSON.parse(localStorage.getItem(ctx.draftKey)||'null');
    local=await store.writeDraft(ctx,legacy&&Array.isArray(legacy.cart)?legacy:store.baseDraft(),0);
   }
-  draft=local.draft;revision=local.revision;
+  draft=local.draft;revision=local.revision;shadowLegacy();
   $('#mode').onchange=()=>mutate(v=>{v.mode=$('#mode').value;if(v.mode==='takeout')v.tableId=''});
   $('#table').onchange=()=>mutate(v=>{v.tableId=$('#table').value});
   $('#customer').onchange=()=>mutate(v=>{v.customer=$('#customer').value.slice(0,70)});
@@ -131,7 +137,7 @@ async function boot(){
    localStorage.removeItem('kt-offline-session');
    block('Acceso local cerrado. Los pedidos guardados solo podrán recuperarse tras autenticarte como propietario.');
   };
-  window.addEventListener('storage',()=>{if(!valid())block('Acceso local cerrado en otra pestaña.')});
+  window.addEventListener('storage',event=>{if(!valid())block('Acceso local cerrado en otra pestaña.');else if(event.key===ctx.draftKey&&event.newValue!==JSON.stringify(draft))block('El carrito cambió desde otra pestaña. Recarga y revisa los pedidos guardados antes de continuar.')});
   window.addEventListener('online',()=>{if(!locked)draw()});
   window.addEventListener('offline',()=>{if(!locked)draw()});
   setInterval(()=>{if(!valid()&&!locked)block('La sesión local ha caducado. Los pedidos locales permanecen guardados para la próxima sesión.')},30000);
