@@ -20,7 +20,7 @@ new Function('document','matchMedia','MutationObserver','requestAnimationFrame',
 new Function('document','window','localStorage','MutationObserver',sounds)(admin,dontTouch,dontTouch,dontTouch);
 for(const file of ['business_control.html','commercial_console.html','platform_plans.html']){
  const page=load(file);
- assert(page.includes('/admin_contrast_v46.css?v=46'),file+': missing contrast fix');
+ assert(page.includes('/admin_contrast_v46.css?v=48'),file+': missing contrast fix');
  assert(page.includes('/visual_experience_v3.js?v=46'),file+': stale glass JS');
  assert(page.includes('/visual_feedback_v4.js?v=46'),file+': stale audio JS');
  const inline=page.match(/<script>([\s\S]*?)<\/script>/);
