@@ -5,6 +5,7 @@ on:
       - 'servidor/web/commercial_console.html'
       - 'servidor/web/business_control.html'
       - 'servidor/web/platform_plans.html'
+      - 'servidor/web/platform.html'
       - 'servidor/web/admin_contrast_v46.css'
       - 'servidor/web/visual_experience_v3.js'
       - 'servidor/web/visual_feedback_v4.js'
@@ -12,6 +13,8 @@ on:
       - 'servidor/web/admin_center_v47.css'
       - 'servidor/tests/admin_center_v47.cjs'
       - 'servidor/tests/admin_assets_routes_v48.cjs'
+      - 'servidor/tests/admin_shell_v50.cjs'
+      - 'servidor/tests/admin_shell_v50_browser.cjs'
       - 'servidor/server.py'
       - 'servidor/tests/business_registration_browser.cjs'
       - 'servidor/tests/business_control_v45.cjs'
@@ -34,6 +37,8 @@ jobs:
         run: node servidor/tests/admin_center_v47.cjs
       - name: Ensure admin CSS is publicly routed and licensing links work
         run: node servidor/tests/admin_assets_routes_v48.cjs
+      - name: Validate one-app administrator navigation and safe embedded tools
+        run: node servidor/tests/admin_shell_v50.cjs
   registration-form:
     runs-on: ubuntu-24.04
     permissions:
@@ -54,3 +59,7 @@ jobs:
         run: |
           (cd servidor/web && python -m http.server 8765 --bind 127.0.0.1) &
           node servidor/tests/business_registration_browser.cjs
+      - name: Verify one shared admin app on desktop and iPhone Safari
+        run: |
+          (cd servidor/web && python -m http.server 8766 --bind 127.0.0.1) &
+          node servidor/tests/admin_shell_v50_browser.cjs

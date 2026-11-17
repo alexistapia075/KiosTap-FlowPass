@@ -32,15 +32,15 @@ assert(centerCSS.includes('@media(max-width:460px)')&&centerCSS.includes('@media
 for(const name of pages){
  const html=read(name);
  for(const asset of assets){
-  assert(html.includes('/'+asset+'?v=48'),name+': missing cache-busted asset '+asset);
+  assert(html.includes('/'+asset+'?v='+(asset==='admin_center_v47.css'?'50':'48')),name+': missing cache-busted asset '+asset);
  }
  assert(!html.includes('/platform/console?new=1'),'Registration must open the license console, not dashboard');
  assert(html.includes('/admin_center_v47.css'),'Unified admin stylesheet missing in '+name);
 }
 const control=read('business_control.html'),plans=read('platform_plans.html'),licensesHtml=read('commercial_console.html');
-assert(control.includes('/platform/licenses?new=1'),'Create-business shortcut must point to the real form');
-assert(control.includes('href="/platform/licenses"'),'Manage licenses shortcut must point to the real console');
+assert(control.includes('href="#licenses" data-new-business="1"'),'Create-business shortcut must open license module registration');
+assert(control.includes('href="#licenses"'),'Manage licenses shortcut must stay inside the shared app');
 assert(licensesHtml.includes('id="new-business"'),'Real registration form missing');
 assert(licensesHtml.includes("new URLSearchParams(location.search).get('new')==='1'"),'Registration deeplink not handled');
-assert(plans.includes('href="/platform/licenses"'),'Plans sidebar must link to license console');
+assert(plans.includes('href="/platform/licenses"'),'Plans sidebar retains a compatible license link for internal routing');
 console.log('ADMIN_ASSETS_AND_CANONICAL_ROUTES_V48_OK');

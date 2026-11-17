@@ -1840,7 +1840,7 @@ def pantalla(slug:str):return FileResponse(WEB/'espera.html',headers={'Cache-Con
 @app.get('/piloto')
 def pilot_guide():return FileResponse(WEB/'piloto.html')
 @app.get('/platform')
-def platform():return FileResponse(WEB/'platform.html')
+def platform():return FileResponse(WEB/'platform.html',headers={'Cache-Control':'no-store, max-age=0, must-revalidate'})
 @app.get('/platform/control')
 @app.get('/platform/console')
 def commercial_dashboard():return FileResponse(WEB/'business_control.html',headers={'Cache-Control':'no-store, max-age=0, must-revalidate'})

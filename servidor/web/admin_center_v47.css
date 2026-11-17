@@ -182,3 +182,135 @@ body[data-kt-surface="business-control"] .kt47-home-panel .kt47-plan-summary{
  body[data-kt-surface="business-control"] .kt47-task,
  body[data-kt-surface="business-control"] .kt47-quick-action{transition:none!important}
 }
+
+
+/* V50: Admin is now a single application shell. No nested navigation. */
+body[data-kt-surface="business-control"] .side-nav .kt47-navlink>span:last-child,
+body[data-kt-surface="business-control"] .kt47-nav .kt47-navlink>span:last-child{
+ width:auto!important;max-width:none!important;flex:1 1 auto!important;
+ min-width:0!important;display:block!important;
+ text-align:left!important;font-size:13px!important;line-height:1.35!important;
+ overflow-wrap:normal!important;word-break:normal!important;
+ white-space:normal!important
+}
+body[data-kt-surface="business-control"] .side-nav a .kt47-nav-icon{
+ width:25px!important;flex:0 0 25px!important;line-height:1!important;
+ text-align:center!important;font-size:19px!important
+}
+body[data-kt-surface="business-control"] .kt50-module{
+ width:100%;max-width:100%;min-width:0;display:block;
+ padding:0;margin:0;overflow:visible
+}
+body[data-kt-surface="business-control"] .kt50-frame{
+ display:block;width:100%;min-width:0;max-width:100%;height:980px;
+ border:0;border-radius:0;background:transparent;
+ overflow:hidden;scrollbar-width:none
+}
+body[data-kt-surface="business-control"] .kt50-module-fallback{
+ margin:14px;padding:18px;background:#f0faf3;border:1px solid #bad9c7;
+ border-radius:16px;color:#24513b;font-size:13px
+}
+body[data-kt-surface="business-control"].kt50-embedded{
+ margin:0!important;min-width:0;overflow-x:clip!important;
+ background:transparent!important;min-height:0!important
+}
+body[data-kt-surface="business-control"].kt50-embedded #app,
+body[data-kt-surface="business-control"].kt50-embedded .app,
+body[data-kt-surface="business-control"].kt50-embedded .frame{
+ display:block;grid-template-columns:minmax(0,1fr)!important;
+ min-height:0!important;height:auto!important;width:100%!important;
+ background:transparent!important;overflow:visible!important
+}
+body[data-kt-surface="business-control"].kt50-embedded #app.hidden{display:none!important}
+body[data-kt-surface="business-control"].kt50-embedded .sidebar,
+body[data-kt-surface="business-control"].kt50-embedded .kt47-plan-sidebar,
+body[data-kt-surface="business-control"].kt50-embedded .side{
+ display:none!important
+}
+body[data-kt-surface="business-control"].kt50-embedded .main{
+ display:block;width:100%;max-width:none;min-width:0;
+ margin:0!important;padding:0!important;overflow:visible!important
+}
+body[data-kt-surface="business-control"].kt50-embedded .main>.top{
+ display:flex;position:static!important;margin:0 0 15px!important;
+ padding:12px 0!important;min-height:0;
+ border:0!important;background:transparent!important;
+ box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important
+}
+body[data-kt-surface="business-control"].kt50-embedded .main>.top .eyebrow,
+body[data-kt-surface="business-control"].kt50-embedded .main>.top .overline,
+body[data-kt-surface="business-control"].kt50-embedded .main>.top h1,
+body[data-kt-surface="business-control"].kt50-embedded .main>.top strong{
+ display:none!important
+}
+body[data-kt-surface="business-control"].kt50-embedded .main>.top .muted{
+ font-size:12px;line-height:1.5
+}
+body[data-kt-surface="business-control"].kt50-embedded .shell{
+ width:100%;max-width:none;margin:0!important;padding:0 0 32px!important
+}
+body[data-kt-surface="business-control"].kt50-embedded .shell .intro{
+ margin:0 0 18px;align-items:center
+}
+body[data-kt-surface="business-control"].kt50-embedded .shell .intro h1,
+body[data-kt-surface="business-control"].kt50-embedded .shell .intro .eyebrow{
+ display:none!important
+}
+body[data-kt-surface="business-control"].kt50-embedded .shell .intro p{font-size:12px}
+body[data-kt-surface="business-control"].kt50-embedded #login{
+ margin:20px auto;padding:25px;max-width:520px
+}
+body[data-kt-surface="business-control"].kt50-embedded .layout{
+ min-width:0!important;max-width:100%;width:100%;
+}
+body[data-kt-surface="business-control"].kt50-embedded .cards,
+body[data-kt-surface="business-control"].kt50-embedded .summary{margin-top:10px}
+@media(max-width:760px){
+ body[data-kt-surface="business-control"] .kt50-frame{min-height:520px}
+ body[data-kt-surface="business-control"].kt50-embedded .main>.top{
+  flex-direction:column;align-items:stretch;gap:9px
+ }
+ body[data-kt-surface="business-control"].kt50-embedded .shell{padding-bottom:24px!important}
+ body[data-kt-surface="business-control"].kt50-embedded .shell .intro{
+  flex-wrap:wrap;align-items:stretch
+ }
+ body[data-kt-surface="business-control"].kt50-embedded .shell .intro button{min-height:44px}
+ body[data-kt-surface="business-control"].kt50-embedded .workspace{
+  grid-template-columns:1fr!important
+ }
+}
+
+
+/* Advanced legacy administration stays available, but without another shell. */
+body[data-kt-surface="business-control"] .kt50-side-advanced{
+ display:inline-block;max-width:100%;line-height:1.5;
+ font-weight:800;color:#d3f9e5!important;-webkit-text-fill-color:#d3f9e5!important;
+}
+body[data-kt-surface="business-control"] .kt50-side-help-dot{color:#8dbeab;padding:0 5px}
+body[data-kt-surface="business-control"].kt50-embedded>div:first-of-type{
+ display:none!important
+}
+body[data-kt-surface="business-control"].kt50-embedded>div:nth-of-type(2){
+ max-width:none!important;width:100%!important;margin:0!important;padding:12px 0 45px!important
+}
+body[data-kt-surface="business-control"].kt50-embedded>div:nth-of-type(2)>.space:first-child{
+ display:none!important
+}
+body[data-kt-surface="business-control"].kt50-embedded>aside[aria-label="Aviso de prueba"]{
+ display:none!important
+}
+body[data-kt-surface="business-control"].kt50-embedded #result{
+ width:100%;min-width:0;overflow-x:auto
+}
+body[data-kt-surface="business-control"].kt50-embedded #result>.grid,
+body[data-kt-surface="business-control"].kt50-embedded #result>.card{
+ max-width:100%;min-width:0
+}
+body[data-kt-surface="business-control"].kt50-embedded #result .table{
+ min-width:940px
+}
+@media(max-width:760px){
+ body[data-kt-surface="business-control"] .kt50-side-advanced{
+  margin-bottom:5px;font-size:12px
+ }
+}

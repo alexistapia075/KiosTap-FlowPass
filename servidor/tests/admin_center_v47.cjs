@@ -22,9 +22,9 @@ for(const [page,source] of [['control',control],['console',consoleHtml],['plans'
  for(const section of ['home','companies','finances','team','alerts','activity']){
   assert(n.includes('data-page="'+section+'"')||n.includes('/platform/control#'+section),page+': broken deep link '+section);
  }
- assert(n.includes('/platform/licenses'),page+': no licenses link');
- assert(n.includes('/platform/plans'),page+': no plans link');
- assert(source.includes('admin_center_v47.css?v=48'),page+': missing stylesheet');
+ assert(n.includes('/platform/licenses')||n.includes('data-page="licenses"'),page+': no licenses navigation');
+ assert(n.includes('/platform/plans')||n.includes('data-page="plans"'),page+': no plans navigation');
+ assert(source.includes('admin_center_v47.css?v=50'),page+': missing stylesheet');
  const inline=source.match(/<script>([\s\S]*?)<\/script>/);
  assert(inline,page+': script missing');
  new Function(inline[1]);
@@ -37,7 +37,7 @@ assert(consoleHtml.includes('id="issue-form"'),'Commercial issue form must remai
 assert(plans.includes('id="form"'),'Plan editing form must remain');
 assert(control.includes("if(!(next in pages))return"),'Deep link must validate destination');
 assert(control.includes("history.replaceState(null,'','#'+next)"),'Navigation should expose stable deep-link URL');
-assert(control.includes("const c=e.target.closest('[data-company]'),quickCompany=e.target.closest('[data-open-company]')"),'Priority cards must open a business');
+assert(control.includes("quickCompany=e.target.closest('[data-open-company]')"),'Priority cards must open a business');
 assert(css.includes('.kt47-overview')&&css.includes('.kt47-quick-action')&&css.includes('.kt47-navlink'),'Unified styles missing');
 const script=control.match(/<script>([\s\S]*?)<\/script>/)[1];
 const homeCode=script.slice(script.indexOf('function renderHome(){'),script.indexOf('function companyItem('));
@@ -69,6 +69,6 @@ assert(home.includes('$850.00'),'Actual receipts should be in pesos');
 assert(home.includes('$1249.00'),'Reference price should not be treated as actual received payment');
 assert(home.includes('registrados · mes')&&!home.includes('Ingresos de los restaurantes'),'Finance labels inconsistent');
 assert(home.includes('data-go="team"')&&home.includes('data-go="finances"'),'Native shortcuts broken');
-assert(home.includes('href="/platform/licenses"')&&home.includes('href="/platform/plans"'),'External shortcuts broken');
-assert(home.includes('href="/platform/licenses?new=1"'),'New company shortcut not wired');
+assert(home.includes('href="#licenses"')&&home.includes('href="#plans"'),'Unified shortcuts broken');
+assert(home.includes('href="#licenses" data-new-business="1"'),'New company shortcut not wired');
 console.log('ADMIN_CENTER_V47_NAV_DEEPLINKS_HOME_PERMISSIONS_OK');
