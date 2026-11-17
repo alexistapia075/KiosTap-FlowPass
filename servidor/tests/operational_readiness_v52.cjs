@@ -7,6 +7,9 @@ const page=file=>fs.readFileSync(path.join(web,file),'utf8');
 const server=read('server.py'),qr=read('qr_settings_v52.py'),printer=read('operational_print_v52.py'),serviceBackend=read('service_workflow.py');
 const ticket=page('imprimir.html'),guest=page('pedido.html'),mesas=page('mesas.html');
 const restaurant=page('restaurant_ui.js'),service=page('service_workflow.js'),operator=page('premium_online.js');
+assert(page('premium_online.html').includes('/premium_online.js?v=52-operational'),'Operator must load new script');
+assert(page('mesas.html').includes('/restaurant_ui.js?v=52'),'Tables must load new QR settings');
+assert(page('service_workflow.html').includes('/service_workflow.js?v=52'),'Service must load QR approval action');
 for(const [name,code] of [
  ['guest',guest.match(/<script>\s*('use strict';[\s\S]*?)<\/script>/)?.[1]],
  ['restaurant',restaurant],['service',service],['operator',operator],
