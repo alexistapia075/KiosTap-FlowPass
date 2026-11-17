@@ -370,6 +370,48 @@ async function removeBusinessHero(){
  business().hero_image=null;render();notice('Se restauró el degradado original.');
 }
 
+
+/* V43: first-time onboarding for businesses with no usable license.
+   The server-provided module entitlements control access; this is presentation only. */
+function licenseOnboardingPage(){
+ const mod=state.modules||{};
+ const expired=!!mod.plan?.plan||['expired','revoked','suspended'].includes(mod.flowpass?.status);
+ const owner=can('owner','platform');
+ const name=esc(business().name);
+ const plans='/planes?business='+encodeURIComponent(state.bid);
+ const title=expired?'Tu negocio necesita renovar su acceso':'¡Bienvenido a KiosTap!';
+ const copy=expired?'Tus aplicaciones están desactivadas. Renueva tu licencia para volver a utilizarlas.':
+  'Tu espacio para '+name+' está preparado. Activa una licencia para comenzar a utilizar tus herramientas.';
+ const pill=expired?'ACCESO PENDIENTE DE RENOVACIÓN':'TU NEGOCIO ESTÁ LISTO';
+ const stateLabel=expired?'Acceso inactivo':'Sin activar';
+ const redeem=owner?
+  '<section class="kt43-activation" aria-labelledby="kt43-activation-title">'+
+   '<div class="kt43-activation-head"><div><p class="kt43-overline">ACTIVACIÓN SEGURA</p><h2 id="kt43-activation-title">¿Ya tienes tu código?</h2><p>Activa KiosTap, FlowPass o ambos según el plan contratado.</p></div>'+
+   '<a class="kt43-plans-link" href="'+esc(plans)+'">Ver planes y precios <span aria-hidden="true">↗</span></a></div>'+
+   '<form id="module-redeem-form" class="kt43-activation-form">'+
+   '<label for="module-license-code">Código de licencia de tu empresa</label>'+
+   '<div class="kt43-activation-row"><input id="module-license-code" name="code" type="text" maxlength="100" required autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="KT-PLAN-… o KT-FP-…" aria-describedby="kt43-activation-help">'+
+   '<button type="submit">Activar mi negocio <span aria-hidden="true">→</span></button></div></form>'+
+   '<p id="kt43-activation-help" class="kt43-activation-note">Los códigos se validan en línea, son específicos de este negocio y solo el propietario puede activarlos.</p>'+
+  '</section>':
+  '<section class="kt43-staff-locked" aria-label="Licencia pendiente">'+
+   '<span aria-hidden="true">🔒</span><div><strong>La activación corresponde al propietario</strong><p>Pídele que introduzca la licencia de '+name+' para habilitar tus herramientas.</p></div>'+
+  '</section>';
+ return '<section class="kt43-onboard" aria-label="Bienvenida y activación de KiosTap y FlowPass">'+
+  '<div class="kt43-welcome"><div class="kt43-welcome-copy"><span class="kt43-welcome-pill"><span aria-hidden="true">✦</span> '+pill+'</span>'+
+   '<h1>'+title+'</h1><p>'+copy+'</p></div>'+
+   '<div class="kt43-welcome-mark" aria-hidden="true"><img src="/kiostap-logo-official-64.png?v=40" alt="" width="78" height="78"></div></div>'+
+  '<div class="kt43-app-heading"><div><p class="kt43-overline">ELIGE TUS HERRAMIENTAS</p><h2>Dos aplicaciones. Un mismo negocio.</h2></div><span>Se activan según tu licencia</span></div>'+
+  '<div class="kt43-app-grid">'+
+   '<article class="kt43-app-card"><div class="kt43-app-top"><span class="kt43-app-icon kt43-app-icon-kios"><img src="/kiostap-logo-official-64.png?v=40" alt="" width="37" height="37"></span><span class="kt43-app-state"><span aria-hidden="true">○</span> '+stateLabel+'</span></div>'+
+    '<h3>KiosTap</h3><p>Pedidos por QR, cocina, cobros, inventario y reportes.</p><span class="kt43-app-caption">Gestión de restaurantes</span></article>'+
+   '<article class="kt43-app-card kt43-app-flow"><div class="kt43-app-top"><span class="kt43-app-icon kt43-app-icon-flow" aria-hidden="true">◉</span><span class="kt43-app-state"><span aria-hidden="true">○</span> '+stateLabel+'</span></div>'+
+    '<h3>FlowPass</h3><p>Turnos, agenda, reservaciones, servicios y atención al cliente.</p><span class="kt43-app-caption">Gestión de servicios</span></article>'+
+  '</div>'+redeem+
+  '<p class="kt43-onboard-footnote">Tus herramientas aparecerán automáticamente cuando tu licencia esté activa.</p>'+
+ '</section>';
+}
+
 /* V32 simple start: tasks first, permissions from existing server modules. */
 function simpleHomePage(){
  const granted=new Set(allowedPages()),enabled=!!state.modules?.orders?.enabled;
@@ -477,7 +519,11 @@ function simpleHomePage(){
   '<div class="kt32-footnote"><span>Las herramientas se adaptan a tus permisos.</span><span>Modo Simple activo</span></div>'+
  '</section>';
 }
-function servicesPage(){if(SIMPLE_MODE)return simpleHomePage();const mod=state.modules||{},flow=mod.flowpass||{},orders=mod.orders||{},owner=can('owner','platform');const date=flow.paid_until?new Date(flow.paid_until).toLocaleDateString('es-MX',{day:'2-digit',month:'long',year:'numeric'}):'';
+function servicesPage(){if(SIMPLE_MODE){
+  const mod=state.modules;
+  if(mod&&!mod.orders?.enabled&&!mod.flowpass?.enabled)return licenseOnboardingPage();
+  return simpleHomePage();
+ }const mod=state.modules||{},flow=mod.flowpass||{},orders=mod.orders||{},owner=can('owner','platform');const date=flow.paid_until?new Date(flow.paid_until).toLocaleDateString('es-MX',{day:'2-digit',month:'long',year:'numeric'}):'';
  return `<section class="module-hero">${heroPhoto()}<div class="kt-hero-content">${heroLogo()}<p class="eyebrow">BIENVENIDO A KIOSTAP</p><h1>Tu negocio.<br><em>Tus herramientas.</em></h1><p>Hola, ${esc(state.me?.user?.display_name||'bienvenido')}. Activa y utiliza únicamente los servicios disponibles para ${esc(business().name)}.</p><div class="module-status-line"><span class="module-indicator"></span>${esc(business().name)} · Licencias validadas con el servidor</div></div></section>
  <section class="module-plan-strip"><div><span>PLAN CONTRATADO</span><strong>${esc(mod.plan?.name|| (mod.plan?.plan?'Pendiente de renovación':'Licencia anterior / prueba'))}</strong><small>${mod.plan?.paid_until?'Vence '+esc(new Date(mod.plan.paid_until).toLocaleDateString('es-MX')):''} ${mod.plan?.employee_limit!==null&&mod.plan?.employee_limit!==undefined?' · '+mod.plan.employee_limit+' lugares de FlowPass':''}</small></div><a href="/planes?business=${encodeURIComponent(state.bid)}" class="btn btn-light" target="_self">Ver planes y empleados ↗</a></section>
  <div class="module-section-title"><h2>Tu espacio de trabajo</h2><p>Selecciona la herramienta que necesitas.</p></div><div class="module-grid">

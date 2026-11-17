@@ -20,8 +20,8 @@ def test_flowpass_cards_and_licensed_activation_in_simple():
     assert "kt41-flow-side-link" in js
     assert "action('Turnos FlowPass'" not in home
     assert home.index("const apps=") < home.index("const labels=")
-    assert "/premium_online.js?v=20261116-layout-v42" in html
-    assert "/kiostap_simple_v32.css?v=42" in html
+    assert "/premium_online.js?v=20261116-onboarding-v43" in html
+    assert "/kiostap_simple_v32.css?v=43" in html
     assert ".kt41-license-entry" in css and ".kt41-app-grid" in css
     assert "const simpleLicenseOpen=" in js
     assert "panel.open=true" in js

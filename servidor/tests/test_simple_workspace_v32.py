@@ -19,7 +19,7 @@ assert all(x.status_code==200 for x in [root,simple,cloud,classic])
 assert root.text==simple.text==cloud.text==classic.text,'Same binary and backend; pathname controls classic fallback'
 assert 'data-ui-revision="39"' in root.text
 assert 'no-store' in simple.headers.get('cache-control','')
-assert '/kiostap_simple_v32.css?v=42' in simple.text
+assert '/kiostap_simple_v32.css?v=43' in simple.text
 js=c.get('/premium_online.js')
 assert js.status_code==200
 assert "const SIMPLE_MODE=location.pathname!=='/classic'" in js.text
