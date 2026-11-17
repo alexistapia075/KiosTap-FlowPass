@@ -1,0 +1,145 @@
+"""V52: QR waiter approval, cash invariants and print access.
+Tests operate only on an isolated temporary SQLite database.
+"""
+import os
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SCENARIO = r"""
+from fastapi.testclient import TestClient
+import server
+
+with TestClient(server.app) as client:
+ def req(method,path,token=None,data=None):
+  headers={'Authorization':'Bearer '+token} if token else {}
+  return client.request(method,'/api'+path,headers=headers,json=data)
+ def ok(r,code=200):
+  assert r.status_code==code,(r.status_code,r.text)
+  return r.json()
+ def register(slug):
+  return ok(req('POST','/register',data={
+   'business_name':slug.title(),'slug':slug,'name':'Owner',
+   'email':slug+'@sample.invalid','password':'SecurePassword123!','template':'blank'
+  }),201)
+ a=register('qr-upgrade-a')
+ b=register('qr-upgrade-b')
+ owner=a['token']; bid=a['business_id']; path='/businesses/'+bid
+ other=b['token']
+ assert ok(req('GET',path+'/qr-settings',owner))['qr_mode']=='pay_first'
+ assert req('GET',path+'/qr-settings').status_code in (401,403)
+ assert req('PUT',path+'/qr-settings',other,{'qr_mode':'staff_approval'}).status_code==403
+ assert req('PUT',path+'/qr-settings',owner,{'qr_mode':'automatically_prepare'}).status_code==422
+ table=ok(req('POST',path+'/tables',owner,{'name':'Mesa Terraza','seats':4}),201)['id']
+ product=ok(req('POST',path+'/products',owner,{'name':'Platillo','category':'Alimentos','price_cents':9500}),201)['id']
+ other_product=ok(req('POST','/businesses/'+b['business_id']+'/products',other,{
+  'name':'Another product','category':'Alimentos','price_cents':1000}),201)['id']
+ def new_public(key,table_id=None,mode='here'):
+  payload={'client_key':key,'mode':mode,'lines':[{'product_id':product,'quantity':1}]}
+  if table_id:payload['table_id']=table_id
+  return ok(guest.post('/api/public/qr-upgrade-a/orders',json=payload),201)
+ # Default behavior remains pay-first for existing tenants, even with a table.
+ with TestClient(server.app) as guest:
+  assert ok(guest.get('/api/public/qr-upgrade-a'))['business']['qr_mode']=='pay_first'
+  original=new_public('original-public-qr-v52',table)
+  assert original['order']['qr_mode']=='pay_first'
+  assert original['order']['kitchen_stage'] is None
+  assert original['order']['status']=='pending'
+  assert req('GET',path+'/orders/'+original['order']['id']+'/print-preview',other).status_code==403
+  assert req('GET',path+'/orders/'+original['order']['id']+'/print-preview').status_code in (401,403)
+  kitchen=ok(req('GET',path+'/orders/'+original['order']['id']+'/print-preview?kind=kitchen',owner))
+  assert kitchen['ticket']['kind']=='kitchen'
+  assert kitchen['ticket']['items'][0]['name']=='Platillo'
+  assert 'tracking_hash' not in str(kitchen)
+  assert 'client_key' not in str(kitchen)
+  assert 'token' not in str(kitchen)
+  assert client.get('/imprimir').status_code==200
+  assert 'No es una factura CFDI' in client.get('/imprimir').text
+  # Preference is owner-only and audited, and does not rewrite existing orders.
+  ok(req('PUT',path+'/qr-settings',owner,{'qr_mode':'staff_approval'}))
+  assert ok(req('GET',path+'/qr-settings',owner))['qr_mode']=='staff_approval'
+  assert ok(guest.get('/api/public/qr-upgrade-a'))['business']['qr_mode']=='staff_approval'
+  assert ok(req('GET',path+'/orders',owner))['orders'][0]['qr_mode'] == 'pay_first'
+  # Staff approval mode applies ONLY to table QR orders.
+  new=new_public('approved-public-qr-v52',table)
+  oid=new['order']['id']
+  assert new['order']['qr_mode']=='staff_approval'
+  assert new['order']['status']=='pending'
+  assert new['order']['kitchen_stage'] is None
+  assert new_public('approved-public-qr-v52',table)['order']['id']==oid
+  walkin=new_public('takeout-public-qr-v52',None,'takeout')
+  assert walkin['order']['qr_mode']=='pay_first'
+  assert walkin['order']['status']=='pending'
+  # Public page never places orders directly in kitchen, even in staff approval mode.
+  assert req('POST',path+'/orders/'+oid+'/kitchen',data={
+   'client_key':'guest-try-prep-v52','expected_revision':0,'stage':'preparing'
+  }).status_code in (401,403)
+  with server.connection() as db:
+   assert db.execute('SELECT COUNT(*) FROM cash_events WHERE business_id=?',(bid,)).fetchone()[0] == 0
+  # Employee roles and permissions govern authorization.
+  waiter_id=ok(req('POST',path+'/staff',owner,{
+   'name':'Waiter','email':'waiter-qr-v52@sample.invalid',
+   'password':'SecurePassword123!','role':'waiter'}))['id']
+  kitchen_id=ok(req('POST',path+'/staff',owner,{
+   'name':'Kitchen','email':'kitchen-qr-v52@sample.invalid',
+   'password':'SecurePassword123!','role':'kitchen'}))['id']
+  cashier_id=ok(req('POST',path+'/staff',owner,{
+   'name':'Cashier','email':'cashier-qr-v52@sample.invalid',
+   'password':'SecurePassword123!','role':'cashier'}))['id']
+  def log(email):
+   return ok(req('POST','/login',data={'email':email,'password':'SecurePassword123!'}))['token']
+  waiter=log('waiter-qr-v52@sample.invalid')
+  kitchen_user=log('kitchen-qr-v52@sample.invalid')
+  cashier=log('cashier-qr-v52@sample.invalid')
+  assert req('PUT',path+'/qr-settings',waiter,{'qr_mode':'pay_first'}).status_code==403
+  assert req('GET',path+'/orders/'+oid+'/print-preview?kind=receipt',kitchen_user).status_code==403
+  assert ok(req('GET',path+'/orders/'+oid+'/print-preview?kind=kitchen',kitchen_user))['ticket']['paid'] is False
+  assert req('POST',path+'/orders/'+oid+'/kitchen',cashier,{
+   'client_key':'cashier-can-not-approve','expected_revision':0,'stage':'preparing'
+  }).status_code==403
+  prep={'client_key':'authorize-qr-v52-first','expected_revision':0,'stage':'preparing'}
+  ok(req('POST',path+'/orders/'+oid+'/kitchen',waiter,prep))
+  ok(req('POST',path+'/orders/'+oid+'/kitchen',waiter,prep))
+  order=next(x for x in ok(req('GET',path+'/orders',owner))['orders'] if x['id']==oid)
+  assert order['kitchen_stage']=='preparing'
+  assert order['status']=='pending'
+  assert order['settled_cents']==0
+  assert order['service_managed']
+  assert order['qr_mode']=='staff_approval'
+  with server.connection() as db:
+   assert db.execute('SELECT COUNT(*) FROM cash_events WHERE business_id=?',(bid,)).fetchone()[0]==0
+  track=ok(guest.get('/api/public/qr-upgrade-a/track/'+oid+'?token='+new['tracking_token']))
+  assert track['qr_mode']=='staff_approval'
+  assert track['kitchen_stage']=='preparing'
+  assert track['remaining_cents']==9500
+  pending=ok(req('GET',path+'/orders/'+oid+'/print-preview?kind=receipt',cashier))['ticket']
+  assert pending['paid'] is False
+  assert pending['remaining_cents']==9500
+  ok(req('POST',path+'/shift/open',owner,{'opening_cents':0}))
+  shift=ok(req('GET',path+'/shift',owner))['shift']['id']
+  payment={'client_key':'settle-qr-order-v52','expected_revision':1,'shift_id':shift,
+   'tenders':[{'method':'cash','amount_cents':9500,'received_cents':10000}]}
+  ok(req('POST',path+'/orders/'+oid+'/payments',cashier,payment))
+  paid=ok(req('GET',path+'/orders/'+oid+'/print-preview?kind=receipt',owner))['ticket']
+  assert paid['paid'] is True
+  assert paid['remaining_cents']==0
+  assert paid['total_cents']==9500
+  assert ok(req('GET',path+'/orders',owner))['orders'][0]['status'] in ('paid','pending')
+  with server.connection() as db:
+   assert db.execute('SELECT SUM(amount_cents) FROM cash_events WHERE business_id=? AND kind=?',(bid,'sale')).fetchone()[0]==9500
+  # No automatic kitchen start, payment, or cross-tenant data after toggling.
+  assert req('GET',path+'/orders/'+oid+'/print-preview?kind=receipt',other).status_code==403
+  ok(req('PUT',path+'/qr-settings',owner,{'qr_mode':'pay_first'}))
+  assert ok(req('GET',path+'/orders/'+oid+'/print-preview?kind=kitchen',owner))['ticket']['total_cents']==9500
+ print('OPERATIONAL_READINESS_V52_QR_PRINT_STAFF_CASH_ISOLATION_OK')
+"""
+
+def test_qr_and_print():
+    with tempfile.TemporaryDirectory(prefix='kiostap-v52-') as data:
+        env={**os.environ,'MESA_DATA_DIR':data,'MESA_PRODUCTION':'0',
+             'MESA_ENABLE_DAILY_BACKUPS':'0','MESA_LEGACY_BEARER_AUTH':'1'}
+        r=subprocess.run([sys.executable,'-c',SCENARIO],cwd=ROOT,env=env,
+                         capture_output=True,text=True,timeout=130)
+        assert r.returncode==0,r.stdout+'\n'+r.stderr
