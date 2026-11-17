@@ -35,6 +35,7 @@ async function refreshList(){
 function draw(){
  if(!valid())return block('El acceso local caducó. Inicia sesión con internet para preparar este dispositivo de nuevo. Los pedidos guardados siguen disponibles para revisar al volver.');
  $('#return').href='/cloud?business='+encodeURIComponent(ctx.bid);
+ $('#sync-shortcut').href=$('#return').href;
  $('#workspace').hidden=false;$('#business').textContent=ctx.name;
  $('#snapshot').textContent='Catálogo guardado: '+new Date(ctx.savedAt).toLocaleString('es-MX')+' · Los cambios de precios y stock se validarán al sincronizar';
  $('#mode').value=draft.mode;$('#customer').value=draft.customer||'';
