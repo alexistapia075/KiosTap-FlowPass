@@ -94,6 +94,10 @@ with TestClient(server.app) as client:
   kitchen_user=log('kitchen-qr-v52@sample.invalid')
   cashier=log('cashier-qr-v52@sample.invalid')
   assert req('PUT',path+'/qr-settings',waiter,{'qr_mode':'pay_first'}).status_code==403
+  # Earlier pay-first order remains protected despite a later mode change.
+  assert req('POST',path+'/orders/'+original['order']['id']+'/kitchen',waiter,{
+   'client_key':'reject-payfirst-qr-prep-v52','expected_revision':0,'stage':'preparing'
+  }).status_code==409
   assert req('GET',path+'/orders/'+oid+'/print-preview?kind=receipt',kitchen_user).status_code==403
   assert ok(req('GET',path+'/orders/'+oid+'/print-preview?kind=kitchen',kitchen_user))['ticket']['paid'] is False
   assert req('POST',path+'/orders/'+oid+'/kitchen',cashier,{
