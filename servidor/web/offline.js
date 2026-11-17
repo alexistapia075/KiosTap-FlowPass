@@ -18,11 +18,11 @@ function shadowLegacy(){
 }
 async function refreshList(){
  const list=$('#offline-queue'),records=await store.list(ctx);
- const awaiting=records.filter(x=>x.status!=='confirmed');
+ const awaiting=records.filter(x=>!['confirmed','discarded'].includes(x.status));
  $('#queued-count').textContent=awaiting.length+' '+(awaiting.length===1?'pedido pendiente de revisión':'pedidos pendientes de revisión');
  list.replaceChildren();
  if(!records.length){const p=document.createElement('p');p.className='muted';p.textContent='Todavía no has guardado pedidos para sincronizar.';list.append(p);return}
- const statusText={pending_review:'Guardado solo en este dispositivo',uncertain:'Envío incierto: verificar antes de repetir',needs_review:'Requiere revisión manual',confirmed:'Confirmado en el servidor'};
+ const statusText={pending_review:'Guardado solo en este dispositivo',uncertain:'Envío incierto: verificar antes de repetir',needs_review:'Requiere revisión manual',confirmed:'Confirmado en el servidor',discarded:'Descartado tras revisar en línea'};
  for(const record of records.slice(-40).reverse()){
   const item=document.createElement('div');item.className='queue-item';
   const summary=record.summary.map(x=>x.quantity+' × '+x.name).join(' · ');
