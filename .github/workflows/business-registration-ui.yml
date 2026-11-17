@@ -11,6 +11,8 @@ on:
       - 'servidor/tests/admin_contrast_v46.cjs'
       - 'servidor/web/admin_center_v47.css'
       - 'servidor/tests/admin_center_v47.cjs'
+      - 'servidor/tests/admin_assets_routes_v48.cjs'
+      - 'servidor/server.py'
       - 'servidor/tests/business_registration_browser.cjs'
       - 'servidor/tests/business_control_v45.cjs'
       - '.github/workflows/business-registration-ui.yml'
@@ -30,6 +32,8 @@ jobs:
         run: node servidor/tests/admin_contrast_v46.cjs
       - name: Validate unified administration navigation, links and business overview
         run: node servidor/tests/admin_center_v47.cjs
+      - name: Ensure admin CSS is publicly routed and licensing links work
+        run: node servidor/tests/admin_assets_routes_v48.cjs
   registration-form:
     runs-on: ubuntu-24.04
     permissions:
