@@ -47,11 +47,161 @@ body[data-kt-surface="business-control"] :is(.panel,.glass,.company,.license-row
 body[data-kt-surface="business-control"] .kt-v4-audio{display:none!important}
 }
 @media(max-width:390px){body[data-kt-surface="business-control"] .side-nav{grid-template-columns:1fr 1fr}}
+
+/* Business Control V45 — clear hierarchy, actionable license follow-up and responsive navigation. */
+body[data-kt-surface="business-control"]{
+ --bc45-forest:#143e31;--bc45-accent:#146e54;
+ color:#173c31;background:radial-gradient(ellipse at 88% -5%,rgba(183,230,213,.44),transparent 36%),radial-gradient(ellipse at 0% 85%,rgba(217,238,230,.48),transparent 46%),#f5f9f6
+}
+body[data-kt-surface="business-control"] .sidebar{
+ background:linear-gradient(168deg,#102b24 0%,#164737 58%,#123e34 100%);
+ border-right:1px solid rgba(255,255,255,.14);padding-top:25px
+}
+body[data-kt-surface="business-control"] .bc45-brand-name{display:flex;flex-direction:column;line-height:1.12;gap:5px;font-size:20px;font-weight:840;color:#f7fffa}
+body[data-kt-surface="business-control"] .bc45-brand-name small{font-size:10px;letter-spacing:.11em;font-weight:760;color:#b0d9cb;text-transform:uppercase}
+body[data-kt-surface="business-control"] .side-nav{gap:6px}
+body[data-kt-surface="business-control"] .side-nav a{gap:12px;align-items:center;border:1px solid transparent;border-radius:14px;padding:13px 14px}
+body[data-kt-surface="business-control"] .side-nav a span{font-size:20px;font-weight:500;line-height:1;width:23px;text-align:center}
+body[data-kt-surface="business-control"] .side-nav a.selected{
+ background:rgba(227,255,243,.14);border-color:rgba(230,255,243,.19);
+ box-shadow:inset 0 1px rgba(255,255,255,.10);color:#fff!important;-webkit-text-fill-color:#fff!important
+}
+body[data-kt-surface="business-control"] .side-nav a:hover{background:rgba(243,255,250,.10);color:#fff}
+body[data-kt-surface="business-control"] .top{z-index:10;padding:20px clamp(18px,2.6vw,36px);background:rgba(248,253,249,.83);-webkit-backdrop-filter:blur(25px) saturate(1.25);backdrop-filter:blur(25px) saturate(1.25)}
+body[data-kt-surface="business-control"] .shell{padding:clamp(18px,3vw,37px);scroll-margin-top:90px}
+body[data-kt-surface="business-control"] .intro{margin-bottom:22px}
+body[data-kt-surface="business-control"] .intro h1{font-size:clamp(27px,3vw,39px);font-weight:820;color:#193f32;letter-spacing:-.05em}
+body[data-kt-surface="business-control"] .intro .muted{max-width:640px;line-height:1.55}
+body[data-kt-surface="business-control"] .metric{border-radius:20px;min-height:140px;background:linear-gradient(135deg,rgba(255,255,255,.94),rgba(241,249,244,.90))}
+body[data-kt-surface="business-control"] .metric .num{font-variant-numeric:tabular-nums;font-weight:820;color:#1b5740}
+body[data-kt-surface="business-control"] .metric .caption{line-height:1.4}
+body[data-kt-surface="business-control"] .bc45-attention{padding:22px 24px;margin-top:18px;border-radius:23px;min-width:0}
+body[data-kt-surface="business-control"] .bc45-attention-head{display:flex;align-items:start;justify-content:space-between;gap:16px}
+body[data-kt-surface="business-control"] .bc45-attention-head h2{font-size:19px;line-height:1.25;letter-spacing:-.025em;margin:5px 0 4px}
+body[data-kt-surface="business-control"] .bc45-attention-head .muted{font-size:12px;margin:0}
+body[data-kt-surface="business-control"] .bc45-attention-count{flex:none;border-radius:100px;background:#e4f4e9;color:#266b4b;padding:8px 12px;font-size:12px;font-weight:800;white-space:nowrap}
+body[data-kt-surface="business-control"] .bc45-priority-list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:18px}
+body[data-kt-surface="business-control"] .bc45-priority-item{
+ min-width:0;display:flex;flex-direction:column;gap:7px;min-height:104px;padding:15px;
+ text-align:left;background:linear-gradient(135deg,#fff,#f3faf5);border:1px solid #dbece2;border-radius:16px;
+ color:#244b3a;font:inherit;box-shadow:0 5px 13px rgba(34,97,65,.035)
+}
+body[data-kt-surface="business-control"] .bc45-priority-item:hover{border-color:#65b494;background:#f6fdf8;transform:translateY(-1px)}
+body[data-kt-surface="business-control"] .bc45-priority-item>strong{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body[data-kt-surface="business-control"] .bc45-priority-item>span{font-size:11px;line-height:1.3;color:#637b6e}
+body[data-kt-surface="business-control"] .bc45-priority-item .status{align-self:start}
+body[data-kt-surface="business-control"] .bc45-priority-empty{grid-column:1/-1;color:#597967;font-size:13px;padding:12px 0}
+body[data-kt-surface="business-control"] .layout{grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);margin-top:18px;gap:17px}
+body[data-kt-surface="business-control"] #companies{scroll-margin-top:94px}
+body[data-kt-surface="business-control"] #activity-section{scroll-margin-top:94px}
+body[data-kt-surface="business-control"] .panel{border-radius:22px}
+body[data-kt-surface="business-control"] .bc45-filter-toolbar{display:flex;flex-direction:column;gap:12px;margin-bottom:13px}
+body[data-kt-surface="business-control"] .bc45-quick-filters{display:flex;flex-wrap:wrap;gap:7px}
+body[data-kt-surface="business-control"] .bc45-chip{
+ display:inline-flex;align-items:center;justify-content:center;min-height:35px;
+ padding:7px 11px;border-radius:100px;border:1px solid #cbded3;background:#fff;color:#335a48;font-size:11px;font-weight:800
+}
+body[data-kt-surface="business-control"] .bc45-chip.active{
+ background:linear-gradient(130deg,#145940,#25775b)!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border-color:#2e8061;box-shadow:0 5px 12px rgba(24,86,61,.13)
+}
+body[data-kt-surface="business-control"] .bc45-sort-label{display:flex;align-items:center;gap:9px;font-size:12px;font-weight:740;color:#577668}
+body[data-kt-surface="business-control"] .bc45-sort-label .field{width:auto;max-width:240px;min-height:36px;padding:7px 11px;font-size:12px}
+body[data-kt-surface="business-control"] .company-list{max-height:620px}
+body[data-kt-surface="business-control"] .company{align-items:flex-start;min-height:84px;padding:14px 13px}
+body[data-kt-surface="business-control"] .company.current{
+ border-color:#3caa82;box-shadow:0 0 0 2px rgba(63,167,119,.13),0 9px 20px rgba(39,110,74,.08)
+}
+body[data-kt-surface="business-control"] .company .name{font-size:14px;color:#214b36}
+body[data-kt-surface="business-control"] .company .meta{line-height:1.45}
+body[data-kt-surface="business-control"] .bc45-company-meta-secondary{display:block;font-size:11px;color:#648370;margin-top:5px}
+body[data-kt-surface="business-control"] .bc45-company-head{min-width:0;flex:1}
+body[data-kt-surface="business-control"] #detail{scroll-margin-top:94px;min-height:430px}
+body[data-kt-surface="business-control"] .bc45-company-summary{
+ padding:16px 18px;border-radius:16px;background:linear-gradient(140deg,#f0faf4,#e5f5ee);
+ border:1px solid #d2eadd;margin:12px 0 16px;display:flex;flex-direction:column;gap:8px
+}
+body[data-kt-surface="business-control"] .bc45-company-summary>span{font-size:11px;font-weight:850;color:#39715b;text-transform:uppercase;letter-spacing:.09em}
+body[data-kt-surface="business-control"] .bc45-company-summary>strong{font-size:21px;letter-spacing:-.035em;line-height:1.2;color:#163f2f}
+body[data-kt-surface="business-control"] .bc45-company-summary>small{font-size:12px;color:#527964}
+body[data-kt-surface="business-control"] .bc45-detail-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:13px 0 14px}
+body[data-kt-surface="business-control"] .bc45-detail-facts>div{display:flex;flex-direction:column;gap:7px;padding:12px;border-radius:14px;border:1px solid #e1ede5;background:#fcfffd}
+body[data-kt-surface="business-control"] .bc45-detail-facts strong{font-size:15px;font-weight:850;color:#1b513c}
+body[data-kt-surface="business-control"] .bc45-detail-facts small{font-size:11px;color:#688274;line-height:1.3}
+body[data-kt-surface="business-control"] .bc45-detail-actions{display:grid;gap:11px;margin-top:19px}
+body[data-kt-surface="business-control"] .bc45-action-details{
+ overflow:hidden;border:1px solid #d8e9df;background:#fbfefc;border-radius:16px
+}
+body[data-kt-surface="business-control"] .bc45-action-details>summary{
+ display:flex;justify-content:space-between;align-items:center;gap:12px;list-style:none;cursor:pointer;padding:15px 16px;color:#205642;font-size:13px;font-weight:850
+}
+body[data-kt-surface="business-control"] .bc45-action-details>summary::-webkit-details-marker{display:none}
+body[data-kt-surface="business-control"] .bc45-action-details>summary>span{font-size:12px;font-weight:750;color:#507664}
+body[data-kt-surface="business-control"] .bc45-action-details[open]{border-color:#86c8a9}
+body[data-kt-surface="business-control"] .bc45-action-body{border-top:1px solid #e0eee5;padding:16px;display:grid;gap:13px}
+body[data-kt-surface="business-control"] .bc45-action-body .codes-help{margin:0}
+body[data-kt-surface="business-control"] .bc45-action-body .code-overview{margin-top:0}
+body[data-kt-surface="business-control"] .bc45-detail-hint{font-size:11px;color:#678272;margin:0;line-height:1.5}
+body[data-kt-surface="business-control"] .bc45-danger-zone{padding-top:15px;border-top:1px solid #e0ede5;display:flex;align-items:center;justify-content:space-between;gap:12px}
+body[data-kt-surface="business-control"] .bc45-danger-zone small{color:#6b8375;line-height:1.4}
+body[data-kt-surface="business-control"] .bc45-busy{opacity:.75}
+@media(max-width:1250px){
+ body[data-kt-surface="business-control"] .bc45-priority-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:1120px){
+ body[data-kt-surface="business-control"] .layout{grid-template-columns:1fr}
+}
+@media(max-width:760px){
+ body[data-kt-surface="business-control"] .side-nav{grid-template-columns:repeat(2,minmax(0,1fr))}
+ body[data-kt-surface="business-control"] .bc45-priority-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+ body[data-kt-surface="business-control"] .bc45-attention{padding:17px}
+ body[data-kt-surface="business-control"] .bc45-attention-head h2{font-size:17px}
+ body[data-kt-surface="business-control"] .bc45-attention-head{flex-wrap:wrap}
+ body[data-kt-surface="business-control"] .bc45-sort-label .field{flex:1;max-width:none}
+ body[data-kt-surface="business-control"] .bc45-detail-facts{grid-template-columns:repeat(3,minmax(0,1fr))}
+ body[data-kt-surface="business-control"] .bc45-detail-facts>div{padding:10px}
+}
+@media(max-width:450px){
+ body[data-kt-surface="business-control"] .bc45-priority-list{grid-template-columns:1fr}
+ body[data-kt-surface="business-control"] .bc45-detail-facts{grid-template-columns:1fr 1fr}
+ body[data-kt-surface="business-control"] .bc45-danger-zone{flex-direction:column;align-items:flex-start}
+ body[data-kt-surface="business-control"] .bc45-company-summary>strong{font-size:18px}
+}
+
+/* V45 team roster — read only, tenant scoped, never grants permissions in the browser. */
+body[data-kt-surface="business-control"] .bc45-team-list{display:grid;gap:8px;max-height:360px;overflow:auto}
+body[data-kt-surface="business-control"] .bc45-team-row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;padding:12px;border-radius:13px;border:1px solid #e0ebe4;background:#fff}
+body[data-kt-surface="business-control"] .bc45-team-person{display:flex;flex-direction:column;gap:5px;min-width:0}
+body[data-kt-surface="business-control"] .bc45-team-person strong{font-size:12px;color:#1f4a35}
+body[data-kt-surface="business-control"] .bc45-team-person small{font-size:11px;color:#657f70;line-height:1.4;overflow-wrap:anywhere}
+body[data-kt-surface="business-control"] .bc45-team-badges{display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end}
+body[data-kt-surface="business-control"] .bc45-team-badge{display:inline-flex;padding:4px 7px;border-radius:99px;border:1px solid #c9e0d1;background:#eaf6ed;color:#20694c;font-size:10px;font-weight:760;white-space:nowrap}
+body[data-kt-surface="business-control"] .bc45-team-badge.off{background:#f5edeb;border-color:#ebd5d0;color:#9e6152}
+@media(max-width:540px){body[data-kt-surface="business-control"] .bc45-team-row{align-items:flex-start;flex-direction:column}body[data-kt-surface="business-control"] .bc45-team-badges{justify-content:flex-start}}
 </style><script src="/cookie_auth_v044.js"></script><link rel="stylesheet" href="/visual_experience_v1.css?v=1"><link rel="stylesheet" href="/visual_experience_v3.css?v=3"><link rel="stylesheet" href="/visual_feedback_v4.css?v=4"><link rel="stylesheet" href="/prismatic_motion_v1.css?v=1"></head>
 <body data-kt-surface="business-control">
 <div id="preview-banner" class="preview-bar hidden">Vista visual sin servidor: los datos son ficticios y los botones que alteran licencias están desactivados.</div>
 <div id="login" class="glass login hidden"><div class="eyebrow">KiosTap · Administración</div><h1>Centro de licencias</h1><p class="muted">Accede con la cuenta de administrador general creada en el servidor.</p><form id="login-form"><label>Correo administrativo<input class="field" type="email" name="email" autocomplete="username" required></label><label>Contraseña<input class="field" type="password" name="password" autocomplete="current-password" required></label><label>Código de autenticación (solo administradores con MFA)<input name="otp" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" placeholder="6 dígitos" aria-label="Código de autenticación de seis dígitos"></label><button class="btn" style="width:100%" type="submit">Entrar al panel</button></form><p id="login-message" class="error hidden"></p><p class="footnote">No se aceptan cuentas normales de empleados o propietarios.</p></div>
-<div id="app" class="app hidden"><aside class="sidebar"><div class="logo"><img class="logomark" src="data:image/jpeg;base64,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" alt="Símbolo oficial de KiosTap" width="39" height="39" style="object-fit:cover;border-radius:13px">KiosTap <span style="font-weight:500;font-size:13px;opacity:.7">Admin</span></div><nav class="side-nav"><a href="/platform/console">◫ &nbsp;Business Control</a><button class="selected" type="button">◫ &nbsp;Resumen</button><a href="/platform/console">♙ &nbsp;Personal y cupos (Business Control)</a><a href="/piloto" id="classic-link">☷ &nbsp;Guía del piloto</a><a href="/platform/plans" id="plans-link">▦ &nbsp;Planes</a></nav><footer>Gestión centralizada de licencias.<p>FlowPass y KiosTap mantienen productos, permisos y cajas independientes.</p></footer></aside><main class="main"><header class="top"><div><div class="eyebrow">Panel central</div><strong>Empresas y suscripciones</strong></div><div class="top-right"><span id="last-refresh" class="tiny"></span><button type="button" id="refresh" class="btn ghost small">↻ Actualizar</button><button type="button" class="btn ghost small" id="logout">Salir</button></div></header><div class="shell"><section class="intro"><div><span class="eyebrow">Control comercial</span><h1>Tu negocio, en orden.</h1><p class="muted">Revisa clientes, fechas de vencimiento y licencias desde un solo lugar.</p></div><button class="btn" id="new-business">+ Registrar empresa</button></section><div id="notice" class="alert hidden" role="status"></div><section class="cards"><div class="glass metric"><div class="caption">Empresas registradas</div><div class="num" id="num-businesses">—</div><div class="caption">Negocios en la plataforma</div></div><div class="glass metric"><div class="caption">Licencias vigentes</div><div class="num" id="num-active">—</div><div class="caption">Incluye próximas a vencer</div></div><div class="glass metric"><div class="caption">Requieren atención</div><div class="num" id="num-attention">—</div><div class="caption">Por vencer, vencidas o revocadas</div></div><div class="glass metric"><div class="caption">Referencia mensual activa</div><div class="num" id="num-mrr">—</div><div class="caption">Suma de precios de lista, no pagos recibidos</div></div></section><div class="layout"><section class="glass panel"><div class="panel-head"><h2>Empresas</h2><span class="muted" id="company-count">0 registros</span></div><div class="filters"><input type="search" id="search" class="field" placeholder="Buscar empresa, plan o identificador" aria-label="Buscar empresas"><select id="status-filter" class="field" aria-label="Filtrar por estado"><option value="">Todos los estados</option><option value="expiring">Por vencer</option><option value="active">Vigente</option><option value="expired">Vencida</option><option value="unlicensed">Sin plan</option><option value="revoked">Revocada</option><option value="suspended">Suspendida</option></select></div><div class="company-list" id="company-list"></div></section><section class="glass panel" id="detail"><div class="detail-empty"><div class="star">✧</div><b>Selecciona una empresa</b><p>Consulta su licencia, genera códigos y revisa el historial.</p></div></section></div><section class="glass events"><div class="panel-head"><h2>Movimientos recientes</h2><span class="tiny">Emisión, activación y revocación de licencias</span></div><div id="activity"></div></section></div></main></div>
+<div id="app" class="app hidden"><aside class="sidebar"><div class="logo"><img class="logomark" src="/kiostap-logo-official-64.png?v=40" alt="Símbolo oficial de KiosTap" width="39" height="39" style="object-fit:cover;border-radius:13px"><div class="bc45-brand-name">KiosTap<small>Business Control</small></div></div><nav class="side-nav" aria-label="Navegación de administrador"><a href="#overview" class="selected" data-section-link="overview"><span aria-hidden="true">◫</span> Resumen</a><a href="#companies" data-section-link="companies"><span aria-hidden="true">▤</span> Empresas</a><a href="#activity-section" data-section-link="activity-section"><span aria-hidden="true">≡</span> Movimientos</a><a href="/platform/plans" id="plans-link"><span aria-hidden="true">⌘</span> Planes</a><a href="/piloto" id="classic-link"><span aria-hidden="true">☷</span> Guía del piloto</a><a href="/platform" id="legacy-platform-link"><span aria-hidden="true">⚙</span> Herramientas avanzadas</a></nav><footer>Gestión centralizada de licencias.<p>FlowPass y KiosTap mantienen productos, permisos y cajas independientes.</p></footer></aside><main class="main"><header class="top"><div><div class="eyebrow">Panel central</div><strong>Empresas y suscripciones</strong></div><div class="top-right"><span id="last-refresh" class="tiny"></span><button type="button" id="refresh" class="btn ghost small">↻ Actualizar</button><button type="button" class="btn ghost small" id="logout">Salir</button></div></header><div class="shell" id="overview"><section class="intro"><div><span class="eyebrow">CENTRO DE DIRECCIÓN · KIOSTAP + FLOWPASS</span><h1>Control de negocios</h1><p class="muted">Empresas, suscripciones, vencimientos y códigos de activación en un mismo espacio.</p></div><button class="btn" id="new-business">+ Registrar empresa</button></section><div id="notice" class="alert hidden" role="status"></div><section class="cards"><div class="glass metric"><div class="caption">Empresas registradas</div><div class="num" id="num-businesses">—</div><div class="caption">Negocios en la plataforma</div></div><div class="glass metric"><div class="caption">Licencias vigentes</div><div class="num" id="num-active">—</div><div class="caption">Incluye próximas a vencer</div></div><div class="glass metric"><div class="caption">Requieren atención</div><div class="num" id="num-attention">—</div><div class="caption">Por vencer, vencidas, revocadas o suspendidas</div></div><div class="glass metric"><div class="caption">Referencia mensual activa</div><div class="num" id="num-mrr">—</div><div class="caption">Suma de precios de lista, no pagos recibidos</div></div></section>
+<section class="bc45-attention glass" aria-labelledby="bc45-attention-title">
+ <div class="bc45-attention-head"><div><span class="eyebrow">Seguimiento prioritario</span><h2 id="bc45-attention-title">Empresas que requieren una acción</h2><p class="muted">Vencimientos dentro de 14 días, licencias vencidas y códigos pendientes de canje.</p></div>
+ <span class="bc45-attention-count" id="priority-count">—</span></div>
+ <div id="priority-list" class="bc45-priority-list" aria-live="polite"></div>
+</section><div class="layout"><section class="glass panel" id="companies"><div class="panel-head"><h2>Empresas</h2><span class="muted" id="company-count">0 registros</span></div><div class="filters"><input type="search" id="search" class="field" placeholder="Buscar empresa, plan o identificador" aria-label="Buscar empresas"><select id="status-filter" class="field" aria-label="Filtrar por estado"><option value="">Todos los estados</option><option value="expiring">Por vencer</option><option value="active">Vigente</option><option value="expired">Vencida</option><option value="unlicensed">Sin plan</option><option value="revoked">Revocada</option><option value="suspended">Suspendida</option></select></div><div class="bc45-filter-toolbar" aria-label="Filtros rápidos de empresas">
+ <div class="bc45-quick-filters" id="quick-filters">
+ <button type="button" class="bc45-chip active" data-quick-filter="all" aria-pressed="true">Todas</button>
+ <button type="button" class="bc45-chip" data-quick-filter="attention" aria-pressed="false">Atención</button>
+ <button type="button" class="bc45-chip" data-quick-filter="expiring" aria-pressed="false">Por vencer</button>
+ <button type="button" class="bc45-chip" data-quick-filter="unlicensed" aria-pressed="false">Sin plan</button>
+ <button type="button" class="bc45-chip" data-quick-filter="pending" aria-pressed="false">Con códigos pendientes</button>
+ </div>
+ <label class="bc45-sort-label">Ordenar
+ <select id="sort-filter" class="field" aria-label="Ordenar empresas">
+ <option value="priority">Atención primero</option>
+ <option value="expiry">Vencimiento más próximo</option>
+ <option value="recent">Más recientes</option>
+ <option value="name">Nombre A-Z</option>
+ </select></label>
+</div><div class="company-list" id="company-list" aria-live="polite"></div></section><section class="glass panel" id="detail"><div class="detail-empty"><div class="star">✧</div><b>Selecciona una empresa</b><p>Consulta su licencia, genera códigos y revisa el historial.</p></div></section></div><section class="glass events" id="activity-section"><div class="panel-head"><h2>Movimientos recientes</h2><span class="tiny">Emisión, activación y revocación de licencias</span></div><div id="activity"></div></section></div></main></div>
 <div id="register-modal" class="overlay hidden"><div class="glass dialog"><div class="panel-head"><h2>Registrar empresa</h2><button type="button" class="btn ghost small" id="close-modal">Cerrar</button></div><p class="muted">Crea una cuenta de propietario. Después emite su código de activación desde el panel.</p><form id="register-form"><div id="register-error" class="alert error hidden" role="alert" aria-live="assertive" tabindex="-1"></div><div class="form-grid"><label class="span2">Nombre comercial<input required name="business_name" minlength="2" maxlength="100" class="field" placeholder="Ej. Barbería Central"></label><label>Identificador web<input required name="slug" pattern="[a-z0-9][a-z0-9-]{2,50}" class="field" placeholder="barberia-central"></label><label>Nombre del propietario<input required name="name" minlength="2" class="field" placeholder="Nombre completo"></label><label class="span2">Correo del propietario<input required type="email" name="email" class="field" placeholder="propietario@empresa.com"></label><label class="span2">Contraseña temporal (entregar por canal seguro)<input required name="password" type="password" minlength="12" autocomplete="new-password" class="field"></label></div><p class="footnote">La contraseña no se guarda en esta página; el propietario deberá cambiarla al iniciar sesión.</p><div class="actions"><button type="submit" class="btn">Crear empresa</button></div></form></div></div>
 <button type="button" id="delivery-reopen" class="delivery-return hidden">🔑 Ver último código emitido</button>
 <section id="delivery-modal" class="code-delivery hidden" aria-modal="true" role="dialog" aria-labelledby="delivery-title"><div class="delivery-card">
@@ -69,7 +219,7 @@ const mx=n=>new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN',maxim
 const dte=s=>s?new Date(s).toLocaleDateString('es-MX',{year:'numeric',month:'short',day:'numeric'}):'Sin fecha';
 const labels={active:'Vigente',expiring:'Por vencer',expired:'Vencida',revoked:'Revocada',unlicensed:'Sin plan',suspended:'Suspendida'};
 const plans={flowpass_solo:['FlowPass Solo',250],flowpass_negocio:['FlowPass Negocio',350],kiostap_esencial:['KiosTap Esencial',299],kiostap_pro:['KiosTap Pro',499],combo_pro_negocio:['KiosTap Pro + FlowPass Negocio',699]};
-let token=(()=>{try{return sessionStorage.getItem('kt-platform-token')||sessionStorage.getItem('ml-cloud-token')||''}catch{return ''}})(),demo=location.protocol==='file:',selected='',overview=null,detail=null;
+let token=(()=>{try{return sessionStorage.getItem('kt-platform-token')||sessionStorage.getItem('ml-cloud-token')||''}catch{return ''}})(),demo=location.protocol==='file:',selected='',overview=null,detail=null,quickFilter='all',detailRequestId=0;
 const fake={total_businesses:5,counts:{active:2,expiring:1,expired:1,revoked:0,unlicensed:1,suspended:0},pending_codes:2,active_monthly_reference_mxn:1648,businesses:[
 {id:'demo-1',name:'Barbería Aurora',slug:'barberia-aurora',status:'active',plan_id:'flowpass_negocio',plan_name:'FlowPass Negocio',paid_until:'2026-12-10T00:00:00Z',price_mxn:450,flowpass_seats_used:4,employee_limit:5,pending_codes:1,membership_count:5,extra_employees:2},
 {id:'demo-2',name:'Café Central',slug:'cafe-central',status:'expiring',plan_id:'kiostap_pro',plan_name:'KiosTap Pro',paid_until:'2026-11-03T00:00:00Z',price_mxn:499,pending_codes:0,membership_count:3},
@@ -96,10 +246,108 @@ async function api(path,opts={}){if(demo)throw Error('Vista de demostración: co
 }return v}
 function enter(){ $('#login').classList.add('hidden');$('#app').classList.remove('hidden');}
 function signout(){lastIssued=null;$('#delivery-reopen').classList.add('hidden');$('#delivery-modal').classList.add('hidden');token='';try{sessionStorage.removeItem('kt-platform-token')}catch{}$('#app').classList.add('hidden');$('#login').classList.remove('hidden');}
-async function load(){try{await refreshCatalog();overview=demo?fake:await api('platform/console/overview');if(!demo&&token){try{sessionStorage.setItem('kt-platform-token',token);if(sessionStorage.getItem('ml-cloud-token')===token)sessionStorage.removeItem('ml-cloud-token');if(sessionStorage.getItem('mesa-v093-token')===token)sessionStorage.removeItem('mesa-v093-token')}catch{}}enter();$('#last-refresh').textContent='Actualizado '+new Date().toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'});const c=overview.counts;$('#num-businesses').textContent=overview.total_businesses;$('#num-active').textContent=c.active+c.expiring;$('#num-attention').textContent=c.expiring+c.expired+c.revoked+c.suspended;$('#num-mrr').textContent=mx(overview.active_monthly_reference_mxn);renderList();renderActivity();if(selected&&overview.businesses.some(b=>b.id===selected))await openBusiness(selected)}catch(e){signout();$('#login-message').textContent=e.message;$('#login-message').classList.remove('hidden')}}
-function renderList(){if(!overview)return;const q=$('#search').value.trim().toLowerCase(),filter=$('#status-filter').value;const items=overview.businesses.filter(b=>(!filter||b.status===filter)&&(!q||(b.name+' '+b.slug+' '+(b.plan_name||'')).toLowerCase().includes(q)));$('#company-count').textContent=items.length+' empresas';$('#company-list').innerHTML=items.length?items.map(b=>`<button type="button" class="company ${b.id===selected?'current':''}" data-company="${esc(b.id)}"><span><span class="name">${esc(b.name)}</span><span class="meta" style="display:block">${esc(b.plan_name||'Licencia sin activar')} · ${esc(b.slug)} · ${b.team?.active_accounts??0} cuentas activas</span></span><span class="company-right"><span class="status ${esc(b.status)}">${labels[b.status]}</span><span class="tiny">${b.paid_until?'Hasta '+dte(b.paid_until):'Sin vencimiento'}</span></span></button>`).join(''):'<p class="detail-empty">No hay empresas con esos filtros.</p>'}
+async function load(){
+ try{
+  await refreshCatalog();
+  const next=demo?fake:await api('platform/console/overview');
+  overview=next;
+  if(!demo&&token){try{
+   sessionStorage.setItem('kt-platform-token',token);
+   if(sessionStorage.getItem('ml-cloud-token')===token)sessionStorage.removeItem('ml-cloud-token');
+   if(sessionStorage.getItem('mesa-v093-token')===token)sessionStorage.removeItem('mesa-v093-token');
+  }catch{}}
+  enter();
+  $('#last-refresh').textContent='Actualizado '+new Date().toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'});
+  const c=overview.counts;
+  $('#num-businesses').textContent=overview.total_businesses;
+  $('#num-active').textContent=(c.active||0)+(c.expiring||0);
+  $('#num-attention').textContent=(c.expiring||0)+(c.expired||0)+(c.revoked||0)+(c.suspended||0);
+  $('#num-mrr').textContent=mx(overview.active_monthly_reference_mxn);
+  renderPriority();renderList();renderActivity();
+  if(selected&&overview.businesses.some(b=>b.id===selected))await openBusiness(selected);
+  else if(selected){selected='';detail=null;$('#detail').innerHTML='<div class="detail-empty">Selecciona una empresa para ver sus licencias.</div>'}
+ }catch(e){
+  if(e.httpStatus===401||e.httpStatus===403||(!overview&&!demo)){
+   signout();$('#login-message').textContent=e.message;$('#login-message').classList.remove('hidden');
+  }else showMessage('No se pudo actualizar. Se mantienen los últimos datos visibles: '+e.message,true);
+ }
+}
+const attentionStatuses=new Set(['expiring','expired','revoked','suspended']);
+const priorityRank={expiring:0,expired:1,revoked:2,suspended:3,unlicensed:4,active:5};
+function sortBusinesses(items,mode='priority'){
+ const dateValue=v=>{const n=Date.parse(v||'');return Number.isFinite(n)?n:Number.POSITIVE_INFINITY};
+ const recentValue=v=>{const n=Date.parse(v||'');return Number.isFinite(n)?n:0};
+ return [...items].sort((a,b)=>{
+  if(mode==='name')return a.name.localeCompare(b.name,'es',{sensitivity:'base'});
+  if(mode==='recent')return recentValue(b.created_at)-recentValue(a.created_at);
+  if(mode==='expiry')return dateValue(a.paid_until)-dateValue(b.paid_until)||(a.name||'').localeCompare(b.name||'','es');
+  const scoreA=priorityRank[a.status]??6,scoreB=priorityRank[b.status]??6;
+  if(scoreA!==scoreB)return scoreA-scoreB;
+  return dateValue(a.paid_until)-dateValue(b.paid_until)||(a.name||'').localeCompare(b.name||'','es');
+ });
+}
+function renderPriority(){
+ if(!overview)return;
+ const todo=sortBusinesses((overview.businesses||[]).filter(b=>attentionStatuses.has(b.status)||Number(b.pending_codes)>0));
+ $('#priority-count').textContent=todo.length+' empresa'+(todo.length===1?'':'s');
+ $('#priority-list').innerHTML=todo.length?todo.slice(0,4).map(b=>{
+  const note=attentionStatuses.has(b.status)?
+   (b.status==='expiring'?'Vence '+dte(b.paid_until):
+    b.status==='expired'?'Venció '+dte(b.paid_until):
+    b.status==='revoked'?'Licencia revocada':'Empresa suspendida'):
+   (Number(b.pending_codes)||0)+' código(s) pendiente(s) de canje';
+  return '<button type="button" class="bc45-priority-item" data-company="'+esc(b.id)+'">'+
+   '<strong>'+esc(b.name)+'</strong>'+
+   '<span class="status '+esc(b.status)+'">'+esc(labels[b.status]||'Sin estado')+'</span>'+
+   '<span>'+esc(note)+'</span></button>';
+ }).join(''):'<p class="bc45-priority-empty">Todo en orden: no hay licencias por vencer o vencidas ni códigos pendientes de canje.</p>';
+}
+function renderList(){
+ if(!overview)return;
+ const q=$('#search').value.trim().toLocaleLowerCase('es-MX'),filter=$('#status-filter').value;
+ const items=sortBusinesses((overview.businesses||[]).filter(b=>{
+  if(filter&&b.status!==filter)return false;
+  if(quickFilter==='attention'&&!attentionStatuses.has(b.status))return false;
+  if(quickFilter==='pending'&&!(Number(b.pending_codes)>0))return false;
+  if(quickFilter!=='all'&&quickFilter!=='attention'&&quickFilter!=='pending'&&b.status!==quickFilter)return false;
+  return !q||(String(b.name||'')+' '+String(b.slug||'')+' '+String(b.plan_name||'')).toLocaleLowerCase('es-MX').includes(q);
+ }),$('#sort-filter').value);
+ $('#company-count').textContent=items.length+' de '+(overview.businesses||[]).length+' empresas';
+ document.querySelectorAll('[data-quick-filter]').forEach(b=>{
+  const active=!filter&&b.dataset.quickFilter===quickFilter;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));
+ });
+ $('#company-list').innerHTML=items.length?items.map(b=>{
+  const pending=Number(b.pending_codes)||0;
+  return '<button type="button" class="company '+(b.id===selected?'current':'')+'" data-company="'+esc(b.id)+'" aria-pressed="'+(b.id===selected?'true':'false')+'">'+
+   '<span class="bc45-company-head"><span class="name">'+esc(b.name)+'</span>'+
+   '<span class="meta" style="display:block">'+esc(b.plan_name||'Licencia sin activar')+' · '+esc(b.slug||'')+'</span>'+
+   '<span class="bc45-company-meta-secondary">'+(b.team?.active_accounts??0)+' cuentas activas'+(pending?' · '+pending+' códigos pendientes':'')+'</span></span>'+
+   '<span class="company-right"><span class="status '+esc(b.status)+'">'+esc(labels[b.status]||'Sin estado')+'</span>'+
+   '<span class="tiny">'+(b.paid_until?'Hasta '+dte(b.paid_until):'Sin vencimiento')+'</span></span></button>';
+ }).join(''):'<p class="detail-empty">No hay empresas con esos filtros. Cambia la búsqueda o selecciona «Todas».</p>';
+}
 function renderActivity(){const trans={plan_code_issued:'Código emitido',plan_code_revoked:'Código anulado',commercial_plan_activated:'Plan activado',commercial_plan_revoked:'Licencia revocada',platform_business_created:'Empresa creada'};$('#activity').innerHTML=overview.activity.length?overview.activity.map(e=>`<div class="event"><span><b>${esc(e.business_name)}</b> · ${trans[e.action]||esc(e.action)}</span><span class="muted">${dte(e.created_at)}</span></div>`).join(''):'<p class="muted">Sin movimientos todavía.</p>'}
-async function openBusiness(id){selected=id;renderList();try{detail=demo?{business:overview.businesses.find(x=>x.id===id),owner:{display_name:'Dueño de muestra',email:'demo@example.invalid'},codes:[],audit:[]}:await api('platform/console/businesses/'+encodeURIComponent(id));renderDetail()}catch(e){showMessage(e.message,true)}}
+async function openBusiness(id,{scroll=false}={}){
+ if(!id)return;
+ const currentId=selected;
+ const preserve=currentId===id;
+ const panels=preserve?{
+  issue:!!document.querySelector('#bc45-issue-details[open]'),
+  codes:!!document.querySelector('#bc45-codes-details[open]'),
+  team:!!document.querySelector('#bc45-team-details[open]')
+ }:{};
+ selected=id;renderList();
+ const requestId=++detailRequestId;
+ const node=$('#detail');node.setAttribute('aria-busy','true');
+ try{
+  const response=demo?{business:overview.businesses.find(x=>x.id===id),owner:{display_name:'Dueño de muestra',email:'demo@example.invalid'},codes:[],audit:[]}:
+   await api('platform/console/businesses/'+encodeURIComponent(id));
+  if(requestId!==detailRequestId||selected!==id)return;
+  detail=response;renderDetail(panels);
+  if(scroll&&window.matchMedia('(max-width:1120px)').matches)node.scrollIntoView({block:'start',behavior:'smooth'});
+ }catch(e){if(requestId===detailRequestId)showMessage(e.message,true)}
+ finally{if(requestId===detailRequestId)node.removeAttribute('aria-busy')}
+}
 const codeLabel={pending:'Pendiente de activar',used:'Canjeado',revoked:'Anulado'};
 function codeStatus(c){const v=String(c.status||'').toLowerCase();return ({available:'pending',redeemed:'used',pending:'pending',used:'used',revoked:'revoked'}[v]||'unknown')}
 function renderCodeRows(codes){
@@ -114,7 +362,75 @@ function renderCodeRows(codes){
  }).join('');
  return summary+hint+`<div class="license-list">${rows||'<p class="muted">Esta empresa todavía no tiene emisiones registradas.</p>'}</div>`;
 }
-function renderDetail(){const b=detail.business,owner=detail.owner||{};const codeRows=renderCodeRows(detail.codes||[]);$('#detail').innerHTML=`<div class="panel-head"><div><div class="eyebrow">Empresa seleccionada</div><h2>${esc(b.name)}</h2><div class="tiny">${esc(b.slug)}</div></div><span class="status ${esc(b.status)}">${labels[b.status]}</span></div><div class="section-title" id="company-codes">Códigos emitidos · historial por empresa</div>${codeRows}<div class="info-row"><span>Propietario</span><b>${esc(owner.display_name||'—')}</b></div><div class="info-row"><span>Contacto</span><b>${esc(owner.email||'—')}</b></div><div class="info-row"><span>Plan actual</span><b>${esc(b.plan_name||'Sin plan')}</b></div><div class="info-row"><span>Vencimiento</span><b>${dte(b.paid_until)}</b></div><div class="info-row"><span>Precio de lista / periodo</span><b>${b.price_mxn!=null?mx(b.price_mxn):'—'}</b></div><div class="info-row"><span>Usuarios activos / Registrados</span><b>${b.team?.active_accounts??0} / ${b.team?.total_accounts??0}</b></div><div class="info-row"><span>Cupos KiosTap</span><b>${b.kiosk_employee_limit!=null?`${b.kiosk_seats_used??0} / ${b.kiosk_employee_limit}`:"No contratado"}</b></div><div class="info-row"><span>Cupos FlowPass</span><b>${b.employee_limit!=null?`${b.flowpass_seats_used} / ${b.employee_limit}`:'No contratado'}</b></div><div class="info-row"><span>Códigos pendientes</span><b>${b.pending_codes}</b></div><div class="section-title">Emitir licencia</div><form id="issue-form"><div class="form-grid"><label class="span2">Plan<select class="field" id="issue-plan">${Object.entries(plans).map(([k,p])=>`<option value="${k}" ${b.plan_id===k?'selected':''}>${esc(p[0])} · ${mx(p[1])}${p[3]===false?' · Pausado':''}</option>`).join('')}</select></label><label>Duración<select class="field" id="issue-days"><option value="30">30 días</option><option value="90">90 días</option><option value="365">365 días</option></select></label><label>Empleados extra<input class="field" type="number" min="0" step="1" id="issue-extra" value="${b.extra_employees||0}"></label><label class="span2">Referencia de pago comprobado<input class="field" id="issue-ref" maxlength="120" placeholder="Ej. transferencia-2026-001" required minlength="4"></label></div><p id="issue-price" class="muted" style="margin:11px 0"></p><button type="submit" class="btn" ${demo?'disabled':''}>Generar código único</button></form><div id="code-generated"></div><div class="actions"><button id="stop-plan" class="btn danger small" ${demo||!b.plan_id?'disabled':''}>Revocar licencia</button></div>`;$('#issue-plan').addEventListener('change',updatePrice);$('#issue-extra').addEventListener('input',updatePrice);updatePrice();$('#issue-form').addEventListener('submit',issueCode);const revoke=$('#stop-plan');revoke.addEventListener('click',revokePlan);document.querySelectorAll('[data-revoke-code]').forEach(button=>button.onclick=()=>revokeCode(button.dataset.revokeCode));}
+function renderDetail(panels={}){
+ const b=detail.business,owner=detail.owner||{};
+ const codeRows=renderCodeRows(detail.codes||[]);
+ const roster=detail.team?.people||[];
+ const roleNames={owner:'Propietario',cashier:'Cajero / recepción',kitchen:'Cocina',waiter:'Mesero'};
+ const rosterRows=roster.map(person=>
+  '<div class="bc45-team-row"><div class="bc45-team-person"><strong>'+esc(person.name||'Sin nombre')+'</strong><small>'+esc(roleNames[person.role]||person.role||'Personal')+' · '+esc(person.email||'Sin correo')+'</small></div>'+
+  '<div class="bc45-team-badges"><span class="bc45-team-badge '+(person.active?'ok':'off')+'">'+(person.retired?'Retirado':person.active?'Activo':'Inactivo')+'</span>'+
+  (person.kiosk_seat?'<span class="bc45-team-badge">KiosTap</span>':'')+
+  (person.flowpass_seat?'<span class="bc45-team-badge">FlowPass</span>':'')+'</div></div>'
+ ).join('');
+ const planName=b.plan_name||'Sin plan contratado';
+ const note=b.status==='expiring'?'Se recomienda renovar antes del vencimiento.':
+  b.status==='expired'?'Esta licencia ya venció.':
+  b.status==='revoked'?'La licencia fue revocada.':
+  b.status==='suspended'?'El negocio está suspendido.':
+  b.status==='unlicensed'?'Todavía no se ha activado una licencia.':
+  'Suscripción vigente.';
+ const extra=Number(b.extra_employees)||0;
+ const people=b.team?.active_accounts??0;
+ const usedKiosk=b.kiosk_seats_used??0,usedFlow=b.flowpass_seats_used??0;
+ const planOptions=Object.entries(plans).map(([k,p])=>
+  '<option value="'+esc(k)+'"'+(b.plan_id===k?' selected':'')+'>'+esc(p[0])+' · '+mx(p[1])+(p[3]===false?' · Pausado':'')+'</option>'
+ ).join('');
+ $('#detail').innerHTML=
+ '<div class="panel-head"><div><div class="eyebrow">Detalle de empresa</div><h2>'+esc(b.name)+'</h2><div class="tiny">'+esc(b.slug)+'</div></div><span class="status '+esc(b.status)+'">'+esc(labels[b.status]||'Sin estado')+'</span></div>'+
+ '<div class="bc45-company-summary"><span>PLAN ACTUAL</span><strong>'+esc(planName)+'</strong><small>'+esc(note)+'</small></div>'+
+ '<div class="bc45-detail-facts">'+
+  '<div><small>Vencimiento</small><strong>'+esc(b.paid_until?dte(b.paid_until):'Sin fecha')+'</strong></div>'+
+  '<div><small>Cuentas activas</small><strong>'+people+'</strong></div>'+
+  '<div><small>Precio de referencia</small><strong>'+(b.price_mxn!=null?mx(b.price_mxn):'—')+'</strong></div>'+
+ '</div>'+
+ '<div class="info-row"><span>Propietario</span><b>'+esc(owner.display_name||'—')+'</b></div>'+
+ '<div class="info-row"><span>Correo de contacto</span><b>'+esc(owner.email||'—')+'</b></div>'+
+ '<div class="info-row"><span>Cupos KiosTap</span><b>'+(b.kiosk_employee_limit!=null?usedKiosk+' / '+b.kiosk_employee_limit:'No contratado')+'</b></div>'+
+ '<div class="info-row"><span>Cupos FlowPass</span><b>'+(b.employee_limit!=null?usedFlow+' / '+b.employee_limit:'No contratado')+'</b></div>'+
+ '<div class="info-row"><span>Empleados adicionales FlowPass</span><b>'+extra+'</b></div>'+
+ '<p class="bc45-detail-hint">Las cifras de referencia no son ingresos cobrados. Cada empresa tiene sus propios permisos y licencias.</p>'+
+ '<div class="bc45-detail-actions">'+
+  '<details class="bc45-action-details" id="bc45-issue-details"'+(panels.issue?' open':'')+'>'+
+   '<summary>＋ Emitir una licencia <span>Generar código único ⌄</span></summary>'+
+   '<div class="bc45-action-body"><p class="bc45-detail-hint">Verifica primero el pago recibido fuera de KiosTap. El código solo se mostrará una vez.</p>'+
+   '<form id="issue-form"><div class="form-grid">'+
+    '<label class="span2">Plan<select class="field" id="issue-plan">'+planOptions+'</select></label>'+
+    '<label>Duración<select class="field" id="issue-days"><option value="30">30 días</option><option value="90">90 días</option><option value="365">365 días</option></select></label>'+
+    '<label>Empleados extra<input class="field" type="number" min="0" step="1" id="issue-extra" value="'+extra+'"></label>'+
+    '<label class="span2">Referencia de pago comprobado<input class="field" id="issue-ref" maxlength="120" placeholder="Ej. transferencia-2026-001" required minlength="4"></label>'+
+   '</div><p id="issue-price" class="muted" style="margin:11px 0"></p>'+
+   '<button type="submit" class="btn"'+(demo?' disabled':'')+'>Generar código único</button></form></div>'+
+  '</details>'+
+  '<details class="bc45-action-details" id="bc45-codes-details"'+(panels.codes?' open':'')+'>'+
+   '<summary>▤ Historial de códigos <span>'+(detail.codes||[]).length+' emisiones · '+(Number(b.pending_codes)||0)+' pendientes ⌄</span></summary>'+
+   '<div class="bc45-action-body"><div class="section-title" id="company-codes">Códigos emitidos · Historial por empresa</div>'+codeRows+'</div>'+
+  '</details>'+
+  '<details class="bc45-action-details" id="bc45-team-details"'+(panels.team?' open':'')+'>'+
+   '<summary>♙ Usuarios y cupos <span>'+roster.length+' cuentas registradas ⌄</span></summary>'+
+   '<div class="bc45-action-body"><p class="bc45-detail-hint">Consulta del personal asignado al negocio. Los accesos reales se verifican en el servidor.</p>'+
+   '<div class="bc45-team-list">'+(rosterRows||'<p class="muted">No se encontraron cuentas en este negocio.</p>')+'</div></div>'+
+  '</details>'+
+  '<div class="bc45-danger-zone"><small>La revocación impide seguir usando la licencia. No elimina ventas ni datos del negocio.</small>'+
+   '<button id="stop-plan" class="btn danger small"'+(demo||!b.plan_id?' disabled':'')+'>Revocar licencia</button></div>'+
+ '</div>';
+ $('#issue-plan').addEventListener('change',updatePrice);
+ $('#issue-extra').addEventListener('input',updatePrice);
+ updatePrice();
+ $('#issue-form').addEventListener('submit',issueCode);
+ $('#stop-plan').addEventListener('click',revokePlan);
+ document.querySelectorAll('[data-revoke-code]').forEach(button=>button.onclick=()=>revokeCode(button.dataset.revokeCode));
+}
 function updatePrice(){const plan=$('#issue-plan').value,base=plans[plan]?.[1]||0,extra=Number($('#issue-extra').value)||0,eligible=['flowpass_negocio','combo_pro_negocio'].includes(plan);$('#issue-extra').disabled=!eligible;if(!eligible)$('#issue-extra').value='0';$('#issue-price').textContent='Precio de referencia: '+mx(base+(eligible?(plans[plan][2]||0)*extra:0))+' por 30 días (se paga fuera de la aplicación).'}
 let lastIssued=null,lastIssuedId=null;
 function deliverCode(value, business, id){lastIssued=value;lastIssuedId=id||null;$('#delivery-code').textContent=value;$('#delivery-business').textContent=business;$('#delivery-confirm').checked=false;$('#delivery-close').disabled=true;$('#delivery-modal').classList.remove('hidden');$('#delivery-reopen').classList.remove('hidden');$('#delivery-copy').focus()}
@@ -123,12 +439,55 @@ $('#delivery-copy').onclick=async()=>{try{await navigator.clipboard.writeText(la
 $('#delivery-select').onclick=()=>{const r=document.createRange();r.selectNodeContents($('#delivery-code'));const sel=getSelection();sel.removeAllRanges();sel.addRange(r)};
 $('#delivery-close').onclick=()=>{$('#delivery-code').textContent='';$('#delivery-modal').classList.add('hidden');$('#delivery-confirm').checked=false;};
 $('#delivery-reopen').onclick=()=>{if(lastIssued){$('#delivery-code').textContent=lastIssued;$('#delivery-confirm').checked=false;$('#delivery-close').disabled=true;$('#delivery-modal').classList.remove('hidden')}};
-async function issueCode(e){e.preventDefault();const plan=$('#issue-plan').value,extra=Number($('#issue-extra').value),days=Number($('#issue-days').value),reference=$('#issue-ref').value.trim();if(!Number.isSafeInteger(extra)||extra<0||reference.length<4)return showMessage('Revisa los empleados y la referencia.',true);if(!confirm('¿Ya verificaste el pago de esta empresa? Se emitirá un código único.'))return;try{const v=await api('platform/businesses/'+encodeURIComponent(selected)+'/plan-codes',{method:'POST',body:JSON.stringify({plan,extra_employees:extra,days,reference})});deliverCode(v.code,detail?.business?.name||'Empresa seleccionada',v.id);showMessage('Código creado. Copia el valor antes de salir; no estará en el historial.');await refreshWithoutDetail();await openBusiness(selected)}catch(err){showMessage(err.message,true)}}
-async function refreshWithoutDetail(){overview=await api('platform/console/overview');const c=overview.counts;$('#num-businesses').textContent=overview.total_businesses;$('#num-active').textContent=c.active+c.expiring;$('#num-attention').textContent=c.expiring+c.expired+c.revoked+c.suspended;$('#num-mrr').textContent=mx(overview.active_monthly_reference_mxn);renderList();renderActivity()}
+async function issueCode(e){
+ e.preventDefault();
+ const form=e.currentTarget;
+ if(form.dataset.sending==='1')return;
+ const plan=$('#issue-plan').value,extra=Number($('#issue-extra').value),days=Number($('#issue-days').value),reference=$('#issue-ref').value.trim();
+ if(!Number.isSafeInteger(extra)||extra<0||reference.length<4)return showMessage('Revisa los empleados y la referencia.',true);
+ if(!confirm('¿Ya verificaste el pago de esta empresa? Se emitirá un código único.'))return;
+ const bid=selected;
+ const button=form.querySelector('[type="submit"]'),oldLabel=button.textContent;
+ form.dataset.sending='1';button.disabled=true;button.textContent='Emitiendo licencia…';
+ try{
+  const v=await api('platform/businesses/'+encodeURIComponent(bid)+'/plan-codes',{method:'POST',body:JSON.stringify({plan,extra_employees:extra,days,reference})});
+  deliverCode(v.code,detail?.business?.name||'Empresa seleccionada',v.id);
+  showMessage('Código creado. Copia el valor antes de salir; no estará en el historial.');
+  await refreshWithoutDetail();
+  if(selected===bid)await openBusiness(bid);
+ }catch(err){showMessage(err.message,true)}
+ finally{delete form.dataset.sending;button.disabled=false;button.textContent=oldLabel}
+}
+async function refreshWithoutDetail(){
+ overview=await api('platform/console/overview');
+ const c=overview.counts;
+ $('#num-businesses').textContent=overview.total_businesses;
+ $('#num-active').textContent=(c.active||0)+(c.expiring||0);
+ $('#num-attention').textContent=(c.expiring||0)+(c.expired||0)+(c.revoked||0)+(c.suspended||0);
+ $('#num-mrr').textContent=mx(overview.active_monthly_reference_mxn);
+ $('#last-refresh').textContent='Actualizado '+new Date().toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'});
+ renderPriority();renderList();renderActivity();
+}
 async function revokeCode(cid){if(!confirm('¿Anular este código pendiente de activación?'))return;try{await api('platform/businesses/'+encodeURIComponent(selected)+'/plan-codes/'+encodeURIComponent(cid)+'/revoke',{method:'POST'});if(cid===lastIssuedId){lastIssued=null;lastIssuedId=null;$('#delivery-reopen').classList.add('hidden');$('#delivery-modal').classList.add('hidden');}await refreshWithoutDetail();await openBusiness(selected);showMessage('Código anulado. Si perdiste otro código todavía pendiente, anúlalo y emite uno nuevo.')}catch(e){showMessage(e.message,true)}}
 async function revokePlan(){if(!confirm('Se bloqueará la licencia y se anularán los códigos sin usar. No se borrarán datos. ¿Continuar?'))return;try{await api('platform/businesses/'+encodeURIComponent(selected)+'/plan-license/revoke',{method:'POST'});lastIssued=null;lastIssuedId=null;$('#delivery-reopen').classList.add('hidden');$('#delivery-modal').classList.add('hidden');await refreshWithoutDetail();await openBusiness(selected);showMessage('Licencia revocada. Los registros de la empresa permanecen guardados.')}catch(e){showMessage(e.message,true)}}
 $('#login-form').addEventListener('submit',async e=>{e.preventDefault();const data=Object.fromEntries(new FormData(e.target));try{const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});const v=await r.json();if(!r.ok)throw Error(v.detail||'No se pudo iniciar sesión');token=v.token;(()=>{try{sessionStorage.setItem('kt-platform-token',token)}catch{}})();await load()}catch(err){$('#login-message').textContent=err.message;$('#login-message').classList.remove('hidden')}});
-$('#logout').onclick=async()=>{try{if(!demo&&token)await api('logout',{method:'POST'})}catch{}finally{signout()}};$('#refresh').onclick=load;$('#search').oninput=renderList;$('#status-filter').onchange=renderList;$('#company-list').onclick=e=>{const button=e.target.closest('[data-company]');if(button)openBusiness(button.dataset.company)};$('#new-business').onclick=()=>{
+$('#logout').onclick=async()=>{try{if(!demo&&token)await api('logout',{method:'POST'})}catch{}finally{signout()}};
+$('#refresh').onclick=load;
+$('#search').oninput=renderList;
+$('#status-filter').onchange=()=>{quickFilter='all';renderList()};
+$('#sort-filter').onchange=renderList;
+$('#quick-filters').onclick=e=>{
+ const button=e.target.closest('[data-quick-filter]');if(!button)return;
+ quickFilter=button.dataset.quickFilter;
+ $('#status-filter').value='';
+ renderList();
+};
+$('#company-list').onclick=e=>{const button=e.target.closest('[data-company]');if(button)openBusiness(button.dataset.company,{scroll:true})};
+$('#priority-list').onclick=e=>{const button=e.target.closest('[data-company]');if(button)openBusiness(button.dataset.company,{scroll:true})};
+document.querySelectorAll('[data-section-link]').forEach(link=>link.addEventListener('click',()=>{
+ document.querySelectorAll('[data-section-link]').forEach(item=>item.classList.toggle('selected',item===link));
+}));
+$('#new-business').onclick=()=>{
  if(demo)return showMessage('En la vista local no se registran empresas.');
  const error=$('#register-error');error.classList.add('hidden');error.textContent='';
  $('#register-modal').classList.remove('hidden');
