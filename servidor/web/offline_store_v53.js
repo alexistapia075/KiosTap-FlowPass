@@ -5,7 +5,7 @@
 (function(root){
  'use strict';
  const NAME='kiostap-operations-v53',VERSION=1;
- const STATUSES=new Set(['pending_review','uncertain','needs_review','confirmed']);
+ const STATUSES=new Set(['pending_review','uncertain','needs_review','confirmed','discarded']);
  const identity=ctx=>{
   if(!ctx||typeof ctx.userId!=='string'||typeof ctx.bid!=='string'||!ctx.userId||!ctx.bid)
    throw Error('Identidad local inválida');
@@ -141,7 +141,7 @@
    req.onsuccess=()=>{
     const old=req.result;
     if(!old||old.scope!==scope)return abort(Error('Este pedido no pertenece a tu sesión local'));
-    if(old.status==='confirmed'&&status!=='confirmed')return abort(Error('Un pedido confirmado no puede volver a enviarse'));
+    if((old.status==='confirmed'||old.status==='discarded')&&status!==old.status)return abort(Error('Un pedido cerrado no puede volver a enviarse'));
     const update={...old,status,updatedAt:Date.now(),
       lastError:String(details.message||'').slice(0,350),
       orderId:typeof details.orderId==='string'?details.orderId:old.orderId||null,
