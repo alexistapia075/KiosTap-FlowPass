@@ -101,10 +101,10 @@ function offlineScope(){
 }
 async function showOfflineOutbox(){
  const ctx=offlineScope(),rows=await offlineStore().list(ctx);
- const pending=rows.filter(x=>x.status!=='confirmed').length;
+ const pending=rows.filter(x=>!['confirmed','discarded'].includes(x.status)).length;
  state.modal='offline-outbox';
  const labels={pending_review:'Pendiente de revisión',uncertain:'Envío incierto · verificar antes de repetir',
-  needs_review:'Requiere revisión',confirmed:'Confirmado en KiosTap'};
+  needs_review:'Requiere revisión',confirmed:'Confirmado en KiosTap',discarded:'Descartado tras revisión'};
  const cards=rows.slice(-80).reverse().map(x=>{
   const total=mxn(x.payload.expected_total_cents),summary=x.summary.map(z=>esc(z.quantity+' × '+z.name)).join(' · ');
   const stamp=new Date(x.createdAt).toLocaleString('es-MX');
@@ -113,8 +113,9 @@ async function showOfflineOutbox(){
    '<p>'+summary+'</p><b>Total estimado: '+total+'</b>'+
    (x.lastError?'<p class="kt53-outbox-error">'+esc(x.lastError)+'</p>':'')+
    (x.folio?'<p>Folio confirmado #'+esc(x.folio)+'</p>':'')+
-   (x.status!=='confirmed'?'<button type="button" class="btn" data-op="offline-sync" data-id="'+esc(x.id)+'" '+
-     (state.offline?'disabled':'')+'>Verificar y sincronizar</button>':'')+
+   (!['confirmed','discarded'].includes(x.status)?'<button type="button" class="btn" data-op="offline-sync" data-id="'+esc(x.id)+'" '+
+     (state.offline?'disabled':'')+'>Verificar y sincronizar</button>'+
+     '<button type="button" class="btn btn-light" data-op="offline-discard" data-id="'+esc(x.id)+'" '+(state.offline?'disabled':'')+'>Descartar tras verificar</button>':'')+
    '</article>';
  }).join('');
  showModal('<header><h3>Pedidos offline · '+pending+' por revisar</h3><button class="icon-btn" data-op="close-modal" aria-label="Cerrar">✕</button></header>'+
@@ -122,12 +123,29 @@ async function showOfflineOutbox(){
   (state.offline?'<div class="cloud-alert">Sin internet: puedes revisar los pedidos, pero no enviarlos.</div>':'')+
   (cards||'<p>No hay pedidos offline guardados para este negocio y usuario.</p>')+'</div>');
 }
+async function discardOfflineOrder(id){
+ const ctx=offlineScope(),bid=state.bid,storage=offlineStore();
+ if(state.offline||!navigator.onLine)throw Error('Conéctate antes de descartar un pedido: debemos comprobar que no exista en el servidor.');
+ const row=(await storage.list(ctx)).find(x=>x.id===id);
+ if(!row||['confirmed','discarded'].includes(row.status))return showOfflineOutbox();
+ const found=await api('/businesses/'+encodeURIComponent(bid)+'/orders/by-client-key/'+encodeURIComponent(id));
+ if(found.found){
+  await storage.mark(ctx,id,'confirmed',{orderId:found.order.id,folio:found.order.folio});
+  notice('Este pedido ya existe en KiosTap; no se descartó ni duplicó.');
+ }else{
+  if(!window.confirm('El servidor no tiene este pedido. ¿DESCARTAR el registro local? No se enviará; consérvalo o recrea el pedido manualmente si todavía debe atenderse.'))return;
+  await storage.mark(ctx,id,'discarded',{message:'Descartado explícitamente por el propietario tras verificar que no existe en el servidor'});
+  notice('Pedido local descartado. Se conserva la referencia en el historial local.');
+ }
+ if(state.bid===bid)await showOfflineOutbox();
+}
+
 async function syncOfflineOrder(id){
  const ctx=offlineScope(),bid=state.bid,uid=state.me.user.id,storage=offlineStore();
  if(state.offline||!navigator.onLine)throw Error('Necesitas conexión para verificar el pedido');
  const row=(await storage.list(ctx)).find(x=>x.id===id);
  if(!row)throw Error('Pedido local no encontrado para este negocio');
- if(row.status==='confirmed')return showOfflineOutbox();
+ if(['confirmed','discarded'].includes(row.status))return showOfflineOutbox();
  if(!window.confirm('¿Enviar este pedido de '+mxn(row.payload.expected_total_cents)+'? Los precios y disponibilidad se validarán en el servidor; el pedido no estará cobrado.'))return;
  if(state.bid!==bid||state.me?.user?.id!==uid)throw Error('Cambió el negocio o la sesión. Vuelve a abrir la cola.');
  await storage.mark(ctx,id,'uncertain',{message:'Comprobando si el servidor recibió el pedido…'});
@@ -146,7 +164,7 @@ async function syncOfflineOrder(id){
   notice('Pedido local sincronizado · folio #'+order.folio+'. Todavía no está cobrado.');
   await refresh(true);
  }catch(e){
-  const incompatible=[400,409,422].includes(e.httpStatus);
+  const incompatible=[400,403,409,422].includes(e.httpStatus);
   await storage.mark(ctx,id,incompatible?'needs_review':'uncertain',{
    message:incompatible?'El servidor rechazó el pedido: '+errText(e)+'. Revisa precios, mesa y disponibilidad. No se envió de nuevo.':'No está confirmado: '+errText(e)+'. Verifica antes de repetir.'});
   try{if(state.bid===bid&&state.me?.user?.id===uid)await showOfflineOutbox()}catch{}
@@ -1247,6 +1265,7 @@ async function handler(node){const op=node.dataset.op,id=node.dataset.id;
  if(op==='auth-guest'){notice('Solicita al restaurante su código QR para abrir el menú de clientes.');return}
  if(op==='offline-review'){await showOfflineOutbox();return;}
  if(op==='offline-sync'){await syncOfflineOrder(id);return;}
+ if(op==='offline-discard'){await discardOfflineOrder(id);return;}
  if(op==='offline-prepare'){
  if(state.role!=='owner'||!state.modules?.orders?.enabled)throw Error('Solo el propietario puede preparar pedidos sin conexión.');
  const preparedBid=state.bid,uid=state.me.user.id;
