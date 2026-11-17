@@ -11,7 +11,7 @@ const labels=['Inicio','Negocios','Cobros','Licencias','Personal','Planes','Aler
 const nav=(s,p)=>{
  const start=p==='control'?s.indexOf('<nav id="nav" class="nav kt47-nav"'):p==='console'?s.indexOf('<nav class="side-nav kt47-nav"'):s.indexOf('<div class="nav-links kt47-nav"');
  assert(start>=0,p+': unified nav missing');
- const end=s.indexOf(p==='plans'?'</div>':'</nav>',start);
+ const end=s.indexOf(p==='plans'?'<div class="note">':'</nav>',start);
  assert(end>start,p+': nav closing not found');
  return s.slice(start,end);
 };
