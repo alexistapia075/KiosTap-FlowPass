@@ -39,7 +39,7 @@ const pages={home:'Inicio',companies:'Negocios',team:'Personal',activity:'Histor
 async function api(path,options={}){const r=await fetch('/api/'+path,{...options,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json',...(options.headers||{})},cache:'no-store'});let data={};try{data=await r.json()}catch{}if(!r.ok)throw Error(data.detail||'Error '+r.status);return data}
 function notify(s,bad=false){const v=$('#message');v.textContent=s;v.classList.remove('hidden');v.classList.toggle('err',bad);v.scrollIntoView({block:'nearest',behavior:'smooth'})}
 function hideMsg(){$('#message').classList.add('hidden')}
-function signout(){token='';try{sessionStorage.removeItem('kt-platform-token')}catch{};$('#login').classList.remove('hidden');$('#shell').classList.add('hidden')}
+function signout(){token='';try{sessionStorage.removeItem('kt-platform-token')}catch{};document.getElementById('kt50-admin-frame')?.remove();$('#login').classList.remove('hidden');$('#shell').classList.add('hidden')}
 async function bootstrap(){if(!token){signout();return}try{const [s,o]=await Promise.all([api('platform/control/summary'),api('platform/console/overview')]);summary=s;overviewState=o;companies=o.businesses||[];$('#login').classList.add('hidden');$('#shell').classList.remove('hidden');await navigate(page)}catch(e){signout();$('#login-err').textContent=e.message;$('#login-err').classList.remove('hidden')}}
 function header(name,sub,action=''){return `<div class="header"><div><div class="overline">CENTRO DE ADMINISTRACIÓN</div><h1>${esc(name)}</h1><div class="muted">${esc(sub)}</div></div>${action}</div>`}
 function paymentStatus(p){return p.reversed_at?'<span class="tag bad">Corregido</span>':'<span class="tag">Registrado</span>'}
