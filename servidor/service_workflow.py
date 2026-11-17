@@ -145,6 +145,8 @@ def attach(s):
             fp,replay=prior(con,bid,oid,actor['id'],'kitchen',data)
             if replay:return replay
             o=load(con,bid,oid,data.expected_revision)
+            if data.stage=='preparing' and o['public_order'] and o['qr_mode']=='pay_first' and not o['paid_at']:
+                fail('Este pedido QR requiere pago antes de enviarse a cocina')
             current=o['kitchen_stage'] or {'paid':'preparing','ready':'ready','delivered':'delivered'}.get(o['status'])
             if data.stage!={None:'preparing','preparing':'ready','ready':'delivered'}.get(current):fail('Transición de cocina no válida')
             ts=s.now()

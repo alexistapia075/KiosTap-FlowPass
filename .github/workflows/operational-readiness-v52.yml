@@ -1,0 +1,43 @@
+name: KiosTap V52 tickets and QR service modes
+on:
+  pull_request:
+    paths:
+      - 'servidor/server.py'
+      - 'servidor/service_workflow.py'
+      - 'servidor/qr_settings_v52.py'
+      - 'servidor/operational_print_v52.py'
+      - 'servidor/web/imprimir.html'
+      - 'servidor/web/mesas.html'
+      - 'servidor/web/service_workflow.html'
+      - 'servidor/web/premium_online.html'
+      - 'servidor/web/restaurant_ui.js'
+      - 'servidor/web/service_workflow.js'
+      - 'servidor/web/premium_online.js'
+      - 'servidor/web/pedido.html'
+      - 'servidor/tests/test_operational_readiness_v52.py'
+      - 'servidor/tests/operational_readiness_v52.cjs'
+      - '.github/workflows/operational-readiness-v52.yml'
+jobs:
+  qr-and-print:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python -m pip install -r servidor/requirements-test.txt
+      - name: Confirm QR authorization, ledger and tenant-printing invariants
+        run: |
+          python -m pytest -q servidor/tests/test_operational_readiness_v52.py
+          python -m pytest -q servidor/tests/test_service_workflow.py
+          python -m pytest -q servidor/tests/test_restaurant_operations.py
+      - name: Verify customer and operator JavaScript plus non-fiscal ticket
+        run: |
+          node servidor/tests/operational_readiness_v52.cjs
+          node servidor/tests/customer_qr_v49.cjs
+          node servidor/tests/customer_experience_v51.cjs
