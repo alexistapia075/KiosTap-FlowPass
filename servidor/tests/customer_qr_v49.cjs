@@ -8,8 +8,8 @@ const match=html.match(/<script>\s*('use strict';[\s\S]*?)<\/script>/);
 assert(match,'QR app inline script missing');
 const js=match[1];
 new Function(js);
-assert(html.includes('/customer_qr_v20.css?v=49'),'QR style cache version must be V49');
-assert(html.includes('/visual_experience_v3.js?v=49'),'QR enhancement script version must be updated');
+assert(html.includes('/customer_qr_v20.css?v=51'),'QR style cache version must be V49');
+assert(html.includes('/visual_experience_v3.js?v=51'),'QR enhancement script version must be updated');
 assert(css.includes('.kt49-menu-tools')&&css.includes('.kt49-category-btn'),'Search/category UI must be styled');
 assert(css.includes('.kt-guest-product[hidden]'),'Hidden filter items must not occupy space');
 assert(css.includes('@media(max-width:370px)'),'iPhone narrow viewport needs explicit layout');
@@ -68,6 +68,7 @@ assert(output.includes('Pago')||output.includes('pago'),'Payment guidance missin
 assert(!output.includes('La Providencia <s>'),'Business title not escaped');
 const glass=fs.readFileSync(path.join(root,'visual_experience_v3.js'),'utf8');
 assert(glass.includes('.kt49-menu-tools,.kt49-no-match'),'Glass enhancer must exempt new guest category and search controls');
+assert(glass.includes("body.dataset.ktSurface==='customer-order'"),'Custom guest controls must not receive global button recoloring');
 assert.equal(count.textContent,'2 opciones disponibles');
 assert(empty.hidden);
 S.menuCategory='Bebidas';app.applyMenuFilters();
