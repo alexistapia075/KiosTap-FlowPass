@@ -46,6 +46,7 @@ def attach(app, connection, require_business, employee_sections, order_json, web
                                 max(0, data['total_cents'] - (data.get('settled_cents') or 0))),
             'kitchen_stage': data.get('kitchen_stage'),
             'paid': bool(data.get('paid_at')), 'refunded': bool(data.get('refunded_at')),
+            'refund_total_cents': data.get('refund_total_cents') or 0,
             'kind': kind,
         }
         return {'business_name': b['name'], 'ticket': public}
