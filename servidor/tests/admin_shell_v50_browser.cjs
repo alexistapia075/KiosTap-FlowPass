@@ -81,6 +81,17 @@ async function verify(engine,viewport){
   assert.equal(labels.text,'Licencias');
   await page.locator('#nav [data-page="home"]').click();
   assert.equal(await page.locator('#kt50-admin-frame').count(),0);
+  // Smoke-test all remaining destinations in the shared app.
+  for(const [section,locator] of [
+   ['companies','#company-results'],['finances','#payment-form'],
+   ['team','#team-results'],['alerts','.columns'],['activity','#audit-results']
+  ]){
+   await page.locator('#kt-control-toggle').click();
+   await page.locator('#nav [data-page="'+section+'"]').click();
+   await page.locator(locator).first().waitFor({state:'visible',timeout:12000});
+   assert.match(page.url(),new RegExp('#'+section+'$'));
+   assert.equal(await page.locator('#kt50-admin-frame').count(),0);
+  }
   await page.goto(base+'/platform/licenses',{waitUntil:'domcontentloaded'});
   await page.waitForURL('**/platform/control#licenses',{timeout:12000});
   const redirected=page.frameLocator('#kt50-admin-frame');
