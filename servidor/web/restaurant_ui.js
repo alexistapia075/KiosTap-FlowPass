@@ -1,6 +1,6 @@
 (()=>{'use strict';
 const $=s=>document.querySelector(s),esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),money=n=>new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN'}).format(n/100);
-const S={bid:'',user:'',owner:false,tables:[],orders:[],products:[],pending:null,busy:false,slug:'',modal:null};
+const S={bid:'',user:'',owner:false,tables:[],orders:[],products:[],pending:null,busy:false,slug:'',qrMode:'pay_first',modal:null};
 const labels={pending:'Por cobrar',paid:'En cocina',ready:'Listo',delivered:'Entregado',cancelled:'Cancelado',split:'Dividido',refunded:'Devuelto'};
 function message(t,error=false){$('#message').textContent=t;$('#message').className=t?'notice'+(error?' error':''):'';}
 async function api(path,method='GET',body){const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);try{const r=await fetch('/api'+path,{method,headers:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body),signal:controller.signal,cache:'no-store'});const data=await r.json();if(!r.ok){const e=Error(typeof data.detail==='string'?data.detail:'Revisa los datos e inténtalo de nuevo');e.status=r.status;throw e;}return data;}finally{clearTimeout(timer)}}
@@ -9,9 +9,14 @@ function recoverView(){$('#recovery').innerHTML=S.pending?'<div class="notice"><
 async function sendPending(){if(!S.pending)return;const p=S.pending;try{await api(p.path,p.method,p.body);sessionStorage.removeItem(key());S.pending=null;$('#dialog').close();message('Operación confirmada.');await load();}catch(e){if(e.status&&e.status<500&&e.status!==429){sessionStorage.removeItem(key());S.pending=null;$('#dialog').close();await load();}throw e;}finally{recoverView();}}
 async function mutate(path,method,body){if(S.pending)throw Error('Recupera la operación pendiente antes de continuar');const p={path,method,body};sessionStorage.setItem(key(),JSON.stringify(p));S.pending=p;recoverView();await sendPending();}
 async function load(){const [t,o,p]=await Promise.all([api(base()+'/tables'),api(base()+'/orders'),api(base()+'/products')]);S.tables=t.tables;S.orders=o.orders;S.products=p.products;render();}
+function printActions(o){
+ const root='/imprimir?business='+encodeURIComponent(S.bid)+'&order='+encodeURIComponent(o.id);
+ return '<div class="actions"><a class="link" target="_blank" rel="noopener" href="'+root+'&kind=kitchen">Imprimir comanda</a>'+
+ '<a class="link" target="_blank" rel="noopener" href="'+root+'&kind=receipt">'+(o.paid_at?'Comprobante no fiscal':'Precuenta')+'</a></div>';
+}
 function render(){
  $('#tables').innerHTML=S.tables.map(t=>`<article class="tile"><span class="pill">${t.active?(t.open_orders?'En uso':'Disponible'):'Inactiva'}</span><h2>${esc(t.name)}</h2><p>${t.seats} lugares · ${t.open_orders} pedidos abiertos</p><div class="money">${money(t.pending_cents)}</div><small>Por cobrar</small><div class="actions">${t.active?`<button data-action="qr" data-id="${esc(t.id)}">QR de mesa</button>`:''}${S.owner?`<button data-action="table" data-id="${esc(t.id)}">Editar mesa</button>`:''}</div></article>`).join('')||'<p class="muted">Aún no hay mesas. El dueño puede agregarlas aquí.</p>';
- $('#orders').innerHTML=S.orders.filter(o=>['pending','paid','ready'].includes(o.status)).map(o=>`<article class="tile"><span class="pill">${esc(labels[o.status])}</span><h2>#${o.folio} · ${esc(o.table_name||'Sin mesa')}</h2><p>${esc(o.customer)}</p><p>${o.items.map(i=>`${i.quantity} × ${esc(i.name)}`).join('<br>')}</p><div class="money">${money(o.total_cents)}</div>${o.parent_order_id?'<small>Cuenta de un pedido dividido</small>':''}${S.owner&&o.status==='pending'&&!o.kitchen_stage&&!o.settled_cents?`<div class="actions"><button data-action="edit" data-id="${esc(o.id)}">Modificar / asignar mesa</button>${!o.parent_order_id?`<button data-action="split" data-id="${esc(o.id)}">Dividir cuenta</button>`:''}</div>`:''}</article>`).join('')||'<p class="muted">No hay pedidos abiertos.</p>';
+ $('#orders').innerHTML=S.orders.filter(o=>['pending','paid','ready'].includes(o.status)).map(o=>`<article class="tile"><span class="pill">${esc(labels[o.status])}</span><h2>#${o.folio} · ${esc(o.table_name||'Sin mesa')}</h2><p>${esc(o.customer)}</p><p>${o.items.map(i=>`${i.quantity} × ${esc(i.name)}`).join('<br>')}</p><div class="money">${money(o.total_cents)}</div>${o.parent_order_id?'<small>Cuenta de un pedido dividido</small>':''}${S.owner&&o.status==='pending'&&!o.kitchen_stage&&!o.settled_cents?`<div class="actions"><button data-action="edit" data-id="${esc(o.id)}">Modificar / asignar mesa</button>${!o.parent_order_id?`<button data-action="split" data-id="${esc(o.id)}">Dividir cuenta</button>`:''}</div>`:''}${S.owner?printActions(o):''}</article>`).join('')||'<p class="muted">No hay pedidos abiertos.</p>';
  recoverView();
 }
 function modal(title,body,kind,id){S.modal={kind,id};$('#editor').innerHTML=`<h2>${esc(title)}</h2>${body}<div class="actions"><button type="button" data-action="close">Cerrar</button>${kind==='qr'?'':'<button class="primary" type="submit">Guardar</button>'}</div>`;$('#dialog').showModal();}
@@ -25,11 +30,20 @@ async function action(button){const a=button.dataset.action,id=button.dataset.id
 async function guarded(fn){if(S.busy)return;S.busy=true;try{await fn();}catch(e){message(e.message,true);}finally{S.busy=false;}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-action]');if(b){e.preventDefault();guarded(()=>action(b));}});
 $('#new-table').onclick=()=>{if(!S.pending)tableEditor();};$('#refresh').onclick=()=>guarded(load);
+$('#save-qr-mode').onclick=()=>guarded(async()=>{
+ if(!S.owner)throw Error('Solo el propietario puede modificar esta opción');
+ const control=$('#save-qr-mode');control.disabled=true;
+ try{
+  const saved=await api(base()+'/qr-settings','PUT',{qr_mode:$('#qr-mode').value});
+  S.qrMode=saved.qr_mode;
+  $('#qr-mode-message').textContent='Modalidad guardada. Solo afecta nuevos pedidos QR de mesa.';
+ }finally{control.disabled=false}
+});
 $('#editor').onsubmit=e=>{e.preventDefault();guarded(async()=>{const f=e.target,d=Object.fromEntries(new FormData(f)),m=S.modal;if(m.kind==='table'){await api(base()+'/tables'+(m.id?'/'+encodeURIComponent(m.id):''),m.id?'PUT':'POST',{name:d.name,seats:Number(d.seats),active:d.active==='on'});$('#dialog').close();await load();return;}
  const payload={expected_revision:Number(d.revision),client_key:crypto.randomUUID()};
  if(m.kind==='edit'){payload.lines=[...f.querySelectorAll('[data-line]')].map(row=>({product_id:row.dataset.product,extra_ids:JSON.parse(row.dataset.extras),quantity:Number(row.querySelector('[name=qty]').value),note:row.querySelector('[name=note]').value})).filter(i=>i.quantity>0);payload.customer=d.customer;payload.reason=d.reason;payload.table_id=d.table_id||null;await mutate(base()+'/orders/'+encodeURIComponent(m.id)+'/pending','PUT',payload);}
  if(m.kind==='split'){const inputs=[...f.querySelectorAll('[data-group]')];const count=Math.max(...inputs.map(i=>Number(i.dataset.group)))+1;payload.groups=Array.from({length:count},(_,g)=>inputs.filter(i=>Number(i.dataset.group)===g).map(i=>Number(i.value)));await mutate(base()+'/orders/'+encodeURIComponent(m.id)+'/split','POST',payload);}
  });};
-(async()=>{try{const me=await api('/me'),bid=new URLSearchParams(location.search).get('business')||me.businesses[0]?.id;const b=me.businesses.find(b=>b.id===bid);if(!b)throw Error('Selecciona un negocio desde KiosTap');S.bid=bid;S.user=me.user.id;S.owner=me.user.is_platform_admin||b.role==='owner';S.slug=b.slug;const modules=await api(base()+'/modules');if(!modules.orders.enabled)throw Error('Este negocio no tiene acceso a KiosTap');$('#business').textContent=b.name;$('#new-table').hidden=!S.owner;try{S.pending=JSON.parse(sessionStorage.getItem(key())||'null');}catch{}await load();}catch(e){message(e.message,true);}})();
+(async()=>{try{const me=await api('/me'),bid=new URLSearchParams(location.search).get('business')||me.businesses[0]?.id;const b=me.businesses.find(b=>b.id===bid);if(!b)throw Error('Selecciona un negocio desde KiosTap');S.bid=bid;S.user=me.user.id;S.owner=me.user.is_platform_admin||b.role==='owner';S.slug=b.slug;const modules=await api(base()+'/modules');if(!modules.orders.enabled)throw Error('Este negocio no tiene acceso a KiosTap');$('#business').textContent=b.name;$('#new-table').hidden=!S.owner;if(S.owner){$('#qr-settings').hidden=false;try{const prefs=await api(base()+'/qr-settings');S.qrMode=prefs.qr_mode;$('#qr-mode').value=S.qrMode;}catch(e){message('No se pudo consultar la modalidad QR: '+e.message,true)}}try{S.pending=JSON.parse(sessionStorage.getItem(key())||'null');}catch{}await load();}catch(e){message(e.message,true);}})();
 })();
 
