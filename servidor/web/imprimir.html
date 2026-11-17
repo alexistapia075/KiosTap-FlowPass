@@ -12,7 +12,7 @@ body{margin:0;min-height:100vh;padding:24px 15px;background:#f0f7f1}
 h1{font-size:24px;margin:0;letter-spacing:-.045em}
 small,.muted{color:#617b6b}
 .actions{display:flex;gap:9px;flex-wrap:wrap;margin:18px 0}
-button,a.button{min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:12px;border:1px solid #bbd9c7;background:#fff;color:#235b40;padding:10px 14px;font:750 13px/1.2 inherit;text-decoration:none;cursor:pointer}
+button,a.button{min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:12px;border:1px solid #bbd9c7;background:#fff;color:#235b40;padding:10px 14px;font-family:inherit;font-size:13px;font-weight:750;line-height:1.2;text-decoration:none;cursor:pointer}
 button.primary{background:#186a47;color:#fff;border-color:#186a47}
 button:disabled{opacity:.48;cursor:not-allowed}
 .alert{border:1px solid #e8c5a3;background:#fff8ef;color:#7d3c24;border-radius:14px;padding:15px;margin:15px 0;white-space:pre-wrap}
@@ -43,7 +43,7 @@ body[data-roll="58"]{--paper-width:58mm}
 </style></head>
 <body data-roll="80">
 <main class="shell">
- <div class="top"><div><small>KIOSTAP · IMPRESIÓN</small><h1>Tickets y comandas</h1><p class="muted" style="margin:4px 0">Selecciona el ancho y utiliza la impresora de tu dispositivo.</p></div><a class="button" href="javascript:history.back()">Volver</a></div>
+ <div class="top"><div><small>KIOSTAP · IMPRESIÓN</small><h1>Tickets y comandas</h1><p class="muted" style="margin:4px 0">Selecciona el ancho y utiliza la impresora de tu dispositivo.</p></div><button class="button" type="button" id="back">Volver</button></div>
  <div class="actions">
   <button type="button" id="roll58" aria-pressed="false">Rollo de 58 mm</button>
   <button type="button" id="roll80" aria-pressed="true">Rollo de 80 mm</button>
@@ -66,7 +66,7 @@ body[data-roll="58"]{--paper-width:58mm}
  const pair=(label,value,cls='')=>{const p=add('div','','pair '+cls);p.append(el('span',label),el('strong',value));return p};
  function roll(mm){document.body.dataset.roll=mm;$('roll58').setAttribute('aria-pressed',String(mm==='58'));$('roll80').setAttribute('aria-pressed',String(mm==='80'))}
  $('roll58').onclick=()=>roll('58');$('roll80').onclick=()=>roll('80');
- $('print').onclick=()=>window.print();
+ $('print').onclick=()=>window.print();$('back').onclick=()=>history.back();
  function draw(data){
   const order=data.ticket,kitchen=order.kind==='kitchen',paid=order.paid&&!order.refunded;
   paper.replaceChildren();
@@ -95,7 +95,8 @@ body[data-roll="58"]{--paper-width:58mm}
    center('Documento interno de preparación · sin cobro','small');
    if(order.kitchen_stage)pair('Estado',String(order.kitchen_stage));
   }else{
-   pair('Total',money(order.total_cents),'total');
+   pair('Total original',money(order.total_cents),'total');
+   if(order.refund_total_cents)pair('Importe devuelto',money(order.refund_total_cents));
    if(!paid)pair('Saldo pendiente',money(order.remaining_cents));
    center('Documento no fiscal. No sustituye una factura CFDI.','small');
   }
