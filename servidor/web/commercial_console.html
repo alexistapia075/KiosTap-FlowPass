@@ -208,7 +208,7 @@ const mx=n=>new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN',maxim
 const dte=s=>s?new Date(s).toLocaleDateString('es-MX',{year:'numeric',month:'short',day:'numeric'}):'Sin fecha';
 const labels={active:'Vigente',expiring:'Por vencer',expired:'Vencida',revoked:'Revocada',unlicensed:'Sin plan',suspended:'Suspendida'};
 const plans={flowpass_solo:['FlowPass Solo',250],flowpass_negocio:['FlowPass Negocio',350],kiostap_esencial:['KiosTap Esencial',299],kiostap_pro:['KiosTap Pro',499],combo_pro_negocio:['KiosTap Pro + FlowPass Negocio',699]};
-let token=(()=>{try{return sessionStorage.getItem('kt-platform-token')||sessionStorage.getItem('ml-cloud-token')||''}catch{return ''}})(),demo=location.protocol==='file:',selected='',overview=null,detail=null;
+let token=(()=>{try{return sessionStorage.getItem('kt-platform-token')||sessionStorage.getItem('ml-cloud-token')||''}catch{return ''}})(),demo=location.protocol==='file:',selected='',overview=null,detail=null,quickFilter='all',detailRequestId=0;
 const fake={total_businesses:5,counts:{active:2,expiring:1,expired:1,revoked:0,unlicensed:1,suspended:0},pending_codes:2,active_monthly_reference_mxn:1648,businesses:[
 {id:'demo-1',name:'Barbería Aurora',slug:'barberia-aurora',status:'active',plan_id:'flowpass_negocio',plan_name:'FlowPass Negocio',paid_until:'2026-12-10T00:00:00Z',price_mxn:450,flowpass_seats_used:4,employee_limit:5,pending_codes:1,membership_count:5,extra_employees:2},
 {id:'demo-2',name:'Café Central',slug:'cafe-central',status:'expiring',plan_id:'kiostap_pro',plan_name:'KiosTap Pro',paid_until:'2026-11-03T00:00:00Z',price_mxn:499,pending_codes:0,membership_count:3},
@@ -235,10 +235,107 @@ async function api(path,opts={}){if(demo)throw Error('Vista de demostración: co
 }return v}
 function enter(){ $('#login').classList.add('hidden');$('#app').classList.remove('hidden');}
 function signout(){lastIssued=null;$('#delivery-reopen').classList.add('hidden');$('#delivery-modal').classList.add('hidden');token='';try{sessionStorage.removeItem('kt-platform-token')}catch{}$('#app').classList.add('hidden');$('#login').classList.remove('hidden');}
-async function load(){try{await refreshCatalog();overview=demo?fake:await api('platform/console/overview');if(!demo&&token){try{sessionStorage.setItem('kt-platform-token',token);if(sessionStorage.getItem('ml-cloud-token')===token)sessionStorage.removeItem('ml-cloud-token');if(sessionStorage.getItem('mesa-v093-token')===token)sessionStorage.removeItem('mesa-v093-token')}catch{}}enter();$('#last-refresh').textContent='Actualizado '+new Date().toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'});const c=overview.counts;$('#num-businesses').textContent=overview.total_businesses;$('#num-active').textContent=c.active+c.expiring;$('#num-attention').textContent=c.expiring+c.expired+c.revoked+c.suspended;$('#num-mrr').textContent=mx(overview.active_monthly_reference_mxn);renderList();renderActivity();if(selected&&overview.businesses.some(b=>b.id===selected))await openBusiness(selected)}catch(e){signout();$('#login-message').textContent=e.message;$('#login-message').classList.remove('hidden')}}
-function renderList(){if(!overview)return;const q=$('#search').value.trim().toLowerCase(),filter=$('#status-filter').value;const items=overview.businesses.filter(b=>(!filter||b.status===filter)&&(!q||(b.name+' '+b.slug+' '+(b.plan_name||'')).toLowerCase().includes(q)));$('#company-count').textContent=items.length+' empresas';$('#company-list').innerHTML=items.length?items.map(b=>`<button type="button" class="company ${b.id===selected?'current':''}" data-company="${esc(b.id)}"><span><span class="name">${esc(b.name)}</span><span class="meta" style="display:block">${esc(b.plan_name||'Licencia sin activar')} · ${esc(b.slug)} · ${b.team?.active_accounts??0} cuentas activas</span></span><span class="company-right"><span class="status ${esc(b.status)}">${labels[b.status]}</span><span class="tiny">${b.paid_until?'Hasta '+dte(b.paid_until):'Sin vencimiento'}</span></span></button>`).join(''):'<p class="detail-empty">No hay empresas con esos filtros.</p>'}
+async function load(){
+ try{
+  await refreshCatalog();
+  const next=demo?fake:await api('platform/console/overview');
+  overview=next;
+  if(!demo&&token){try{
+   sessionStorage.setItem('kt-platform-token',token);
+   if(sessionStorage.getItem('ml-cloud-token')===token)sessionStorage.removeItem('ml-cloud-token');
+   if(sessionStorage.getItem('mesa-v093-token')===token)sessionStorage.removeItem('mesa-v093-token');
+  }catch{}}
+  enter();
+  $('#last-refresh').textContent='Actualizado '+new Date().toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'});
+  const c=overview.counts;
+  $('#num-businesses').textContent=overview.total_businesses;
+  $('#num-active').textContent=(c.active||0)+(c.expiring||0);
+  $('#num-attention').textContent=(c.expiring||0)+(c.expired||0)+(c.revoked||0)+(c.suspended||0);
+  $('#num-mrr').textContent=mx(overview.active_monthly_reference_mxn);
+  renderPriority();renderList();renderActivity();
+  if(selected&&overview.businesses.some(b=>b.id===selected))await openBusiness(selected);
+  else if(selected){selected='';detail=null;$('#detail').innerHTML='<div class="detail-empty">Selecciona una empresa para ver sus licencias.</div>'}
+ }catch(e){
+  if(e.httpStatus===401||e.httpStatus===403||(!overview&&!demo)){
+   signout();$('#login-message').textContent=e.message;$('#login-message').classList.remove('hidden');
+  }else showMessage('No se pudo actualizar. Se mantienen los últimos datos visibles: '+e.message,true);
+ }
+}
+const attentionStatuses=new Set(['expiring','expired','revoked','suspended']);
+const priorityRank={expiring:0,expired:1,revoked:2,suspended:3,unlicensed:4,active:5};
+function sortBusinesses(items,mode='priority'){
+ const dateValue=v=>{const n=Date.parse(v||'');return Number.isFinite(n)?n:Number.POSITIVE_INFINITY};
+ const recentValue=v=>{const n=Date.parse(v||'');return Number.isFinite(n)?n:0};
+ return [...items].sort((a,b)=>{
+  if(mode==='name')return a.name.localeCompare(b.name,'es',{sensitivity:'base'});
+  if(mode==='recent')return recentValue(b.created_at)-recentValue(a.created_at);
+  if(mode==='expiry')return dateValue(a.paid_until)-dateValue(b.paid_until)||(a.name||'').localeCompare(b.name||'','es');
+  const scoreA=priorityRank[a.status]??6,scoreB=priorityRank[b.status]??6;
+  if(scoreA!==scoreB)return scoreA-scoreB;
+  return dateValue(a.paid_until)-dateValue(b.paid_until)||(a.name||'').localeCompare(b.name||'','es');
+ });
+}
+function renderPriority(){
+ if(!overview)return;
+ const todo=sortBusinesses((overview.businesses||[]).filter(b=>attentionStatuses.has(b.status)||Number(b.pending_codes)>0));
+ $('#priority-count').textContent=todo.length+' empresa'+(todo.length===1?'':'s');
+ $('#priority-list').innerHTML=todo.length?todo.slice(0,4).map(b=>{
+  const note=attentionStatuses.has(b.status)?
+   (b.status==='expiring'?'Vence '+dte(b.paid_until):
+    b.status==='expired'?'Venció '+dte(b.paid_until):
+    b.status==='revoked'?'Licencia revocada':'Empresa suspendida'):
+   (Number(b.pending_codes)||0)+' código(s) pendiente(s) de canje';
+  return '<button type="button" class="bc45-priority-item" data-company="'+esc(b.id)+'">'+
+   '<strong>'+esc(b.name)+'</strong>'+
+   '<span class="status '+esc(b.status)+'">'+esc(labels[b.status]||'Sin estado')+'</span>'+
+   '<span>'+esc(note)+'</span></button>';
+ }).join(''):'<p class="bc45-priority-empty">Todo en orden: no hay licencias por vencer o vencidas ni códigos pendientes de canje.</p>';
+}
+function renderList(){
+ if(!overview)return;
+ const q=$('#search').value.trim().toLocaleLowerCase('es-MX'),filter=$('#status-filter').value;
+ const items=sortBusinesses((overview.businesses||[]).filter(b=>{
+  if(filter&&b.status!==filter)return false;
+  if(quickFilter==='attention'&&!attentionStatuses.has(b.status))return false;
+  if(quickFilter==='pending'&&!(Number(b.pending_codes)>0))return false;
+  if(quickFilter!=='all'&&quickFilter!=='attention'&&quickFilter!=='pending'&&b.status!==quickFilter)return false;
+  return !q||(String(b.name||'')+' '+String(b.slug||'')+' '+String(b.plan_name||'')).toLocaleLowerCase('es-MX').includes(q);
+ }),$('#sort-filter').value);
+ $('#company-count').textContent=items.length+' de '+(overview.businesses||[]).length+' empresas';
+ document.querySelectorAll('[data-quick-filter]').forEach(b=>{
+  const active=b.dataset.quickFilter===quickFilter;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));
+ });
+ $('#company-list').innerHTML=items.length?items.map(b=>{
+  const pending=Number(b.pending_codes)||0;
+  return '<button type="button" class="company '+(b.id===selected?'current':'')+'" data-company="'+esc(b.id)+'" aria-pressed="'+(b.id===selected?'true':'false')+'">'+
+   '<span class="bc45-company-head"><span class="name">'+esc(b.name)+'</span>'+
+   '<span class="meta" style="display:block">'+esc(b.plan_name||'Licencia sin activar')+' · '+esc(b.slug||'')+'</span>'+
+   '<span class="bc45-company-meta-secondary">'+(b.team?.active_accounts??0)+' cuentas activas'+(pending?' · '+pending+' códigos pendientes':'')+'</span></span>'+
+   '<span class="company-right"><span class="status '+esc(b.status)+'">'+esc(labels[b.status]||'Sin estado')+'</span>'+
+   '<span class="tiny">'+(b.paid_until?'Hasta '+dte(b.paid_until):'Sin vencimiento')+'</span></span></button>';
+ }).join(''):'<p class="detail-empty">No hay empresas con esos filtros. Cambia la búsqueda o selecciona «Todas».</p>';
+}
 function renderActivity(){const trans={plan_code_issued:'Código emitido',plan_code_revoked:'Código anulado',commercial_plan_activated:'Plan activado',commercial_plan_revoked:'Licencia revocada',platform_business_created:'Empresa creada'};$('#activity').innerHTML=overview.activity.length?overview.activity.map(e=>`<div class="event"><span><b>${esc(e.business_name)}</b> · ${trans[e.action]||esc(e.action)}</span><span class="muted">${dte(e.created_at)}</span></div>`).join(''):'<p class="muted">Sin movimientos todavía.</p>'}
-async function openBusiness(id){selected=id;renderList();try{detail=demo?{business:overview.businesses.find(x=>x.id===id),owner:{display_name:'Dueño de muestra',email:'demo@example.invalid'},codes:[],audit:[]}:await api('platform/console/businesses/'+encodeURIComponent(id));renderDetail()}catch(e){showMessage(e.message,true)}}
+async function openBusiness(id,{scroll=false}={}){
+ if(!id)return;
+ const currentId=selected;
+ const preserve=currentId===id;
+ const panels=preserve?{
+  issue:!!document.querySelector('#bc45-issue-details[open]'),
+  codes:!!document.querySelector('#bc45-codes-details[open]')
+ }:{};
+ selected=id;renderList();
+ const requestId=++detailRequestId;
+ const node=$('#detail');node.setAttribute('aria-busy','true');
+ try{
+  const response=demo?{business:overview.businesses.find(x=>x.id===id),owner:{display_name:'Dueño de muestra',email:'demo@example.invalid'},codes:[],audit:[]}:
+   await api('platform/console/businesses/'+encodeURIComponent(id));
+  if(requestId!==detailRequestId||selected!==id)return;
+  detail=response;renderDetail(panels);
+  if(scroll&&window.matchMedia('(max-width:1120px)').matches)node.scrollIntoView({block:'start',behavior:'smooth'});
+ }catch(e){if(requestId===detailRequestId)showMessage(e.message,true)}
+ finally{if(requestId===detailRequestId)node.removeAttribute('aria-busy')}
+}
 const codeLabel={pending:'Pendiente de activar',used:'Canjeado',revoked:'Anulado'};
 function codeStatus(c){const v=String(c.status||'').toLowerCase();return ({available:'pending',redeemed:'used',pending:'pending',used:'used',revoked:'revoked'}[v]||'unknown')}
 function renderCodeRows(codes){
@@ -253,7 +350,62 @@ function renderCodeRows(codes){
  }).join('');
  return summary+hint+`<div class="license-list">${rows||'<p class="muted">Esta empresa todavía no tiene emisiones registradas.</p>'}</div>`;
 }
-function renderDetail(){const b=detail.business,owner=detail.owner||{};const codeRows=renderCodeRows(detail.codes||[]);$('#detail').innerHTML=`<div class="panel-head"><div><div class="eyebrow">Empresa seleccionada</div><h2>${esc(b.name)}</h2><div class="tiny">${esc(b.slug)}</div></div><span class="status ${esc(b.status)}">${labels[b.status]}</span></div><div class="section-title" id="company-codes">Códigos emitidos · historial por empresa</div>${codeRows}<div class="info-row"><span>Propietario</span><b>${esc(owner.display_name||'—')}</b></div><div class="info-row"><span>Contacto</span><b>${esc(owner.email||'—')}</b></div><div class="info-row"><span>Plan actual</span><b>${esc(b.plan_name||'Sin plan')}</b></div><div class="info-row"><span>Vencimiento</span><b>${dte(b.paid_until)}</b></div><div class="info-row"><span>Precio de lista / periodo</span><b>${b.price_mxn!=null?mx(b.price_mxn):'—'}</b></div><div class="info-row"><span>Usuarios activos / Registrados</span><b>${b.team?.active_accounts??0} / ${b.team?.total_accounts??0}</b></div><div class="info-row"><span>Cupos KiosTap</span><b>${b.kiosk_employee_limit!=null?`${b.kiosk_seats_used??0} / ${b.kiosk_employee_limit}`:"No contratado"}</b></div><div class="info-row"><span>Cupos FlowPass</span><b>${b.employee_limit!=null?`${b.flowpass_seats_used} / ${b.employee_limit}`:'No contratado'}</b></div><div class="info-row"><span>Códigos pendientes</span><b>${b.pending_codes}</b></div><div class="section-title">Emitir licencia</div><form id="issue-form"><div class="form-grid"><label class="span2">Plan<select class="field" id="issue-plan">${Object.entries(plans).map(([k,p])=>`<option value="${k}" ${b.plan_id===k?'selected':''}>${esc(p[0])} · ${mx(p[1])}${p[3]===false?' · Pausado':''}</option>`).join('')}</select></label><label>Duración<select class="field" id="issue-days"><option value="30">30 días</option><option value="90">90 días</option><option value="365">365 días</option></select></label><label>Empleados extra<input class="field" type="number" min="0" step="1" id="issue-extra" value="${b.extra_employees||0}"></label><label class="span2">Referencia de pago comprobado<input class="field" id="issue-ref" maxlength="120" placeholder="Ej. transferencia-2026-001" required minlength="4"></label></div><p id="issue-price" class="muted" style="margin:11px 0"></p><button type="submit" class="btn" ${demo?'disabled':''}>Generar código único</button></form><div id="code-generated"></div><div class="actions"><button id="stop-plan" class="btn danger small" ${demo||!b.plan_id?'disabled':''}>Revocar licencia</button></div>`;$('#issue-plan').addEventListener('change',updatePrice);$('#issue-extra').addEventListener('input',updatePrice);updatePrice();$('#issue-form').addEventListener('submit',issueCode);const revoke=$('#stop-plan');revoke.addEventListener('click',revokePlan);document.querySelectorAll('[data-revoke-code]').forEach(button=>button.onclick=()=>revokeCode(button.dataset.revokeCode));}
+function renderDetail(panels={}){
+ const b=detail.business,owner=detail.owner||{};
+ const codeRows=renderCodeRows(detail.codes||[]);
+ const planName=b.plan_name||'Sin plan contratado';
+ const note=b.status==='expiring'?'Se recomienda renovar antes del vencimiento.':
+  b.status==='expired'?'Esta licencia ya venció.':
+  b.status==='revoked'?'La licencia fue revocada.':
+  b.status==='suspended'?'El negocio está suspendido.':
+  b.status==='unlicensed'?'Todavía no se ha activado una licencia.':
+  'Suscripción vigente.';
+ const extra=Number(b.extra_employees)||0;
+ const people=b.team?.active_accounts??0;
+ const usedKiosk=b.kiosk_seats_used??0,usedFlow=b.flowpass_seats_used??0;
+ const planOptions=Object.entries(plans).map(([k,p])=>
+  '<option value="'+esc(k)+'"'+(b.plan_id===k?' selected':'')+'>'+esc(p[0])+' · '+mx(p[1])+(p[3]===false?' · Pausado':'')+'</option>'
+ ).join('');
+ $('#detail').innerHTML=
+ '<div class="panel-head"><div><div class="eyebrow">Detalle de empresa</div><h2>'+esc(b.name)+'</h2><div class="tiny">'+esc(b.slug)+'</div></div><span class="status '+esc(b.status)+'">'+esc(labels[b.status]||'Sin estado')+'</span></div>'+
+ '<div class="bc45-company-summary"><span>PLAN ACTUAL</span><strong>'+esc(planName)+'</strong><small>'+esc(note)+'</small></div>'+
+ '<div class="bc45-detail-facts">'+
+  '<div><small>Vencimiento</small><strong>'+esc(b.paid_until?dte(b.paid_until):'Sin fecha')+'</strong></div>'+
+  '<div><small>Cuentas activas</small><strong>'+people+'</strong></div>'+
+  '<div><small>Precio de referencia</small><strong>'+(b.price_mxn!=null?mx(b.price_mxn):'—')+'</strong></div>'+
+ '</div>'+
+ '<div class="info-row"><span>Propietario</span><b>'+esc(owner.display_name||'—')+'</b></div>'+
+ '<div class="info-row"><span>Correo de contacto</span><b>'+esc(owner.email||'—')+'</b></div>'+
+ '<div class="info-row"><span>Cupos KiosTap</span><b>'+(b.kiosk_employee_limit!=null?usedKiosk+' / '+b.kiosk_employee_limit:'No contratado')+'</b></div>'+
+ '<div class="info-row"><span>Cupos FlowPass</span><b>'+(b.employee_limit!=null?usedFlow+' / '+b.employee_limit:'No contratado')+'</b></div>'+
+ '<div class="info-row"><span>Empleados adicionales FlowPass</span><b>'+extra+'</b></div>'+
+ '<p class="bc45-detail-hint">Las cifras de referencia no son ingresos cobrados. Cada empresa tiene sus propios permisos y licencias.</p>'+
+ '<div class="bc45-detail-actions">'+
+  '<details class="bc45-action-details" id="bc45-issue-details"'+(panels.issue?' open':'')+'>'+
+   '<summary>＋ Emitir una licencia <span>Generar código único ⌄</span></summary>'+
+   '<div class="bc45-action-body"><p class="bc45-detail-hint">Verifica primero el pago recibido fuera de KiosTap. El código solo se mostrará una vez.</p>'+
+   '<form id="issue-form"><div class="form-grid">'+
+    '<label class="span2">Plan<select class="field" id="issue-plan">'+planOptions+'</select></label>'+
+    '<label>Duración<select class="field" id="issue-days"><option value="30">30 días</option><option value="90">90 días</option><option value="365">365 días</option></select></label>'+
+    '<label>Empleados extra<input class="field" type="number" min="0" step="1" id="issue-extra" value="'+extra+'"></label>'+
+    '<label class="span2">Referencia de pago comprobado<input class="field" id="issue-ref" maxlength="120" placeholder="Ej. transferencia-2026-001" required minlength="4"></label>'+
+   '</div><p id="issue-price" class="muted" style="margin:11px 0"></p>'+
+   '<button type="submit" class="btn"'+(demo?' disabled':'')+'>Generar código único</button></form></div>'+
+  '</details>'+
+  '<details class="bc45-action-details" id="bc45-codes-details"'+(panels.codes?' open':'')+'>'+
+   '<summary>▤ Historial de códigos <span>'+(detail.codes||[]).length+' emisiones · '+(Number(b.pending_codes)||0)+' pendientes ⌄</span></summary>'+
+   '<div class="bc45-action-body"><div class="section-title" id="company-codes">Códigos emitidos · Historial por empresa</div>'+codeRows+'</div>'+
+  '</details>'+
+  '<div class="bc45-danger-zone"><small>La revocación impide seguir usando la licencia. No elimina ventas ni datos del negocio.</small>'+
+   '<button id="stop-plan" class="btn danger small"'+(demo||!b.plan_id?' disabled':'')+'>Revocar licencia</button></div>'+
+ '</div>';
+ $('#issue-plan').addEventListener('change',updatePrice);
+ $('#issue-extra').addEventListener('input',updatePrice);
+ updatePrice();
+ $('#issue-form').addEventListener('submit',issueCode);
+ $('#stop-plan').addEventListener('click',revokePlan);
+ document.querySelectorAll('[data-revoke-code]').forEach(button=>button.onclick=()=>revokeCode(button.dataset.revokeCode));
+}
 function updatePrice(){const plan=$('#issue-plan').value,base=plans[plan]?.[1]||0,extra=Number($('#issue-extra').value)||0,eligible=['flowpass_negocio','combo_pro_negocio'].includes(plan);$('#issue-extra').disabled=!eligible;if(!eligible)$('#issue-extra').value='0';$('#issue-price').textContent='Precio de referencia: '+mx(base+(eligible?(plans[plan][2]||0)*extra:0))+' por 30 días (se paga fuera de la aplicación).'}
 let lastIssued=null,lastIssuedId=null;
 function deliverCode(value, business, id){lastIssued=value;lastIssuedId=id||null;$('#delivery-code').textContent=value;$('#delivery-business').textContent=business;$('#delivery-confirm').checked=false;$('#delivery-close').disabled=true;$('#delivery-modal').classList.remove('hidden');$('#delivery-reopen').classList.remove('hidden');$('#delivery-copy').focus()}
@@ -263,11 +415,36 @@ $('#delivery-select').onclick=()=>{const r=document.createRange();r.selectNodeCo
 $('#delivery-close').onclick=()=>{$('#delivery-code').textContent='';$('#delivery-modal').classList.add('hidden');$('#delivery-confirm').checked=false;};
 $('#delivery-reopen').onclick=()=>{if(lastIssued){$('#delivery-code').textContent=lastIssued;$('#delivery-confirm').checked=false;$('#delivery-close').disabled=true;$('#delivery-modal').classList.remove('hidden')}};
 async function issueCode(e){e.preventDefault();const plan=$('#issue-plan').value,extra=Number($('#issue-extra').value),days=Number($('#issue-days').value),reference=$('#issue-ref').value.trim();if(!Number.isSafeInteger(extra)||extra<0||reference.length<4)return showMessage('Revisa los empleados y la referencia.',true);if(!confirm('¿Ya verificaste el pago de esta empresa? Se emitirá un código único.'))return;try{const v=await api('platform/businesses/'+encodeURIComponent(selected)+'/plan-codes',{method:'POST',body:JSON.stringify({plan,extra_employees:extra,days,reference})});deliverCode(v.code,detail?.business?.name||'Empresa seleccionada',v.id);showMessage('Código creado. Copia el valor antes de salir; no estará en el historial.');await refreshWithoutDetail();await openBusiness(selected)}catch(err){showMessage(err.message,true)}}
-async function refreshWithoutDetail(){overview=await api('platform/console/overview');const c=overview.counts;$('#num-businesses').textContent=overview.total_businesses;$('#num-active').textContent=c.active+c.expiring;$('#num-attention').textContent=c.expiring+c.expired+c.revoked+c.suspended;$('#num-mrr').textContent=mx(overview.active_monthly_reference_mxn);renderList();renderActivity()}
+async function refreshWithoutDetail(){
+ overview=await api('platform/console/overview');
+ const c=overview.counts;
+ $('#num-businesses').textContent=overview.total_businesses;
+ $('#num-active').textContent=(c.active||0)+(c.expiring||0);
+ $('#num-attention').textContent=(c.expiring||0)+(c.expired||0)+(c.revoked||0)+(c.suspended||0);
+ $('#num-mrr').textContent=mx(overview.active_monthly_reference_mxn);
+ $('#last-refresh').textContent='Actualizado '+new Date().toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'});
+ renderPriority();renderList();renderActivity();
+}
 async function revokeCode(cid){if(!confirm('¿Anular este código pendiente de activación?'))return;try{await api('platform/businesses/'+encodeURIComponent(selected)+'/plan-codes/'+encodeURIComponent(cid)+'/revoke',{method:'POST'});if(cid===lastIssuedId){lastIssued=null;lastIssuedId=null;$('#delivery-reopen').classList.add('hidden');$('#delivery-modal').classList.add('hidden');}await refreshWithoutDetail();await openBusiness(selected);showMessage('Código anulado. Si perdiste otro código todavía pendiente, anúlalo y emite uno nuevo.')}catch(e){showMessage(e.message,true)}}
 async function revokePlan(){if(!confirm('Se bloqueará la licencia y se anularán los códigos sin usar. No se borrarán datos. ¿Continuar?'))return;try{await api('platform/businesses/'+encodeURIComponent(selected)+'/plan-license/revoke',{method:'POST'});lastIssued=null;lastIssuedId=null;$('#delivery-reopen').classList.add('hidden');$('#delivery-modal').classList.add('hidden');await refreshWithoutDetail();await openBusiness(selected);showMessage('Licencia revocada. Los registros de la empresa permanecen guardados.')}catch(e){showMessage(e.message,true)}}
 $('#login-form').addEventListener('submit',async e=>{e.preventDefault();const data=Object.fromEntries(new FormData(e.target));try{const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});const v=await r.json();if(!r.ok)throw Error(v.detail||'No se pudo iniciar sesión');token=v.token;(()=>{try{sessionStorage.setItem('kt-platform-token',token)}catch{}})();await load()}catch(err){$('#login-message').textContent=err.message;$('#login-message').classList.remove('hidden')}});
-$('#logout').onclick=async()=>{try{if(!demo&&token)await api('logout',{method:'POST'})}catch{}finally{signout()}};$('#refresh').onclick=load;$('#search').oninput=renderList;$('#status-filter').onchange=renderList;$('#company-list').onclick=e=>{const button=e.target.closest('[data-company]');if(button)openBusiness(button.dataset.company)};$('#new-business').onclick=()=>{
+$('#logout').onclick=async()=>{try{if(!demo&&token)await api('logout',{method:'POST'})}catch{}finally{signout()}};
+$('#refresh').onclick=load;
+$('#search').oninput=renderList;
+$('#status-filter').onchange=()=>{quickFilter='all';renderList()};
+$('#sort-filter').onchange=renderList;
+$('#quick-filters').onclick=e=>{
+ const button=e.target.closest('[data-quick-filter]');if(!button)return;
+ quickFilter=button.dataset.quickFilter;
+ $('#status-filter').value='';
+ renderList();
+};
+$('#company-list').onclick=e=>{const button=e.target.closest('[data-company]');if(button)openBusiness(button.dataset.company,{scroll:true})};
+$('#priority-list').onclick=e=>{const button=e.target.closest('[data-company]');if(button)openBusiness(button.dataset.company,{scroll:true})};
+document.querySelectorAll('[data-section-link]').forEach(link=>link.addEventListener('click',()=>{
+ document.querySelectorAll('[data-section-link]').forEach(item=>item.classList.toggle('selected',item===link));
+}));
+$('#new-business').onclick=()=>{
  if(demo)return showMessage('En la vista local no se registran empresas.');
  const error=$('#register-error');error.classList.add('hidden');error.textContent='';
  $('#register-modal').classList.remove('hidden');
