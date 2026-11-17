@@ -30,15 +30,17 @@ async function verify(engine,viewport){
   });
   await page.route('**/*',async route=>{
    const u=new URL(route.request().url()),pathname=u.pathname;
-   if(pathname==='/platform/control'||pathname==='/platform/licenses'||pathname==='/platform/plans'){
-    const filename=pathname.endsWith('licenses')?'commercial_console.html':
+   if(pathname==='/platform/control'||pathname==='/platform/licenses'||pathname==='/platform/plans'||pathname==='/platform'){
+    const filename=pathname==='/platform'?'platform.html':pathname.endsWith('licenses')?'commercial_console.html':
      pathname.endsWith('plans')?'platform_plans.html':'business_control.html';
     return route.fulfill({status:200,contentType:'text/html',
       body:fs.readFileSync(path.join(web,filename),'utf8')});
    }
    if(pathname.startsWith('/api/')){
     let result={};
-    if(pathname==='/api/platform/control/summary')result={business_count:1,
+    if(pathname==='/api/me')result={user:{is_platform_admin:true}};
+    else if(pathname==='/api/platform/businesses')result={businesses:[]};
+    else if(pathname==='/api/platform/control/summary')result={business_count:1,
       received_month_cents:0,received_total_cents:0,month:'2026-11',payment_count:0};
     else if(pathname==='/api/platform/console/overview')result=overview;
     else if(pathname==='/api/platform/control/alerts')result={alerts:[]};
@@ -92,6 +94,12 @@ async function verify(engine,viewport){
    assert.match(page.url(),new RegExp('#'+section+'$'));
    assert.equal(await page.locator('#kt50-admin-frame').count(),0);
   }
+  // Preserve uncommon, older administration tools without leaving the shared shell.
+  await page.locator('#kt-control-toggle').click();
+  await page.locator('.kt50-side-advanced').click();
+  const advanced=page.frameLocator('#kt50-admin-frame');
+  await advanced.locator('#result .card').first().waitFor({state:'visible',timeout:12000});
+  assert.match(page.url(),/#advanced$/);
   await page.goto(base+'/platform/licenses',{waitUntil:'domcontentloaded'});
   await page.waitForURL('**/platform/control#licenses',{timeout:12000});
   const redirected=page.frameLocator('#kt50-admin-frame');
