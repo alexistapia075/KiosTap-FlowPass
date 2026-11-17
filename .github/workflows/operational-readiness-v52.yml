@@ -8,6 +8,8 @@ on:
       - 'servidor/operational_print_v52.py'
       - 'servidor/web/imprimir.html'
       - 'servidor/web/mesas.html'
+      - 'servidor/web/service_workflow.html'
+      - 'servidor/web/premium_online.html'
       - 'servidor/web/restaurant_ui.js'
       - 'servidor/web/service_workflow.js'
       - 'servidor/web/premium_online.js'
