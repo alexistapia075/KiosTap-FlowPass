@@ -126,7 +126,13 @@ async function boot(){
    const legacy=JSON.parse(localStorage.getItem(ctx.draftKey)||'null');
    local=await store.writeDraft(ctx,legacy&&Array.isArray(legacy.cart)?legacy:store.baseDraft(),0);
   }
-  draft=local.draft;revision=local.revision;shadowLegacy();
+  draft=local.draft;revision=local.revision;
+  const liveCart=JSON.parse(localStorage.getItem(ctx.draftKey)||'null');
+  if(liveCart&&Array.isArray(liveCart.cart)){
+   const signature=v=>JSON.stringify({cart:v.cart||[],mode:v.mode||'here',customer:v.customer||'',tableId:v.tableId||''});
+   if(liveCart.cart.length&&signature(liveCart)!==signature(draft))
+    return block('El carrito conectado cambió después de preparar el modo offline. No hemos sobrescrito esos productos. Entra a KiosTap con internet, revisa el borrador y vuelve a preparar este dispositivo.');
+  }
   $('#mode').onchange=()=>mutate(v=>{v.mode=$('#mode').value;if(v.mode==='takeout')v.tableId=''});
   $('#table').onchange=()=>mutate(v=>{v.tableId=$('#table').value});
   $('#customer').onchange=()=>mutate(v=>{v.customer=$('#customer').value.slice(0,70)});
