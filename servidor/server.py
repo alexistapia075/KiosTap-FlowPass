@@ -1736,6 +1736,18 @@ def customer_qr_v20_css():
     return FileResponse(WEB/'customer_qr_v20.css', media_type='text/css',
                         headers={'Cache-Control':'public, max-age=300'})
 
+# Administrative CSS is served through explicit routes. The web directory is not
+# mounted as a public static folder; missing routes left iPhone views unstyled.
+@app.get('/admin_contrast_v46.css')
+def admin_contrast_v46_css():
+    return FileResponse(WEB/'admin_contrast_v46.css', media_type='text/css',
+                        headers={'Cache-Control':'public, max-age=300'})
+
+@app.get('/admin_center_v47.css')
+def admin_center_v47_css():
+    return FileResponse(WEB/'admin_center_v47.css', media_type='text/css',
+                        headers={'Cache-Control':'public, max-age=300'})
+
 @app.get('/control_drawer_v20.css')
 def control_drawer_v20_css():
     return FileResponse(WEB/'control_drawer_v20.css', media_type='text/css',
@@ -1829,13 +1841,14 @@ def pantalla(slug:str):return FileResponse(WEB/'espera.html',headers={'Cache-Con
 def pilot_guide():return FileResponse(WEB/'piloto.html')
 @app.get('/platform')
 def platform():return FileResponse(WEB/'platform.html')
+@app.get('/platform/control')
 @app.get('/platform/console')
-def commercial_dashboard():return FileResponse(WEB/'business_control.html')
+def commercial_dashboard():return FileResponse(WEB/'business_control.html',headers={'Cache-Control':'no-store, max-age=0, must-revalidate'})
 
 @app.get('/platform/licenses')
-def license_dashboard():return FileResponse(WEB/'commercial_console.html')
+def license_dashboard():return FileResponse(WEB/'commercial_console.html',headers={'Cache-Control':'no-store, max-age=0, must-revalidate'})
 @app.get('/platform/plans')
-def platform_plan_page():return FileResponse(WEB/'platform_plans.html')
+def platform_plan_page():return FileResponse(WEB/'platform_plans.html',headers={'Cache-Control':'no-store, max-age=0, must-revalidate'})
 @app.get('/inventario')
 def inventory_dashboard():return FileResponse(WEB/'inventario.html')
 @app.get('/planes')
