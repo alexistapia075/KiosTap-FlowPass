@@ -4,7 +4,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const root=path.join(__dirname,'..'),web=path.join(root,'web');
 const read=file=>fs.readFileSync(path.join(root,file),'utf8');
 const page=file=>fs.readFileSync(path.join(web,file),'utf8');
-const server=read('server.py'),qr=read('qr_settings_v52.py'),printer=read('operational_print_v52.py');
+const server=read('server.py'),qr=read('qr_settings_v52.py'),printer=read('operational_print_v52.py'),serviceBackend=read('service_workflow.py');
 const ticket=page('imprimir.html'),guest=page('pedido.html'),mesas=page('mesas.html');
 const restaurant=page('restaurant_ui.js'),service=page('service_workflow.js'),operator=page('premium_online.js');
 for(const [name,code] of [
@@ -19,6 +19,7 @@ assert(qr.includes("DEFAULT 'pay_first'")&&qr.includes("Literal['pay_first', 'st
 assert(qr.includes("require_business(req, bid, ('owner',))"),'Owner-only settings required');
 assert(qr.includes("'qr_mode_changed'"),'Mode changes must be audited');
 assert(server.includes("if public and table and data.mode=='here'"),'Staff approval must require a real table');
+assert(serviceBackend.includes("o['public_order'] and o['qr_mode']=='pay_first' and not o['paid_at']"),'Pay-first QR must not authorize unpaid kitchen work');
 assert(server.includes("UPDATE orders SET table_id=?,table_name=?,qr_mode=?"),'Per-order QR mode snapshot required');
 assert(server.includes("'qr_mode':order['qr_mode']"),'Public tracking should reveal original QR mode');
 assert(server.includes("'qr_mode':b.get('qr_mode','pay_first')"),'Public menu should describe mode');
@@ -37,6 +38,7 @@ assert(mesas.includes('id="qr-settings"')&&mesas.includes('id="qr-mode"'),'Owner
 assert(restaurant.includes("base()+'/qr-settings'")&&restaurant.includes("'PUT',{qr_mode:"),'Owner preference update missing');
 assert(restaurant.includes('root+\'&kind=kitchen"')&&restaurant.includes('root+\'&kind=receipt"'),'Table print actions missing');
 assert(service.includes('Autorizar y enviar a cocina'),'Human approval action missing');
+assert(service.includes("o.public_order&&o.qr_mode!=='staff_approval'&&!o.paid_at"),'Staff interface must disable pay-first QR preparation');
 assert(service.includes("o.public_order&&o.qr_mode==='staff_approval'"),'Only opted-in QR gets approval label');
 assert(service.includes('function printActions(o)'),'Service ticket links missing');
 assert(operator.includes('function printLinks(o)'),'KiosTap kitchen and cash ticket links missing');
