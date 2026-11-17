@@ -20,9 +20,16 @@ def test_flowpass_cards_and_licensed_activation_in_simple():
     assert "kt41-flow-side-link" in js
     assert "action('Turnos FlowPass'" not in home
     assert home.index("const apps=") < home.index("const labels=")
-    assert "/premium_online.js?v=20261116-flowpass-v41" in html
-    assert "/kiostap_simple_v32.css?v=41" in html
+    assert "/premium_online.js?v=20261116-layout-v42" in html
+    assert "/kiostap_simple_v32.css?v=42" in html
     assert ".kt41-license-entry" in css and ".kt41-app-grid" in css
+    assert "const simpleLicenseOpen=" in js
+    assert "panel.open=true" in js
+    assert "<details class=\"kt41-license\"" in home
+    assert home.index("const apps=") < home.index("const licenses=")
+    assert "'+apps+licenses+" not in home
+    assert "<details class=\"kt41-license\"" in home
+    assert ".kt42-license-summary" in css
     if not shutil.which("node"):
         return
     check = r"""
@@ -43,7 +50,7 @@ for(const [role,flow,orders] of [['owner',false,true],['owner',true,true],['cash
  assert.equal((out.match(/id="module-redeem-form"/g)||[]).length,role==='owner'?1:0);
  assert.equal((out.match(/kt41-app-card/g)||[]).length,2);
  assert(out.includes('>FlowPass</h3>')&&out.includes('>KiosTap</h3>'));
- if(role==='owner'&&!flow)assert(out.includes('href="#kt-license-section"'));
+ if(role==='owner'&&!flow)assert(out.includes('data-op="license-open"'));
  if(role==='owner'&&flow)assert(out.includes('href="/flowpass-panel?business=empresa-1"'));
  if(role==='cashier')assert(!out.includes('id="module-license-code"'));
 }
