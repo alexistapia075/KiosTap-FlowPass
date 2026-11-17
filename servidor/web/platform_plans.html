@@ -39,7 +39,7 @@ if(preview||token)load();else login();})();
  function report(){
   scheduled=false;
   const view=document.querySelector('#app:not(.hidden)')||document.querySelector('#login:not(.hidden)')||document.body;
-  const height=Math.max(460,Math.ceil(view.scrollHeight||0),Math.ceil(document.documentElement.scrollHeight||0));
+  const height=Math.max(460,Math.ceil(view.scrollHeight||0),Math.ceil(view.getBoundingClientRect().height||0));
   parent.postMessage({type:'kt50:height',section,height},location.origin);
  }
  function schedule(){
