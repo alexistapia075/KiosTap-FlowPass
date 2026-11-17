@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'servidor/server.py'
+      - 'servidor/service_workflow.py'
       - 'servidor/qr_settings_v52.py'
       - 'servidor/operational_print_v52.py'
       - 'servidor/web/imprimir.html'
