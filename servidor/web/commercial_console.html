@@ -166,6 +166,17 @@ body[data-kt-surface="business-control"] .bc45-busy{opacity:.75}
  body[data-kt-surface="business-control"] .bc45-danger-zone{flex-direction:column;align-items:flex-start}
  body[data-kt-surface="business-control"] .bc45-company-summary>strong{font-size:18px}
 }
+
+/* V45 team roster — read only, tenant scoped, never grants permissions in the browser. */
+body[data-kt-surface="business-control"] .bc45-team-list{display:grid;gap:8px;max-height:360px;overflow:auto}
+body[data-kt-surface="business-control"] .bc45-team-row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;padding:12px;border-radius:13px;border:1px solid #e0ebe4;background:#fff}
+body[data-kt-surface="business-control"] .bc45-team-person{display:flex;flex-direction:column;gap:5px;min-width:0}
+body[data-kt-surface="business-control"] .bc45-team-person strong{font-size:12px;color:#1f4a35}
+body[data-kt-surface="business-control"] .bc45-team-person small{font-size:11px;color:#657f70;line-height:1.4;overflow-wrap:anywhere}
+body[data-kt-surface="business-control"] .bc45-team-badges{display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end}
+body[data-kt-surface="business-control"] .bc45-team-badge{display:inline-flex;padding:4px 7px;border-radius:99px;border:1px solid #c9e0d1;background:#eaf6ed;color:#20694c;font-size:10px;font-weight:760;white-space:nowrap}
+body[data-kt-surface="business-control"] .bc45-team-badge.off{background:#f5edeb;border-color:#ebd5d0;color:#9e6152}
+@media(max-width:540px){body[data-kt-surface="business-control"] .bc45-team-row{align-items:flex-start;flex-direction:column}body[data-kt-surface="business-control"] .bc45-team-badges{justify-content:flex-start}}
 </style><script src="/cookie_auth_v044.js"></script><link rel="stylesheet" href="/visual_experience_v1.css?v=1"><link rel="stylesheet" href="/visual_experience_v3.css?v=3"><link rel="stylesheet" href="/visual_feedback_v4.css?v=4"><link rel="stylesheet" href="/prismatic_motion_v1.css?v=1"></head>
 <body data-kt-surface="business-control">
 <div id="preview-banner" class="preview-bar hidden">Vista visual sin servidor: los datos son ficticios y los botones que alteran licencias están desactivados.</div>
@@ -322,7 +333,8 @@ async function openBusiness(id,{scroll=false}={}){
  const preserve=currentId===id;
  const panels=preserve?{
   issue:!!document.querySelector('#bc45-issue-details[open]'),
-  codes:!!document.querySelector('#bc45-codes-details[open]')
+  codes:!!document.querySelector('#bc45-codes-details[open]'),
+  team:!!document.querySelector('#bc45-team-details[open]')
  }:{};
  selected=id;renderList();
  const requestId=++detailRequestId;
@@ -353,6 +365,14 @@ function renderCodeRows(codes){
 function renderDetail(panels={}){
  const b=detail.business,owner=detail.owner||{};
  const codeRows=renderCodeRows(detail.codes||[]);
+ const roster=detail.team?.people||[];
+ const roleNames={owner:'Propietario',cashier:'Cajero / recepción',kitchen:'Cocina',waiter:'Mesero'};
+ const rosterRows=roster.map(person=>
+  '<div class="bc45-team-row"><div class="bc45-team-person"><strong>'+esc(person.name||'Sin nombre')+'</strong><small>'+esc(roleNames[person.role]||person.role||'Personal')+' · '+esc(person.email||'Sin correo')+'</small></div>'+
+  '<div class="bc45-team-badges"><span class="bc45-team-badge '+(person.active?'ok':'off')+'">'+(person.retired?'Retirado':person.active?'Activo':'Inactivo')+'</span>'+
+  (person.kiosk_seat?'<span class="bc45-team-badge">KiosTap</span>':'')+
+  (person.flowpass_seat?'<span class="bc45-team-badge">FlowPass</span>':'')+'</div></div>'
+ ).join('');
  const planName=b.plan_name||'Sin plan contratado';
  const note=b.status==='expiring'?'Se recomienda renovar antes del vencimiento.':
   b.status==='expired'?'Esta licencia ya venció.':
@@ -396,6 +416,11 @@ function renderDetail(panels={}){
    '<summary>▤ Historial de códigos <span>'+(detail.codes||[]).length+' emisiones · '+(Number(b.pending_codes)||0)+' pendientes ⌄</span></summary>'+
    '<div class="bc45-action-body"><div class="section-title" id="company-codes">Códigos emitidos · Historial por empresa</div>'+codeRows+'</div>'+
   '</details>'+
+  '<details class="bc45-action-details" id="bc45-team-details"'+(panels.team?' open':'')+'>'+
+   '<summary>♙ Usuarios y cupos <span>'+roster.length+' cuentas registradas ⌄</span></summary>'+
+   '<div class="bc45-action-body"><p class="bc45-detail-hint">Consulta del personal asignado al negocio. Los accesos reales se verifican en el servidor.</p>'+
+   '<div class="bc45-team-list">'+(rosterRows||'<p class="muted">No se encontraron cuentas en este negocio.</p>')+'</div></div>'+
+  '</details>'+
   '<div class="bc45-danger-zone"><small>La revocación impide seguir usando la licencia. No elimina ventas ni datos del negocio.</small>'+
    '<button id="stop-plan" class="btn danger small"'+(demo||!b.plan_id?' disabled':'')+'>Revocar licencia</button></div>'+
  '</div>';
@@ -414,7 +439,25 @@ $('#delivery-copy').onclick=async()=>{try{await navigator.clipboard.writeText(la
 $('#delivery-select').onclick=()=>{const r=document.createRange();r.selectNodeContents($('#delivery-code'));const sel=getSelection();sel.removeAllRanges();sel.addRange(r)};
 $('#delivery-close').onclick=()=>{$('#delivery-code').textContent='';$('#delivery-modal').classList.add('hidden');$('#delivery-confirm').checked=false;};
 $('#delivery-reopen').onclick=()=>{if(lastIssued){$('#delivery-code').textContent=lastIssued;$('#delivery-confirm').checked=false;$('#delivery-close').disabled=true;$('#delivery-modal').classList.remove('hidden')}};
-async function issueCode(e){e.preventDefault();const plan=$('#issue-plan').value,extra=Number($('#issue-extra').value),days=Number($('#issue-days').value),reference=$('#issue-ref').value.trim();if(!Number.isSafeInteger(extra)||extra<0||reference.length<4)return showMessage('Revisa los empleados y la referencia.',true);if(!confirm('¿Ya verificaste el pago de esta empresa? Se emitirá un código único.'))return;try{const v=await api('platform/businesses/'+encodeURIComponent(selected)+'/plan-codes',{method:'POST',body:JSON.stringify({plan,extra_employees:extra,days,reference})});deliverCode(v.code,detail?.business?.name||'Empresa seleccionada',v.id);showMessage('Código creado. Copia el valor antes de salir; no estará en el historial.');await refreshWithoutDetail();await openBusiness(selected)}catch(err){showMessage(err.message,true)}}
+async function issueCode(e){
+ e.preventDefault();
+ const form=e.currentTarget;
+ if(form.dataset.sending==='1')return;
+ const plan=$('#issue-plan').value,extra=Number($('#issue-extra').value),days=Number($('#issue-days').value),reference=$('#issue-ref').value.trim();
+ if(!Number.isSafeInteger(extra)||extra<0||reference.length<4)return showMessage('Revisa los empleados y la referencia.',true);
+ if(!confirm('¿Ya verificaste el pago de esta empresa? Se emitirá un código único.'))return;
+ const bid=selected;
+ const button=form.querySelector('[type="submit"]'),oldLabel=button.textContent;
+ form.dataset.sending='1';button.disabled=true;button.textContent='Emitiendo licencia…';
+ try{
+  const v=await api('platform/businesses/'+encodeURIComponent(bid)+'/plan-codes',{method:'POST',body:JSON.stringify({plan,extra_employees:extra,days,reference})});
+  deliverCode(v.code,detail?.business?.name||'Empresa seleccionada',v.id);
+  showMessage('Código creado. Copia el valor antes de salir; no estará en el historial.');
+  await refreshWithoutDetail();
+  if(selected===bid)await openBusiness(bid);
+ }catch(err){showMessage(err.message,true)}
+ finally{delete form.dataset.sending;button.disabled=false;button.textContent=oldLabel}
+}
 async function refreshWithoutDetail(){
  overview=await api('platform/console/overview');
  const c=overview.counts;
