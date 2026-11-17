@@ -7,7 +7,7 @@
  const embed=params.get('embed')==='1'&&window.parent!==window;
  if(embed){document.body.classList.add('kt50-embedded');return}
  // An old standalone admin bookmark now leads into the shared workspace.
- location.replace('/platform/control'+(params.get('new')==='1'?'?new=1':'')+'#plans');
+ if(location.pathname==='/platform/plans')location.replace('/platform/control'+(params.get('new')==='1'?'?new=1':'')+'#plans');
 })();
 </script>
 <div id="login" class="login glass hidden"><span class="overline">Acceso privado</span><h1>Gestión de planes</h1><p class="muted">Solo para administradores generales de KiosTap. Inicia sesión para modificar la oferta comercial.</p><form id="login-form"><label>Correo<input name="email" type="email" autocomplete="username" required></label><label>Contraseña<input name="password" type="password" autocomplete="current-password" required></label><label>Código de autenticación (solo administradores con MFA)<input name="otp" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" placeholder="6 dígitos" aria-label="Código de autenticación de seis dígitos"></label><button class="btn primary" type="submit">Entrar como administrador</button></form><p id="login-error" class="alert hidden"></p><a class="muted" href="/platform/licenses">← Centro de Licencias</a></div>
