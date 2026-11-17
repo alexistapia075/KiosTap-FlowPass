@@ -61,7 +61,7 @@ function applyMenuFilters(){
  const countLabel=document.getElementById('kt49-visible-count');
  if(countLabel)countLabel.textContent=count+' '+(count===1?'opción disponible':'opciones disponibles');
  const noMatch=document.getElementById('kt49-no-match');
- if(noMatch)noMatch.hidden=count!==0;
+ if(noMatch)noMatch.hidden=count!==0||visibleMenu().length===0;
 }
 
 function render(){if(!S.business)return;if(S.tracking)S.cartOpen=false;const b=S.business;
