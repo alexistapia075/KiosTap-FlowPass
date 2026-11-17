@@ -435,16 +435,19 @@ function simpleHomePage(){
    '<div class="kt41-app-top"><span class="kt41-app-icon" aria-hidden="true">◉</span><span class="kt41-app-status">'+(flowActive?'● Activo':'○ Sin licencia')+'</span></div>'+
    '<h3>FlowPass</h3><p>Agenda, turnos, reservaciones, servicios y cobros propios.</p>'+
    (flowActive&&flowAllowed?'<a class="kt41-app-cta" href="'+esc(flowPanel)+'">Entrar a FlowPass <span aria-hidden="true">›</span></a>':
-    !flowActive&&owner?'<a class="kt41-app-cta" href="#kt-license-section">Activar FlowPass <span aria-hidden="true">↓</span></a>':
+    !flowActive&&owner?'<button type="button" class="kt41-app-cta" data-op="license-open">Activar FlowPass <span aria-hidden="true">↓</span></button>':
     '<span class="kt41-app-disabled">'+(flowActive?'Acceso según permisos':'Solicita una licencia al propietario')+'</span>')+
   '</article></div></section>';
- const licenses=owner?'<section class="kt41-license" id="kt-license-section" aria-labelledby="kt41-license-title">'+
-  '<div class="kt41-license-heading"><div><p class="kt41-eyebrow">LICENCIAS Y RENOVACIONES</p><h2 id="kt41-license-title">Activar o renovar una licencia</h2><p>Empresa: <strong>'+esc(business().name)+'</strong> · Plan: <strong>'+esc(planName)+'</strong></p></div>'+
+ const licenses=owner?'<details class="kt41-license" id="kt-license-section">'+
+  '<summary class="kt42-license-summary"><span class="kt42-license-glyph" aria-hidden="true">⌘</span>'+
+  '<span class="kt42-license-summary-copy"><strong>Licencias y suscripciones</strong><small>'+esc(planName)+' · '+esc(business().name)+'</small></span>'+
+  '<span class="kt42-license-summary-action">Gestionar <span aria-hidden="true">⌄</span></span></summary>'+
+  '<div class="kt42-license-body"><div class="kt41-license-heading"><div><p class="kt41-eyebrow">LICENCIAS Y RENOVACIONES</p><h2>Activar o renovar una licencia</h2><p>El código se aplica solamente a <strong>'+esc(business().name)+'</strong>.</p></div>'+
   '<a class="kt41-plan-link" href="'+esc(plansPage)+'">Ver planes y empleados ›</a></div>'+
   '<form id="module-redeem-form" class="kt41-license-form"><label for="module-license-code">Código de activación de tu empresa</label>'+
   '<div class="kt41-license-entry"><input id="module-license-code" type="text" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="100" placeholder="KT-PLAN-… o KT-FP-…" required>'+
   '<button type="submit">Activar licencia</button></div></form>'+
-  '<small>Se aceptan códigos KT-PLAN y KT-FP. Se verifican con el servidor y solo el propietario puede activarlos.</small></section>':'';
+  '<small>Se aceptan códigos KT-PLAN y KT-FP. La activación se verifica con el servidor y solo la puede realizar el propietario.</small></div></details>':'';
  const labels={unpaid:'Por cobrar',preparing:'En cocina',ready:'Listos'};
  const visibleMetrics=cashAllowed||orderAllowed?['unpaid','preparing','ready']:['preparing','ready'];
  const metric=type=>{
@@ -467,10 +470,10 @@ function simpleHomePage(){
   '</section>':'';
  return '<section class="kt32-home kt33-home">'+
   '<div class="kt32-hero kt33-hero"><div class="kt32-hero-top"><span class="kt32-eyebrow">KIOSTAP · OPERACIÓN EN VIVO</span><span class="kt32-today">'+esc(new Date().toLocaleDateString('es-MX',{day:'numeric',month:'long'}))+'</span></div>'+
-  '<h1>'+esc(business().name)+'</h1><p>Todo lo importante de tu negocio, en un lugar.</p></div>'+apps+licenses+
+  '<h1>'+esc(business().name)+'</h1><p>Todo lo importante de tu negocio, en un lugar.</p></div>'+apps+
   (protectedOrders?'<div class="kt32-stats kt33-stats'+(visibleMetrics.length===2?' kt33-stats-two':'')+'" aria-label="Estado de pedidos. Toca una cifra para ver su lista">'+visibleMetrics.map(metric).join('')+'</div>'+selected:'')+
   '<h2 class="kt32-heading">Acciones rápidas</h2><div class="kt32-actions kt33-actions">'+(primary||'<p>Las herramientas habilitadas aparecerán aquí.</p>')+'</div>'+
-  (secondary?'<details class="kt32-more"><summary>Más herramientas <span>⌄</span></summary><div class="kt32-more-grid">'+secondary+'</div></details>':'')+
+  (secondary?'<details class="kt32-more"><summary>Más herramientas <span>⌄</span></summary><div class="kt32-more-grid">'+secondary+'</div></details>':'')+licenses+
   '<div class="kt32-footnote"><span>Las herramientas se adaptan a tus permisos.</span><span>Modo Simple activo</span></div>'+
  '</section>';
 }
@@ -535,6 +538,7 @@ if(mobileCartBreakpoint.addEventListener)mobileCartBreakpoint.addEventListener('
 else if(mobileCartBreakpoint.addListener)mobileCartBreakpoint.addListener(()=>{if(state.token&&state.page==='orders')render()});
 function render(){document.body.classList.toggle('kt-simple-v32',SIMPLE_MODE);
  const simpleMoreOpen=SIMPLE_MODE&&state.page==='services'&&!!document.querySelector('.kt32-more[open]');
+ const simpleLicenseOpen=SIMPLE_MODE&&state.page==='services'&&!!document.querySelector('#kt-license-section[open]');
  const simpleSettingsOpen=SIMPLE_MODE&&!!document.querySelector('.kt33-settings[open]');
  if(!state.token){document.getElementById('kt-mobile-cart-portal-v25')?.remove();document.body.classList.remove('kt-mobile-cart-open-v25');displayAuth();return;}const orderScroll=$('#app')?.dataset.page==='orders'&&state.page==='orders'?window.scrollY:null;const sidebarScroll=$('#kt-business-sidebar')?.scrollTop??0;const b=business();const selectedBrand=/^#[0-9a-fA-F]{6}$/.test(b.color||'')?b.color:'#177b62';document.documentElement.style.setProperty('--brand',selectedBrand);globalThis.KiosTapBrand?.apply(selectedBrand);document.body.dataset.role=state.role;
   if(!allowedPages().includes(state.page))state.page='services';const ns=nav();
@@ -555,6 +559,7 @@ function render(){document.body.classList.toggle('kt-simple-v32',SIMPLE_MODE);
   const nextSidebar=$('#kt-business-sidebar');if(nextSidebar)nextSidebar.scrollTop=sidebarScroll;
   $('#app').dataset.page=state.page;
   if(simpleMoreOpen)document.querySelector('.kt32-more')?.setAttribute('open','');
+  if(simpleLicenseOpen)document.getElementById('kt-license-section')?.setAttribute('open','');
   if(simpleSettingsOpen)document.querySelector('.kt33-settings')?.setAttribute('open','');
   syncMobileCartPortal();
   if(orderScroll!==null)window.scrollTo(0,orderScroll);
@@ -1155,6 +1160,13 @@ async function handler(node){const op=node.dataset.op,id=node.dataset.id;
  if(op==='logout'){await logout();return}
  if(op==='enable-alerts'){await activateAlerts();return}
  if(op==='nav'){await navigate(node.dataset.page);return}
+ if(op==='license-open'){
+  if(!can('owner','platform'))throw Error('Solo el propietario puede gestionar licencias');
+  if(state.page!=='services'){state.page='services';state.mobile=false;render()}
+  const panel=document.getElementById('kt-license-section');
+  if(panel){panel.open=true;panel.scrollIntoView({block:'start',behavior:'smooth'});requestAnimationFrame(()=>panel.querySelector('#module-license-code')?.focus({preventScroll:true}))}
+  return;
+ }
  if(op==='show-menu'||op==='hide-menu'){
    setMenuOpen(op==='show-menu'?!state.mobile:false);
    return;
@@ -1223,7 +1235,7 @@ async function handler(node){const op=node.dataset.op,id=node.dataset.id;
 const instantOps=new Set([
  'nav','show-menu','hide-menu','close-modal','dismiss','business-picker',
  'order-category','simple-filter','cart-toggle','cart-close','expand','qty-up','qty-down',
- 'auth-toggle','auth-password-toggle','auth-guest','guest','flowpass-open','open-orders',
+ 'auth-toggle','auth-password-toggle','auth-guest','guest','flowpass-open','open-orders','license-open',
  'staff-tab-active','staff-tab-archived','new-product','edit-product','menu-import-open','menu-import-template','menu-visual-add','menu-visual-mark-reviewed',
  'staff-add','staff-permissions','staff-reset','change-password',
  'open-shift','close-shift','refund','platform-new'
