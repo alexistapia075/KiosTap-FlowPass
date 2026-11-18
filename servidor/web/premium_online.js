@@ -149,6 +149,7 @@ async function syncOfflineOrder(id){
  if(!window.confirm('¿Enviar este pedido de '+mxn(row.payload.expected_total_cents)+'? Los precios y disponibilidad se validarán en el servidor; el pedido no estará cobrado.'))return;
  if(state.bid!==bid||state.me?.user?.id!==uid)throw Error('Cambió el negocio o la sesión. Vuelve a abrir la cola.');
  await storage.mark(ctx,id,'uncertain',{message:'Comprobando si el servidor recibió el pedido…'});
+ let confirmedOrder=null;
  try{
   const base='/businesses/'+encodeURIComponent(bid);
   const known=await api(base+'/orders/by-client-key/'+encodeURIComponent(row.id));
@@ -161,8 +162,7 @@ async function syncOfflineOrder(id){
   }
   if(!order?.id)throw Error('El servidor no confirmó el pedido. Revisa antes de reenviar.');
   await storage.mark(ctx,id,'confirmed',{orderId:order.id,folio:order.folio});
-  notice('Pedido local sincronizado · folio #'+order.folio+'. Todavía no está cobrado.');
-  await refresh(true);
+  confirmedOrder=order;
  }catch(e){
   const incompatible=[400,403,409,422].includes(e.httpStatus);
   await storage.mark(ctx,id,incompatible?'needs_review':'uncertain',{
@@ -170,9 +170,17 @@ async function syncOfflineOrder(id){
   try{if(state.bid===bid&&state.me?.user?.id===uid)await showOfflineOutbox()}catch{}
   throw e;
  }
+ notice('Pedido local confirmado · folio #'+confirmedOrder.folio+'. No está cobrado.');
+ await refreshAfterConfirmedOrder();
  if(state.bid===bid&&state.me?.user?.id===uid)await showOfflineOutbox();
 }
 
+/* V54: a successful server acknowledgement is final even if the next UI poll fails.
+   Never reclassify a confirmed order as an uncertain POST due to refresh/render. */
+async function refreshAfterConfirmedOrder(){
+ try{await refresh(true)}
+ catch(error){notice('Pedido confirmado por el servidor, pero no se actualizó la pantalla. Recarga o abre Historial; NO repitas el pedido.',true)}
+}
 function completeCheckout(order){
  state.cart=[];state.orderKey=null;state.pendingSubmission=null;state.customer='';state.tableId='';state.expanded='';
  draftSave();render();
@@ -1198,11 +1206,39 @@ async function platformToggle(id,active,subscription){if(!can('platform'))throw 
 async function saveBrand(form){if(!can('owner','platform'))throw Error('No tienes permisos para editar el negocio');const data=Object.fromEntries(new FormData(form));await api('/businesses/'+encodeURIComponent(state.bid)+'/branding','PUT',{name:data.name,color:data.color});const b=business();b.name=data.name;b.color=data.color;render();notice('Cambios guardados')}
 async function updateStatus(id,to,received){const body={status:to,expected_revision:state.orders.find(o=>o.id===id)?.revision};if(to==='paid'){if(!can('owner','cashier','platform'))throw Error('No puedes cobrar');if(!state.shift||state.shift.closed_at)throw Error('Abre la caja antes de cobrar.');if(!Number.isInteger(received)||received<0)throw Error('Escribe el importe recibido');body.received_cents=received;}
  await api('/businesses/'+encodeURIComponent(state.bid)+'/orders/'+encodeURIComponent(id)+'/status','POST',body);window.KiosTapSound?.emit(to==='paid'?'charge':to==='ready'?'ready':'',id+':'+to);await refresh(true);notice(to==='paid'?'Cobro confirmado; pedido enviado a cocina':to==='ready'?'Pedido listo':'Estado actualizado');}
+/* V54: after a crash between queueing in IndexedDB and mirroring localStorage,
+ * the legacy cart may still show exactly the same unconfirmed offline order.
+ * Refuse a second online POST until the owner reviews that original operation.
+ * Only pending local entries are checked; a previously confirmed identical meal
+ * remains valid as a new sale once the pending queue is cleared. */
+async function guardOfflineDraftDuplicate(){
+ if(state.role!=='owner'||!state.me?.user?.id||!state.bid||
+    !window.KiosTapOfflineStore||!window.indexedDB)return;
+ const ctx={userId:state.me.user.id,bid:state.bid};
+ let rows;
+ try{rows=await window.KiosTapOfflineStore.list(ctx)}
+ catch(error){
+  if(!window.confirm('No es posible consultar los pedidos offline guardados en este dispositivo. Si hubo una orden local sin sincronizar, podrías duplicarla. ¿Continuar con un pedido NUEVO después de revisar manualmente?'))
+   throw Error('Pedido cancelado: primero revisa los pedidos offline de este dispositivo.');
+  return;
+ }
+ const current=JSON.stringify([state.mode,state.mode==='here'?(state.tableId||null):null,
+  state.customer||'',totalCart(),
+  state.cart.map(x=>[x.product_id,x.quantity,(x.extra_ids||[]).join('|'),x.note||''])]);
+ const duplicate=rows.some(x=>!['confirmed','discarded'].includes(x.status)&&
+  JSON.stringify([x.payload.mode,x.payload.table_id||null,x.payload.customer||'',
+   x.payload.expected_total_cents,
+   x.payload.lines.map(line=>[line.product_id,line.quantity,(line.extra_ids||[]).join('|'),line.note||''])])===current);
+ if(duplicate)throw Error('Este carrito coincide con un pedido offline pendiente. Abre Pedidos offline y revisa su sincronización antes de volver a enviarlo.');
+}
 async function checkout(){
  if(!can('owner','platform','waiter'))throw Error('No tienes permiso para crear pedidos.');
  if(!state.cart.length)throw Error('Agrega productos');
  if(state.offline)throw Error('No hay conexión. Conservaremos el carrito.');
  if(state.pendingSubmission)throw Error('Primero verifica tu envío pendiente.');
+ const startingBid=state.bid,startingUser=state.me?.user?.id;
+ await guardOfflineDraftDuplicate();
+ if(state.bid!==startingBid||state.me?.user?.id!==startingUser)throw Error('Cambió el negocio o el usuario mientras se verificaban los pedidos offline. Vuelve a revisar tu carrito.');
  if(!state.orderKey)state.orderKey=serial();
  const payload={client_key:state.orderKey,
   lines:state.cart.map(x=>({product_id:x.product_id,quantity:x.quantity,extra_ids:x.extra_ids,note:x.note})),
@@ -1210,9 +1246,11 @@ async function checkout(){
  state.pendingSubmission={client_key:state.orderKey,payload,createdAt:new Date().toISOString()};
  draftSave();render();
  if(!state.draftPersisted){state.pendingSubmission=null;state.orderKey=null;render();throw Error('No se pudo guardar la clave del envío. Libera espacio o usa otro dispositivo antes de enviar.');}
+ let confirmedOrder;
  try{
   const r=await api('/businesses/'+encodeURIComponent(state.bid)+'/orders','POST',payload);
-  completeCheckout(r.order);await refresh(true);
+  if(!r.order?.id)throw Error('El servidor no confirmó un identificador de pedido.');
+  confirmedOrder=r.order;
  }catch(e){
   if([400,422].includes(e.httpStatus)){
     // Rechazo confirmado: el servidor no creó el pedido. Permitir corregir borrador.
@@ -1221,16 +1259,24 @@ async function checkout(){
   }
   draftSave();render();notice('Envío incierto. Comprueba el pedido antes de intentarlo de nuevo.',true);throw e;
  }
+ completeCheckout(confirmedOrder);
+ await refreshAfterConfirmedOrder();
 }
 async function retryPending(){
  if(!state.pendingSubmission)return;
- if(await reconcilePending()){await refresh(true);return;}
+ if(await reconcilePending()){await refreshAfterConfirmedOrder();return;}
  const payload=state.pendingSubmission.payload;
+ let confirmedOrder;
  try{
- const r=await api('/businesses/'+encodeURIComponent(state.bid)+'/orders','POST',payload);
- completeCheckout(r.order);await refresh(true);
- }catch(e){if([400,422].includes(e.httpStatus)){state.pendingSubmission=null;state.orderKey=null;draftSave();render();}throw e;}
-
+  const r=await api('/businesses/'+encodeURIComponent(state.bid)+'/orders','POST',payload);
+  if(!r.order?.id)throw Error('El servidor no confirmó un identificador de pedido.');
+  confirmedOrder=r.order;
+ }catch(e){
+  if([400,422].includes(e.httpStatus)){state.pendingSubmission=null;state.orderKey=null;draftSave();render();}
+  throw e;
+ }
+ completeCheckout(confirmedOrder);
+ await refreshAfterConfirmedOrder();
 }
 async function exportExcel(){if(!can('owner','platform'))throw Error('No tienes permiso para exportar');const bid=encodeURIComponent(state.bid);const res=await fetch('/api/businesses/'+bid+'/reports.xlsx',{headers:{Authorization:'Bearer '+state.token}});if(!res.ok)throw Error('No se pudo descargar el reporte');if(navigator.userAgent.includes('KiosTapAndroid')){location.assign('/api/businesses/'+bid+'/reports.xlsx');return;}const blob=await res.blob();const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='Mesa_Lista_Reporte.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);}
 function setMenuOpen(open){
@@ -1357,7 +1403,7 @@ async function handler(node){const op=node.dataset.op,id=node.dataset.id;
  if(op==='cart-add'){ensureNoPending();const p=state.products.find(x=>x.id===id);if(!p||!p.available)throw Error('Producto agotado');const extra=(p.extras||[]).filter(x=>state.extraIds.has(x.id));const line={product_id:id,name:p.name,quantity:state.quantity,extra_ids:extra.map(x=>x.id),extras:extra.map(x=>({name:x.name,price_cents:x.price_cents})),note:state.note,subtotal:(p.price_cents+extra.reduce((s,x)=>s+x.price_cents,0))*state.quantity};state.cart.push(line);state.orderKey=null;state.expanded='';draftSave();render();notice('Producto añadido');window.KiosTapSound?.emit('cart');return}
  if(op==='remove'){ensureNoPending();state.cart.splice(Number(node.dataset.index),1);state.orderKey=null;draftSave();refreshCartUI();return}
  if(op==='mode'){ensureNoPending();state.mode=node.dataset.mode;if(state.mode==='takeout')state.tableId='';draftSave();render();return}
- if(op==='pending-check'){if(await reconcilePending())await refresh(true);else notice('No consta en el servidor. Puedes reintentar usando la misma clave.');return}
+ if(op==='pending-check'){if(await reconcilePending())await refreshAfterConfirmedOrder();else notice('No consta en el servidor. Puedes reintentar usando la misma clave.');return}
  if(op==='pending-retry'){await retryPending();return}
  if(op==='checkout'){await checkout();return}
  if(op==='open-shift'){shiftOpen();return}
