@@ -417,11 +417,7 @@ class OrderData(BaseModel):
     customer:str=Field(default='',max_length=70)
     mode:str=Field(default='here',pattern='^(here|takeout)$')
     client_key:str=Field(min_length=12,max_length=80)
-    payment_timing:str|None=Field(default=None,pattern='^(before|after)
-    expected_revision:int|None=Field(default=None,ge=0)
-    status:str=Field(pattern='^(paid|ready|delivered|cancelled)$')
-    received_cents:int|None=Field(default=None,ge=0,le=100000000)
-)
+    payment_timing:str|None=Field(default=None,pattern='^(before|after)$')
 class ChangeStatus(BaseModel):
     expected_revision:int|None=Field(default=None,ge=0)
     status:str=Field(pattern='^(paid|ready|delivered|cancelled)$')
