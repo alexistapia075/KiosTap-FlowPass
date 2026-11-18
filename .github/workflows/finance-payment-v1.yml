@@ -10,6 +10,7 @@ on:
       - 'servidor/tests/test_finance_admin.py'
       - 'servidor/tests/test_payment_timing_qr.py'
       - 'servidor/tests/test_payment_timing_fingerprint.py'
+      - 'servidor/tests/test_finance_report_parity.py'
       - '.github/workflows/finance-payment-v1.yml'
 jobs:
   finance-qr:
@@ -39,7 +40,7 @@ jobs:
         env:
           MESA_PRODUCTION: '0'
           MESA_ENABLE_DAILY_BACKUPS: '0'
-        run: python -m pytest -q tests/test_payment_timing_qr.py tests/test_operational_readiness_v52.py
+        run: python -m pytest -q tests/test_payment_timing_qr.py tests/test_operational_readiness_v52.py tests/test_finance_report_parity.py
       - name: Browser JS syntax
         run: |
           node --check servidor/web/premium_online.js
