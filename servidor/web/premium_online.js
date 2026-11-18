@@ -1206,6 +1206,27 @@ async function platformToggle(id,active,subscription){if(!can('platform'))throw 
 async function saveBrand(form){if(!can('owner','platform'))throw Error('No tienes permisos para editar el negocio');const data=Object.fromEntries(new FormData(form));await api('/businesses/'+encodeURIComponent(state.bid)+'/branding','PUT',{name:data.name,color:data.color});const b=business();b.name=data.name;b.color=data.color;render();notice('Cambios guardados')}
 async function updateStatus(id,to,received){const body={status:to,expected_revision:state.orders.find(o=>o.id===id)?.revision};if(to==='paid'){if(!can('owner','cashier','platform'))throw Error('No puedes cobrar');if(!state.shift||state.shift.closed_at)throw Error('Abre la caja antes de cobrar.');if(!Number.isInteger(received)||received<0)throw Error('Escribe el importe recibido');body.received_cents=received;}
  await api('/businesses/'+encodeURIComponent(state.bid)+'/orders/'+encodeURIComponent(id)+'/status','POST',body);window.KiosTapSound?.emit(to==='paid'?'charge':to==='ready'?'ready':'',id+':'+to);await refresh(true);notice(to==='paid'?'Cobro confirmado; pedido enviado a cocina':to==='ready'?'Pedido listo':'Estado actualizado');}
+/* V54: after a crash between queueing in IndexedDB and mirroring localStorage,
+ * the legacy cart may still show exactly the same unconfirmed offline order.
+ * Refuse a second online POST until the owner reviews that original operation.
+ * Only pending local entries are checked; a previously confirmed identical meal
+ * remains valid as a new sale once the pending queue is cleared. */
+async function guardOfflineDraftDuplicate(){
+ if(state.role!=='owner'||!state.me?.user?.id||!state.bid||
+    !window.KiosTapOfflineStore||!window.indexedDB)return;
+ const ctx={userId:state.me.user.id,bid:state.bid};
+ let rows;
+ try{rows=await window.KiosTapOfflineStore.list(ctx)}
+ catch(error){throw Error('No se pudieron revisar los pedidos offline de este dispositivo. Abre Pedidos offline y revisa el almacenamiento antes de confirmar.')}
+ const current=JSON.stringify([state.mode,state.mode==='here'?(state.tableId||null):null,
+  state.customer||'',totalCart(),
+  state.cart.map(x=>[x.product_id,x.quantity,(x.extra_ids||[]).join('|'),x.note||''])]);
+ const duplicate=rows.some(x=>!['confirmed','discarded'].includes(x.status)&&
+  JSON.stringify([x.payload.mode,x.payload.table_id||null,x.payload.customer||'',
+   x.payload.expected_total_cents,
+   x.payload.lines.map(line=>[line.product_id,line.quantity,(line.extra_ids||[]).join('|'),line.note||''])])===current);
+ if(duplicate)throw Error('Este carrito coincide con un pedido offline pendiente. Abre Pedidos offline y revisa su sincronización antes de volver a enviarlo.');
+}
 async function checkout(){
  if(!can('owner','platform','waiter'))throw Error('No tienes permiso para crear pedidos.');
  if(!state.cart.length)throw Error('Agrega productos');
