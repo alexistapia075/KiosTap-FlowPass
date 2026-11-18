@@ -1,0 +1,142 @@
+"""KiosTap finances v1: independent manual sales/expenses ledger and payment preferences."""
+from __future__ import annotations
+import hashlib, hmac, json
+from datetime import datetime
+from uuid import uuid4
+from fastapi import HTTPException, Request
+from pydantic import BaseModel, Field, StrictInt
+
+PAY_MODES = {'before', 'after', 'flexible'}
+METHODS = {'cash', 'card', 'transfer'}
+
+class Settings(BaseModel):
+    payment_mode: str = 'after'
+
+class ManualEntry(BaseModel):
+    amount_cents: StrictInt = Field(gt=0, le=100000000)
+    concept: str = Field(min_length=3, max_length=120)
+    method: str = 'cash'
+    client_key: str = Field(min_length=12, max_length=80)
+    shift_id: str | None = None
+
+def schema(con):
+    con.executescript("""
+    CREATE TABLE IF NOT EXISTS kt_finance_settings(
+      business_id TEXT PRIMARY KEY, payment_mode TEXT NOT NULL DEFAULT 'after',
+      updated_at TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS kt_manual_entries(
+      id TEXT PRIMARY KEY,business_id TEXT NOT NULL,actor_id TEXT NOT NULL,
+      kind TEXT NOT NULL CHECK(kind IN ('sale','expense')),
+      amount_cents INTEGER NOT NULL CHECK(amount_cents>0),
+      concept TEXT NOT NULL,method TEXT NOT NULL,shift_id TEXT,
+      client_key TEXT NOT NULL,request_hash TEXT NOT NULL,created_at TEXT NOT NULL,
+      UNIQUE(business_id,client_key));
+    CREATE INDEX IF NOT EXISTS ix_kt_manual_business_date
+    ON kt_manual_entries(business_id,created_at);
+    """)
+
+def attach(app, connection, require_business, audit, now, timezone, secret):
+    @app.get('/api/businesses/{bid}/finance/settings')
+    def get_settings(bid:str, request:Request):
+        require_business(request,bid,('owner','cashier'))
+        with connection() as con:
+            r=con.execute('SELECT payment_mode FROM kt_finance_settings WHERE business_id=?',(bid,)).fetchone()
+        return {'payment_mode':r['payment_mode'] if r else 'after'}
+
+    @app.put('/api/businesses/{bid}/finance/settings')
+    def put_settings(bid:str, data:Settings, request:Request):
+        actor,_=require_business(request,bid,('owner',))
+        if data.payment_mode not in PAY_MODES: raise HTTPException(422,'Modalidad de cobro inválida')
+        with connection() as con:
+            con.execute('BEGIN IMMEDIATE')
+            con.execute("""INSERT INTO kt_finance_settings VALUES(?,?,?)
+            ON CONFLICT(business_id) DO UPDATE SET payment_mode=excluded.payment_mode,updated_at=excluded.updated_at""",
+            (bid,data.payment_mode,now()))
+            audit(con,bid,actor['id'],'payment_mode_updated',{'mode':data.payment_mode})
+        return {'payment_mode':data.payment_mode}
+
+    @app.post('/api/businesses/{bid}/finance/{kind}',status_code=201)
+    def add_entry(bid:str, kind:str, data:ManualEntry, request:Request):
+        if kind not in ('sale','expense'):raise HTTPException(404,'Movimiento inexistente')
+        actor,_=require_business(request,bid,('owner','cashier') if kind=='sale' else ('owner',))
+        if data.method not in METHODS:raise HTTPException(422,'Método inválido')
+        if kind=='expense' and data.method!='cash':
+            # Non-cash expense entries are supported, but do not move the physical till.
+            pass
+        concept=data.concept.strip()
+        if len(concept)<3:raise HTTPException(422,'Escribe un concepto válido')
+        payload=json.dumps([kind,data.amount_cents,concept,data.method,data.shift_id],
+                           ensure_ascii=False,separators=(',',':'))
+        fingerprint=hmac.new(secret,payload.encode(),hashlib.sha256).hexdigest()
+        with connection() as con:
+            con.execute('BEGIN IMMEDIATE')
+            old=con.execute('SELECT id,request_hash FROM kt_manual_entries WHERE business_id=? AND client_key=?',(bid,data.client_key)).fetchone()
+            if old:
+                if not hmac.compare_digest(old['request_hash'],fingerprint):
+                    raise HTTPException(409,'Clave reutilizada con datos distintos')
+                return {'ok':True,'id':old['id'],'replayed':True}
+            shift=con.execute('SELECT id,opening_cents FROM shifts WHERE business_id=? AND closed_at IS NULL',(bid,)).fetchone()
+            if not shift:raise HTTPException(409,'Abre un turno de caja primero')
+            if data.shift_id!=shift['id']:raise HTTPException(409,'El turno cambió; actualiza antes de registrar')
+            if kind=='expense' and data.method=='cash':
+                balance=shift['opening_cents']+con.execute("""
+                  SELECT coalesce(sum(CASE WHEN kind IN ('in','sale') THEN amount_cents ELSE -amount_cents END),0)
+                  FROM cash_events WHERE business_id=? AND shift_id=?""",(bid,shift['id'])).fetchone()[0]
+                if balance<data.amount_cents:raise HTTPException(409,'Efectivo insuficiente en caja')
+            uid=str(uuid4());timestamp=now()
+            con.execute('''INSERT INTO kt_manual_entries
+            (id,business_id,actor_id,kind,amount_cents,concept,method,shift_id,client_key,request_hash,created_at)
+            VALUES(?,?,?,?,?,?,?,?,?,?,?)''',
+            (uid,bid,actor['id'],kind,data.amount_cents,concept,data.method,shift['id'],data.client_key,fingerprint,timestamp))
+            if data.method=='cash':
+                con.execute('INSERT INTO cash_events VALUES(?,?,?,?,?,?,?,?,?)',
+                    (str(uuid4()),shift['id'],bid,actor['id'],'sale' if kind=='sale' else 'out',
+                     data.amount_cents,concept,timestamp,None))
+            audit(con,bid,actor['id'],'manual_'+kind,
+                {'entry_id':uid,'amount_cents':data.amount_cents,'concept':concept,'method':data.method})
+        return {'ok':True,'id':uid,'replayed':False}
+
+    @app.get('/api/businesses/{bid}/finance/summary')
+    def summary(bid:str,request:Request,day:str|None=None):
+        require_business(request,bid,('owner',))
+        if day:
+            try: datetime.strptime(day,'%Y-%m-%d')
+            except ValueError:raise HTTPException(422,'Fecha inválida')
+        else:day=datetime.now(timezone).strftime('%Y-%m-%d')
+        with connection() as con:
+            entries=[dict(r) for r in con.execute('SELECT kind,amount_cents,concept,method,created_at FROM kt_manual_entries WHERE business_id=? ORDER BY created_at DESC LIMIT 30000',(bid,))]
+            payments=[dict(r) for r in con.execute('SELECT amount_cents,created_at FROM restaurant_payments WHERE business_id=?',(bid,))]
+            refunds=[dict(r) for r in con.execute('SELECT amount_cents,created_at FROM restaurant_refunds WHERE business_id=?',(bid,))]
+            orders=[dict(r) for r in con.execute("""SELECT id,total_cents,paid_at,refunded_at,items
+            FROM orders WHERE business_id=? AND paid_at IS NOT NULL AND status IN ('paid','ready','delivered')""",(bid,))]
+            paid_ids={r['order_id'] for r in con.execute('SELECT DISTINCT order_id FROM restaurant_payments WHERE business_id=?',(bid,))}
+            products=[dict(r) for r in con.execute('SELECT name FROM products WHERE business_id=?',(bid,))]
+        local_day=lambda stamp:datetime.fromisoformat(stamp).astimezone(timezone).strftime('%Y-%m-%d')
+        selected=[r for r in entries if local_day(r['created_at'])==day]
+        manual_sales=sum(x['amount_cents'] for x in selected if x['kind']=='sale')
+        expenses=sum(x['amount_cents'] for x in selected if x['kind']=='expense')
+        gross=manual_sales
+        returned=0
+        for o in orders:
+            if o['id'] not in paid_ids and local_day(o['paid_at'])==day:gross+=o['total_cents']
+            if o['refunded_at'] and o['id'] not in paid_ids and local_day(o['refunded_at'])==day:returned+=o['total_cents']
+        gross+=sum(r['amount_cents'] for r in payments if local_day(r['created_at'])==day)
+        returned+=sum(r['amount_cents'] for r in refunds if local_day(r['created_at'])==day)
+        product_totals={}
+        for o in orders:
+            if o['refunded_at'] and local_day(o['refunded_at'])<=day:continue
+            if local_day(o['paid_at'])>day:continue
+            for line in json.loads(o['items']):
+                key=line.get('name','Sin nombre')
+                t=product_totals.setdefault(key,{'name':key,'quantity':0,'sales_cents':0})
+                t['quantity']+=line.get('quantity',0)
+                t['sales_cents']+=line.get('subtotal_cents',0)
+        ranked=sorted(product_totals.values(),key=lambda p:-p['quantity'])
+        unseen=[{'name':r['name'],'quantity':0,'sales_cents':0} for r in products if r['name'] not in product_totals]
+        return {'date':day,'gross_cents':gross,'refunded_cents':returned,'net_sales_cents':gross-returned,
+          'manual_sales_cents':manual_sales,'expenses_cents':expenses,
+          'cashflow_after_expenses_cents':gross-returned-expenses,
+          'profit_is_estimate':True,'profit_cents':None,
+          'top_products':ranked[:10],'least_products':sorted(ranked+unseen,key=lambda p:p['quantity'])[:10],
+          'manual_entries':selected[:100],
+          'note':'Flujo de efectivo parcial, no utilidad contable; ventas manuales sin desglose de productos.'}
