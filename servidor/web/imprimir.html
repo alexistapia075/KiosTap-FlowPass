@@ -69,13 +69,17 @@ body[data-roll="58"]{--paper-width:58mm}
  $('print').onclick=()=>window.print();$('back').onclick=()=>history.back();
  function draw(data){
   const order=data.ticket,kitchen=order.kind==='kitchen',paid=order.paid&&!order.refunded;
+  const cancelled=order.status==='cancelled'||order.status==='refunded'||order.refunded;
+  const pendingKitchen=kitchen&&!cancelled&&!order.kitchen_stage&&!order.paid;
   paper.replaceChildren();
   const business=String(data.business_name||'Mi negocio').slice(0,150);
   add('h2',business);
   center('KiosTap · #'+order.folio);
   center(order.business_day||'', 'small');
   line();
-  add('div',kitchen?'COMANDA PARA COCINA':(paid?'COMPROBANTE NO FISCAL':'PRECUENTA · PENDIENTE DE PAGO'),'type');
+  add('div',kitchen?(cancelled?'COMANDA CANCELADA · NO PREPARAR':pendingKitchen?'PRECOMANDA · NO PREPARAR':'COMANDA PARA COCINA'):(paid?'COMPROBANTE NO FISCAL':'PRECUENTA · PENDIENTE DE PAGO'),'type');
+  if(pendingKitchen)add('div','NO PREPARAR · El personal todavía no autorizó este pedido o no se ha registrado el pago.','important');
+  if(cancelled&&kitchen)add('div','PEDIDO CANCELADO O DEVUELTO · Esta impresión NO autoriza preparar.','important');
   if(order.refunded)add('div','DEVOLUCIÓN REGISTRADA · COPIA NO VÁLIDA COMO COBRO','important');
   pair('Servicio',order.mode==='takeout'?'Para llevar':'Comer aquí');
   if(order.table_name)pair('Mesa',order.table_name);
@@ -92,7 +96,7 @@ body[data-roll="58"]{--paper-width:58mm}
   }
   line();
   if(kitchen){
-   center('Documento interno de preparación · sin cobro','small');
+   center(pendingKitchen?'Documento para revisión, NO es una autorización de cocina':'Documento interno de preparación · sin cobro','small');
    if(order.kitchen_stage)pair('Estado',String(order.kitchen_stage));
   }else{
    pair('Total original',money(order.total_cents),'total');
