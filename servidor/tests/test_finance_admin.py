@@ -49,6 +49,9 @@ def test_manual_sale_is_idempotent_and_cash_only_affects_till(tmp_path):
     assert client.post('/api/businesses/biz/finance/sale',json=base).status_code==201
     repeated=client.post('/api/businesses/biz/finance/sale',json=base)
     assert repeated.status_code==201 and repeated.json()['replayed']
+    verified=client.get('/api/businesses/biz/finance/entry/by-client-key/unique-key-00001').json()
+    assert verified['found'] is True and verified['entry']['amount_cents']==3500
+    assert client.get('/api/businesses/biz/finance/entry/by-client-key/unknown-key-00001').json()['found'] is False
     with connection() as con:
         assert con.execute('SELECT count(*) FROM kt_manual_entries').fetchone()[0]==1
         assert con.execute("SELECT sum(amount_cents) FROM cash_events WHERE kind='sale'").fetchone()[0]==3500
