@@ -785,6 +785,11 @@ function financePage(){
  const tile=(label,value,note='')=>'<div class="card cloud-stat"><span>'+esc(label)+'</span><strong>'+mxn(value)+'</strong><small>'+esc(note)+'</small></div>';
  const top=(r.top_products||[]).map(p=>'<tr><td>'+esc(p.name)+'</td><td>'+p.quantity+'</td><td>'+mxn(p.sales_cents)+'</td></tr>').join('');
  const least=(r.least_products||[]).map(p=>'<tr><td>'+esc(p.name)+'</td><td>'+p.quantity+'</td></tr>').join('');
+ const reconciliation=r.cash_reconciliation;
+ const cashPanel=reconciliation?'<section class="card cloud-pane" style="margin-top:18px"><h2>Conciliación de caja</h2><p class="cloud-head-note">'+(reconciliation.closed_at?'Último turno cerrado':'Último turno abierto')+' · Incluye apertura, cobros y movimientos en efectivo del turno completo.</p><div class="cloud-grid cloud-stats">'+
+  tile('Fondo inicial',reconciliation.opening_cents)+tile('Efectivo esperado',reconciliation.expected_cents)+
+  (reconciliation.counted_cents===null?'<div class="card cloud-stat"><span>Conteo físico</span><strong>Pendiente</strong><small>Se registra al cerrar caja.</small></div>':tile('Efectivo contado',reconciliation.counted_cents))+
+  (reconciliation.difference_cents===null?'':tile('Diferencia de caja',reconciliation.difference_cents,'Conteo menos esperado'))+'</div></section>':'';
  const methodNames={cash:'Efectivo',card:'Tarjeta',transfer:'Transferencia'};
  const byMethod=(r.by_method||[]).map(m=>'<tr><td>'+esc(methodNames[m.method]||m.method)+'</td><td>'+mxn(m.gross_cents)+'</td><td>'+mxn(m.refunded_cents)+'</td><td>'+mxn(m.net_cents)+'</td><td>'+mxn(m.expenses_cents)+'</td></tr>').join('');
  const most=Math.max(1,...(r.top_products||[]).map(p=>p.quantity));
@@ -807,7 +812,7 @@ function financePage(){
  [['before','Antes de preparar'],['after','Después del consumo'],['flexible','A elección del cliente']].map(([id,label])=>'<option value="'+id+'" '+(state.financeSettings?.payment_mode===id?'selected':'')+'>'+label+'</option>').join('')+
  '</select></label><button class="btn" type="submit">Guardar preferencia</button></form>'+
  '<h3 style="margin-top:22px">Productos menos vendidos</h3><div class="table-wrap"><table class="cloud-table"><thead><tr><th>Producto</th><th>Unidades</th></tr></thead><tbody>'+least+'</tbody></table></div></section></div>'+
- '<section class="card cloud-pane" style="margin-top:18px"><h2>Detalle por forma de pago</h2><div class="table-wrap"><table class="cloud-table"><thead><tr><th>Método</th><th>Cobros</th><th>Devoluciones</th><th>Neto</th><th>Gastos</th></tr></thead><tbody>'+byMethod+'</tbody></table></div><p class="cloud-head-note">Los importes de tarjeta y transferencia son movimientos registrados, no confirmaciones bancarias hechas por KiosTap.</p></section>'+
+ cashPanel+'<section class="card cloud-pane" style="margin-top:18px"><h2>Detalle por forma de pago</h2><div class="table-wrap"><table class="cloud-table"><thead><tr><th>Método</th><th>Cobros</th><th>Devoluciones</th><th>Neto</th><th>Gastos</th></tr></thead><tbody>'+byMethod+'</tbody></table></div><p class="cloud-head-note">Los importes de tarjeta y transferencia son movimientos registrados, no confirmaciones bancarias hechas por KiosTap.</p></section>'+
  '<section class="card cloud-pane" style="margin-top:18px"><h2>Productos más vendidos</h2>'+bars+'<div class="table-wrap"><table class="cloud-table"><thead><tr><th>Producto</th><th>Unidades</th><th>Venta</th></tr></thead><tbody>'+top+'</tbody></table></div><p class="cloud-head-note">Clasificación de pedidos cobrados en el día seleccionado, sin ventas rápidas anónimas. Las ventas netas no descuentan costos de inventario.</p></section>';
 }
 
