@@ -10,6 +10,7 @@ from menu_visual_import import (validate_visual_file, extract_visual_menu, norma
 from reliability_core import order_request_fingerprint
 from inventory_core import create_schema as create_inventory_schema, require_stock as settle_inventory, profitability as inventory_profitability
 from restaurant_operations import schema as restaurant_schema, resolve_table, attach_restaurant
+from finance_admin import schema as finance_schema, attach as attach_finance
 from service_workflow import schema as service_schema, ROLE_SQL
 from qr_settings_v52 import schema as qr_schema, attach as attach_qr_settings
 from operational_print_v52 import attach as attach_operational_print
@@ -92,7 +93,7 @@ async def restrict_orders_addon(req: Request, call_next):
     """FlowPass-only businesses cannot reach the ordering APIs by bypassing the UI."""
     parts = req.url.path.split('/')
     # /api/businesses/{bid}/orders|products|shift|reports...
-    if len(parts)>4 and parts[1:3]==['api','businesses'] and parts[4] in ('orders','products','shift','reports','reports.xlsx','inventory','profitability','tables','qr-settings'):
+    if len(parts)>4 and parts[1:3]==['api','businesses'] and parts[4] in ('orders','products','shift','reports','reports.xlsx','inventory','profitability','tables','qr-settings','finance'):
         with connection() as con:
             row=con.execute('SELECT subscription FROM businesses WHERE id=?',(parts[3],)).fetchone()
         if row and row['subscription']=='flowpass_only':
@@ -215,6 +216,7 @@ def setup():
         create_inventory_schema(con)
         restaurant_schema(con)
         service_schema(con)
+        finance_schema(con)
         qr_schema(con)
 setup()
 
@@ -312,7 +314,7 @@ def require_business(req:Request, business_id:str, roles=None):
     # editing buttons or keeping a stale token after a downgrade.
     path=req.url.path
     segment=path.split('/')[4] if path.startswith('/api/businesses/'+business_id+'/') and len(path.split('/'))>4 else ''
-    if role!='owner' and segment in ('products','orders','shift','reports','reports.xlsx','connections','audit','inventory','profitability','tables','qr-settings'):
+    if role!='owner' and segment in ('products','orders','shift','reports','reports.xlsx','connections','audit','inventory','profitability','tables','qr-settings','finance'):
         with connection() as gate:
             if gate.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='kiosk_staff_seats'").fetchone():
                 license=gate.execute('SELECT plan FROM commercial_licenses WHERE business_id=?',(business_id,)).fetchone()
@@ -330,12 +332,12 @@ def require_business(req:Request, business_id:str, roles=None):
               EMPLOYEE_PRODUCT_SECTIONS if segment=='products' else
               EMPLOYEE_ORDER_SECTIONS if segment=='orders' else
               frozenset(('orders','cashier')) if segment=='tables' else
-              frozenset(('cashier',)) if segment=='shift' else
+              frozenset(('cashier',)) if segment in ('shift','finance') else
               EMPLOYEE_ORDER_SECTIONS if segment=='connections' else None
             )
             if required is not None and not (visible & required):
                 fail(403,'El dueño no te ha autorizado para consultar esta sección')
-        if segment=='shift' and req.method!='GET' and 'cashier' not in visible:
+        if segment in ('shift','finance') and req.method!='GET' and 'cashier' not in visible:
             fail(403,'No tienes permiso para usar la caja')
     if roles and role not in roles: fail(403,'Este perfil no puede realizar esa acción')
     return user,serialize(found)
@@ -354,7 +356,7 @@ def audit(con,bid,actor,action,details=None,oid=None):
 
 def expire_pending(con,bid):
     deadline=(datetime.now(timezone.utc)-timedelta(minutes=15)).isoformat()
-    rows=con.execute("SELECT id FROM orders WHERE business_id=? AND status='pending' AND table_id IS NULL AND parent_order_id IS NULL AND kitchen_stage IS NULL AND settled_cents=0 AND created_at<?",(bid,deadline)).fetchall()
+    rows=con.execute("SELECT id FROM orders WHERE business_id=? AND status='pending' AND table_id IS NULL AND parent_order_id IS NULL AND kitchen_stage IS NULL AND settled_cents=0 AND COALESCE(qr_mode,'pay_first')='pay_first' AND created_at<?",(bid,deadline)).fetchall()
     for row in rows:
         con.execute("UPDATE orders SET status='cancelled',updated_at=? WHERE id=? AND status='pending'",(now(),row['id']))
         audit(con,bid,None,'auto_cancel',{'reason':'15 minutos sin pago'},row['id'])
@@ -415,6 +417,7 @@ class OrderData(BaseModel):
     customer:str=Field(default='',max_length=70)
     mode:str=Field(default='here',pattern='^(here|takeout)$')
     client_key:str=Field(min_length=12,max_length=80)
+    payment_timing:str|None=Field(default=None,pattern='^(before|after)$')
 class ChangeStatus(BaseModel):
     expected_revision:int|None=Field(default=None,ge=0)
     status:str=Field(pattern='^(paid|ready|delivered|cancelled)$')
@@ -860,10 +863,32 @@ async def create_order(bid,data,public=False,device_hash=None,ip_hash=None, acto
             if cap>=3 or ipcap>=20:fail(429,'Hay demasiados pedidos sin pagar desde este dispositivo o red')
         table=resolve_table(con,bid,data.table_id,data.mode)
         qr_mode='pay_first'
-        if public and table and data.mode=='here':
-            settings=con.execute('SELECT qr_mode FROM businesses WHERE id=?',(bid,)).fetchone()
-            if settings and settings['qr_mode']=='staff_approval':
-                qr_mode='staff_approval'
+        if public:
+            preference=con.execute('SELECT payment_mode FROM kt_finance_settings WHERE business_id=?',(bid,)).fetchone()
+            if preference:
+                mode=preference['payment_mode']
+                if data.payment_timing is not None and mode!='flexible' and data.payment_timing!=mode:
+                    # For takeout, configured 'after' always falls back to prepayment.
+                    if not (mode=='after' and (not table or data.mode!='here') and data.payment_timing=='before'):
+                        fail(422,'La forma de pago cambió; actualiza el menú')
+                if mode=='flexible':
+                    if data.payment_timing is None:
+                        fail(422,'Elige cuándo pagar y confirma de nuevo')
+                    chosen=data.payment_timing
+                else:
+                    chosen=mode
+                if not table or data.mode!='here':
+                    if data.payment_timing=='after':
+                        fail(422,'Pagar después solo está disponible para mesas identificadas')
+                    chosen='before'
+                qr_mode='staff_approval' if chosen=='after' else 'pay_first'
+            else:
+                # Unconfigured businesses keep their existing QR mode unchanged.
+                settings=con.execute('SELECT qr_mode FROM businesses WHERE id=?',(bid,)).fetchone()
+                if table and data.mode=='here' and settings and settings['qr_mode']=='staff_approval':
+                    qr_mode='staff_approval'
+                if data.payment_timing is not None and data.payment_timing!=('after' if qr_mode=='staff_approval' else 'before'):
+                    fail(422,'La configuración de pago cambió; actualiza el menú')
         items,total=snapshot_lines(con,bid,data.lines)
         if data.expected_total_cents is not None and data.expected_total_cents!=total:
             fail(422,'Los precios cambiaron. Actualiza los precios del carrito y revisa el total antes de enviar.')
@@ -992,7 +1017,10 @@ def public_menu(slug:str,req:Request):
     b=public_business(slug)
     with connection() as con:
         p=con.execute('SELECT * FROM products WHERE business_id=? AND available=1 ORDER BY category,name',(b['id'],)).fetchall()
-    response=JSONResponse({'business':{'name':b['name'],'slug':b['slug'],'color':b['color'],'logo':b['logo'],'hero_image':b.get('hero_image'),'qr_mode':b.get('qr_mode','pay_first')},'products':[read_product(x) for x in p]})
+    with connection() as con:
+        pref=con.execute('SELECT payment_mode FROM kt_finance_settings WHERE business_id=?',(b['id'],)).fetchone()
+    effective_payment=pref['payment_mode'] if pref else ('after' if b.get('qr_mode')=='staff_approval' else 'before')
+    response=JSONResponse({'business':{'payment_mode':effective_payment,'name':b['name'],'slug':b['slug'],'color':b['color'],'logo':b['logo'],'hero_image':b.get('hero_image'),'qr_mode':b.get('qr_mode','pay_first')},'products':[read_product(x) for x in p]})
     # Fijar identificador de dispositivo al abrir menú ANTES de intentar comprar.
     # Si se pierde la respuesta del POST, el reintento conserva la misma cookie.
     raw=req.cookies.get('ml_device','')
@@ -1335,23 +1363,36 @@ def audit_log(req:Request,bid:str):
 def report_data(con,bid):
     # Venta bruta en día del cobro; devolución en día de devolución.
     # Mantiene ambas operaciones auditables, incluidos cierres de caja distintos.
-    rows=con.execute("SELECT id,items,total_cents,paid_at,refunded_at FROM orders WHERE business_id=? AND status IN ('paid','ready','delivered') AND paid_at IS NOT NULL ORDER BY paid_at DESC LIMIT 30000",(bid,)).fetchall()
+    # Process the entire order history incrementally: no silent 30k-row truncation.
+    # EXISTS uses the business/order payment index and avoids materializing a huge
+    # set of payment IDs merely to distinguish legacy from service-managed sales.
+    rows=con.execute("""SELECT o.id,o.items,o.total_cents,o.paid_at,o.refunded_at,
+      EXISTS(SELECT 1 FROM restaurant_payments p
+             WHERE p.business_id=o.business_id AND p.order_id=o.id) AS has_tender
+      FROM orders o WHERE o.business_id=?
+        AND o.status IN ('paid','ready','delivered') AND o.paid_at IS NOT NULL
+      ORDER BY o.paid_at DESC""",(bid,))
     day=defaultdict(int);hour=defaultdict(int);product=defaultdict(lambda:[0,0])
-    gross=0;refunded=0;count=0;refunded_count=0
+    gross=0;refunded=0;count=0;refunded_count=0;gross_order_count=0
     for row in rows:
+        gross_order_count+=1
         sold_at=datetime.fromisoformat(row['paid_at']).astimezone(BUSINESS_TIMEZONE)
         value=row['total_cents']
-        recorded=con.execute('SELECT 1 FROM restaurant_payments WHERE business_id=? AND order_id=?',(bid,row['id'])).fetchone()
+        recorded=bool(row['has_tender'])
         if not recorded:
             gross+=value
             day[sold_at.strftime('%Y-%m-%d')]+=value
             hour[sold_at.strftime('%Y-%m-%dT%H')]+=value
         is_refunded=bool(row['refunded_at'])
         if is_refunded:
-            refunded+=value;refunded_count+=1
-            refund_at=datetime.fromisoformat(row['refunded_at']).astimezone(BUSINESS_TIMEZONE)
-            day[refund_at.strftime('%Y-%m-%d')]-=value
-            hour[refund_at.strftime('%Y-%m-%dT%H')]-=value
+            refunded_count+=1
+            # Legacy full refunds and new payment-level refunds are distinct ledgers.
+            # The latter are booked below, so do not subtract both for one order.
+            if not recorded:
+                refunded+=value
+                refund_at=datetime.fromisoformat(row['refunded_at']).astimezone(BUSINESS_TIMEZONE)
+                day[refund_at.strftime('%Y-%m-%d')]-=value
+                hour[refund_at.strftime('%Y-%m-%dT%H')]-=value
         else:
             count+=1
             for item in json.loads(row['items']):
@@ -1365,9 +1406,18 @@ def report_data(con,bid):
         at=datetime.fromisoformat(row['created_at']).astimezone(BUSINESS_TIMEZONE)
         value=row['amount_cents'];refunded+=value
         day[at.strftime('%Y-%m-%d')]-=value;hour[at.strftime('%Y-%m-%dT%H')]-=value
+    # Quick sales are independent payments and must be counted exactly once;
+    # manual expenses are intentionally excluded from revenue.
+    manual_sales=con.execute("SELECT amount_cents,created_at FROM kt_manual_entries WHERE business_id=? AND kind='sale'",(bid,))
+    manual_sales_count=0
+    for row in manual_sales:
+        manual_sales_count+=1
+        at=datetime.fromisoformat(row['created_at']).astimezone(BUSINESS_TIMEZONE)
+        value=row['amount_cents'];gross+=value
+        day[at.strftime('%Y-%m-%d')]+=value;hour[at.strftime('%Y-%m-%dT%H')]+=value
     net=gross-refunded
     return {'total_cents':net,'net_cents':net,'gross_cents':gross,'refunded_cents':refunded,
-            'count':count,'gross_count':len(rows),'refunded_count':refunded_count,
+            'count':count,'gross_count':gross_order_count,'refunded_count':refunded_count,'manual_sales_count':manual_sales_count,
             'by_day':dict(sorted(day.items())), 'by_hour':dict(sorted(hour.items())),
             'by_product':[{'name':k,'quantity':v[0],'sales_cents':v[1]} for k,v in sorted(product.items(),key=lambda x:-x[1][1])]}
 
@@ -2037,6 +2087,7 @@ attach_business_control(app, connection, platform_auth, audit, now)
 
 attach_restaurant(app,connection,require_business,public_business,audit,now,order_json,snapshot_lines,OrderLine,send_live,TRACK_KEY,BUSINESS_TIMEZONE,WEB)
 attach_qr_settings(app,connection,require_business,audit)
+attach_finance(app,connection,require_business,audit,now,BUSINESS_TIMEZONE,TRACK_KEY)
 attach_operational_print(app,connection,require_business,employee_sections,order_json,WEB)
 
 @app.get("/restaurant_ui.js")

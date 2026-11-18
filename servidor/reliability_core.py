@@ -31,5 +31,8 @@ def order_request_fingerprint(order, secret: bytes) -> str:
     if getattr(order,'expected_total_cents',None) is not None:
         content['version']=2
         content['expected_total_cents']=order.expected_total_cents
+    # Only new explicit choices affect the hash; historical order retries stay valid.
+    if getattr(order,'payment_timing',None) is not None:
+        content['payment_timing']=order.payment_timing
     encoded = json.dumps(content,sort_keys=True,ensure_ascii=False,separators=(',', ':')).encode('utf-8')
     return hmac.new(secret,encoded,hashlib.sha256).hexdigest()

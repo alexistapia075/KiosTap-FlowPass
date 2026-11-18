@@ -12,11 +12,11 @@ let menuOCRAbortController=null;
 /* KiosTap Simple is the default operator experience. The former dashboard
    stays available only at /classic for emergency compatibility and review. */
 const SIMPLE_MODE=location.pathname!=='/classic';
-const titles={services:'Mis servicios',dashboard:'Vista general',orders:'Tomar pedidos',catalog:'Menú en consulta',cashier:'Control de caja',kitchen:'Pantalla de cocina',history:'Historial de órdenes',products:'Administración del catálogo',staff:'Usuarios y contraseñas',settings:'Configuración del negocio',audit:'Registro de movimientos',platform:'Panel general'};
+const titles={services:'Mis servicios',dashboard:'Vista general',orders:'Tomar pedidos',catalog:'Menú en consulta',cashier:'Control de caja',finance:'Finanzas y análisis',kitchen:'Pantalla de cocina',history:'Historial de órdenes',products:'Administración del catálogo',staff:'Usuarios y contraseñas',settings:'Configuración del negocio',audit:'Registro de movimientos',platform:'Panel general'};
 const roles={platform:'Administrador general',owner:'Dueño del negocio',cashier:'Cajero · consulta y cobro',kitchen:'Personal de cocina',waiter:'Mesero'};
 const pages={platform:['services','platform','dashboard','orders','catalog','cashier','kitchen','history','products','staff','settings','audit'],owner:['services','dashboard','orders','catalog','cashier','kitchen','history','products','staff','settings','audit'],cashier:['services','catalog','cashier','history'],kitchen:['services','kitchen'],waiter:['services','orders','catalog','history']};
-const symbols={services:'◈',dashboard:'◫',orders:'✚',catalog:'☷',cashier:'▣',kitchen:'♨',history:'▤',products:'⚙',staff:'♙',settings:'◈',audit:'≡',platform:'⌘'};
-const state={modules:null,token:null,me:null,businesses:[],bid:'',role:'',page:'dashboard',products:[],tables:[],tableId:'',orders:[],staff:[],audit:[],shift:null,platformBusinesses:[],backupStatus:null,expanded:'',quantity:1,note:'',extraIds:new Set(),cart:[],mode:'here',customer:'',orderKey:null,pendingSubmission:null,lastSync:null,draftPersisted:true,editing:null,cashId:'',paidInput:'',modal:null,locked:false,connected:false,offline:!navigator.onLine,mobile:false,search:'',orderCategory:'',cartOpen:false,socket:null,poll:null,switching:false,registration:false,showArchivedStaff:false,showPassword:false,simpleFilter:null,tabHidden:false,onlineCount:0,alertsEnabled:false,audioContext:null,heartbeat:null,reconnectTimer:null,retries:0,refreshing:false,production:false};
+const symbols={services:'◈',dashboard:'◫',orders:'✚',catalog:'☷',cashier:'▣',finance:'◫',kitchen:'♨',history:'▤',products:'⚙',staff:'♙',settings:'◈',audit:'≡',platform:'⌘'};
+const state={modules:null,token:null,me:null,businesses:[],bid:'',role:'',page:'dashboard',products:[],tables:[],tableId:'',orders:[],staff:[],audit:[],shift:null,platformBusinesses:[],backupStatus:null,financeSummary:null,financeSettings:null,financeDate:'',expanded:'',quantity:1,note:'',extraIds:new Set(),cart:[],mode:'here',customer:'',orderKey:null,pendingSubmission:null,lastSync:null,draftPersisted:true,editing:null,cashId:'',paidInput:'',modal:null,locked:false,connected:false,offline:!navigator.onLine,mobile:false,search:'',orderCategory:'',cartOpen:false,socket:null,poll:null,switching:false,registration:false,showArchivedStaff:false,showPassword:false,simpleFilter:null,tabHidden:false,onlineCount:0,alertsEnabled:false,audioContext:null,heartbeat:null,reconnectTimer:null,retries:0,refreshing:false,production:false};
 const can=(...r)=>r.includes(state.role), business=()=>state.businesses.find(x=>x.id===state.bid)||state.businesses[0]||{name:'Mesa Lista',slug:'',color:'#177b62'};
 function notice(msg,bad=false){const root=$('#toast-zone');if(!root)return;const e=document.createElement('div');e.className='toast'+(bad?' error':'');e.textContent=msg;root.append(e);setTimeout(()=>e.remove(),4500)}
 function errText(e){return e?.message||'Error inesperado'}
@@ -365,7 +365,10 @@ async function navigate(page){
  // Safari must paint the requested page on the FIRST tap, even if a fetch
  // is still in flight. Do not block the UI on the roundtrip to Render.
  render();window.scrollTo(0,0);
- if(page==='services'){
+ if(page==='finance'){
+   try{await loadFinance();if(state.page===page&&state.bid===bid)render()}catch(e){notice(errText(e),true)}
+  }
+  if(page==='services'){
   await loadModules();
   if(state.bid===bid&&state.page===page)render();
  }
@@ -373,7 +376,7 @@ async function navigate(page){
  // open menus remain protected by shouldProtectView().
  await refresh(false);
 }
-function clearBusinessData(){state.products=[];state.tables=[];state.tableId='';state.orders=[];state.staff=[];state.audit=[];state.shift=null;state.modules=null;state.cart=[];state.orderKey=null;state.pendingSubmission=null;state.customer='';state.mode='here';state.expanded='';state.cartOpen=false;state.orderCategory='';state.simpleFilter=null;}
+function clearBusinessData(){state.products=[];state.tables=[];state.tableId='';state.orders=[];state.staff=[];state.audit=[];state.shift=null;state.modules=null;state.financeSummary=null;state.financeSettings=null;state.financeDate='';state.cart=[];state.orderKey=null;state.pendingSubmission=null;state.customer='';state.mode='here';state.expanded='';state.cartOpen=false;state.orderCategory='';state.simpleFilter=null;}
 async function setBusiness(id){try{sessionStorage.removeItem('kt-offline-context');localStorage.removeItem('kt-offline-context-v53')}catch{};if(!state.businesses.some(b=>b.id===id))return;stopLive();clearBusinessData();state.bid=id;state.role=state.me?.user?.is_platform_admin?'platform':business().role;state.cart=[];draftLoad();state.page=state.role==='platform'?'platform':'services';state.simpleFilter=null;state.modules=null;render();await loadModules();if(state.modules?.orders?.enabled&&canWatchOrders())connect();await refresh(true);}
 function pageHeader(kicker,title,description,actions=''){return `<header class="page-head"><div><p class="eyebrow">${esc(kicker)}</p><h1 class="page-title">${esc(title)}</h1><p class="page-desc">${esc(description)}</p></div>${actions?`<div class="page-actions">${actions}</div>`:''}</header>`}
 function blank(icon,title,description){return `<div class="cloud-empty"><span class="emoji">${icon}</span><strong>${title}</strong><p>${description}</p></div>`}
@@ -385,7 +388,7 @@ const staffOrderModules=['dashboard','orders','cashier','kitchen','history'];
 const staffProductModules=['dashboard','orders','catalog','cashier','kitchen','products'];
 function allowedPages(){
  const selected=Array.isArray(state.modules?.navigation)?state.modules.navigation:(pages[state.role]||[]);
- return [...new Set(['services',...selected])].filter(k=>
+ return [...new Set(['services',...selected,...(state.role==='owner'||state.role==='platform'?['finance']:[])])].filter(k=>
    (state.modules?.orders?.enabled||sharedPages.has(k)) &&
    (state.role==='owner'||state.role==='platform'||k==='services'||staffModuleChoices.includes(k))
  );
@@ -394,11 +397,11 @@ function canWatchOrders(){return allowedPages().some(k=>staffOrderModules.includ
 function nav(){
  if(!SIMPLE_MODE)return allowedPages().map(k=>[k,symbols[k],titles[k]]);
  const granted=new Set(allowedPages());
- const priority=can('owner','platform')?['services','orders','cashier','kitchen']:
+ const priority=can('owner','platform')?['services','orders','cashier','finance','kitchen']:
   can('waiter')?['services','orders','history']:
   can('cashier')?['services','cashier','history']:
   can('kitchen')?['services','kitchen']:['services'];
- const names={services:'Inicio',orders:'Pedidos',cashier:'Caja y corte',kitchen:'Cocina',history:'Historial'};
+ const names={services:'Inicio',orders:'Pedidos',cashier:'Caja y corte',finance:'Finanzas',kitchen:'Cocina',history:'Historial'};
  return priority.filter(k=>granted.has(k)).map(k=>[k,symbols[k],names[k]||titles[k]]);
 }
 function moduleCheckboxes(selected=[]){
@@ -715,7 +718,7 @@ function render(){document.body.classList.toggle('kt-simple-v32',SIMPLE_MODE);
   if(orderScroll!==null)window.scrollTo(0,orderScroll);
   connectionIndicator();
 }
-function content(){switch(state.page){case 'services':return servicesPage();case 'platform':return platformPage();case 'dashboard':return dashboardPage();case 'orders':return ordersPage();case 'catalog':return catalogPage();case 'cashier':return cashierPage();case 'kitchen':return kitchenPage();case 'history':return historyPage();case 'products':return productsPage();case 'staff':return staffPage();case 'settings':return settingsPage();case 'audit':return auditPage();default:return dashboardPage()}}
+function content(){switch(state.page){case 'services':return servicesPage();case 'platform':return platformPage();case 'dashboard':return dashboardPage();case 'orders':return ordersPage();case 'catalog':return catalogPage();case 'cashier':return cashierPage();case 'finance':return financePage();case 'kitchen':return kitchenPage();case 'history':return historyPage();case 'products':return productsPage();case 'staff':return staffPage();case 'settings':return settingsPage();case 'audit':return auditPage();default:return dashboardPage()}}
 function dashboardPage(){const day=new Date().toLocaleDateString('en-CA');const today=state.orders.filter(x=>x.business_day===day),sold=today.filter(x=>['paid','ready','delivered'].includes(x.status));
  const total=sold.reduce((s,o)=>s+o.total_cents,0),pending=today.filter(x=>x.status==='pending').length,ready=today.filter(x=>x.status==='ready').length;
  return dashboardHero()+pageHeader('OPERACIÓN EN VIVO','Tu negocio en un vistazo','Datos del establecimiento seleccionado, actualizados desde el servidor.',can('owner','platform')?'<button class="btn" data-op="nav" data-page="orders">＋ Nuevo pedido</button>':'')+
@@ -765,6 +768,54 @@ function ordersPage(){if(!can('owner','platform','waiter'))return pageHeader('PE
  <button class="btn btn-light" data-op="cart-reprice" ${state.pendingSubmission||state.offline?'disabled':''}>Actualizar precios del carrito</button><div class="cart-service"><div class="cart-label"><strong>Tipo de servicio</strong></div><div class="service-switch"><button class="${state.mode==='here'?'selected':''}" data-op="mode" data-mode="here" ${state.pendingSubmission?'disabled':''}>🍽️ Comer aquí</button><button class="${state.mode==='takeout'?'selected':''}" data-op="mode" data-mode="takeout" ${state.pendingSubmission?'disabled':''}>🥡 Para llevar</button></div><label class="customer-label" for="order-table">Mesa</label><select class="customer-input" id="order-table" ${state.mode!=='here'||state.pendingSubmission?'disabled':''}><option value="">Sin mesa</option>${state.tables.filter(t=>t.active).map(t=>`<option value="${esc(t.id)}" ${state.tableId===t.id?'selected':''}>${esc(t.name)}</option>`).join('')}</select><label class="customer-label">Referencia del pedido</label><input class="customer-input" id="order-customer" maxlength="70" ${state.pendingSubmission?'disabled':''} placeholder="Nombre o mesa (opcional)" value="${esc(state.customer)}"></div>
  <div class="cart-total"><div class="total-row" style="display:flex;justify-content:space-between;align-items:center"><span>Total</span><strong>${mxn(totalCart())}</strong></div><button class="btn checkout-btn" style="width:100%" data-op="checkout" ${state.cart.length&&!state.offline&&!state.pendingSubmission?'':'disabled'}>Confirmar pedido →</button></div></aside></div><div class="quick-order-backdrop ${state.cartOpen?'is-open':''}" data-op="cart-close"></div><button class="quick-order-bar" type="button" data-op="cart-toggle" aria-controls="quick-order-cart" aria-expanded="${state.cartOpen}"><span>🛒 ${state.cart.reduce((n,l)=>n+l.quantity,0)}</span><strong>${mxn(totalCart())} · Ver carrito ↑</strong></button>`}
 function cashShift(){const s=state.shift;return `<div class="cash-shift-banner ${!s||s.closed_at?'closed':''}"><span class="cash-shift-avatar">▣</span><div class="cash-shift-details"><span class="cash-eyebrow">TURNO DE CAJA</span><strong>${s&&!s.closed_at?'Turno abierto':'No hay turno activo'}</strong><small>${s&&!s.closed_at?'Efectivo inicial: '+mxn(s.opening_cents):'Abre un turno para registrar cobros.'}</small></div><div class="cash-shift-balance"><span>Esperado ${s&&!s.closed_at?'ahora':'en caja'}</span><strong>${mxn(s&&!s.closed_at?s.expected_cents:0)}</strong></div>${s&&!s.closed_at?`<button class="btn btn-light" data-op="close-shift">Cerrar caja</button>`:`<button class="btn btn-light" data-op="open-shift">Abrir caja</button>`}</div>`}
+
+async function loadFinance(){
+ if(!state.bid)return;
+ const bid=encodeURIComponent(state.bid);
+ const [summary,settings]=await Promise.all([api('/businesses/'+bid+'/finance/summary'+(state.financeDate?'?day='+encodeURIComponent(state.financeDate):'')),api('/businesses/'+bid+'/finance/settings')]);
+ state.financeSummary=summary;state.financeSettings=settings;
+}
+function financePage(){
+ const r=state.financeSummary;
+ let unresolved=null;
+ try{unresolved=JSON.parse(sessionStorage.getItem('kt-finance-pending-'+state.bid)||'null')}catch{}
+ const pendingAlert=unresolved?.payload?.client_key?'<div class="cloud-alert" role="alert">Hay un movimiento sin respuesta confirmada. No registres otro movimiento hasta comprobarlo. <button class="btn btn-light" data-op="finance-verify">Comprobar movimiento</button></div>':'';
+
+ if(!r)return pageHeader('ADMINISTRACIÓN','Finanzas y análisis','Selecciona actualizar para cargar el resumen.','<button class="btn" data-op="finance-refresh">Actualizar</button>');
+ const viewingPast=r.date!==r.current_date;
+ const historicalNotice=viewingPast?'<div class="cloud-alert" role="status">Estás consultando '+esc(r.date)+'. Para registrar una nueva venta o gasto, selecciona el día de hoy ('+esc(r.current_date)+'). Los registros no se pueden introducir con fecha anterior.</div>':'';
+ const tile=(label,value,note='')=>'<div class="card cloud-stat"><span>'+esc(label)+'</span><strong>'+mxn(value)+'</strong><small>'+esc(note)+'</small></div>';
+ const top=(r.top_products||[]).map(p=>'<tr><td>'+esc(p.name)+'</td><td>'+p.quantity+'</td><td>'+mxn(p.sales_cents)+'</td></tr>').join('');
+ const least=(r.least_products||[]).map(p=>'<tr><td>'+esc(p.name)+'</td><td>'+p.quantity+'</td></tr>').join('');
+ const shifts=r.cash_reconciliations||[];
+ const cashRows=shifts.map((sh,i)=>'<tr><td>'+esc('Turno '+(shifts.length-i))+'<small style="display:block">'+esc(sh.opened_at||'')+'</small></td><td>'+mxn(sh.opening_cents)+'</td><td>'+mxn(sh.expected_cents)+'</td><td>'+(sh.counted_cents===null?'Pendiente':mxn(sh.counted_cents))+'</td><td>'+(sh.difference_cents===null?'—':mxn(sh.difference_cents))+'</td></tr>').join('');
+ const cashPanel=shifts.length?'<section class="card cloud-pane" style="margin-top:18px"><h2>Conciliación de caja · '+esc(r.date)+'</h2><p class="cloud-head-note">Cada turno se presenta por separado. Los importes esperados incluyen entradas, salidas y propinas en efectivo, y corresponden al turno completo.</p><div class="table-wrap"><table class="cloud-table"><thead><tr><th>Turno</th><th>Fondo</th><th>Esperado</th><th>Contado</th><th>Diferencia</th></tr></thead><tbody>'+cashRows+'</tbody></table></div></section>':'';
+ const methodNames={cash:'Efectivo',card:'Tarjeta',transfer:'Transferencia'};
+ const byMethod=(r.by_method||[]).map(m=>'<tr><td>'+esc(methodNames[m.method]||m.method)+'</td><td>'+mxn(m.gross_cents)+'</td><td>'+mxn(m.refunded_cents)+'</td><td>'+mxn(m.net_cents)+'</td><td>'+mxn(m.expenses_cents)+'</td></tr>').join('');
+ const most=Math.max(1,...(r.top_products||[]).map(p=>p.quantity));
+ const bars=(r.top_products||[]).slice(0,6).map(p=>'<div style="display:grid;grid-template-columns:minmax(90px,1fr) 2fr auto;align-items:center;gap:12px;margin:12px 0;font-size:13px"><span>'+esc(p.name)+'</span><div role="img" aria-label="'+esc(p.quantity+' unidades de '+p.name)+'" style="height:12px;border-radius:20px;overflow:hidden;background:rgba(99,130,115,.15)"><div style="height:100%;width:'+Math.max(2,Math.round(p.quantity/most*100))+'%;border-radius:20px;background:linear-gradient(90deg,#27ac8e,#70d3bc)"></div></div><strong>'+p.quantity+'</strong></div>').join('');
+
+ return pageHeader('ADMINISTRACIÓN','Finanzas y análisis','Análisis del '+esc(r.date)+' · MXN','<label style="display:flex;align-items:center;gap:7px">Fecha <input id="kt-finance-date" type="date" value="'+esc(r.date)+'" class="field"></label><button class="btn btn-light" data-op="finance-refresh">↻ Actualizar</button>')+
+ pendingAlert+historicalNotice+'<div class="cloud-grid cloud-stats">'+tile('Ventas cobradas',r.gross_cents,'Incluye ventas rápidas')+
+ tile('Devoluciones',r.refunded_cents)+tile('Ventas netas',r.net_sales_cents)+
+ tile('Gastos anotados',r.expenses_cents)+tile('Flujo tras gastos',r.cashflow_after_expenses_cents,'No equivale a utilidad')+
+ tile('Ventas rápidas',r.manual_sales_cents,'Sin desglose de productos')+tile('Propinas netas',r.net_tips_cents,'Separadas de los ingresos por ventas')+'</div>'+
+ '<div class="two-cols cloud-cash-panel"><section class="card cloud-pane"><h2>Movimiento rápido</h2><p class="cloud-head-note">Registra importes sin agregar todos los productos al catálogo. Debe existir un turno abierto.</p>'+
+ '<form id="kt-finance-entry" class="cloud-form"><label>Operación<select name="kind" class="field"><option value="sale">Venta rápida</option><option value="expense">Gasto rápido</option></select></label>'+
+ '<label>Importe en MXN<input required name="amount" type="number" min=".01" step=".01" class="field" placeholder="250.00"></label>'+
+ '<label>Concepto<input required name="concept" minlength="3" maxlength="120" class="field" placeholder="Venta general"></label>'+
+ '<label>Método<select name="method" class="field"><option value="cash">Efectivo</option><option value="card">Tarjeta</option><option value="transfer">Transferencia</option></select></label>'+
+ '<button class="btn" type="submit" '+(!state.shift||state.shift.closed_at||viewingPast?'disabled':'')+'>Registrar movimiento</button></form>'+
+ (!state.shift||state.shift.closed_at?'<p class="cloud-alert">Abre un turno en Caja antes de registrar.</p>':'')+'</section>'+
+ '<section class="card cloud-pane"><h2>Modalidad de cobro</h2><p class="cloud-head-note">Los clientes con mesa identificada pueden elegir cuándo pagar cuando activas el modo flexible. Los pedidos para llevar se pagan antes; el personal autoriza la preparación posterior.</p>'+
+ '<form class="cloud-form" id="kt-finance-settings"><label>Cuándo cobrar<select class="field" name="payment_mode">'+
+ [['before','Antes de preparar'],['after','Después del consumo'],['flexible','A elección del cliente']].map(([id,label])=>'<option value="'+id+'" '+(state.financeSettings?.payment_mode===id?'selected':'')+'>'+label+'</option>').join('')+
+ '</select></label><button class="btn" type="submit">Guardar preferencia</button></form>'+
+ '<h3 style="margin-top:22px">Productos menos vendidos</h3><div class="table-wrap"><table class="cloud-table"><thead><tr><th>Producto</th><th>Unidades</th></tr></thead><tbody>'+least+'</tbody></table></div></section></div>'+
+ cashPanel+'<section class="card cloud-pane" style="margin-top:18px"><h2>Detalle por forma de pago</h2><p class="cloud-head-note">Las propinas y sus devoluciones se contabilizan aparte de las ventas, aunque sí se reflejan en el efectivo de Caja.</p><div class="table-wrap"><table class="cloud-table"><thead><tr><th>Método</th><th>Cobros</th><th>Devoluciones</th><th>Neto</th><th>Gastos</th></tr></thead><tbody>'+byMethod+'</tbody></table></div><p class="cloud-head-note">Los importes de tarjeta y transferencia son movimientos registrados, no confirmaciones bancarias hechas por KiosTap.</p></section>'+
+ '<section class="card cloud-pane" style="margin-top:18px"><h2>Productos más vendidos</h2>'+bars+'<div class="table-wrap"><table class="cloud-table"><thead><tr><th>Producto</th><th>Unidades</th><th>Venta</th></tr></thead><tbody>'+top+'</tbody></table></div><p class="cloud-head-note">Clasificación de pedidos cobrados en el día seleccionado, sin ventas rápidas anónimas. Las ventas netas no descuentan costos de inventario.</p></section>';
+}
+
 function cashierPage(){if(!can('owner','cashier','platform'))return pageHeader('CAJA · CONSULTA','Control de caja','Consulta los pedidos sin permisos para realizar cobros.')+'<div class="cloud-card-list">'+state.orders.filter(o=>o.status==='pending').map(o=>orderCard(o,'read')).join('')+'</div>';const pending=state.orders.filter(o=>o.status==='pending');const ready=state.orders.filter(o=>o.status==='ready');return pageHeader('COBRO Y ENTREGA','Control de caja','Puedes enviar a cocina antes del pago desde Servicio y cobros.','<button class="btn btn-light" data-op="refresh">↻ Actualizar</button>')+
  cashShift()+`<div class="cloud-grid cloud-stats"><div class="card cloud-stat"><span>Pedidos sin pagar</span><strong>${pending.length}</strong></div><div class="card cloud-stat"><span>Listos para entregar</span><strong>${ready.length}</strong></div><div class="card cloud-stat"><span>Pedidos del día</span><strong>${state.orders.length}</strong></div></div>
  <div class="two-cols cloud-cash-panel"><section><h2 class="section-title">Pendientes de cobro</h2><div class="cloud-card-list">${pending.map(o=>orderCard(o,'cash')).join('')||blank('✓','Caja al día','No hay órdenes pendientes de pago.')}</div></section><section><h2 class="section-title">Listos para entregar</h2><div class="cloud-card-list">${ready.map(o=>orderCard(o,'pickup')).join('')||blank('🍲','Sin pedidos listos','Cocina aún no ha marcado pedidos listos.')}</div></section></div>`}
@@ -1295,12 +1346,68 @@ function setMenuOpen(open){
  if(state.mobile)drawer?.querySelector('.kt-drawer-close')?.focus({preventScroll:true});
  else if(restoreFocus)toggle?.focus({preventScroll:true});
 }
+
+document.addEventListener('change',async event=>{
+ if(event.target?.id!=='kt-finance-date')return;
+ const date=event.target.value;
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return;
+ state.financeDate=date;
+ try{await loadFinance();if(state.page==='finance')render()}catch(e){notice(errText(e),true)}
+});
+
+document.addEventListener('submit',async event=>{
+ const form=event.target;if(!['kt-finance-entry','kt-finance-settings'].includes(form?.id))return;
+ event.preventDefault();const submit=form.querySelector('[type=submit]');if(submit.disabled)return;
+ submit.disabled=true;let recorded=false;
+ try{
+  const bid=encodeURIComponent(state.bid);
+  if(form.id==='kt-finance-settings'){
+    await api('/businesses/'+bid+'/finance/settings','PUT',{payment_mode:form.elements.payment_mode.value});
+  }else{
+    if(state.financeSummary?.date!==state.financeSummary?.current_date)throw Error('Selecciona el día actual para registrar un movimiento');
+    if(!state.shift||state.shift.closed_at)throw Error('Abre un turno antes de registrar');
+    const amount=Number(form.elements.amount.value);
+    if(!Number.isFinite(amount)||amount<=0||!Number.isSafeInteger(Math.round(amount*100)))throw Error('Importe inválido');
+    const key='kt-finance-pending-'+state.bid;
+    let pending=JSON.parse(sessionStorage.getItem(key)||'null');
+    const payload={amount_cents:Math.round(amount*100),concept:form.elements.concept.value,
+      method:form.elements.method.value,shift_id:state.shift.id};
+    const kind=form.elements.kind.value;
+    if(pending&&(JSON.stringify({...pending.payload,client_key:undefined})!==JSON.stringify(payload)||pending.kind!==kind)){
+      throw Error('Hay una operación anterior sin verificar. Usa Comprobar movimiento antes de cambiar los datos.');
+    }
+    if(!pending){pending={kind,payload:{...payload,client_key:serial()}};sessionStorage.setItem(key,JSON.stringify(pending));}
+    await api('/businesses/'+bid+'/finance/'+kind,'POST',pending.payload);
+    recorded=true;
+    sessionStorage.removeItem(key);
+  }
+  notice(recorded?'Movimiento registrado en el servidor':'Preferencia de pago guardada');
+  try{await refresh(false);await loadFinance();render()}
+  catch(e){notice('El registro se guardó, pero el resumen no se actualizó: '+errText(e),true);submit.disabled=false}
+ }catch(e){notice(errText(e)+' · Verifica antes de volver a registrar.',true);submit.disabled=false;if(form.id==='kt-finance-entry')render()}
+},true);
+
 document.addEventListener('keydown',event=>{
  if(event.key==='Escape'&&state.mobile&&!document.querySelector('#overlay [role="dialog"]')){
   event.preventDefault();setMenuOpen(false);
  }
 });
 async function handler(node){const op=node.dataset.op,id=node.dataset.id;
+ if(op==='finance-refresh'){await loadFinance();render();return;}
+ if(op==='finance-verify'){
+   const key='kt-finance-pending-'+state.bid;
+   let pending;try{pending=JSON.parse(sessionStorage.getItem(key)||'null')}catch{}
+   if(!pending?.payload?.client_key){notice('No hay movimientos pendientes de comprobación');return;}
+   const result=await api('/businesses/'+encodeURIComponent(state.bid)+'/finance/entry/by-client-key/'+encodeURIComponent(pending.payload.client_key));
+   if(result.found){
+     sessionStorage.removeItem(key);
+     notice('Movimiento confirmado en el servidor. No se duplicó.');
+     await loadFinance();render();
+   }else if(window.confirm('El servidor no encontró este movimiento. ¿Descartar el intento anterior? Si continuas, podrás crear uno nuevo.')){
+     sessionStorage.removeItem(key);notice('Intento descartado tras comprobación.');render();
+   }else notice('Se conservó el intento. Puedes reintentarlo con los mismos datos.');
+   return;
+ }
  if(op==='close-modal'||op==='dismiss'){closeModal();return}
  if(op==='auth-toggle'){state.registration=!state.registration;displayAuth();return}
  if(op==='auth-password-toggle'){
@@ -1488,7 +1595,7 @@ document.addEventListener('change',e=>{const input=e.target;
  }
  if(input.id==='order-table'){ensureNoPending();state.tableId=input.value;state.orderKey=null;draftSave();return;}if(input.hasAttribute('data-extra')){if(input.checked)state.extraIds.add(input.dataset.extra);else state.extraIds.delete(input.dataset.extra);state.note=$('#cloud-note')?.value||'';render();return}});
 document.addEventListener('input',e=>{const input=e.target;if(state.modal==='menu-import'&&input.matches('#menu-import-form textarea[name="text"]')){const upload=document.querySelector('#menu-import-form input[name="file"]');if(upload&&input.value.trim())upload.value='';menuImportPreview=null;const preview=document.getElementById('menu-import-preview');if(preview)preview.textContent='';return;}if(state.modal==='product'&&input.closest('#cloud-form'))saveProductDraft(input.closest('#cloud-form'));if(input.id==='cloud-note'){state.note=input.value;return}if(input.id==='order-customer'){if(state.pendingSubmission)return;state.customer=input.value.slice(0,70);state.orderKey=null;draftSave();return}if(input.id==='product-search'){state.search=input.value;refreshOrderCatalog();return}if(input.id==='order-search'){state.search=input.value;const start=input.selectionStart;render();const n=$('#'+input.id);n?.focus();try{n?.setSelectionRange(start,start)}catch{}return}if(input.matches('[data-cash-input]')){const o=state.orders.find(x=>x.id===input.dataset.cashInput);const label=$('#change-'+CSS.escape(input.dataset.cashInput));if(o&&label){const paid=pesos(input.value);label.textContent=Number.isFinite(paid)?'Cambio: '+mxn(Math.max(0,paid-o.total_cents)):'Importe no válido';}}});
-document.addEventListener('submit',async e=>{e.preventDefault();if(state.locked){notice('La operación anterior todavía se está procesando. No repitas el cobro.',true);return;}state.locked=true;const form=e.target;try{if(form.id==='login-form')await login(form);else if(form.id==='module-redeem-form'){if(!can('owner','platform'))throw Error('Solo el propietario puede activar licencias');const input=form.elements.code;const code=String(input.value).trim();const legacy=code.toUpperCase().startsWith('KT-FP-');const r=legacy?await api('/flowpass/businesses/'+encodeURIComponent(state.bid)+'/redeem-code','POST',{code}):await api('/businesses/'+encodeURIComponent(state.bid)+'/activate-plan','POST',{code});input.value='';await loadModules();state.page='services';render();await refresh(false);notice(legacy?'FlowPass renovado ('+r.days_added+' días).':'Plan '+r.name+' activado en esta empresa.');}else if(form.id==='menu-import-form')await previewMenuImport(form);else if(form.id==='menu-free-ocr-form')await analyzeFreeMenu(form);else if(form.id==='menu-visual-form')await analyzeVisualMenu(form);else if(form.id==='cloud-form')await saveForm(form);else if(form.id==='brand-form')await saveBrand(form);else if(form.id==='hero-upload-form')await uploadBrandAsset(form,'hero');else if(form.id==='logo-upload-form')await uploadBrandAsset(form,'logo')}catch(error){notice(errText(error),true)}finally{state.locked=false}});
+document.addEventListener('submit',async e=>{if(['kt-finance-entry','kt-finance-settings'].includes(e.target?.id))return;e.preventDefault();if(state.locked){notice('La operación anterior todavía se está procesando. No repitas el cobro.',true);return;}state.locked=true;const form=e.target;try{if(form.id==='login-form')await login(form);else if(form.id==='module-redeem-form'){if(!can('owner','platform'))throw Error('Solo el propietario puede activar licencias');const input=form.elements.code;const code=String(input.value).trim();const legacy=code.toUpperCase().startsWith('KT-FP-');const r=legacy?await api('/flowpass/businesses/'+encodeURIComponent(state.bid)+'/redeem-code','POST',{code}):await api('/businesses/'+encodeURIComponent(state.bid)+'/activate-plan','POST',{code});input.value='';await loadModules();state.page='services';render();await refresh(false);notice(legacy?'FlowPass renovado ('+r.days_added+' días).':'Plan '+r.name+' activado en esta empresa.');}else if(form.id==='menu-import-form')await previewMenuImport(form);else if(form.id==='menu-free-ocr-form')await analyzeFreeMenu(form);else if(form.id==='menu-visual-form')await analyzeVisualMenu(form);else if(form.id==='cloud-form')await saveForm(form);else if(form.id==='brand-form')await saveBrand(form);else if(form.id==='hero-upload-form')await uploadBrandAsset(form,'hero');else if(form.id==='logo-upload-form')await uploadBrandAsset(form,'logo')}catch(error){notice(errText(error),true)}finally{state.locked=false}});
 window.addEventListener('visibilitychange',()=>{if(!document.hidden&&state.token){loadModules().then(()=>refresh(true)).catch(()=>refresh(true));if(!state.connected&&navigator.onLine&&state.modules?.orders?.enabled&&canWatchOrders())connect()}});
 window.addEventListener('beforeunload',()=>{if(state.token&&state.cart.length)draftSave();if(state.modal==='product')saveProductDraft(document.querySelector('#cloud-form'))});
 async function boot(){
