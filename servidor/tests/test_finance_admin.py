@@ -135,6 +135,17 @@ def test_cash_reconciliation_uses_full_shift_events_and_actual_close(tmp_path):
     report=client.get('/api/businesses/biz/finance/summary',params={'day':'2026-11-17'}).json()
     assert report['cash_reconciliation']['shift_id']=='shift1'
     assert report['cash_reconciliation']['difference_cents']==-100
+    with connection() as con:
+        con.execute("INSERT INTO shifts VALUES(?,?,?,?,?,?,?)",
+                    ('shift3','biz','owner',10000,'2026-11-17T21:00:00+00:00','2026-11-17T23:00:00+00:00',10150))
+        con.execute("INSERT INTO cash_events VALUES(?,?,?,?,?,?,?,?,?)",
+                    ('shift3-sale','shift3','biz','owner','sale',200,'Late sale','2026-11-17T22:00:00+00:00',None))
+    multi=client.get('/api/businesses/biz/finance/summary',params={'day':'2026-11-17'}).json()
+    all_shifts={sh['shift_id']:sh for sh in multi['cash_reconciliations']}
+    assert set(all_shifts)=={'shift1','shift3'}
+    assert all_shifts['shift1']['difference_cents']==-100
+    assert all_shifts['shift3']['difference_cents']==-50
+    assert 'shift2' not in all_shifts
 
 def test_tips_are_separate_from_sales_and_cash_expected_includes_tips(tmp_path):
     client,connection=make_client(tmp_path)
