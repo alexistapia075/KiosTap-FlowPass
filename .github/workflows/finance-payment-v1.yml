@@ -1,0 +1,53 @@
+name: Finance and flexible QR regression
+on:
+  pull_request:
+    paths:
+      - 'servidor/finance_admin.py'
+      - 'servidor/server.py'
+      - 'servidor/reliability_core.py'
+      - 'servidor/web/pedido.html'
+      - 'servidor/web/premium_online.js'
+      - 'servidor/tests/test_finance_admin.py'
+      - 'servidor/tests/test_payment_timing_qr.py'
+      - 'servidor/tests/test_payment_timing_fingerprint.py'
+      - '.github/workflows/finance-payment-v1.yml'
+jobs:
+  finance-qr:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install test dependencies
+        run: python -m pip install -r servidor/requirements-test.txt
+      - name: Python syntax
+        run: python -m compileall -q servidor/finance_admin.py servidor/server.py servidor/reliability_core.py
+      - name: Financial ledger and fingerprint tests
+        working-directory: servidor
+        env:
+          MESA_PRODUCTION: '0'
+          MESA_ENABLE_DAILY_BACKUPS: '0'
+        run: python -m pytest -q tests/test_finance_admin.py tests/test_payment_timing_fingerprint.py
+      - name: End-to-end QR payment modes in isolated database
+        working-directory: servidor
+        env:
+          MESA_PRODUCTION: '0'
+          MESA_ENABLE_DAILY_BACKUPS: '0'
+        run: python -m pytest -q tests/test_payment_timing_qr.py tests/test_operational_readiness_v52.py
+      - name: Browser JS syntax
+        run: |
+          node --check servidor/web/premium_online.js
+          python - <<'PY'
+          from pathlib import Path
+          html=Path('servidor/web/pedido.html').read_text()
+          start=html.index('<script>')+len('<script>')
+          end=html.index('</script>',start)
+          Path('/tmp/kiostap-qr-payment.js').write_text(html[start:end])
+          PY
+          node --check /tmp/kiostap-qr-payment.js
