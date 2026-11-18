@@ -777,6 +777,10 @@ async function loadFinance(){
 }
 function financePage(){
  const r=state.financeSummary;
+ let unresolved=null;
+ try{unresolved=JSON.parse(sessionStorage.getItem('kt-finance-pending-'+state.bid)||'null')}catch{}
+ const pendingAlert=unresolved?.payload?.client_key?'<div class="cloud-alert" role="alert">Hay un movimiento sin respuesta confirmada. No registres otro movimiento hasta comprobarlo. <button class="btn btn-light" data-op="finance-verify">Comprobar movimiento</button></div>':'';
+
  if(!r)return pageHeader('ADMINISTRACIÓN','Finanzas y análisis','Selecciona actualizar para cargar el resumen.','<button class="btn" data-op="finance-refresh">Actualizar</button>');
  const tile=(label,value,note='')=>'<div class="card cloud-stat"><span>'+esc(label)+'</span><strong>'+mxn(value)+'</strong><small>'+esc(note)+'</small></div>';
  const top=(r.top_products||[]).map(p=>'<tr><td>'+esc(p.name)+'</td><td>'+p.quantity+'</td><td>'+mxn(p.sales_cents)+'</td></tr>').join('');
@@ -785,7 +789,7 @@ function financePage(){
  const bars=(r.top_products||[]).slice(0,6).map(p=>'<div style="display:grid;grid-template-columns:minmax(90px,1fr) 2fr auto;align-items:center;gap:12px;margin:12px 0;font-size:13px"><span>'+esc(p.name)+'</span><div role="img" aria-label="'+esc(p.quantity+' unidades de '+p.name)+'" style="height:12px;border-radius:20px;overflow:hidden;background:rgba(99,130,115,.15)"><div style="height:100%;width:'+Math.max(2,Math.round(p.quantity/most*100))+'%;border-radius:20px;background:linear-gradient(90deg,#27ac8e,#70d3bc)"></div></div><strong>'+p.quantity+'</strong></div>').join('');
 
  return pageHeader('ADMINISTRACIÓN','Finanzas y análisis','Análisis del '+esc(r.date)+' · MXN','<label style="display:flex;align-items:center;gap:7px">Fecha <input id="kt-finance-date" type="date" value="'+esc(r.date)+'" class="field" max="'+new Date().toLocaleDateString('en-CA')+'"></label><button class="btn btn-light" data-op="finance-refresh">↻ Actualizar</button>')+
- '<div class="cloud-grid cloud-stats">'+tile('Ventas cobradas',r.gross_cents,'Incluye ventas rápidas')+
+ pendingAlert+'<div class="cloud-grid cloud-stats">'+tile('Ventas cobradas',r.gross_cents,'Incluye ventas rápidas')+
  tile('Devoluciones',r.refunded_cents)+tile('Ventas netas',r.net_sales_cents)+
  tile('Gastos anotados',r.expenses_cents)+tile('Flujo tras gastos',r.cashflow_after_expenses_cents,'No equivale a utilidad')+
  tile('Ventas rápidas',r.manual_sales_cents,'Sin desglose de productos')+'</div>'+
@@ -801,7 +805,7 @@ function financePage(){
  [['before','Antes de preparar'],['after','Después del consumo'],['flexible','A elección del cliente']].map(([id,label])=>'<option value="'+id+'" '+(state.financeSettings?.payment_mode===id?'selected':'')+'>'+label+'</option>').join('')+
  '</select></label><button class="btn" type="submit">Guardar preferencia</button></form>'+
  '<h3 style="margin-top:22px">Productos menos vendidos</h3><div class="table-wrap"><table class="cloud-table"><thead><tr><th>Producto</th><th>Unidades</th></tr></thead><tbody>'+least+'</tbody></table></div></section></div>'+
- '<section class="card cloud-pane" style="margin-top:18px"><h2>Productos más vendidos</h2>'+bars+'<div class="table-wrap"><table class="cloud-table"><thead><tr><th>Producto</th><th>Unidades</th><th>Venta</th></tr></thead><tbody>'+top+'</tbody></table></div><p class="cloud-head-note">Clasificación de pedidos cobrados de hoy, sin ventas rápidas anónimas. Las ventas netas no descuentan costos de inventario.</p></section>';
+ '<section class="card cloud-pane" style="margin-top:18px"><h2>Productos más vendidos</h2>'+bars+'<div class="table-wrap"><table class="cloud-table"><thead><tr><th>Producto</th><th>Unidades</th><th>Venta</th></tr></thead><tbody>'+top+'</tbody></table></div><p class="cloud-head-note">Clasificación de pedidos cobrados en el día seleccionado, sin ventas rápidas anónimas. Las ventas netas no descuentan costos de inventario.</p></section>';
 }
 
 function cashierPage(){if(!can('owner','cashier','platform'))return pageHeader('CAJA · CONSULTA','Control de caja','Consulta los pedidos sin permisos para realizar cobros.')+'<div class="cloud-card-list">'+state.orders.filter(o=>o.status==='pending').map(o=>orderCard(o,'read')).join('')+'</div>';const pending=state.orders.filter(o=>o.status==='pending');const ready=state.orders.filter(o=>o.status==='ready');return pageHeader('COBRO Y ENTREGA','Control de caja','Puedes enviar a cocina antes del pago desde Servicio y cobros.','<button class="btn btn-light" data-op="refresh">↻ Actualizar</button>')+
@@ -1360,9 +1364,10 @@ document.addEventListener('submit',async event=>{
     const payload={amount_cents:Math.round(amount*100),concept:form.elements.concept.value,
       method:form.elements.method.value,shift_id:state.shift.id};
     const kind=form.elements.kind.value;
-    if(!pending||JSON.stringify({...pending.payload,client_key:undefined})!==JSON.stringify(payload)||pending.kind!==kind){
-      pending={kind,payload:{...payload,client_key:serial()}};sessionStorage.setItem(key,JSON.stringify(pending));
+    if(pending&&(JSON.stringify({...pending.payload,client_key:undefined})!==JSON.stringify(payload)||pending.kind!==kind)){
+      throw Error('Hay una operación anterior sin verificar. Usa Comprobar movimiento antes de cambiar los datos.');
     }
+    if(!pending){pending={kind,payload:{...payload,client_key:serial()}};sessionStorage.setItem(key,JSON.stringify(pending));}
     await api('/businesses/'+bid+'/finance/'+kind,'POST',pending.payload);
     recorded=true;
     sessionStorage.removeItem(key);
@@ -1380,6 +1385,20 @@ document.addEventListener('keydown',event=>{
 });
 async function handler(node){const op=node.dataset.op,id=node.dataset.id;
  if(op==='finance-refresh'){await loadFinance();render();return;}
+ if(op==='finance-verify'){
+   const key='kt-finance-pending-'+state.bid;
+   let pending;try{pending=JSON.parse(sessionStorage.getItem(key)||'null')}catch{}
+   if(!pending?.payload?.client_key){notice('No hay movimientos pendientes de comprobación');return;}
+   const result=await api('/businesses/'+encodeURIComponent(state.bid)+'/finance/entry/by-client-key/'+encodeURIComponent(pending.payload.client_key));
+   if(result.found){
+     sessionStorage.removeItem(key);
+     notice('Movimiento confirmado en el servidor. No se duplicó.');
+     await loadFinance();render();
+   }else if(window.confirm('El servidor no encontró este movimiento. ¿Descartar el intento anterior? Si continuas, podrás crear uno nuevo.')){
+     sessionStorage.removeItem(key);notice('Intento descartado tras comprobación.');render();
+   }else notice('Se conservó el intento. Puedes reintentarlo con los mismos datos.');
+   return;
+ }
  if(op==='close-modal'||op==='dismiss'){closeModal();return}
  if(op==='auth-toggle'){state.registration=!state.registration;displayAuth();return}
  if(op==='auth-password-toggle'){
