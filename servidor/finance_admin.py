@@ -115,8 +115,10 @@ def attach(app, connection, require_business, audit, now, timezone, secret):
         else:day=datetime.now(timezone).strftime('%Y-%m-%d')
         with connection() as con:
             entries=[dict(r) for r in con.execute('SELECT kind,amount_cents,concept,method,created_at FROM kt_manual_entries WHERE business_id=? ORDER BY created_at DESC LIMIT 30000',(bid,))]
-            payments=[dict(r) for r in con.execute('SELECT amount_cents,created_at FROM restaurant_payments WHERE business_id=?',(bid,))]
-            refunds=[dict(r) for r in con.execute('SELECT amount_cents,created_at FROM restaurant_refunds WHERE business_id=?',(bid,))]
+            payments=[dict(r) for r in con.execute('SELECT order_id,method,amount_cents,created_at FROM restaurant_payments WHERE business_id=?',(bid,))]
+            refunds=[dict(r) for r in con.execute("""SELECT r.amount_cents,r.created_at,p.method FROM restaurant_refunds r
+                JOIN restaurant_payments p ON p.id=r.payment_id AND p.business_id=r.business_id
+                WHERE r.business_id=?""",(bid,))]
             orders=[dict(r) for r in con.execute("""SELECT id,total_cents,paid_at,refunded_at,items
             FROM orders WHERE business_id=? AND paid_at IS NOT NULL AND status IN ('paid','ready','delivered')""",(bid,))]
             paid_ids={r['order_id'] for r in con.execute('SELECT DISTINCT order_id FROM restaurant_payments WHERE business_id=?',(bid,))}
@@ -125,13 +127,26 @@ def attach(app, connection, require_business, audit, now, timezone, secret):
         selected=[r for r in entries if local_day(r['created_at'])==day]
         manual_sales=sum(x['amount_cents'] for x in selected if x['kind']=='sale')
         expenses=sum(x['amount_cents'] for x in selected if x['kind']=='expense')
-        gross=manual_sales
-        returned=0
+        methods={name:{'method':name,'gross_cents':0,'refunded_cents':0,'expenses_cents':0}
+                 for name in ('cash','card','transfer')}
+        for entry in selected:
+            target=methods[entry['method']]
+            target['gross_cents' if entry['kind']=='sale' else 'expenses_cents']+=entry['amount_cents']
         for o in orders:
-            if o['id'] not in paid_ids and local_day(o['paid_at'])==day:gross+=o['total_cents']
-            if o['refunded_at'] and o['id'] not in paid_ids and local_day(o['refunded_at'])==day:returned+=o['total_cents']
-        gross+=sum(r['amount_cents'] for r in payments if local_day(r['created_at'])==day)
-        returned+=sum(r['amount_cents'] for r in refunds if local_day(r['created_at'])==day)
+            if o['id'] not in paid_ids and local_day(o['paid_at'])==day:
+                methods['cash']['gross_cents']+=o['total_cents']
+            if o['refunded_at'] and o['id'] not in paid_ids and local_day(o['refunded_at'])==day:
+                methods['cash']['refunded_cents']+=o['total_cents']
+        for payment in payments:
+            if local_day(payment['created_at'])==day:
+                methods[payment['method']]['gross_cents']+=payment['amount_cents']
+        for refund in refunds:
+            if local_day(refund['created_at'])==day:
+                methods[refund['method']]['refunded_cents']+=refund['amount_cents']
+        for item in methods.values():
+            item['net_cents']=item['gross_cents']-item['refunded_cents']
+        gross=sum(m['gross_cents'] for m in methods.values())
+        returned=sum(m['refunded_cents'] for m in methods.values())
         product_totals={}
         for o in orders:
             if o['refunded_at'] and local_day(o['refunded_at'])<=day:continue
@@ -145,6 +160,7 @@ def attach(app, connection, require_business, audit, now, timezone, secret):
         unseen=[{'name':r['name'],'quantity':0,'sales_cents':0} for r in products if r['name'] not in product_totals]
         return {'date':day,'gross_cents':gross,'refunded_cents':returned,'net_sales_cents':gross-returned,
           'manual_sales_cents':manual_sales,'expenses_cents':expenses,
+          'by_method':list(methods.values()),
           'cashflow_after_expenses_cents':gross-returned-expenses,
           'profit_is_estimate':True,'profit_cents':None,
           'top_products':ranked[:10],'least_products':sorted(ranked+unseen,key=lambda p:(p['quantity'],p['name']))[:10],
