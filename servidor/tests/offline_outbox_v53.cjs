@@ -14,7 +14,7 @@ assert(server.includes("@app.get('/offline_store_v53.js')"),'IDB module must hav
 assert(page.includes('/offline_store_v53.js?v=53')&&page.includes('/offline.js?v=53'),'Offline page scripts missing/cache stale');
 assert(page.includes('id="queue-order"')&&page.includes('id="offline-queue"'),'Local order queue UI missing');
 assert(read('premium_online.html').includes('/offline_store_v53.js?v=53'),'Operator must load shared local storage');
-assert(read('premium_online.html').includes('/premium_online.js?v=53-offline'),'Operator controller must be cache-busted');
+assert(/\/premium_online\.js\?v=(?:53-offline|54-reliability)/.test(read('premium_online.html')),'Operator controller must be cache-busted');
 assert(sw.includes('kiostap-static-v053-offline')&&sw.includes("'/sin-conexion'")&&sw.includes("'/offline_store_v53.js'"),'Service worker should precache offline entry point');
 assert(sw.includes("e.request.method!=='GET'"),'Service worker must not cache POST, PUT or DELETE');
 assert(!sw.includes('/api/'),'Service worker must not cache business/guest APIs');
