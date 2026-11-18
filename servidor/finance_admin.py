@@ -129,8 +129,10 @@ def attach(app, connection, require_business, audit, now, timezone, secret):
             # different shifts into a fabricated single cash count.
             selected_shifts=[sh for sh in shifts if
                 local_day(sh['opened_at'])==day or (sh['closed_at'] and local_day(sh['closed_at'])==day)]
+            shift_ids=[sh['id'] for sh in selected_shifts]
             selected_events=[dict(r) for r in con.execute(
-                'SELECT shift_id,kind,amount_cents FROM cash_events WHERE business_id=?',(bid,))] if selected_shifts else []
+                'SELECT shift_id,kind,amount_cents FROM cash_events WHERE business_id=? AND shift_id IN ('+
+                ','.join('?' for _ in shift_ids)+')',(bid,*shift_ids))] if shift_ids else []
 
         selected=[r for r in entries if local_day(r['created_at'])==day]
         manual_sales=sum(x['amount_cents'] for x in selected if x['kind']=='sale')
@@ -159,11 +161,13 @@ def attach(app, connection, require_business, audit, now, timezone, secret):
         returned=sum(m['refunded_cents'] for m in methods.values())
         tips=sum(m['tips_cents'] for m in methods.values())
         tip_returns=sum(m['refunded_tips_cents'] for m in methods.values())
+        shift_movements={}
+        for ev in selected_events:
+            shift_movements[ev['shift_id']]=shift_movements.get(ev['shift_id'],0)+(
+                ev['amount_cents'] if ev['kind'] in ('sale','in') else -ev['amount_cents'])
         cash_reconciliations=[]
         for sh in selected_shifts:
-            expected=sh['opening_cents']+sum(
-                ev['amount_cents'] if ev['kind'] in ('sale','in') else -ev['amount_cents']
-                for ev in selected_events if ev['shift_id']==sh['id'])
+            expected=sh['opening_cents']+shift_movements.get(sh['id'],0)
             cash_reconciliations.append({'shift_id':sh['id'],
                 'opened_at':sh['opened_at'],'closed_at':sh['closed_at'],
                 'opening_cents':sh['opening_cents'],'expected_cents':expected,
