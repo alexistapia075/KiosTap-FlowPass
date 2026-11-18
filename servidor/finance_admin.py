@@ -123,10 +123,13 @@ def attach(app, connection, require_business, audit, now, timezone, secret):
             FROM orders WHERE business_id=? AND paid_at IS NOT NULL AND status IN ('paid','ready','delivered')""",(bid,))]
             paid_ids={r['order_id'] for r in con.execute('SELECT DISTINCT order_id FROM restaurant_payments WHERE business_id=?',(bid,))}
             products=[dict(r) for r in con.execute('SELECT name FROM products WHERE business_id=?',(bid,))]
-            last_shift=con.execute('SELECT id,opening_cents,opened_at,closed_at,closing_cents FROM shifts WHERE business_id=? ORDER BY opened_at DESC LIMIT 1',(bid,)).fetchone()
+            shifts=con.execute('SELECT id,opening_cents,opened_at,closed_at,closing_cents FROM shifts WHERE business_id=? ORDER BY opened_at DESC',(bid,)).fetchall()
+            local_day=lambda stamp:datetime.fromisoformat(stamp).astimezone(timezone).strftime('%Y-%m-%d')
+            # A historical report must never show a later shift as the selected day's cash.
+            last_shift=next((sh for sh in shifts if
+                local_day(sh['opened_at'])==day or (sh['closed_at'] and local_day(sh['closed_at'])==day)),None)
             shift_events=[dict(r) for r in con.execute('SELECT kind,amount_cents FROM cash_events WHERE business_id=? AND shift_id=?',(bid,last_shift['id']))] if last_shift else []
 
-        local_day=lambda stamp:datetime.fromisoformat(stamp).astimezone(timezone).strftime('%Y-%m-%d')
         selected=[r for r in entries if local_day(r['created_at'])==day]
         manual_sales=sum(x['amount_cents'] for x in selected if x['kind']=='sale')
         expenses=sum(x['amount_cents'] for x in selected if x['kind']=='expense')
