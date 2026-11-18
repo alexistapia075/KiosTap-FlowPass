@@ -1217,7 +1217,11 @@ async function guardOfflineDraftDuplicate(){
  const ctx={userId:state.me.user.id,bid:state.bid};
  let rows;
  try{rows=await window.KiosTapOfflineStore.list(ctx)}
- catch(error){throw Error('No se pudieron revisar los pedidos offline de este dispositivo. Abre Pedidos offline y revisa el almacenamiento antes de confirmar.')}
+ catch(error){
+  if(!window.confirm('No es posible consultar los pedidos offline guardados en este dispositivo. Si hubo una orden local sin sincronizar, podrías duplicarla. ¿Continuar con un pedido NUEVO después de revisar manualmente?'))
+   throw Error('Pedido cancelado: primero revisa los pedidos offline de este dispositivo.');
+  return;
+ }
  const current=JSON.stringify([state.mode,state.mode==='here'?(state.tableId||null):null,
   state.customer||'',totalCart(),
   state.cart.map(x=>[x.product_id,x.quantity,(x.extra_ids||[]).join('|'),x.note||''])]);
@@ -1232,7 +1236,9 @@ async function checkout(){
  if(!state.cart.length)throw Error('Agrega productos');
  if(state.offline)throw Error('No hay conexión. Conservaremos el carrito.');
  if(state.pendingSubmission)throw Error('Primero verifica tu envío pendiente.');
+ const startingBid=state.bid,startingUser=state.me?.user?.id;
  await guardOfflineDraftDuplicate();
+ if(state.bid!==startingBid||state.me?.user?.id!==startingUser)throw Error('Cambió el negocio o el usuario mientras se verificaban los pedidos offline. Vuelve a revisar tu carrito.');
  if(!state.orderKey)state.orderKey=serial();
  const payload={client_key:state.orderKey,
   lines:state.cart.map(x=>({product_id:x.product_id,quantity:x.quantity,extra_ids:x.extra_ids,note:x.note})),
