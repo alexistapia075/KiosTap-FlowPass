@@ -1338,7 +1338,7 @@ function setMenuOpen(open){
 document.addEventListener('submit',async event=>{
  const form=event.target;if(!['kt-finance-entry','kt-finance-settings'].includes(form?.id))return;
  event.preventDefault();const submit=form.querySelector('[type=submit]');if(submit.disabled)return;
- submit.disabled=true;
+ submit.disabled=true;let recorded=false;
  try{
   const bid=encodeURIComponent(state.bid);
   if(form.id==='kt-finance-settings'){
@@ -1356,9 +1356,12 @@ document.addEventListener('submit',async event=>{
       pending={kind,payload:{...payload,client_key:serial()}};sessionStorage.setItem(key,JSON.stringify(pending));
     }
     await api('/businesses/'+bid+'/finance/'+kind,'POST',pending.payload);
+    recorded=true;
     sessionStorage.removeItem(key);
   }
-  await refresh(false);await loadFinance();render();notice('Movimiento guardado correctamente');
+  notice(recorded?'Movimiento registrado en el servidor':'Preferencia de pago guardada');
+  try{await refresh(false);await loadFinance();render()}
+  catch(e){notice('El registro se guardó, pero el resumen no se actualizó: '+errText(e),true);submit.disabled=false}
  }catch(e){notice(errText(e)+' · Verifica antes de volver a registrar.',true);submit.disabled=false}
 },true);
 
