@@ -1375,7 +1375,7 @@ document.addEventListener('submit',async event=>{
   notice(recorded?'Movimiento registrado en el servidor':'Preferencia de pago guardada');
   try{await refresh(false);await loadFinance();render()}
   catch(e){notice('El registro se guardó, pero el resumen no se actualizó: '+errText(e),true);submit.disabled=false}
- }catch(e){notice(errText(e)+' · Verifica antes de volver a registrar.',true);submit.disabled=false}
+ }catch(e){notice(errText(e)+' · Verifica antes de volver a registrar.',true);submit.disabled=false;if(form.id==='kt-finance-entry')render()}
 },true);
 
 document.addEventListener('keydown',event=>{
