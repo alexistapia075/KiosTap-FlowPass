@@ -1362,16 +1362,22 @@ def audit_log(req:Request,bid:str):
 def report_data(con,bid):
     # Venta bruta en día del cobro; devolución en día de devolución.
     # Mantiene ambas operaciones auditables, incluidos cierres de caja distintos.
-    rows=con.execute("SELECT id,items,total_cents,paid_at,refunded_at FROM orders WHERE business_id=? AND status IN ('paid','ready','delivered') AND paid_at IS NOT NULL ORDER BY paid_at DESC LIMIT 30000",(bid,)).fetchall()
-    # Group payment-backed orders once, instead of a DB lookup per historical order.
-    payment_backed={r['order_id'] for r in con.execute(
-        'SELECT DISTINCT order_id FROM restaurant_payments WHERE business_id=?',(bid,))}
+    # Process the entire order history incrementally: no silent 30k-row truncation.
+    # EXISTS uses the business/order payment index and avoids materializing a huge
+    # set of payment IDs merely to distinguish legacy from service-managed sales.
+    rows=con.execute("""SELECT o.id,o.items,o.total_cents,o.paid_at,o.refunded_at,
+      EXISTS(SELECT 1 FROM restaurant_payments p
+             WHERE p.business_id=o.business_id AND p.order_id=o.id) AS has_tender
+      FROM orders o WHERE o.business_id=?
+        AND o.status IN ('paid','ready','delivered') AND o.paid_at IS NOT NULL
+      ORDER BY o.paid_at DESC""",(bid,))
     day=defaultdict(int);hour=defaultdict(int);product=defaultdict(lambda:[0,0])
-    gross=0;refunded=0;count=0;refunded_count=0
+    gross=0;refunded=0;count=0;refunded_count=0;gross_order_count=0
     for row in rows:
+        gross_order_count+=1
         sold_at=datetime.fromisoformat(row['paid_at']).astimezone(BUSINESS_TIMEZONE)
         value=row['total_cents']
-        recorded=row['id'] in payment_backed
+        recorded=bool(row['has_tender'])
         if not recorded:
             gross+=value
             day[sold_at.strftime('%Y-%m-%d')]+=value
@@ -1408,7 +1414,7 @@ def report_data(con,bid):
         day[at.strftime('%Y-%m-%d')]+=value;hour[at.strftime('%Y-%m-%dT%H')]+=value
     net=gross-refunded
     return {'total_cents':net,'net_cents':net,'gross_cents':gross,'refunded_cents':refunded,
-            'count':count,'gross_count':len(rows),'refunded_count':refunded_count,'manual_sales_count':len(manual_sales),
+            'count':count,'gross_count':gross_order_count,'refunded_count':refunded_count,'manual_sales_count':len(manual_sales),
             'by_day':dict(sorted(day.items())), 'by_hour':dict(sorted(hour.items())),
             'by_product':[{'name':k,'quantity':v[0],'sales_cents':v[1]} for k,v in sorted(product.items(),key=lambda x:-x[1][1])]}
 
