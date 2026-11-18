@@ -421,6 +421,11 @@ class OrderData(BaseModel):
     expected_revision:int|None=Field(default=None,ge=0)
     status:str=Field(pattern='^(paid|ready|delivered|cancelled)$')
     received_cents:int|None=Field(default=None,ge=0,le=100000000)
+)
+class ChangeStatus(BaseModel):
+    expected_revision:int|None=Field(default=None,ge=0)
+    status:str=Field(pattern='^(paid|ready|delivered|cancelled)$')
+    received_cents:int|None=Field(default=None,ge=0,le=100000000)
 class FullCashRefund(BaseModel):
     reason:str=Field(min_length=8,max_length=200)
 class StaffData(BaseModel):
