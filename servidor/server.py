@@ -1363,22 +1363,29 @@ def report_data(con,bid):
     # Venta bruta en día del cobro; devolución en día de devolución.
     # Mantiene ambas operaciones auditables, incluidos cierres de caja distintos.
     rows=con.execute("SELECT id,items,total_cents,paid_at,refunded_at FROM orders WHERE business_id=? AND status IN ('paid','ready','delivered') AND paid_at IS NOT NULL ORDER BY paid_at DESC LIMIT 30000",(bid,)).fetchall()
+    # Group payment-backed orders once, instead of a DB lookup per historical order.
+    payment_backed={r['order_id'] for r in con.execute(
+        'SELECT DISTINCT order_id FROM restaurant_payments WHERE business_id=?',(bid,))}
     day=defaultdict(int);hour=defaultdict(int);product=defaultdict(lambda:[0,0])
     gross=0;refunded=0;count=0;refunded_count=0
     for row in rows:
         sold_at=datetime.fromisoformat(row['paid_at']).astimezone(BUSINESS_TIMEZONE)
         value=row['total_cents']
-        recorded=con.execute('SELECT 1 FROM restaurant_payments WHERE business_id=? AND order_id=?',(bid,row['id'])).fetchone()
+        recorded=row['id'] in payment_backed
         if not recorded:
             gross+=value
             day[sold_at.strftime('%Y-%m-%d')]+=value
             hour[sold_at.strftime('%Y-%m-%dT%H')]+=value
         is_refunded=bool(row['refunded_at'])
         if is_refunded:
-            refunded+=value;refunded_count+=1
-            refund_at=datetime.fromisoformat(row['refunded_at']).astimezone(BUSINESS_TIMEZONE)
-            day[refund_at.strftime('%Y-%m-%d')]-=value
-            hour[refund_at.strftime('%Y-%m-%dT%H')]-=value
+            refunded_count+=1
+            # Legacy full refunds and new payment-level refunds are distinct ledgers.
+            # The latter are booked below, so do not subtract both for one order.
+            if not recorded:
+                refunded+=value
+                refund_at=datetime.fromisoformat(row['refunded_at']).astimezone(BUSINESS_TIMEZONE)
+                day[refund_at.strftime('%Y-%m-%d')]-=value
+                hour[refund_at.strftime('%Y-%m-%dT%H')]-=value
         else:
             count+=1
             for item in json.loads(row['items']):
