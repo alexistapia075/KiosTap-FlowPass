@@ -81,3 +81,22 @@ def test_report_cash_finance_consistency():
   run=subprocess.run([sys.executable,'-c',SCENARIO],cwd=ROOT,env=env,
                      capture_output=True,text=True,timeout=120)
   assert run.returncode==0,run.stdout+'\n'+run.stderr
+
+def test_existing_service_cash_and_backup_regressions():
+    """Finances must not break preexisting cashier, refunds, rights or backups."""
+    modules=[
+        'tests/test_service_workflow.py',
+        'tests/test_v010_refunds.py',
+        'tests/test_v010_cash_integrity.py',
+        'tests/test_cash_movements_and_active_orders.py',
+        'tests/test_employee_permissions.py',
+        'tests/test_backup_restore_drill_v54.py',
+    ]
+    env={**os.environ,'MESA_PRODUCTION':'0','MESA_ENABLE_DAILY_BACKUPS':'0'}
+    env.pop('RENDER_SERVICE_ID',None)
+    with tempfile.TemporaryDirectory(prefix='kt-release-compat-') as directory:
+        env['MESA_DATA_DIR']=directory
+        run=subprocess.run([sys.executable,'-m','pytest','-q',*modules],
+                           cwd=ROOT,env=env,capture_output=True,text=True,
+                           timeout=240)
+    assert run.returncode==0,'Existing regression suite failed:\n'+run.stdout+'\n'+run.stderr
