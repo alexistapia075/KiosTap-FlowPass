@@ -27,8 +27,8 @@ def make_client(tmp_path):
         INSERT INTO businesses(id,qr_mode) VALUES('biz','pay_first');
         CREATE TABLE shifts(id TEXT PRIMARY KEY,business_id TEXT,opened_by TEXT,opening_cents INTEGER,opened_at TEXT,closed_at TEXT,closing_cents INTEGER);
         CREATE TABLE cash_events(id TEXT,shift_id TEXT,business_id TEXT,actor_id TEXT,kind TEXT,amount_cents INTEGER,note TEXT,created_at TEXT,order_id TEXT);
-        CREATE TABLE restaurant_payments(id TEXT,order_id TEXT,business_id TEXT,method TEXT,amount_cents INTEGER,created_at TEXT);
-        CREATE TABLE restaurant_refunds(payment_id TEXT,business_id TEXT,amount_cents INTEGER,created_at TEXT);
+        CREATE TABLE restaurant_payments(id TEXT,order_id TEXT,business_id TEXT,method TEXT,amount_cents INTEGER,tip_cents INTEGER DEFAULT 0,created_at TEXT);
+        CREATE TABLE restaurant_refunds(payment_id TEXT,business_id TEXT,amount_cents INTEGER,tip_cents INTEGER DEFAULT 0,created_at TEXT);
         CREATE TABLE orders(id TEXT,business_id TEXT,total_cents INTEGER,paid_at TEXT,refunded_at TEXT,items TEXT,status TEXT);
         CREATE TABLE products(name TEXT,business_id TEXT);
         INSERT INTO shifts VALUES('shift1','biz','owner',20000,'2026-11-17T14:00:00+00:00',NULL,NULL);
@@ -89,9 +89,9 @@ def test_daily_methods_and_partial_payment_do_not_double_count(tmp_path):
                     ('classic','biz',4000,'2026-11-17T12:00:00+00:00',None,'[]','paid'))
         con.execute("INSERT INTO orders VALUES(?,?,?,?,?,?,?)",
                     ('partial','biz',12000,None,None,'[]','pending'))
-        con.execute("INSERT INTO restaurant_payments VALUES(?,?,?,?,?,?)",
+        con.execute("INSERT INTO restaurant_payments(id,order_id,business_id,method,amount_cents,created_at) VALUES(?,?,?,?,?,?)",
                     ('payment1','partial','biz','card',3000,'2026-11-17T13:00:00+00:00'))
-        con.execute("INSERT INTO restaurant_refunds VALUES(?,?,?,?)",
+        con.execute("INSERT INTO restaurant_refunds(payment_id,business_id,amount_cents,created_at) VALUES(?,?,?,?)",
                     ('payment1','biz',1000,'2026-11-17T14:00:00+00:00'))
     quick={'amount_cents':2000,'concept':'Venta sin menú','method':'transfer',
            'shift_id':'shift1','client_key':'transfer-key-00001'}
@@ -135,3 +135,29 @@ def test_cash_reconciliation_uses_full_shift_events_and_actual_close(tmp_path):
     report=client.get('/api/businesses/biz/finance/summary',params={'day':'2026-11-17'}).json()
     assert report['cash_reconciliation']['shift_id']=='shift1'
     assert report['cash_reconciliation']['difference_cents']==-100
+
+def test_tips_are_separate_from_sales_and_cash_expected_includes_tips(tmp_path):
+    client,connection=make_client(tmp_path)
+    with connection() as con:
+        con.execute("INSERT INTO orders VALUES(?,?,?,?,?,?,?)",
+                    ('tip-order','biz',4000,'2026-11-17T12:00:00+00:00',None,'[]','paid'))
+        con.execute("INSERT INTO restaurant_payments(id,order_id,business_id,method,amount_cents,tip_cents,created_at) VALUES(?,?,?,?,?,?,?)",
+                    ('tip-pay','tip-order','biz','cash',4000,500,'2026-11-17T12:00:00+00:00'))
+        con.execute("INSERT INTO restaurant_refunds(payment_id,business_id,amount_cents,tip_cents,created_at) VALUES(?,?,?,?,?)",
+                    ('tip-pay','biz',1000,200,'2026-11-17T15:00:00+00:00'))
+        con.execute("INSERT INTO cash_events VALUES(?,?,?,?,?,?,?,?,?)",
+                    ('cash-sale','shift1','biz','owner','sale',4000,'sale','2026-11-17T12:00:00+00:00','tip-order'))
+        con.execute("INSERT INTO cash_events VALUES(?,?,?,?,?,?,?,?,?)",
+                    ('cash-tip','shift1','biz','owner','in',500,'tip','2026-11-17T12:00:00+00:00','tip-order'))
+        con.execute("INSERT INTO cash_events VALUES(?,?,?,?,?,?,?,?,?)",
+                    ('cash-refund','shift1','biz','owner','refund',1200,'return','2026-11-17T15:00:00+00:00',None))
+    data=client.get('/api/businesses/biz/finance/summary',params={'day':'2026-11-17'}).json()
+    assert data['gross_cents']==4000
+    assert data['refunded_cents']==1000
+    assert data['net_sales_cents']==3000
+    assert data['tips_cents']==500
+    assert data['refunded_tips_cents']==200
+    assert data['net_tips_cents']==300
+    assert data['cash_reconciliation']['expected_cents']==23300
+    method=next(m for m in data['by_method'] if m['method']=='cash')
+    assert method['tips_cents']==500 and method['refunded_tips_cents']==200
