@@ -126,7 +126,7 @@ def attach(app, connection, require_business, audit, now, timezone, secret):
         product_totals={}
         for o in orders:
             if o['refunded_at'] and local_day(o['refunded_at'])<=day:continue
-            if local_day(o['paid_at'])>day:continue
+            if local_day(o['paid_at'])!=day:continue
             for line in json.loads(o['items']):
                 key=line.get('name','Sin nombre')
                 t=product_totals.setdefault(key,{'name':key,'quantity':0,'sales_cents':0})
@@ -138,6 +138,6 @@ def attach(app, connection, require_business, audit, now, timezone, secret):
           'manual_sales_cents':manual_sales,'expenses_cents':expenses,
           'cashflow_after_expenses_cents':gross-returned-expenses,
           'profit_is_estimate':True,'profit_cents':None,
-          'top_products':ranked[:10],'least_products':sorted(ranked+unseen,key=lambda p:p['quantity'])[:10],
+          'top_products':ranked[:10],'least_products':sorted(ranked+unseen,key=lambda p:(p['quantity'],p['name']))[:10],
           'manual_entries':selected[:100],
           'note':'Flujo de efectivo parcial, no utilidad contable; ventas manuales sin desglose de productos.'}
