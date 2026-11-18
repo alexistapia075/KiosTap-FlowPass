@@ -202,3 +202,28 @@ def test_manual_entries_follow_business_timezone_not_utc_midnight(tmp_path):
     assert on_17['manual_sales_cents']==2500
     assert on_18['manual_sales_cents']==1500
     assert on_17['gross_cents']==2500 and on_18['gross_cents']==1500
+
+def test_deferred_refunds_are_attributed_to_refund_day(tmp_path):
+    client,connection=make_client(tmp_path)
+    with connection() as con:
+        con.execute("INSERT INTO orders VALUES(?,?,?,?,?,?,?)",
+                    ('legacy-next-day','biz',8000,'2026-11-17T12:00:00+00:00',
+                     '2026-11-18T14:00:00+00:00','[]','paid'))
+        con.execute("INSERT INTO orders VALUES(?,?,?,?,?,?,?)",
+                    ('service-next-day','biz',12000,'2026-11-17T12:00:00+00:00',
+                     None,'[]','paid'))
+        con.execute("""INSERT INTO restaurant_payments
+                    (id,order_id,business_id,method,amount_cents,tip_cents,created_at)
+                    VALUES(?,?,?,?,?,?,?)""",
+                    ('refund-tender','service-next-day','biz','card',12000,0,
+                     '2026-11-17T15:00:00+00:00'))
+        con.execute("""INSERT INTO restaurant_refunds
+                    (payment_id,business_id,amount_cents,tip_cents,created_at)
+                    VALUES(?,?,?,?,?)""",
+                    ('refund-tender','biz',4000,0,'2026-11-18T17:00:00+00:00'))
+    prior=client.get('/api/businesses/biz/finance/summary',params={'day':'2026-11-17'}).json()
+    next_day=client.get('/api/businesses/biz/finance/summary',params={'day':'2026-11-18'}).json()
+    assert prior['gross_cents']==20000 and prior['refunded_cents']==0
+    assert next_day['gross_cents']==0 and next_day['refunded_cents']==12000
+    assert next_day['net_sales_cents']==-12000
+    assert next(x for x in next_day['by_method'] if x['method']=='card')['refunded_cents']==4000
