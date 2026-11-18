@@ -782,6 +782,8 @@ function financePage(){
  const pendingAlert=unresolved?.payload?.client_key?'<div class="cloud-alert" role="alert">Hay un movimiento sin respuesta confirmada. No registres otro movimiento hasta comprobarlo. <button class="btn btn-light" data-op="finance-verify">Comprobar movimiento</button></div>':'';
 
  if(!r)return pageHeader('ADMINISTRACIÓN','Finanzas y análisis','Selecciona actualizar para cargar el resumen.','<button class="btn" data-op="finance-refresh">Actualizar</button>');
+ const viewingPast=r.date!==r.current_date;
+ const historicalNotice=viewingPast?'<div class="cloud-alert" role="status">Estás consultando '+esc(r.date)+'. Para registrar una nueva venta o gasto, selecciona el día de hoy ('+esc(r.current_date)+'). Los registros no se pueden introducir con fecha anterior.</div>':'';
  const tile=(label,value,note='')=>'<div class="card cloud-stat"><span>'+esc(label)+'</span><strong>'+mxn(value)+'</strong><small>'+esc(note)+'</small></div>';
  const top=(r.top_products||[]).map(p=>'<tr><td>'+esc(p.name)+'</td><td>'+p.quantity+'</td><td>'+mxn(p.sales_cents)+'</td></tr>').join('');
  const least=(r.least_products||[]).map(p=>'<tr><td>'+esc(p.name)+'</td><td>'+p.quantity+'</td></tr>').join('');
@@ -794,7 +796,7 @@ function financePage(){
  const bars=(r.top_products||[]).slice(0,6).map(p=>'<div style="display:grid;grid-template-columns:minmax(90px,1fr) 2fr auto;align-items:center;gap:12px;margin:12px 0;font-size:13px"><span>'+esc(p.name)+'</span><div role="img" aria-label="'+esc(p.quantity+' unidades de '+p.name)+'" style="height:12px;border-radius:20px;overflow:hidden;background:rgba(99,130,115,.15)"><div style="height:100%;width:'+Math.max(2,Math.round(p.quantity/most*100))+'%;border-radius:20px;background:linear-gradient(90deg,#27ac8e,#70d3bc)"></div></div><strong>'+p.quantity+'</strong></div>').join('');
 
  return pageHeader('ADMINISTRACIÓN','Finanzas y análisis','Análisis del '+esc(r.date)+' · MXN','<label style="display:flex;align-items:center;gap:7px">Fecha <input id="kt-finance-date" type="date" value="'+esc(r.date)+'" class="field"></label><button class="btn btn-light" data-op="finance-refresh">↻ Actualizar</button>')+
- pendingAlert+'<div class="cloud-grid cloud-stats">'+tile('Ventas cobradas',r.gross_cents,'Incluye ventas rápidas')+
+ pendingAlert+historicalNotice+'<div class="cloud-grid cloud-stats">'+tile('Ventas cobradas',r.gross_cents,'Incluye ventas rápidas')+
  tile('Devoluciones',r.refunded_cents)+tile('Ventas netas',r.net_sales_cents)+
  tile('Gastos anotados',r.expenses_cents)+tile('Flujo tras gastos',r.cashflow_after_expenses_cents,'No equivale a utilidad')+
  tile('Ventas rápidas',r.manual_sales_cents,'Sin desglose de productos')+tile('Propinas netas',r.net_tips_cents,'Separadas de los ingresos por ventas')+'</div>'+
@@ -803,7 +805,7 @@ function financePage(){
  '<label>Importe en MXN<input required name="amount" type="number" min=".01" step=".01" class="field" placeholder="250.00"></label>'+
  '<label>Concepto<input required name="concept" minlength="3" maxlength="120" class="field" placeholder="Venta general"></label>'+
  '<label>Método<select name="method" class="field"><option value="cash">Efectivo</option><option value="card">Tarjeta</option><option value="transfer">Transferencia</option></select></label>'+
- '<button class="btn" type="submit" '+(!state.shift||state.shift.closed_at?'disabled':'')+'>Registrar movimiento</button></form>'+
+ '<button class="btn" type="submit" '+(!state.shift||state.shift.closed_at||viewingPast?'disabled':'')+'>Registrar movimiento</button></form>'+
  (!state.shift||state.shift.closed_at?'<p class="cloud-alert">Abre un turno en Caja antes de registrar.</p>':'')+'</section>'+
  '<section class="card cloud-pane"><h2>Modalidad de cobro</h2><p class="cloud-head-note">Los clientes con mesa identificada pueden elegir cuándo pagar cuando activas el modo flexible. Los pedidos para llevar se pagan antes; el personal autoriza la preparación posterior.</p>'+
  '<form class="cloud-form" id="kt-finance-settings"><label>Cuándo cobrar<select class="field" name="payment_mode">'+
@@ -1362,6 +1364,7 @@ document.addEventListener('submit',async event=>{
   if(form.id==='kt-finance-settings'){
     await api('/businesses/'+bid+'/finance/settings','PUT',{payment_mode:form.elements.payment_mode.value});
   }else{
+    if(state.financeSummary?.date!==state.financeSummary?.current_date)throw Error('Selecciona el día actual para registrar un movimiento');
     if(!state.shift||state.shift.closed_at)throw Error('Abre un turno antes de registrar');
     const amount=Number(form.elements.amount.value);
     if(!Number.isFinite(amount)||amount<=0||!Number.isSafeInteger(Math.round(amount*100)))throw Error('Importe inválido');
