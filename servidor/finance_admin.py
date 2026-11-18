@@ -115,8 +115,8 @@ def attach(app, connection, require_business, audit, now, timezone, secret):
         else:day=datetime.now(timezone).strftime('%Y-%m-%d')
         with connection() as con:
             entries=[dict(r) for r in con.execute('SELECT kind,amount_cents,concept,method,created_at FROM kt_manual_entries WHERE business_id=? ORDER BY created_at DESC LIMIT 30000',(bid,))]
-            payments=[dict(r) for r in con.execute('SELECT order_id,method,amount_cents,created_at FROM restaurant_payments WHERE business_id=?',(bid,))]
-            refunds=[dict(r) for r in con.execute("""SELECT r.amount_cents,r.created_at,p.method FROM restaurant_refunds r
+            payments=[dict(r) for r in con.execute('SELECT order_id,method,amount_cents,tip_cents,created_at FROM restaurant_payments WHERE business_id=?',(bid,))]
+            refunds=[dict(r) for r in con.execute("""SELECT r.amount_cents,r.tip_cents,r.created_at,p.method FROM restaurant_refunds r
                 JOIN restaurant_payments p ON p.id=r.payment_id AND p.business_id=r.business_id
                 WHERE r.business_id=?""",(bid,))]
             orders=[dict(r) for r in con.execute("""SELECT id,total_cents,paid_at,refunded_at,items
@@ -133,7 +133,7 @@ def attach(app, connection, require_business, audit, now, timezone, secret):
         selected=[r for r in entries if local_day(r['created_at'])==day]
         manual_sales=sum(x['amount_cents'] for x in selected if x['kind']=='sale')
         expenses=sum(x['amount_cents'] for x in selected if x['kind']=='expense')
-        methods={name:{'method':name,'gross_cents':0,'refunded_cents':0,'expenses_cents':0}
+        methods={name:{'method':name,'gross_cents':0,'refunded_cents':0,'expenses_cents':0,'tips_cents':0,'refunded_tips_cents':0}
                  for name in ('cash','card','transfer')}
         for entry in selected:
             target=methods[entry['method']]
@@ -146,13 +146,17 @@ def attach(app, connection, require_business, audit, now, timezone, secret):
         for payment in payments:
             if local_day(payment['created_at'])==day:
                 methods[payment['method']]['gross_cents']+=payment['amount_cents']
+                methods[payment['method']]['tips_cents']+=payment['tip_cents']
         for refund in refunds:
             if local_day(refund['created_at'])==day:
                 methods[refund['method']]['refunded_cents']+=refund['amount_cents']
+                methods[refund['method']]['refunded_tips_cents']+=refund['tip_cents']
         for item in methods.values():
             item['net_cents']=item['gross_cents']-item['refunded_cents']
         gross=sum(m['gross_cents'] for m in methods.values())
         returned=sum(m['refunded_cents'] for m in methods.values())
+        tips=sum(m['tips_cents'] for m in methods.values())
+        tip_returns=sum(m['refunded_tips_cents'] for m in methods.values())
         cash_reconciliation=None
         if last_shift:
             expected=last_shift['opening_cents']+sum(
@@ -177,9 +181,10 @@ def attach(app, connection, require_business, audit, now, timezone, secret):
         return {'date':day,'gross_cents':gross,'refunded_cents':returned,'net_sales_cents':gross-returned,
           'manual_sales_cents':manual_sales,'expenses_cents':expenses,
           'by_method':list(methods.values()),
+          'tips_cents':tips,'refunded_tips_cents':tip_returns,'net_tips_cents':tips-tip_returns,
           'cash_reconciliation':cash_reconciliation,
           'cashflow_after_expenses_cents':gross-returned-expenses,
           'profit_is_estimate':True,'profit_cents':None,
           'top_products':ranked[:10],'least_products':sorted(ranked+unseen,key=lambda p:(p['quantity'],p['name']))[:10],
           'manual_entries':selected[:100],
-          'note':'Flujo de efectivo parcial, no utilidad contable; ventas manuales sin desglose de productos.'}
+          'note':'Ingresos por ventas sin propinas; el efectivo esperado sí incluye propinas en caja. Flujo parcial, no utilidad contable.'}
