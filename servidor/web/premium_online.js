@@ -1349,7 +1349,7 @@ document.addEventListener('submit',async event=>{
     const payload={amount_cents:Math.round(amount*100),concept:form.elements.concept.value,
       method:form.elements.method.value,shift_id:state.shift.id};
     const kind=form.elements.kind.value;
-    if(!pending||JSON.stringify(pending.payload)!==JSON.stringify(payload)||pending.kind!==kind){
+    if(!pending||JSON.stringify({...pending.payload,client_key:undefined})!==JSON.stringify(payload)||pending.kind!==kind){
       pending={kind,payload:{...payload,client_key:serial()}};sessionStorage.setItem(key,JSON.stringify(pending));
     }
     await api('/businesses/'+bid+'/finance/'+kind,'POST',pending.payload);
