@@ -112,6 +112,77 @@ def attach(app, connection, require_business, audit, now, timezone, secret):
             FROM kt_manual_entries WHERE business_id=? AND client_key=?""",(bid,client_key)).fetchone()
         return {'found':bool(row),'entry':dict(row) if row else None}
 
+    @app.get('/api/businesses/{bid}/finance/trends')
+    def trends(bid:str,request:Request,days:int=7,until:str|None=None):
+        """Auditable daily series for the owner's charts, without invented sales.
+
+        Reconciles the exact payment, refund, quick-sale and legacy-order ledgers
+        used by the daily report. The range always uses business-local dates.
+        """
+        require_business(request,bid,('owner',))
+        if days not in (7,30):
+            raise HTTPException(422,'Selecciona 7 o 30 días')
+        if until is None:
+            end_date=datetime.now(timezone).date()
+        else:
+            try:
+                end_date=datetime.strptime(until,'%Y-%m-%d').date()
+                if end_date.isoformat()!=until:raise ValueError()
+            except ValueError:
+                raise HTTPException(422,'Fecha inválida')
+        start_date=end_date-timedelta(days=days-1)
+        start_local=datetime.combine(start_date,datetime.min.time(),tzinfo=timezone)
+        end_local=datetime.combine(end_date+timedelta(days=1),datetime.min.time(),tzinfo=timezone)
+        lower=start_local.astimezone(utc_timezone.utc).isoformat()
+        upper=end_local.astimezone(utc_timezone.utc).isoformat()
+        values={}
+        for offset in range(days):
+            d=(start_date+timedelta(days=offset)).isoformat()
+            values[d]={'date':d,'gross_cents':0,'refunded_cents':0,
+                       'expenses_cents':0,'net_sales_cents':0,'cashflow_after_expenses_cents':0}
+        def local_date(ts):
+            return datetime.fromisoformat(ts).astimezone(timezone).date().isoformat()
+        def add(ts,field,amount):
+            if ts:
+                bucket=values.get(local_date(ts))
+                if bucket is not None:
+                    bucket[field]+=amount
+
+        with connection() as con:
+            for row in con.execute("""SELECT kind,amount_cents,created_at FROM kt_manual_entries
+                    WHERE business_id=? AND created_at>=? AND created_at<?""",(bid,lower,upper)):
+                add(row['created_at'],'gross_cents' if row['kind']=='sale' else 'expenses_cents',row['amount_cents'])
+            for row in con.execute("""SELECT amount_cents,created_at FROM restaurant_payments
+                    WHERE business_id=? AND created_at>=? AND created_at<?""",(bid,lower,upper)):
+                add(row['created_at'],'gross_cents',row['amount_cents'])
+            for row in con.execute("""SELECT amount_cents,created_at FROM restaurant_refunds
+                    WHERE business_id=? AND created_at>=? AND created_at<?""",(bid,lower,upper)):
+                add(row['created_at'],'refunded_cents',row['amount_cents'])
+            # Only legacy orders add their total here. A payment-backed order
+            # contributes via individual payments, including partial tenders.
+            for row in con.execute("""SELECT o.total_cents,o.paid_at,o.refunded_at,
+                EXISTS(SELECT 1 FROM restaurant_payments p
+                       WHERE p.business_id=o.business_id AND p.order_id=o.id) AS has_tender
+                FROM orders o WHERE o.business_id=? AND o.paid_at IS NOT NULL
+                 AND o.status IN ('paid','ready','delivered')
+                 AND ((o.paid_at>=? AND o.paid_at<?)
+                    OR (o.refunded_at>=? AND o.refunded_at<?))""",
+                 (bid,lower,upper,lower,upper)):
+                if not row['has_tender']:
+                    add(row['paid_at'],'gross_cents',row['total_cents'])
+                    add(row['refunded_at'],'refunded_cents',row['total_cents'])
+
+        series=list(values.values())
+        for item in series:
+            item['net_sales_cents']=item['gross_cents']-item['refunded_cents']
+            item['cashflow_after_expenses_cents']=item['net_sales_cents']-item['expenses_cents']
+        return {'days':days,'from':start_date.isoformat(),'until':end_date.isoformat(),
+                'series':series,
+                'totals':{k:sum(row[k] for row in series)
+                          for k in ('gross_cents','refunded_cents','expenses_cents',
+                                    'net_sales_cents','cashflow_after_expenses_cents')},
+                'note':'Montos cobrados, no pedidos creados ni utilidad contable.'}
+
     @app.get('/api/businesses/{bid}/finance/summary')
     def summary(bid:str,request:Request,day:str|None=None):
         require_business(request,bid,('owner',))
