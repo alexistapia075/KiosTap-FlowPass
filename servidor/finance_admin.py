@@ -97,6 +97,15 @@ def attach(app, connection, require_business, audit, now, timezone, secret):
                 {'entry_id':uid,'amount_cents':data.amount_cents,'concept':concept,'method':data.method})
         return {'ok':True,'id':uid,'replayed':False}
 
+    @app.get('/api/businesses/{bid}/finance/entry/by-client-key/{client_key}')
+    def verify_entry(bid:str,client_key:str,request:Request):
+        require_business(request,bid,('owner','cashier'))
+        if len(client_key)<12 or len(client_key)>80:raise HTTPException(422,'Clave inválida')
+        with connection() as con:
+            row=con.execute("""SELECT id,kind,amount_cents,concept,method,shift_id,created_at
+            FROM kt_manual_entries WHERE business_id=? AND client_key=?""",(bid,client_key)).fetchone()
+        return {'found':bool(row),'entry':dict(row) if row else None}
+
     @app.get('/api/businesses/{bid}/finance/summary')
     def summary(bid:str,request:Request,day:str|None=None):
         require_business(request,bid,('owner',))
