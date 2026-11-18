@@ -785,6 +785,8 @@ function financePage(){
  const tile=(label,value,note='')=>'<div class="card cloud-stat"><span>'+esc(label)+'</span><strong>'+mxn(value)+'</strong><small>'+esc(note)+'</small></div>';
  const top=(r.top_products||[]).map(p=>'<tr><td>'+esc(p.name)+'</td><td>'+p.quantity+'</td><td>'+mxn(p.sales_cents)+'</td></tr>').join('');
  const least=(r.least_products||[]).map(p=>'<tr><td>'+esc(p.name)+'</td><td>'+p.quantity+'</td></tr>').join('');
+ const methodNames={cash:'Efectivo',card:'Tarjeta',transfer:'Transferencia'};
+ const byMethod=(r.by_method||[]).map(m=>'<tr><td>'+esc(methodNames[m.method]||m.method)+'</td><td>'+mxn(m.gross_cents)+'</td><td>'+mxn(m.refunded_cents)+'</td><td>'+mxn(m.net_cents)+'</td><td>'+mxn(m.expenses_cents)+'</td></tr>').join('');
  const most=Math.max(1,...(r.top_products||[]).map(p=>p.quantity));
  const bars=(r.top_products||[]).slice(0,6).map(p=>'<div style="display:grid;grid-template-columns:minmax(90px,1fr) 2fr auto;align-items:center;gap:12px;margin:12px 0;font-size:13px"><span>'+esc(p.name)+'</span><div role="img" aria-label="'+esc(p.quantity+' unidades de '+p.name)+'" style="height:12px;border-radius:20px;overflow:hidden;background:rgba(99,130,115,.15)"><div style="height:100%;width:'+Math.max(2,Math.round(p.quantity/most*100))+'%;border-radius:20px;background:linear-gradient(90deg,#27ac8e,#70d3bc)"></div></div><strong>'+p.quantity+'</strong></div>').join('');
 
@@ -805,6 +807,7 @@ function financePage(){
  [['before','Antes de preparar'],['after','Después del consumo'],['flexible','A elección del cliente']].map(([id,label])=>'<option value="'+id+'" '+(state.financeSettings?.payment_mode===id?'selected':'')+'>'+label+'</option>').join('')+
  '</select></label><button class="btn" type="submit">Guardar preferencia</button></form>'+
  '<h3 style="margin-top:22px">Productos menos vendidos</h3><div class="table-wrap"><table class="cloud-table"><thead><tr><th>Producto</th><th>Unidades</th></tr></thead><tbody>'+least+'</tbody></table></div></section></div>'+
+ '<section class="card cloud-pane" style="margin-top:18px"><h2>Detalle por forma de pago</h2><div class="table-wrap"><table class="cloud-table"><thead><tr><th>Método</th><th>Cobros</th><th>Devoluciones</th><th>Neto</th><th>Gastos</th></tr></thead><tbody>'+byMethod+'</tbody></table></div><p class="cloud-head-note">Los importes de tarjeta y transferencia son movimientos registrados, no confirmaciones bancarias hechas por KiosTap.</p></section>'+
  '<section class="card cloud-pane" style="margin-top:18px"><h2>Productos más vendidos</h2>'+bars+'<div class="table-wrap"><table class="cloud-table"><thead><tr><th>Producto</th><th>Unidades</th><th>Venta</th></tr></thead><tbody>'+top+'</tbody></table></div><p class="cloud-head-note">Clasificación de pedidos cobrados en el día seleccionado, sin ventas rápidas anónimas. Las ventas netas no descuentan costos de inventario.</p></section>';
 }
 
