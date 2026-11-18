@@ -10,7 +10,7 @@ function extract(start,end){
 const helper=extract('async function refreshAfterConfirmedOrder(){','function completeCheckout(order){');
 const checkoutCode=extract('async function checkout(){','async function exportExcel(){');
 const guardCode=extract('async function guardOfflineDraftDuplicate(){','async function checkout(){');
-const syncCode=extract('async function syncOfflineOrder(id){','function completeCheckout(order){');
+const syncCode=extract('async function syncOfflineOrder(id){','async function refreshAfterConfirmedOrder(){');
 function checkout(d){return new Function('d',
  "const {state,can,guardOfflineDraftDuplicate,serial,totalCart,draftSave,render,api,completeCheckout,refreshAfterConfirmedOrder,notice,errText,reconcilePending}=d;"+
  checkoutCode+"return {checkout,retryPending};")(d)}
