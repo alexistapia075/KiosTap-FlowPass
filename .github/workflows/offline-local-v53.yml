@@ -1,0 +1,32 @@
+name: KiosTap V53 durable offline orders
+on:
+  pull_request:
+    paths:
+      - 'servidor/web/offline_store_v53.js'
+      - 'servidor/web/offline.js'
+      - 'servidor/web/offline.html'
+      - 'servidor/web/sw.js'
+      - 'servidor/web/premium_online.js'
+      - 'servidor/web/premium_online.html'
+      - 'servidor/server.py'
+      - 'servidor/tests/offline_outbox_v53.cjs'
+      - '.github/workflows/offline-local-v53.yml'
+jobs:
+  local-outbox:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install isolated fake IndexedDB test adapter
+        run: npm install --prefix /tmp/kiostap-idb fake-indexeddb@6 --no-audit --no-fund
+      - name: Verify outbox atomicity, idempotency, tenant isolation and app regression
+        env:
+          INDEXEDDB_MODULE: /tmp/kiostap-idb/node_modules/fake-indexeddb
+        run: |
+          node servidor/tests/offline_outbox_v53.cjs
+          node servidor/tests/customer_qr_v49.cjs
+          node servidor/tests/customer_experience_v51.cjs

@@ -1,46 +1,155 @@
+/* V53: Offline local-first workspace. Every pending order stays on THIS device
+ * until an authenticated owner reviews and synchronizes it inside KiosTap.
+ * Local queue entries never count as kitchen orders or paid sales.
+ */
 (()=>{'use strict';
-const $=s=>document.querySelector(s),money=n=>new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN'}).format(n/100);
-let ctx,catalog,draft,raw,locked=false;
-const message=s=>$('#message').textContent=s;
-function valid(){return ctx&&ctx.session===localStorage.getItem('kt-offline-session')&&Date.now()-ctx.savedAt<86400000;}
-function block(text){locked=true;$('#workspace').hidden=true;message(text);}
-function save(){
- if(locked||!valid())throw Error('El acceso local terminó. Vuelve a iniciar sesión con conexión.');
- if(localStorage.getItem(ctx.draftKey)!==raw)throw Error('El borrador cambió en otra pestaña. Recarga antes de continuar.');
- const next=JSON.stringify(draft);localStorage.setItem(ctx.draftKey,next);raw=next;
+const $=s=>document.querySelector(s),money=n=>new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN'}).format((Number(n)||0)/100);
+const store=window.KiosTapOfflineStore;
+let ctx,catalog,draft,revision=0,locked=false,busy=false;
+const message=s=>{$('#message').textContent=s};
+const valid=()=>Boolean(ctx&&ctx.session===localStorage.getItem('kt-offline-session')&&
+  Date.now()>=ctx.savedAt-60000&&Date.now()-ctx.savedAt<86400000);
+function block(text){locked=true;$('#workspace').hidden=true;message(text)}
+const clean=d=>JSON.parse(JSON.stringify(d));
+function shadowLegacy(){
+ // Keep the connected cart from reopening a checkout already in the local outbox.
+ // IndexedDB is authoritative for the queue.
+ try{localStorage.setItem(ctx.draftKey,JSON.stringify(draft));return true}catch{return false}
+}
+async function refreshList(){
+ const list=$('#offline-queue'),records=await store.list(ctx);
+ const awaiting=records.filter(x=>!['confirmed','discarded'].includes(x.status));
+ $('#queued-count').textContent=awaiting.length+' '+(awaiting.length===1?'pedido pendiente de revisión':'pedidos pendientes de revisión');
+ list.replaceChildren();
+ if(!records.length){const p=document.createElement('p');p.className='muted';p.textContent='Todavía no has guardado pedidos para sincronizar.';list.append(p);return}
+ const statusText={pending_review:'Guardado solo en este dispositivo',uncertain:'Envío incierto: verificar antes de repetir',needs_review:'Requiere revisión manual',confirmed:'Confirmado en el servidor',discarded:'Descartado tras revisar en línea'};
+ for(const record of records.slice(-40).reverse()){
+  const item=document.createElement('div');item.className='queue-item';
+  const summary=record.summary.map(x=>x.quantity+' × '+x.name).join(' · ');
+  const title=document.createElement('strong');title.textContent='Pedido local · '+new Date(record.createdAt).toLocaleString('es-MX');
+  const status=document.createElement('span');status.className='queue-status '+(record.status==='confirmed'?'ok':'');status.textContent=statusText[record.status]||'Pendiente';
+  const desc=document.createElement('small');desc.textContent=summary+' · '+money(record.payload.expected_total_cents)+(record.folio?' · Folio #'+record.folio:'');
+  item.append(title,status,desc);if(record.lastError){const e=document.createElement('small');e.textContent=record.lastError;item.append(e)}list.append(item);
+ }
 }
 function draw(){
- if(!valid())return block('Prepara este dispositivo desde Tomar pedidos con conexión. El acceso local dura hasta 24 horas en esta pestaña.');
- $('#return').href='/cloud?business='+encodeURIComponent(ctx.bid);$('#workspace').hidden=false;$('#business').textContent=ctx.name;$('#snapshot').textContent='Catálogo guardado: '+new Date(ctx.savedAt).toLocaleString();
- $('#mode').value=draft.mode;$('#customer').value=draft.customer||'';$('#table').replaceChildren(new Option('Sin mesa',''),...catalog.tables.map(t=>new Option(t.name,t.id)));$('#table').value=draft.tableId||'';
+ if(!valid())return block('El acceso local caducó. Inicia sesión con internet para preparar este dispositivo de nuevo. Los pedidos guardados siguen disponibles para revisar al volver.');
+ $('#return').href='/cloud?business='+encodeURIComponent(ctx.bid);
+ $('#sync-shortcut').href=$('#return').href;
+ $('#workspace').hidden=false;$('#business').textContent=ctx.name;
+ $('#snapshot').textContent='Catálogo guardado: '+new Date(ctx.savedAt).toLocaleString('es-MX')+' · Los cambios de precios y stock se validarán al sincronizar';
+ $('#mode').value=draft.mode;$('#customer').value=draft.customer||'';
+ $('#table').replaceChildren(new Option('Sin mesa',''),...catalog.tables.map(t=>new Option(t.name,t.id)));
+ $('#table').value=draft.tableId||'';
  const pending=!!draft.pendingSubmission;
- for(const sel of ['#mode','#customer','#table'])$(sel).disabled=pending;
- $('#table').disabled=pending||draft.mode==='takeout';
+ for(const selector of ['#mode','#customer','#table','#queue-order'])$(selector).disabled=pending||busy;
+ $('#table').disabled=pending||busy||draft.mode==='takeout';
  $('#catalog').replaceChildren();
  for(const p of catalog.products.filter(p=>p.available)){
-  const row=document.createElement('div');row.className='row';const label=document.createElement('span');label.textContent=p.name+' · '+money(p.price_cents);const add=document.createElement('button');add.textContent='Añadir';add.setAttribute('aria-label','Añadir '+p.name);add.disabled=pending||draft.cart.length>=30;
-  const options=document.createElement('div'),selected=new Set();for(const extra of p.extras||[]){const l=document.createElement('label'),box=document.createElement('input');box.type='checkbox';box.disabled=pending;box.onchange=()=>box.checked?selected.add(extra.id):selected.delete(extra.id);l.append(box,document.createTextNode(extra.name+' + '+money(extra.price_cents)));options.append(l);}
-  add.onclick=()=>mutate(()=>{const extras=(p.extras||[]).filter(e=>selected.has(e.id));draft.cart.push({product_id:p.id,name:p.name,quantity:1,extra_ids:extras.map(e=>e.id),extras,note:'',subtotal:p.price_cents+extras.reduce((n,e)=>n+e.price_cents,0)});});row.append(label,options,add);$('#catalog').append(row);
+  const row=document.createElement('div');row.className='row',label=document.createElement('span');
+  label.textContent=p.name+' · '+money(p.price_cents);
+  const add=document.createElement('button');add.type='button';add.textContent='Añadir';add.setAttribute('aria-label','Añadir '+p.name);
+  add.disabled=pending||busy||draft.cart.length>=30;
+  const options=document.createElement('div'),selected=new Set();
+  for(const extra of p.extras||[]){
+   const l=document.createElement('label'),box=document.createElement('input');
+   box.type='checkbox';box.disabled=pending||busy;
+   box.onchange=()=>{if(box.checked)selected.add(extra.id);else selected.delete(extra.id)};
+   l.append(box,document.createTextNode(extra.name+' + '+money(extra.price_cents)));options.append(l);
+  }
+  add.onclick=()=>mutate(v=>{
+   const extras=(p.extras||[]).filter(e=>selected.has(e.id));
+   v.cart.push({product_id:p.id,name:p.name,quantity:1,extra_ids:extras.map(e=>e.id),extras,
+    note:'',subtotal:p.price_cents+extras.reduce((n,e)=>n+e.price_cents,0)});
+  });
+  row.append(label,options,add);$('#catalog').append(row);
  }
  $('#cart').replaceChildren();
- draft.cart.forEach((line,i)=>{const row=document.createElement('div');row.className='row';const text=document.createElement('span');text.textContent=line.quantity+' × '+line.name+' · '+(line.extras||[]).map(e=>e.name).join(', ')+' · '+money(line.subtotal);const remove=document.createElement('button');remove.textContent='Quitar';remove.setAttribute('aria-label','Quitar '+line.name);remove.disabled=pending;remove.onclick=()=>mutate(()=>draft.cart.splice(i,1));const qty=document.createElement('input');qty.type='number';qty.min='1';qty.max='99';qty.value=line.quantity;qty.disabled=pending;qty.setAttribute('aria-label','Cantidad de '+line.name);qty.onchange=()=>{const n=Number(qty.value);if(!Number.isInteger(n)||n<1||n>99){qty.value=line.quantity;return message('Usa cantidades de 1 a 99');}mutate(()=>{const unit=line.subtotal/line.quantity;line.quantity=n;line.subtotal=unit*n;});};const note=document.createElement('input');note.value=line.note||'';note.maxLength=200;note.disabled=pending;note.setAttribute('aria-label','Indicaciones de '+line.name);note.placeholder='Indicaciones';note.onchange=()=>mutate(()=>line.note=note.value);row.append(text,qty,note,remove);$('#cart').append(row)});
- $('#total').textContent='Total a revisar: '+money(draft.cart.reduce((sum,line)=>sum+line.subtotal,0));
- message(pending?'Hay un envío sin confirmar. El carrito está bloqueado hasta comprobar su resultado con el servidor.':'Borrador local. No se enviará automáticamente al reconectar.');
+ draft.cart.forEach((line,i)=>{
+  const row=document.createElement('div');row.className='row';
+  const name=document.createElement('span');name.textContent=line.quantity+' × '+line.name+' · '+(line.extras||[]).map(e=>e.name).join(', ')+' · '+money(line.subtotal);
+  const remove=document.createElement('button');remove.type='button';remove.textContent='Quitar';remove.disabled=pending||busy;
+  remove.onclick=()=>mutate(v=>v.cart.splice(i,1));
+  const qty=document.createElement('input');qty.type='number';qty.min='1';qty.max='99';qty.value=line.quantity;qty.disabled=pending||busy;qty.setAttribute('aria-label','Cantidad de '+line.name);
+  qty.onchange=()=>{
+   const n=Number(qty.value);
+   if(!Number.isInteger(n)||n<1||n>99){qty.value=line.quantity;return message('Usa cantidades de 1 a 99')}
+   mutate(v=>{const x=v.cart[i],unit=x.subtotal/x.quantity;if(!Number.isSafeInteger(unit))throw Error('Total no válido: revisa el producto');x.quantity=n;x.subtotal=unit*n});
+  };
+  const note=document.createElement('input');note.value=line.note||'';note.maxLength=200;note.disabled=pending||busy;note.setAttribute('aria-label','Indicaciones de '+line.name);note.placeholder='Indicaciones';
+  note.onchange=()=>mutate(v=>{v.cart[i].note=note.value.slice(0,200)});
+  row.append(name,qty,note,remove);$('#cart').append(row);
+ });
+ $('#total').textContent='Total estimado (sin cobrar): '+money(draft.cart.reduce((sum,line)=>sum+line.subtotal,0));
+ $('#queue-order').disabled=pending||busy||!draft.cart.length;
+ message(pending?'Existe un envío anterior sin confirmar. Vuelve a KiosTap y resuélvelo antes de guardar otro pedido.':
+  'Guardando en este dispositivo. Ningún pedido entra a cocina o caja hasta que se revise y sincronice.');
+ $('#sync-status').textContent=navigator.onLine?'Hay conexión: abre KiosTap para revisar y sincronizar pedidos.':'Sin internet: todos los pedidos de esta pantalla permanecen locales.';
 }
-function mutate(fn){try{if(draft.pendingSubmission)throw Error('Comprueba primero el envío pendiente.');fn();draft.orderKey=null;save();draw()}catch(e){block(e.message)}}
-try{
- ctx=JSON.parse(sessionStorage.getItem('kt-offline-context')||'null');
- if(!valid())return block('Prepara este dispositivo desde el menú del negocio mientras tengas conexión.');
- catalog=JSON.parse(localStorage.getItem('kt-offline-catalog-'+ctx.userId+'-'+ctx.bid)||'null');
- if(!catalog)throw Error('No hay catálogo local. Prepara el dispositivo con conexión.');
- raw=localStorage.getItem(ctx.draftKey);draft=JSON.parse(raw||'null')||{cart:[],mode:'here',customer:'',tableId:'',orderKey:null,pendingSubmission:null};
- $('#mode').onchange=()=>mutate(()=>{draft.mode=$('#mode').value;if(draft.mode==='takeout')draft.tableId=''});
- $('#table').onchange=()=>mutate(()=>draft.tableId=$('#table').value);
- $('#customer').onchange=()=>mutate(()=>draft.customer=$('#customer').value.slice(0,70));
- $('#forget').onclick=()=>{sessionStorage.removeItem('kt-offline-context');localStorage.removeItem('kt-offline-session');block('Acceso local cerrado. El borrador se conserva para recuperarlo después de iniciar sesión.');};
- window.addEventListener('storage',()=>{if(!valid())block('La sesión local se cerró en otra pestaña.');else if(localStorage.getItem(ctx.draftKey)!==raw)block('El borrador cambió en otra pestaña. Recarga antes de continuar.');});
- setInterval(()=>{if(!valid())block('El acceso local terminó. Vuelve a iniciar sesión con conexión.');},30000);
- draw();
-}catch(e){block('No se pudo abrir el borrador: '+e.message)}
+async function mutate(fn){
+ if(busy||locked)return;
+ if(!valid())return block('La sesión local ha caducado. Vuelve a iniciar sesión.');
+ if(draft.pendingSubmission)return message('Primero verifica el envío anterior en KiosTap.');
+ busy=true;
+ try{
+  const changed=clean(draft);fn(changed);changed.orderKey=null;
+  const saved=await store.writeDraft(ctx,changed,revision);
+  draft=saved.draft;revision=saved.revision;busy=false;const mirrored=shadowLegacy();draw();if(!mirrored)message('Cambio guardado en IndexedDB; el carrito conectado podría estar desactualizado. Revisa la cola.');
+ }catch(e){busy=false;block('No se guardó el cambio: '+e.message+'. No sigas tomando pedidos en este dispositivo.')}
+}
+async function queueOrder(){
+ if(busy||locked||!valid())return;
+ if(!draft.cart.length)return message('Selecciona al menos un producto.');
+ if(!window.confirm('¿Guardar este pedido SOLO EN ESTE DISPOSITIVO? No llegará a cocina ni a caja hasta sincronizarlo desde KiosTap con una sesión válida.'))return;
+ busy=true;$('#queue-order').disabled=true;
+ try{
+  const entry=await store.enqueue(ctx,revision);
+  const saved=await store.readDraft(ctx);
+  draft=saved.draft;revision=saved.revision;busy=false;const mirrored=shadowLegacy();draw();await refreshList();
+  if(!mirrored)message('Pedido en IndexedDB. Revisa la cola antes del carrito conectado: el borrador anterior no pudo actualizarse.');
+  message('Pedido local guardado ('+entry.id.slice(0,8)+'). No está confirmado por el restaurante. Sincronízalo desde Tomar pedidos.');
+ }catch(e){busy=false;block('No fue posible guardar el pedido: '+e.message+'. Verifica el almacenamiento antes de continuar.')}
+}
+async function boot(){
+ try{
+  if(!store)throw Error('No se pudo cargar IndexedDB de KiosTap. Reabre el modo offline con conexión.');
+  ctx=JSON.parse(sessionStorage.getItem('kt-offline-context')||localStorage.getItem('kt-offline-context-v53')||'null');
+  if(!valid())return block('Prepara este dispositivo desde Tomar pedidos mientras tengas conexión. La sesión local dura 24 horas.');
+  let saved=await store.snapshot(ctx);
+  if(!saved){
+   const legacy=JSON.parse(localStorage.getItem('kt-offline-catalog-'+ctx.userId+'-'+ctx.bid)||'null');
+   if(!legacy)throw Error('No hay un catálogo guardado. Prepara el dispositivo con internet.');
+   saved=await store.prepare(ctx,legacy);
+  }
+  catalog=saved.catalog;
+  let local=await store.readDraft(ctx);
+  if(!local){
+   const legacy=JSON.parse(localStorage.getItem(ctx.draftKey)||'null');
+   local=await store.writeDraft(ctx,legacy&&Array.isArray(legacy.cart)?legacy:store.baseDraft(),0);
+  }
+  draft=local.draft;revision=local.revision;
+  const liveCart=JSON.parse(localStorage.getItem(ctx.draftKey)||'null');
+  if(liveCart&&Array.isArray(liveCart.cart)){
+   const signature=v=>JSON.stringify({cart:v.cart||[],mode:v.mode||'here',customer:v.customer||'',tableId:v.tableId||''});
+   if(liveCart.cart.length&&signature(liveCart)!==signature(draft))
+    return block('El carrito conectado cambió después de preparar el modo offline. No hemos sobrescrito esos productos. Entra a KiosTap con internet, revisa el borrador y vuelve a preparar este dispositivo.');
+  }
+  $('#mode').onchange=()=>mutate(v=>{v.mode=$('#mode').value;if(v.mode==='takeout')v.tableId=''});
+  $('#table').onchange=()=>mutate(v=>{v.tableId=$('#table').value});
+  $('#customer').onchange=()=>mutate(v=>{v.customer=$('#customer').value.slice(0,70)});
+  $('#queue-order').onclick=queueOrder;
+  $('#forget').onclick=()=>{
+   sessionStorage.removeItem('kt-offline-context');
+   localStorage.removeItem('kt-offline-context-v53');
+   localStorage.removeItem('kt-offline-session');
+   block('Acceso local cerrado. Los pedidos guardados solo podrán recuperarse tras autenticarte como propietario.');
+  };
+  window.addEventListener('storage',event=>{if(!valid())block('Acceso local cerrado en otra pestaña.');else if(event.key===ctx.draftKey&&event.newValue!==JSON.stringify(draft))block('El carrito cambió desde otra pestaña. Recarga y revisa los pedidos guardados antes de continuar.')});
+  window.addEventListener('online',()=>{if(!locked)draw()});
+  window.addEventListener('offline',()=>{if(!locked)draw()});
+  setInterval(()=>{if(!valid()&&!locked)block('La sesión local ha caducado. Los pedidos locales permanecen guardados para la próxima sesión.')},30000);
+  draw();await refreshList();
+ }catch(e){block('Modo offline no disponible: '+(e?.message||'error de almacenamiento'))}
+}
+boot();
 })();
-

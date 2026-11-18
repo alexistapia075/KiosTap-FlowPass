@@ -90,6 +90,89 @@ async function reconcilePending(){
  if(result.found){completeCheckout(result.order);notice('Pedido #'+String(result.order.folio).padStart(3,'0')+' localizado. No se duplicó.');return true;}
  return false;
 }
+
+/* V53: owner-reviewed outbox. Never sync automatically on a network event;
+   a human checks provisional orders and confirms the upload once. */
+const offlineStore=()=>{if(!window.KiosTapOfflineStore)throw Error('No se cargó el almacenamiento local. Actualiza KiosTap con internet.');return window.KiosTapOfflineStore};
+function offlineScope(){
+ if(!state.me?.user?.id||!state.bid||state.role!=='owner'||!state.modules?.orders?.enabled)
+  throw Error('Solo el propietario autorizado puede revisar los pedidos guardados en este dispositivo.');
+ return {userId:state.me.user.id,bid:state.bid};
+}
+async function showOfflineOutbox(){
+ const ctx=offlineScope(),rows=await offlineStore().list(ctx);
+ const pending=rows.filter(x=>!['confirmed','discarded'].includes(x.status)).length;
+ state.modal='offline-outbox';
+ const labels={pending_review:'Pendiente de revisión',uncertain:'Envío incierto · verificar antes de repetir',
+  needs_review:'Requiere revisión',confirmed:'Confirmado en KiosTap',discarded:'Descartado tras revisión'};
+ const cards=rows.slice(-80).reverse().map(x=>{
+  const total=mxn(x.payload.expected_total_cents),summary=x.summary.map(z=>esc(z.quantity+' × '+z.name)).join(' · ');
+  const stamp=new Date(x.createdAt).toLocaleString('es-MX');
+  return '<article class="kt53-outbox-item"><strong>Pedido local · '+esc(stamp)+'</strong>'+
+   '<span class="kt53-outbox-status">'+esc(labels[x.status]||'Pendiente')+'</span>'+
+   '<p>'+summary+'</p><b>Total estimado: '+total+'</b>'+
+   (x.lastError?'<p class="kt53-outbox-error">'+esc(x.lastError)+'</p>':'')+
+   (x.folio?'<p>Folio confirmado #'+esc(x.folio)+'</p>':'')+
+   (!['confirmed','discarded'].includes(x.status)?'<button type="button" class="btn" data-op="offline-sync" data-id="'+esc(x.id)+'" '+
+     (state.offline?'disabled':'')+'>Verificar y sincronizar</button>'+
+     '<button type="button" class="btn btn-light" data-op="offline-discard" data-id="'+esc(x.id)+'" '+(state.offline?'disabled':'')+'>Descartar tras verificar</button>':'')+
+   '</article>';
+ }).join('');
+ showModal('<header><h3>Pedidos offline · '+pending+' por revisar</h3><button class="icon-btn" data-op="close-modal" aria-label="Cerrar">✕</button></header>'+
+  '<div class="modal-body"><p class="cloud-head-note">Solo aparecen pedidos guardados en ESTE dispositivo y por tu usuario y negocio. No son ventas cobradas ni comandas recibidas por cocina hasta que el servidor los confirme. Revisa cada pedido antes de sincronizar. Los precios y existencias pueden haber cambiado.</p>'+
+  (state.offline?'<div class="cloud-alert">Sin internet: puedes revisar los pedidos, pero no enviarlos.</div>':'')+
+  (cards||'<p>No hay pedidos offline guardados para este negocio y usuario.</p>')+'</div>');
+}
+async function discardOfflineOrder(id){
+ const ctx=offlineScope(),bid=state.bid,storage=offlineStore();
+ if(state.offline||!navigator.onLine)throw Error('Conéctate antes de descartar un pedido: debemos comprobar que no exista en el servidor.');
+ const row=(await storage.list(ctx)).find(x=>x.id===id);
+ if(!row||['confirmed','discarded'].includes(row.status))return showOfflineOutbox();
+ const found=await api('/businesses/'+encodeURIComponent(bid)+'/orders/by-client-key/'+encodeURIComponent(id));
+ if(found.found){
+  await storage.mark(ctx,id,'confirmed',{orderId:found.order.id,folio:found.order.folio});
+  notice('Este pedido ya existe en KiosTap; no se descartó ni duplicó.');
+ }else{
+  if(!window.confirm('El servidor no tiene este pedido. ¿DESCARTAR el registro local? No se enviará; consérvalo o recrea el pedido manualmente si todavía debe atenderse.'))return;
+  await storage.mark(ctx,id,'discarded',{message:'Descartado explícitamente por el propietario tras verificar que no existe en el servidor'});
+  notice('Pedido local descartado. Se conserva la referencia en el historial local.');
+ }
+ if(state.bid===bid)await showOfflineOutbox();
+}
+
+async function syncOfflineOrder(id){
+ const ctx=offlineScope(),bid=state.bid,uid=state.me.user.id,storage=offlineStore();
+ if(state.offline||!navigator.onLine)throw Error('Necesitas conexión para verificar el pedido');
+ const row=(await storage.list(ctx)).find(x=>x.id===id);
+ if(!row)throw Error('Pedido local no encontrado para este negocio');
+ if(['confirmed','discarded'].includes(row.status))return showOfflineOutbox();
+ if(!window.confirm('¿Enviar este pedido de '+mxn(row.payload.expected_total_cents)+'? Los precios y disponibilidad se validarán en el servidor; el pedido no estará cobrado.'))return;
+ if(state.bid!==bid||state.me?.user?.id!==uid)throw Error('Cambió el negocio o la sesión. Vuelve a abrir la cola.');
+ await storage.mark(ctx,id,'uncertain',{message:'Comprobando si el servidor recibió el pedido…'});
+ try{
+  const base='/businesses/'+encodeURIComponent(bid);
+  const known=await api(base+'/orders/by-client-key/'+encodeURIComponent(row.id));
+  if(state.bid!==bid||state.me?.user?.id!==uid)throw Error('La sesión cambió durante la sincronización.');
+  let order;
+  if(known.found){order=known.order}
+  else {
+   const created=await api(base+'/orders','POST',row.payload);
+   order=created.order;
+  }
+  if(!order?.id)throw Error('El servidor no confirmó el pedido. Revisa antes de reenviar.');
+  await storage.mark(ctx,id,'confirmed',{orderId:order.id,folio:order.folio});
+  notice('Pedido local sincronizado · folio #'+order.folio+'. Todavía no está cobrado.');
+  await refresh(true);
+ }catch(e){
+  const incompatible=[400,403,409,422].includes(e.httpStatus);
+  await storage.mark(ctx,id,incompatible?'needs_review':'uncertain',{
+   message:incompatible?'El servidor rechazó el pedido: '+errText(e)+'. Revisa precios, mesa y disponibilidad. No se envió de nuevo.':'No está confirmado: '+errText(e)+'. Verifica antes de repetir.'});
+  try{if(state.bid===bid&&state.me?.user?.id===uid)await showOfflineOutbox()}catch{}
+  throw e;
+ }
+ if(state.bid===bid&&state.me?.user?.id===uid)await showOfflineOutbox();
+}
+
 function completeCheckout(order){
  state.cart=[];state.orderKey=null;state.pendingSubmission=null;state.customer='';state.tableId='';state.expanded='';
  draftSave();render();
@@ -138,7 +221,7 @@ if(!state.businesses.length){throw Error('Tu cuenta no tiene negocios activos. P
 state.bid=state.businesses.some(b=>b.id===previousBid)?previousBid:state.businesses[0].id;
 state.role=me.user?.is_platform_admin?'platform':business().role;
 state.page=state.role==='platform'?'platform':'services';state.cart=[];draftLoad();await loadModules();await refresh(true);if(state.modules?.orders?.enabled&&canWatchOrders())connect();if(state.pendingSubmission)notice('Recuperamos un envío sin confirmar. Revísalo en Pedidos.',true);}
-async function logout(server=true){try{localStorage.removeItem('kt-offline-session');sessionStorage.removeItem('kt-offline-context')}catch{};const old=state.token;stopLive();clearBusinessData();state.token=null;state.me=null;state.businesses=[];state.bid='';state.cart=[];state.role='';state.orderKey=null;state.pendingSubmission=null;state.shift=null;state.modules=null;try{sessionStorage.removeItem('mesa-v093-token');sessionStorage.removeItem('ml-cloud-token')}catch{}if(server&&old){try{await fetch('/api/logout',{method:'POST',headers:{Authorization:'Bearer '+old}})}catch{}}displayAuth()}
+async function logout(server=true){try{localStorage.removeItem('kt-offline-session');localStorage.removeItem('kt-offline-context-v53');sessionStorage.removeItem('kt-offline-context')}catch{};const old=state.token;stopLive();clearBusinessData();state.token=null;state.me=null;state.businesses=[];state.bid='';state.cart=[];state.role='';state.orderKey=null;state.pendingSubmission=null;state.shift=null;state.modules=null;try{sessionStorage.removeItem('mesa-v093-token');sessionStorage.removeItem('ml-cloud-token')}catch{}if(server&&old){try{await fetch('/api/logout',{method:'POST',headers:{Authorization:'Bearer '+old}})}catch{}}displayAuth()}
 function stopLive(){
  if(state.heartbeat)clearInterval(state.heartbeat);state.heartbeat=null;
  if(state.reconnectTimer)clearTimeout(state.reconnectTimer);state.reconnectTimer=null;
@@ -283,7 +366,7 @@ async function navigate(page){
  await refresh(false);
 }
 function clearBusinessData(){state.products=[];state.tables=[];state.tableId='';state.orders=[];state.staff=[];state.audit=[];state.shift=null;state.modules=null;state.cart=[];state.orderKey=null;state.pendingSubmission=null;state.customer='';state.mode='here';state.expanded='';state.cartOpen=false;state.orderCategory='';state.simpleFilter=null;}
-async function setBusiness(id){try{sessionStorage.removeItem('kt-offline-context')}catch{};if(!state.businesses.some(b=>b.id===id))return;stopLive();clearBusinessData();state.bid=id;state.role=state.me?.user?.is_platform_admin?'platform':business().role;state.cart=[];draftLoad();state.page=state.role==='platform'?'platform':'services';state.simpleFilter=null;state.modules=null;render();await loadModules();if(state.modules?.orders?.enabled&&canWatchOrders())connect();await refresh(true);}
+async function setBusiness(id){try{sessionStorage.removeItem('kt-offline-context');localStorage.removeItem('kt-offline-context-v53')}catch{};if(!state.businesses.some(b=>b.id===id))return;stopLive();clearBusinessData();state.bid=id;state.role=state.me?.user?.is_platform_admin?'platform':business().role;state.cart=[];draftLoad();state.page=state.role==='platform'?'platform':'services';state.simpleFilter=null;state.modules=null;render();await loadModules();if(state.modules?.orders?.enabled&&canWatchOrders())connect();await refresh(true);}
 function pageHeader(kicker,title,description,actions=''){return `<header class="page-head"><div><p class="eyebrow">${esc(kicker)}</p><h1 class="page-title">${esc(title)}</h1><p class="page-desc">${esc(description)}</p></div>${actions?`<div class="page-actions">${actions}</div>`:''}</header>`}
 function blank(icon,title,description){return `<div class="cloud-empty"><span class="emoji">${icon}</span><strong>${title}</strong><p>${description}</p></div>`}
 async function loadModules(){const bid=state.bid;if(!bid)return;const modules=await api('/businesses/'+encodeURIComponent(bid)+'/modules');if(state.bid===bid)state.modules=modules;}
@@ -666,7 +749,7 @@ function refreshCartUI(){
  bar.setAttribute('aria-label','Ver carrito: '+count+' artículos, '+mxn(totalCart()));
 }
 function ordersPage(){if(!can('owner','platform','waiter'))return pageHeader('PEDIDOS · CONSULTA','Tomar pedidos','Este empleado puede consultar órdenes; solo el dueño crea pedidos desde este módulo.')+'<div class="cloud-card-list">'+(state.orders.map(o=>orderCard(o,'read')).join('')||blank('◌','Sin pedidos','No hay pedidos para consultar.'))+'</div>';
- const b=business();return pageHeader('TOMA DE PEDIDOS','Nuevo pedido','Agrega con un toque o entra a Opciones para personalizar. El servidor verifica los precios.',`<button class="btn btn-light" data-op="guest">♢ Abrir menú QR</button>${SIMPLE_MODE?`<a class="btn btn-light" href="/mesas?business=${encodeURIComponent(state.bid)}">Mesas</a><a class="btn btn-light" href="/servicio?business=${encodeURIComponent(state.bid)}&view=active&from=simple">Comandas y servicio</a>`:''}`)+
+ const b=business();return pageHeader('TOMA DE PEDIDOS','Nuevo pedido','Agrega con un toque o entra a Opciones para personalizar. El servidor verifica los precios.',`<button class="btn btn-light" data-op="guest">♢ Abrir menú QR</button>${state.role==='owner'?'<button class="btn btn-light" data-op="offline-review">Pedidos offline</button>':''}${SIMPLE_MODE?`<a class="btn btn-light" href="/mesas?business=${encodeURIComponent(state.bid)}">Mesas</a><a class="btn btn-light" href="/servicio?business=${encodeURIComponent(state.bid)}&view=active&from=simple">Comandas y servicio</a>`:''}`)+
  `${pendingNotice()}`+
  `${state.offline?'<div class="cloud-alert">⚠️ Sin conexión. El borrador se conserva si el navegador permite almacenamiento; no se enviará ninguna orden.</div>':''}`+
  `<div class="cloud-menu-grid quick-order" id="quick-order"><section class="quick-order-catalog"><div class="quick-order-heading"><strong>Productos</strong><span>Pulsa ＋ para agregar</span></div><div class="order-tools"><div class="search"><span class="search-icon">⌕</span><input id="product-search" type="search" placeholder="Buscar producto o categoría..." autocomplete="off" value="${esc(state.search)}"></div></div><div class="quick-category-row" id="order-category-row">${orderCategories().map(c=>`<button type="button" class="quick-category-chip ${state.orderCategory===c?'selected':''}" data-op="order-category" data-category="${esc(c)}" aria-pressed="${state.orderCategory===c}">${esc(c||'Todos')}</button>`).join('')}</div><div class="product-grid" id="quick-order-products">${orderProductsMarkup()}</div></section>
@@ -1180,15 +1263,38 @@ async function handler(node){const op=node.dataset.op,id=node.dataset.id;
   return;
  }
  if(op==='auth-guest'){notice('Solicita al restaurante su código QR para abrir el menú de clientes.');return}
+ if(op==='offline-review'){await showOfflineOutbox();return;}
+ if(op==='offline-sync'){await syncOfflineOrder(id);return;}
+ if(op==='offline-discard'){await discardOfflineOrder(id);return;}
  if(op==='offline-prepare'){
- if(state.role!=='owner'||!state.modules?.orders?.enabled)throw Error('No autorizado');
- const preparedBid=state.bid;const catalogResult=await api('/businesses/'+encodeURIComponent(preparedBid)+'/products');const tableResult=await api('/businesses/'+encodeURIComponent(preparedBid)+'/tables');if(state.bid!==preparedBid)throw Error('Cambió el negocio. Vuelve a preparar el dispositivo.');state.products=catalogResult.products;state.tables=tableResult.tables;draftSave();if(!state.draftPersisted)throw Error('No se puede guardar el borrador en este dispositivo.');
- if(!('serviceWorker' in navigator))throw Error('Este navegador requiere HTTPS para preparar el modo sin conexión.');
- await navigator.serviceWorker.register('/sw.js');await navigator.serviceWorker.ready;
- const session=localStorage.getItem('kt-offline-session')||serial();localStorage.setItem('kt-offline-session',session);
- const ctx={userId:state.me.user.id,bid:state.bid,name:business().name,session,draftKey:draftKey(),savedAt:Date.now()};
- localStorage.setItem('kt-offline-catalog-'+ctx.userId+'-'+ctx.bid,JSON.stringify({products:state.products.map(p=>({id:p.id,name:p.name,price_cents:p.price_cents,available:p.available,extras:(p.extras||[]).map(e=>({id:e.id,name:e.name,price_cents:e.price_cents}))})),tables:state.tables.filter(t=>t.active).map(t=>({id:t.id,name:t.name}))}));
- sessionStorage.setItem('kt-offline-context',JSON.stringify(ctx));location.assign('/sin-conexion');return;
+ if(state.role!=='owner'||!state.modules?.orders?.enabled)throw Error('Solo el propietario puede preparar pedidos sin conexión.');
+ const preparedBid=state.bid,uid=state.me.user.id;
+ const catalogResult=await api('/businesses/'+encodeURIComponent(preparedBid)+'/products');
+ const tableResult=await api('/businesses/'+encodeURIComponent(preparedBid)+'/tables');
+ if(state.bid!==preparedBid||state.me?.user?.id!==uid)throw Error('La sesión o el negocio cambiaron; vuelve a preparar el dispositivo.');
+ if(!('serviceWorker' in navigator)||!window.indexedDB)throw Error('Este dispositivo necesita HTTPS, Service Worker e IndexedDB para operar offline.');
+ const catalog={products:catalogResult.products.map(p=>({id:p.id,name:p.name,price_cents:p.price_cents,available:p.available,extras:(p.extras||[]).map(e=>({id:e.id,name:e.name,price_cents:e.price_cents}))})),
+  tables:tableResult.tables.filter(t=>t.active).map(t=>({id:t.id,name:t.name}))};
+ const session=localStorage.getItem('kt-offline-session')||uid+':'+serial();
+ localStorage.setItem('kt-offline-session',session);
+ const ctx={userId:uid,bid:preparedBid,name:business().name,session,draftKey:draftKey(),savedAt:Date.now()};
+ await offlineStore().prepare(ctx,catalog);
+ if(!await offlineStore().readDraft(ctx)){
+  let previous=null;
+  try{previous=JSON.parse(localStorage.getItem(ctx.draftKey)||'null')}catch{}
+  await offlineStore().writeDraft(ctx,previous&&Array.isArray(previous.cart)?previous:offlineStore().baseDraft(),0);
+ }
+ try{await navigator.storage?.persist?.()}catch{}
+ sessionStorage.setItem('kt-offline-context',JSON.stringify(ctx));
+ localStorage.setItem('kt-offline-context-v53',JSON.stringify(ctx));
+ const registration=await navigator.serviceWorker.register('/sw.js');
+ await navigator.serviceWorker.ready;
+ if(!registration.active||!window.caches)throw Error('No se activó el modo offline. Comprueba la instalación de la app.');
+ // Do not rely on an older worker completing its update later: pre-cache the
+ // exact V53 offline shell before saying this device is prepared.
+ const cache=await caches.open('kiostap-static-v053-offline');
+ await cache.addAll(['/sin-conexion','/offline.js','/offline_store_v53.js','/manifest.webmanifest']);
+ location.assign('/sin-conexion');return;
  }
  if(op==='cart-reprice'){
  ensureNoPending();await refresh(true);
