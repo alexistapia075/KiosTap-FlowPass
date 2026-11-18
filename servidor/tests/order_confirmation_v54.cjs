@@ -86,6 +86,19 @@ async function run(){
  await assert.rejects(offline(env)(row.id),/Quote changed/);
  assert.equal(row.status,'needs_review');
  assert.deepEqual(marks,['uncertain','needs_review']);
+ // Error reading IndexedDB does not permanently block online checkout if the
+ // owner explicitly accepts the duplicate risk. Without consent, fail safely.
+ const blockedStore={indexedDB:{},confirm:()=>false,KiosTapOfflineStore:{list:async()=>{throw Error('IDB blocked')}}};
+ await assert.rejects(guard({state,totalCart:()=>9500,window:blockedStore})(),/Pedido cancelado/);
+ blockedStore.confirm=()=>true;
+ await guard({state,totalCart:()=>9500,window:blockedStore})();
+ // Async duplicate lookup must never authorize a request after tenant switch.
+ state.bid='original-business';state.pendingSubmission=null;state.orderKey=null;
+ let postSwitch=0;
+ const unsafe={...deps,api:async()=>{postSwitch++;return {order:{id:'unsafe',folio:19}}},
+  guardOfflineDraftDuplicate:async()=>{state.bid='another-business'}};
+ await assert.rejects(checkout(unsafe).checkout(),/Cambió el negocio/);
+ assert.equal(postSwitch,0,'Tenant change must prevent POST');
  console.log('ORDER_CONFIRMATION_V54_ACK_REFRESH_OFFLINE_RETRY_OK');
 }
 run().catch(e=>{console.error(e);process.exitCode=1});
