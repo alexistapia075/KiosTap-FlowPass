@@ -785,11 +785,9 @@ function financePage(){
  const tile=(label,value,note='')=>'<div class="card cloud-stat"><span>'+esc(label)+'</span><strong>'+mxn(value)+'</strong><small>'+esc(note)+'</small></div>';
  const top=(r.top_products||[]).map(p=>'<tr><td>'+esc(p.name)+'</td><td>'+p.quantity+'</td><td>'+mxn(p.sales_cents)+'</td></tr>').join('');
  const least=(r.least_products||[]).map(p=>'<tr><td>'+esc(p.name)+'</td><td>'+p.quantity+'</td></tr>').join('');
- const reconciliation=r.cash_reconciliation;
- const cashPanel=reconciliation?'<section class="card cloud-pane" style="margin-top:18px"><h2>Conciliación de caja</h2><p class="cloud-head-note">'+(reconciliation.closed_at?'Último turno cerrado':'Último turno abierto')+' · Incluye apertura, cobros y movimientos en efectivo del turno completo.</p><div class="cloud-grid cloud-stats">'+
-  tile('Fondo inicial',reconciliation.opening_cents)+tile('Efectivo esperado',reconciliation.expected_cents)+
-  (reconciliation.counted_cents===null?'<div class="card cloud-stat"><span>Conteo físico</span><strong>Pendiente</strong><small>Se registra al cerrar caja.</small></div>':tile('Efectivo contado',reconciliation.counted_cents))+
-  (reconciliation.difference_cents===null?'':tile('Diferencia de caja',reconciliation.difference_cents,'Conteo menos esperado'))+'</div></section>':'';
+ const shifts=r.cash_reconciliations||[];
+ const cashRows=shifts.map((sh,i)=>'<tr><td>'+esc('Turno '+(shifts.length-i))+'<small style="display:block">'+esc(sh.opened_at||'')+'</small></td><td>'+mxn(sh.opening_cents)+'</td><td>'+mxn(sh.expected_cents)+'</td><td>'+(sh.counted_cents===null?'Pendiente':mxn(sh.counted_cents))+'</td><td>'+(sh.difference_cents===null?'—':mxn(sh.difference_cents))+'</td></tr>').join('');
+ const cashPanel=shifts.length?'<section class="card cloud-pane" style="margin-top:18px"><h2>Conciliación de caja · '+esc(r.date)+'</h2><p class="cloud-head-note">Cada turno se presenta por separado. Los importes esperados incluyen entradas, salidas y propinas en efectivo, y corresponden al turno completo.</p><div class="table-wrap"><table class="cloud-table"><thead><tr><th>Turno</th><th>Fondo</th><th>Esperado</th><th>Contado</th><th>Diferencia</th></tr></thead><tbody>'+cashRows+'</tbody></table></div></section>':'';
  const methodNames={cash:'Efectivo',card:'Tarjeta',transfer:'Transferencia'};
  const byMethod=(r.by_method||[]).map(m=>'<tr><td>'+esc(methodNames[m.method]||m.method)+'</td><td>'+mxn(m.gross_cents)+'</td><td>'+mxn(m.refunded_cents)+'</td><td>'+mxn(m.net_cents)+'</td><td>'+mxn(m.expenses_cents)+'</td></tr>').join('');
  const most=Math.max(1,...(r.top_products||[]).map(p=>p.quantity));
