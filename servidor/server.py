@@ -1367,9 +1367,16 @@ def report_data(con,bid):
         at=datetime.fromisoformat(row['created_at']).astimezone(BUSINESS_TIMEZONE)
         value=row['amount_cents'];refunded+=value
         day[at.strftime('%Y-%m-%d')]-=value;hour[at.strftime('%Y-%m-%dT%H')]-=value
+    # Quick sales are independent payments and must be counted exactly once;
+    # manual expenses are intentionally excluded from revenue.
+    manual_sales=con.execute("SELECT amount_cents,created_at FROM kt_manual_entries WHERE business_id=? AND kind='sale'",(bid,)).fetchall()
+    for row in manual_sales:
+        at=datetime.fromisoformat(row['created_at']).astimezone(BUSINESS_TIMEZONE)
+        value=row['amount_cents'];gross+=value
+        day[at.strftime('%Y-%m-%d')]+=value;hour[at.strftime('%Y-%m-%dT%H')]+=value
     net=gross-refunded
     return {'total_cents':net,'net_cents':net,'gross_cents':gross,'refunded_cents':refunded,
-            'count':count,'gross_count':len(rows),'refunded_count':refunded_count,
+            'count':count,'gross_count':len(rows),'refunded_count':refunded_count,'manual_sales_count':len(manual_sales),
             'by_day':dict(sorted(day.items())), 'by_hour':dict(sorted(hour.items())),
             'by_product':[{'name':k,'quantity':v[0],'sales_cents':v[1]} for k,v in sorted(product.items(),key=lambda x:-x[1][1])]}
 
