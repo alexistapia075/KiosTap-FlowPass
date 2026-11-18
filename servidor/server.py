@@ -10,6 +10,7 @@ from menu_visual_import import (validate_visual_file, extract_visual_menu, norma
 from reliability_core import order_request_fingerprint
 from inventory_core import create_schema as create_inventory_schema, require_stock as settle_inventory, profitability as inventory_profitability
 from restaurant_operations import schema as restaurant_schema, resolve_table, attach_restaurant
+from finance_admin import schema as finance_schema, attach as attach_finance
 from service_workflow import schema as service_schema, ROLE_SQL
 from qr_settings_v52 import schema as qr_schema, attach as attach_qr_settings
 from operational_print_v52 import attach as attach_operational_print
@@ -92,7 +93,7 @@ async def restrict_orders_addon(req: Request, call_next):
     """FlowPass-only businesses cannot reach the ordering APIs by bypassing the UI."""
     parts = req.url.path.split('/')
     # /api/businesses/{bid}/orders|products|shift|reports...
-    if len(parts)>4 and parts[1:3]==['api','businesses'] and parts[4] in ('orders','products','shift','reports','reports.xlsx','inventory','profitability','tables','qr-settings'):
+    if len(parts)>4 and parts[1:3]==['api','businesses'] and parts[4] in ('orders','products','shift','reports','reports.xlsx','inventory','profitability','tables','qr-settings','finance'):
         with connection() as con:
             row=con.execute('SELECT subscription FROM businesses WHERE id=?',(parts[3],)).fetchone()
         if row and row['subscription']=='flowpass_only':
@@ -215,6 +216,7 @@ def setup():
         create_inventory_schema(con)
         restaurant_schema(con)
         service_schema(con)
+        finance_schema(con)
         qr_schema(con)
 setup()
 
@@ -312,7 +314,7 @@ def require_business(req:Request, business_id:str, roles=None):
     # editing buttons or keeping a stale token after a downgrade.
     path=req.url.path
     segment=path.split('/')[4] if path.startswith('/api/businesses/'+business_id+'/') and len(path.split('/'))>4 else ''
-    if role!='owner' and segment in ('products','orders','shift','reports','reports.xlsx','connections','audit','inventory','profitability','tables','qr-settings'):
+    if role!='owner' and segment in ('products','orders','shift','reports','reports.xlsx','connections','audit','inventory','profitability','tables','qr-settings','finance'):
         with connection() as gate:
             if gate.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='kiosk_staff_seats'").fetchone():
                 license=gate.execute('SELECT plan FROM commercial_licenses WHERE business_id=?',(business_id,)).fetchone()
@@ -2037,6 +2039,7 @@ attach_business_control(app, connection, platform_auth, audit, now)
 
 attach_restaurant(app,connection,require_business,public_business,audit,now,order_json,snapshot_lines,OrderLine,send_live,TRACK_KEY,BUSINESS_TIMEZONE,WEB)
 attach_qr_settings(app,connection,require_business,audit)
+attach_finance(app,connection,require_business,audit,now,BUSINESS_TIMEZONE,TRACK_KEY)
 attach_operational_print(app,connection,require_business,employee_sections,order_json,WEB)
 
 @app.get("/restaurant_ui.js")
