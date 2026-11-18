@@ -332,12 +332,12 @@ def require_business(req:Request, business_id:str, roles=None):
               EMPLOYEE_PRODUCT_SECTIONS if segment=='products' else
               EMPLOYEE_ORDER_SECTIONS if segment=='orders' else
               frozenset(('orders','cashier')) if segment=='tables' else
-              frozenset(('cashier',)) if segment=='shift' else
+              frozenset(('cashier',)) if segment in ('shift','finance') else
               EMPLOYEE_ORDER_SECTIONS if segment=='connections' else None
             )
             if required is not None and not (visible & required):
                 fail(403,'El dueño no te ha autorizado para consultar esta sección')
-        if segment=='shift' and req.method!='GET' and 'cashier' not in visible:
+        if segment in ('shift','finance') and req.method!='GET' and 'cashier' not in visible:
             fail(403,'No tienes permiso para usar la caja')
     if roles and role not in roles: fail(403,'Este perfil no puede realizar esa acción')
     return user,serialize(found)
