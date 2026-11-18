@@ -1,7 +1,7 @@
 """KiosTap finances v1: independent manual sales/expenses ledger and payment preferences."""
 from __future__ import annotations
 import hashlib, hmac, json
-from datetime import datetime
+from datetime import datetime, timedelta, timezone as utc_timezone
 from uuid import uuid4
 from fastapi import HTTPException, Request
 from pydantic import BaseModel, Field, StrictInt
@@ -113,8 +113,15 @@ def attach(app, connection, require_business, audit, now, timezone, secret):
             try: datetime.strptime(day,'%Y-%m-%d')
             except ValueError:raise HTTPException(422,'Fecha inválida')
         else:day=datetime.now(timezone).strftime('%Y-%m-%d')
+        # Manual entries are always stored with UTC timestamps. Query the exact
+        # business-local day in UTC, without dropping older entries after 30k newer ones.
+        start_local=datetime.strptime(day,'%Y-%m-%d').replace(tzinfo=timezone)
+        start_utc=start_local.astimezone(utc_timezone.utc).isoformat()
+        end_utc=(start_local+timedelta(days=1)).astimezone(utc_timezone.utc).isoformat()
         with connection() as con:
-            entries=[dict(r) for r in con.execute('SELECT kind,amount_cents,concept,method,created_at FROM kt_manual_entries WHERE business_id=? ORDER BY created_at DESC LIMIT 30000',(bid,))]
+            entries=[dict(r) for r in con.execute(
+                'SELECT kind,amount_cents,concept,method,created_at FROM kt_manual_entries WHERE business_id=? AND created_at>=? AND created_at<? ORDER BY created_at DESC',
+                (bid,start_utc,end_utc))]
             payments=[dict(r) for r in con.execute('SELECT order_id,method,amount_cents,tip_cents,created_at FROM restaurant_payments WHERE business_id=?',(bid,))]
             refunds=[dict(r) for r in con.execute("""SELECT r.amount_cents,r.tip_cents,r.created_at,p.method FROM restaurant_refunds r
                 JOIN restaurant_payments p ON p.id=r.payment_id AND p.business_id=r.business_id
@@ -125,16 +132,15 @@ def attach(app, connection, require_business, audit, now, timezone, secret):
             products=[dict(r) for r in con.execute('SELECT name FROM products WHERE business_id=?',(bid,))]
             shifts=con.execute('SELECT id,opening_cents,opened_at,closed_at,closing_cents FROM shifts WHERE business_id=? ORDER BY opened_at DESC',(bid,)).fetchall()
             local_day=lambda stamp:datetime.fromisoformat(stamp).astimezone(timezone).strftime('%Y-%m-%d')
-            # Keep every shift that opened or closed on the requested day; never mix
-            # different shifts into a fabricated single cash count.
-            selected_shifts=[sh for sh in shifts if
-                local_day(sh['opened_at'])==day or (sh['closed_at'] and local_day(sh['closed_at'])==day)]
+            # Attribute each whole-shift reconciliation to its OPENING business day.
+            # An overnight shift must never be presented twice (open date and close date).
+            selected_shifts=[sh for sh in shifts if local_day(sh['opened_at'])==day]
             shift_ids=[sh['id'] for sh in selected_shifts]
             selected_events=[dict(r) for r in con.execute(
                 'SELECT shift_id,kind,amount_cents FROM cash_events WHERE business_id=? AND shift_id IN ('+
                 ','.join('?' for _ in shift_ids)+')',(bid,*shift_ids))] if shift_ids else []
 
-        selected=[r for r in entries if local_day(r['created_at'])==day]
+        selected=entries
         manual_sales=sum(x['amount_cents'] for x in selected if x['kind']=='sale')
         expenses=sum(x['amount_cents'] for x in selected if x['kind']=='expense')
         methods={name:{'method':name,'gross_cents':0,'refunded_cents':0,'expenses_cents':0,'tips_cents':0,'refunded_tips_cents':0}
