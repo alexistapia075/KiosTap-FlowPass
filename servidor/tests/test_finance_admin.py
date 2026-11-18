@@ -27,8 +27,8 @@ def make_client(tmp_path):
         INSERT INTO businesses(id,qr_mode) VALUES('biz','pay_first');
         CREATE TABLE shifts(id TEXT PRIMARY KEY,business_id TEXT,opened_by TEXT,opening_cents INTEGER,opened_at TEXT,closed_at TEXT,closing_cents INTEGER);
         CREATE TABLE cash_events(id TEXT,shift_id TEXT,business_id TEXT,actor_id TEXT,kind TEXT,amount_cents INTEGER,note TEXT,created_at TEXT,order_id TEXT);
-        CREATE TABLE restaurant_payments(order_id TEXT,business_id TEXT,amount_cents INTEGER,created_at TEXT);
-        CREATE TABLE restaurant_refunds(business_id TEXT,amount_cents INTEGER,created_at TEXT);
+        CREATE TABLE restaurant_payments(id TEXT,order_id TEXT,business_id TEXT,method TEXT,amount_cents INTEGER,created_at TEXT);
+        CREATE TABLE restaurant_refunds(payment_id TEXT,business_id TEXT,amount_cents INTEGER,created_at TEXT);
         CREATE TABLE orders(id TEXT,business_id TEXT,total_cents INTEGER,paid_at TEXT,refunded_at TEXT,items TEXT,status TEXT);
         CREATE TABLE products(name TEXT,business_id TEXT);
         INSERT INTO shifts VALUES('shift1','biz','owner',20000,'2026-11-17T14:00:00+00:00',NULL,NULL);
@@ -81,3 +81,28 @@ def test_settings_restrict_modes_and_require_active_shift(tmp_path):
         con.execute("UPDATE shifts SET closed_at='2026-11-17T18:00:00+00:00'")
     sale={'amount_cents':100,'concept':'Venta rápida','method':'cash','shift_id':'shift1','client_key':'another-key-00001'}
     assert client.post('/api/businesses/biz/finance/sale',json=sale).status_code==409
+
+def test_daily_methods_and_partial_payment_do_not_double_count(tmp_path):
+    client,connection=make_client(tmp_path)
+    with connection() as con:
+        con.execute("INSERT INTO orders VALUES(?,?,?,?,?,?,?)",
+                    ('classic','biz',4000,'2026-11-17T12:00:00+00:00',None,'[]','paid'))
+        con.execute("INSERT INTO orders VALUES(?,?,?,?,?,?,?)",
+                    ('partial','biz',12000,None,None,'[]','pending'))
+        con.execute("INSERT INTO restaurant_payments VALUES(?,?,?,?,?,?)",
+                    ('payment1','partial','biz','card',3000,'2026-11-17T13:00:00+00:00'))
+        con.execute("INSERT INTO restaurant_refunds VALUES(?,?,?,?)",
+                    ('payment1','biz',1000,'2026-11-17T14:00:00+00:00'))
+    quick={'amount_cents':2000,'concept':'Venta sin menú','method':'transfer',
+           'shift_id':'shift1','client_key':'transfer-key-00001'}
+    assert client.post('/api/businesses/biz/finance/sale',json=quick).status_code==201
+    today=client.get('/api/businesses/biz/finance/summary',params={'day':'2026-11-17'}).json()
+    methods={x['method']:x for x in today['by_method']}
+    assert today['gross_cents']==9000
+    assert today['refunded_cents']==1000
+    assert today['net_sales_cents']==8000
+    assert methods['cash']['net_cents']==4000
+    assert methods['card']['net_cents']==2000
+    assert methods['transfer']['net_cents']==2000
+    assert client.get('/api/businesses/biz/finance/summary',params={'day':'2026-11-16'}).json()['gross_cents']==0
+
