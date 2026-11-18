@@ -1,0 +1,36 @@
+name: KiosTap V54 reliability and recovery
+on:
+  pull_request:
+    paths:
+      - 'servidor/web/premium_online.js'
+      - 'servidor/web/premium_online.html'
+      - 'servidor/web/offline.js'
+      - 'servidor/web/offline.html'
+      - 'servidor/web/imprimir.html'
+      - 'servidor/tests/order_confirmation_v54.cjs'
+      - 'servidor/tests/print_safety_v54.cjs'
+      - 'servidor/tests/test_backup_restore_drill_v54.py'
+      - 'servidor/tests/offline_outbox_v53.cjs'
+      - 'servidor/scripts/release_gate_v54.py'
+      - '.github/workflows/reliability-v54.yml'
+jobs:
+  synthetic-release-gates:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install isolated tests and fake IndexedDB
+        run: |
+          python -m pip install -r servidor/requirements-test.txt
+          npm install --prefix /tmp/kiostap-idb fake-indexeddb@6 --no-audit --no-fund
+      - name: Confirm orders, stock/cash, non-fiscal print and synthetic recovery
+        env:
+          INDEXEDDB_MODULE: /tmp/kiostap-idb/node_modules/fake-indexeddb
+        run: python servidor/scripts/release_gate_v54.py
