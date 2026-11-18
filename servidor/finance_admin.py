@@ -123,6 +123,9 @@ def attach(app, connection, require_business, audit, now, timezone, secret):
             FROM orders WHERE business_id=? AND paid_at IS NOT NULL AND status IN ('paid','ready','delivered')""",(bid,))]
             paid_ids={r['order_id'] for r in con.execute('SELECT DISTINCT order_id FROM restaurant_payments WHERE business_id=?',(bid,))}
             products=[dict(r) for r in con.execute('SELECT name FROM products WHERE business_id=?',(bid,))]
+            last_shift=con.execute('SELECT id,opening_cents,opened_at,closed_at,closing_cents FROM shifts WHERE business_id=? ORDER BY opened_at DESC LIMIT 1',(bid,)).fetchone()
+            shift_events=[dict(r) for r in con.execute('SELECT kind,amount_cents FROM cash_events WHERE business_id=? AND shift_id=?',(bid,last_shift['id']))] if last_shift else []
+
         local_day=lambda stamp:datetime.fromisoformat(stamp).astimezone(timezone).strftime('%Y-%m-%d')
         selected=[r for r in entries if local_day(r['created_at'])==day]
         manual_sales=sum(x['amount_cents'] for x in selected if x['kind']=='sale')
@@ -147,6 +150,16 @@ def attach(app, connection, require_business, audit, now, timezone, secret):
             item['net_cents']=item['gross_cents']-item['refunded_cents']
         gross=sum(m['gross_cents'] for m in methods.values())
         returned=sum(m['refunded_cents'] for m in methods.values())
+        cash_reconciliation=None
+        if last_shift:
+            expected=last_shift['opening_cents']+sum(
+                ev['amount_cents'] if ev['kind'] in ('sale','in') else -ev['amount_cents']
+                for ev in shift_events)
+            cash_reconciliation={'shift_id':last_shift['id'],
+                'opened_at':last_shift['opened_at'],'closed_at':last_shift['closed_at'],
+                'opening_cents':last_shift['opening_cents'],'expected_cents':expected,
+                'counted_cents':last_shift['closing_cents'],
+                'difference_cents':last_shift['closing_cents']-expected if last_shift['closing_cents'] is not None else None}
         product_totals={}
         for o in orders:
             if o['refunded_at'] and local_day(o['refunded_at'])<=day:continue
@@ -161,6 +174,7 @@ def attach(app, connection, require_business, audit, now, timezone, secret):
         return {'date':day,'gross_cents':gross,'refunded_cents':returned,'net_sales_cents':gross-returned,
           'manual_sales_cents':manual_sales,'expenses_cents':expenses,
           'by_method':list(methods.values()),
+          'cash_reconciliation':cash_reconciliation,
           'cashflow_after_expenses_cents':gross-returned-expenses,
           'profit_is_estimate':True,'profit_cents':None,
           'top_products':ranked[:10],'least_products':sorted(ranked+unseen,key=lambda p:(p['quantity'],p['name']))[:10],
