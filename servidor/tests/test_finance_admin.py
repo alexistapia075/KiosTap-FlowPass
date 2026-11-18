@@ -227,3 +227,71 @@ def test_deferred_refunds_are_attributed_to_refund_day(tmp_path):
     assert next_day['gross_cents']==0 and next_day['refunded_cents']==12000
     assert next_day['net_sales_cents']==-12000
     assert next(x for x in next_day['by_method'] if x['method']=='card')['refunded_cents']==4000
+
+
+def test_finance_trends_v56_match_daily_ledger_and_refund_date(tmp_path):
+    client,connection=make_client(tmp_path,ZoneInfo('America/Mexico_City'))
+    # 03:00 UTC on November 18 is still November 17 in this business.
+    with connection() as con:
+        con.execute("""INSERT INTO kt_manual_entries
+            (id,business_id,actor_id,kind,amount_cents,concept,method,shift_id,client_key,request_hash,created_at)
+            VALUES(?,?,?,?,?,?,?,?,?,?,?)""",
+            ('quick-trend','biz','owner','sale',2800,'Venta nocturna','cash','shift1',
+             'trend-sale-00001','fingerprint','2026-11-18T03:00:00+00:00'))
+        con.execute("""INSERT INTO kt_manual_entries
+            (id,business_id,actor_id,kind,amount_cents,concept,method,shift_id,client_key,request_hash,created_at)
+            VALUES(?,?,?,?,?,?,?,?,?,?,?)""",
+            ('expense-trend','biz','owner','expense',650,'Gasto nocturno','cash','shift1',
+             'trend-exp-00001','fingerprint','2026-11-18T03:05:00+00:00'))
+        con.execute("INSERT INTO orders VALUES(?,?,?,?,?,?,?)",
+            ('legacy-trend','biz',4000,'2026-11-17T16:00:00+00:00',
+             '2026-11-18T15:00:00+00:00','[]','paid'))
+        con.execute("INSERT INTO orders VALUES(?,?,?,?,?,?,?)",
+            ('partial-trend','biz',7000,None,None,'[]','pending'))
+        con.execute("""INSERT INTO restaurant_payments
+            (id,order_id,business_id,method,amount_cents,tip_cents,created_at)
+            VALUES(?,?,?,?,?,?,?)""",
+            ('partial-pay','partial-trend','biz','card',3000,120,
+             '2026-11-17T18:00:00+00:00'))
+        con.execute("""INSERT INTO restaurant_refunds
+            (payment_id,business_id,amount_cents,tip_cents,created_at)
+            VALUES(?,?,?,?,?)""",
+            ('partial-pay','biz',900,0,'2026-11-18T15:05:00+00:00'))
+    trend=client.get('/api/businesses/biz/finance/trends',
+                    params={'days':7,'until':'2026-11-18'})
+    assert trend.status_code==200,trend.text
+    data=trend.json()
+    assert data['days']==7 and len(data['series'])==7
+    assert data['from']=='2026-11-12'
+    by_date={row['date']:row for row in data['series']}
+    assert by_date['2026-11-17']['gross_cents']==9800
+    assert by_date['2026-11-17']['expenses_cents']==650
+    assert by_date['2026-11-17']['net_sales_cents']==9800
+    assert by_date['2026-11-18']['gross_cents']==0
+    assert by_date['2026-11-18']['refunded_cents']==4900
+    assert by_date['2026-11-18']['net_sales_cents']==-4900
+    assert data['totals']['net_sales_cents']==4900
+    for day in ('2026-11-17','2026-11-18'):
+        summary=client.get('/api/businesses/biz/finance/summary',
+                           params={'day':day}).json()
+        for field in ('gross_cents','refunded_cents','net_sales_cents','expenses_cents',
+                      'cashflow_after_expenses_cents'):
+            assert by_date[day][field]==summary[field],(day,field,by_date[day],summary)
+    assert client.get('/api/businesses/biz/finance/trends',
+                      params={'days':30,'until':'2026-11-18'}).json()['days']==30
+    assert client.get('/api/businesses/biz/finance/trends',
+                      params={'days':366}).status_code==422
+    assert client.get('/api/businesses/biz/finance/trends',
+                      params={'until':'18-11-2026'}).status_code==422
+
+
+def test_finance_trends_v56_empty_period_never_fabricates_sales(tmp_path):
+    client,_=make_client(tmp_path)
+    report=client.get('/api/businesses/biz/finance/trends',
+                      params={'days':30,'until':'2026-09-20'})
+    assert report.status_code==200,report.text
+    data=report.json()
+    assert len(data['series'])==30
+    assert all(x['gross_cents']==0 and x['expenses_cents']==0 and x['net_sales_cents']==0
+               for x in data['series'])
+    assert all(v==0 for v in data['totals'].values())
