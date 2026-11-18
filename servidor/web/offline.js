@@ -106,8 +106,8 @@ async function queueOrder(){
   const entry=await store.enqueue(ctx,revision);
   const saved=await store.readDraft(ctx);
   draft=saved.draft;revision=saved.revision;busy=false;const mirrored=shadowLegacy();draw();await refreshList();
-  if(!mirrored)message('Pedido en IndexedDB. Revisa la cola antes del carrito conectado: el borrador anterior no pudo actualizarse.');
-  message('Pedido local guardado ('+entry.id.slice(0,8)+'). No está confirmado por el restaurante. Sincronízalo desde Tomar pedidos.');
+  if(!mirrored)message('Pedido local guardado ('+entry.id.slice(0,8)+') en IndexedDB, pero el carrito conectado no pudo actualizarse. Revisa Pedidos offline antes de confirmar otra orden.');
+  else message('Pedido local guardado ('+entry.id.slice(0,8)+'). No está confirmado por el restaurante. Sincronízalo desde Tomar pedidos.');
  }catch(e){busy=false;block('No fue posible guardar el pedido: '+e.message+'. Verifica el almacenamiento antes de continuar.')}
 }
 async function boot(){
