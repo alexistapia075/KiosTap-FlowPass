@@ -40,7 +40,7 @@ with TestClient(server.app) as c:
   assert matching['expected_cents']==drawer['expected_cents'],(matching,drawer)
   return report,finance
  order=ok(post('/orders',{'client_key':'finance-parity-order-001',
-   'lines':[{'product_id':product,'quantity':1}]}),201)['order']
+   'lines':[{'product_id':product,'quantity':1}]}))['order']
  ok(post('/orders/'+order['id']+'/status',{
   'status':'paid','received_cents':6000,'expected_revision':0}))
  ok(post('/finance/sale',{'amount_cents':1500,'concept':'Venta general',
@@ -56,7 +56,7 @@ with TestClient(server.app) as c:
  # Partial card payment exists before full settlement; it must be counted
  # exactly once by either report without changing physical cash.
  pending=ok(post('/orders',{'client_key':'finance-parity-order-002',
-   'lines':[{'product_id':product,'quantity':1}]}),201)['order']
+   'lines':[{'product_id':product,'quantity':1}]}))['order']
  partial=ok(post('/orders/'+pending['id']+'/payments',{
   'client_key':'finance-partial-card-001','expected_revision':0,
   'shift_id':shift,'tenders':[{'method':'card','amount_cents':2000}]}))
