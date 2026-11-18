@@ -22,7 +22,7 @@ class ManualEntry(BaseModel):
 def schema(con):
     con.executescript("""
     CREATE TABLE IF NOT EXISTS kt_finance_settings(
-      business_id TEXT PRIMARY KEY, payment_mode TEXT NOT NULL DEFAULT 'after',
+      business_id TEXT PRIMARY KEY, payment_mode TEXT NOT NULL DEFAULT 'before',
       updated_at TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS kt_manual_entries(
       id TEXT PRIMARY KEY,business_id TEXT NOT NULL,actor_id TEXT NOT NULL,
