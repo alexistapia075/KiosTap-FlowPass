@@ -33,6 +33,12 @@ def schema(con):
       UNIQUE(business_id,client_key));
     CREATE INDEX IF NOT EXISTS ix_kt_manual_business_date
     ON kt_manual_entries(business_id,created_at);
+    CREATE INDEX IF NOT EXISTS ix_kt_payments_business_date
+    ON restaurant_payments(business_id,created_at);
+    CREATE INDEX IF NOT EXISTS ix_kt_refunds_business_date
+    ON restaurant_refunds(business_id,created_at);
+    CREATE INDEX IF NOT EXISTS ix_kt_cash_business_shift
+    ON cash_events(business_id,shift_id);
     """)
 
 def attach(app, connection, require_business, audit, now, timezone, secret):
@@ -122,15 +128,23 @@ def attach(app, connection, require_business, audit, now, timezone, secret):
             entries=[dict(r) for r in con.execute(
                 'SELECT kind,amount_cents,concept,method,created_at FROM kt_manual_entries WHERE business_id=? AND created_at>=? AND created_at<? ORDER BY created_at DESC',
                 (bid,start_utc,end_utc))]
-            payments=[dict(r) for r in con.execute('SELECT order_id,method,amount_cents,tip_cents,created_at FROM restaurant_payments WHERE business_id=?',(bid,))]
+            payments=[dict(r) for r in con.execute(
+                'SELECT order_id,method,amount_cents,tip_cents,created_at FROM restaurant_payments WHERE business_id=? AND created_at>=? AND created_at<?',
+                (bid,start_utc,end_utc))]
             refunds=[dict(r) for r in con.execute("""SELECT r.amount_cents,r.tip_cents,r.created_at,p.method FROM restaurant_refunds r
                 JOIN restaurant_payments p ON p.id=r.payment_id AND p.business_id=r.business_id
-                WHERE r.business_id=?""",(bid,))]
-            orders=[dict(r) for r in con.execute("""SELECT id,total_cents,paid_at,refunded_at,items
-            FROM orders WHERE business_id=? AND paid_at IS NOT NULL AND status IN ('paid','ready','delivered')""",(bid,))]
-            paid_ids={r['order_id'] for r in con.execute('SELECT DISTINCT order_id FROM restaurant_payments WHERE business_id=?',(bid,))}
+                WHERE r.business_id=? AND r.created_at>=? AND r.created_at<?""",(bid,start_utc,end_utc))]
+            orders=[dict(r) for r in con.execute("""SELECT o.id,o.total_cents,o.paid_at,o.refunded_at,o.items,
+                EXISTS(SELECT 1 FROM restaurant_payments p
+                  WHERE p.business_id=o.business_id AND p.order_id=o.id) AS has_tender
+            FROM orders o WHERE o.business_id=? AND o.paid_at IS NOT NULL
+              AND o.status IN ('paid','ready','delivered')
+              AND ((o.paid_at>=? AND o.paid_at<?)
+                OR (o.refunded_at>=? AND o.refunded_at<?))""",
+                (bid,start_utc,end_utc,start_utc,end_utc))]
             products=[dict(r) for r in con.execute('SELECT name FROM products WHERE business_id=?',(bid,))]
-            shifts=con.execute('SELECT id,opening_cents,opened_at,closed_at,closing_cents FROM shifts WHERE business_id=? ORDER BY opened_at DESC',(bid,)).fetchall()
+            shifts=con.execute('SELECT id,opening_cents,opened_at,closed_at,closing_cents FROM shifts WHERE business_id=? AND opened_at>=? AND opened_at<? ORDER BY opened_at DESC',
+                (bid,start_utc,end_utc)).fetchall()
             local_day=lambda stamp:datetime.fromisoformat(stamp).astimezone(timezone).strftime('%Y-%m-%d')
             # Attribute each whole-shift reconciliation to its OPENING business day.
             # An overnight shift must never be presented twice (open date and close date).
@@ -149,9 +163,9 @@ def attach(app, connection, require_business, audit, now, timezone, secret):
             target=methods[entry['method']]
             target['gross_cents' if entry['kind']=='sale' else 'expenses_cents']+=entry['amount_cents']
         for o in orders:
-            if o['id'] not in paid_ids and local_day(o['paid_at'])==day:
+            if not o['has_tender'] and local_day(o['paid_at'])==day:
                 methods['cash']['gross_cents']+=o['total_cents']
-            if o['refunded_at'] and o['id'] not in paid_ids and local_day(o['refunded_at'])==day:
+            if o['refunded_at'] and not o['has_tender'] and local_day(o['refunded_at'])==day:
                 methods['cash']['refunded_cents']+=o['total_cents']
         for payment in payments:
             if local_day(payment['created_at'])==day:
