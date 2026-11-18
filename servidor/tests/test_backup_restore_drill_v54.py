@@ -6,11 +6,13 @@ tracking secret can be restored into a disposable SQLite database.
 """
 import os
 import sqlite3
+import sys
 import zipfile
 from pathlib import Path
 
 import pytest
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from backup_manager import create_backup, inspect_archive
 
 
