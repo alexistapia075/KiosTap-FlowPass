@@ -10,7 +10,7 @@ PAY_MODES = {'before', 'after', 'flexible'}
 METHODS = {'cash', 'card', 'transfer'}
 
 class Settings(BaseModel):
-    payment_mode: str = 'after'
+    payment_mode: str = 'before'
 
 class ManualEntry(BaseModel):
     amount_cents: StrictInt = Field(gt=0, le=100000000)
@@ -41,7 +41,8 @@ def attach(app, connection, require_business, audit, now, timezone, secret):
         require_business(request,bid,('owner','cashier'))
         with connection() as con:
             r=con.execute('SELECT payment_mode FROM kt_finance_settings WHERE business_id=?',(bid,)).fetchone()
-        return {'payment_mode':r['payment_mode'] if r else 'after'}
+            legacy=con.execute('SELECT qr_mode FROM businesses WHERE id=?',(bid,)).fetchone() if not r else None
+        return {'payment_mode':r['payment_mode'] if r else ('after' if legacy and legacy['qr_mode']=='staff_approval' else 'before')}
 
     @app.put('/api/businesses/{bid}/finance/settings')
     def put_settings(bid:str, data:Settings, request:Request):
