@@ -106,3 +106,24 @@ def test_daily_methods_and_partial_payment_do_not_double_count(tmp_path):
     assert methods['transfer']['net_cents']==2000
     assert client.get('/api/businesses/biz/finance/summary',params={'day':'2026-11-16'}).json()['gross_cents']==0
 
+
+def test_cash_reconciliation_uses_full_shift_events_and_actual_close(tmp_path):
+    client,connection=make_client(tmp_path)
+    sale={'amount_cents':4500,'concept':'Venta en efectivo','method':'cash',
+          'shift_id':'shift1','client_key':'cash-recon-sale-01'}
+    expense={'amount_cents':1500,'concept':'Compra de insumos','method':'cash',
+             'shift_id':'shift1','client_key':'cash-recon-exp-001'}
+    assert client.post('/api/businesses/biz/finance/sale',json=sale).status_code==201
+    assert client.post('/api/businesses/biz/finance/expense',json=expense).status_code==201
+    result=client.get('/api/businesses/biz/finance/summary',params={'day':'2026-11-17'}).json()
+    cash=result['cash_reconciliation']
+    assert cash['opening_cents']==20000
+    assert cash['expected_cents']==23000
+    assert cash['counted_cents'] is None
+    assert cash['difference_cents'] is None
+    with connection() as con:
+        con.execute("UPDATE shifts SET closing_cents=22900,closed_at='2026-11-17T20:00:00+00:00' WHERE id='shift1'")
+    closed=client.get('/api/businesses/biz/finance/summary',params={'day':'2026-11-17'}).json()['cash_reconciliation']
+    assert closed['expected_cents']==23000
+    assert closed['counted_cents']==22900
+    assert closed['difference_cents']==-100
