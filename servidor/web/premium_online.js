@@ -782,6 +782,37 @@ async function loadFinance(){
  if(state.bid!==rawBid||state.financeDate!==date||state.financeTrendDays!==days)return;
  state.financeSummary=summary;state.financeSettings=settings;state.financeTrends=trends;
 }
+
+/* V56: the analytics below only display audited business-scoped ledger values. */
+function financeTrendChart(report){
+ const trend=state.financeTrends;
+ const toggles=[7,30].map(days=>'<button type="button" class="kt56-range'+(state.financeTrendDays===days?' is-active':'')+'" data-op="finance-range" data-days="'+days+'" aria-pressed="'+(state.financeTrendDays===days)+'">'+days+' días</button>').join('');
+ const head='<div class="kt56-chart-head"><div><h2>Ventas y gastos</h2><p class="cloud-head-note">Evolución hasta '+esc(report.date)+' · MXN</p></div><div class="kt56-range-group" role="group" aria-label="Periodo de las gráficas">'+toggles+'</div></div>';
+ if(!trend?.series?.length)return '<section class="card cloud-pane kt56-chart-panel">'+head+'<p class="kt56-empty">Actualiza Finanzas para cargar las gráficas.</p></section>';
+ const rows=trend.series,hasData=rows.some(p=>p.gross_cents||p.refunded_cents||p.expenses_cents);
+ const w=760,h=270,left=86,right=20,top=18,bottom=46,plotW=w-left-right,plotH=h-top-bottom;
+ const vals=rows.flatMap(p=>[Number(p.net_sales_cents)||0,Number(p.expenses_cents)||0,0]);
+ let lo=Math.min(...vals),hi=Math.max(...vals);
+ if(lo===hi){hi+=100;lo-=100}
+ const yy=value=>top+(hi-value)/(hi-lo)*plotH;
+ const xx=i=>left+(rows.length===1?plotW/2:i*plotW/(rows.length-1));
+ const line=field=>rows.map((p,i)=>(i?'L':'M')+xx(i).toFixed(1)+' '+yy(p[field]).toFixed(1)).join(' ');
+ const grid=[0,.25,.5,.75,1].map(fr=>{const y=top+plotH*fr,v=Math.round(hi-(hi-lo)*fr);return '<line x1="'+left+'" y1="'+y+'" x2="'+(w-right)+'" y2="'+y+'" stroke="currentColor" stroke-opacity=".13"/><text x="'+(left-10)+'" y="'+(y+4)+'" font-size="11" text-anchor="end" fill="currentColor" opacity=".7">'+esc(mxn(v))+'</text>'}).join('');
+ const labels=rows.map((p,i)=>i===0||i===rows.length-1||i%Math.max(1,Math.ceil(rows.length/6))===0?'<text x="'+xx(i)+'" y="'+(h-16)+'" font-size="11" text-anchor="middle" fill="currentColor" opacity=".75">'+esc(p.date.slice(5))+'</text>':'').join('');
+ const dots=rows.map((p,i)=>'<circle cx="'+xx(i)+'" cy="'+yy(p.net_sales_cents)+'" r="3.7" fill="#147c68" stroke="#ffffff" stroke-width="1.5"><title>'+esc(p.date+': ventas netas '+mxn(p.net_sales_cents)+'; gastos '+mxn(p.expenses_cents))+'</title></circle>').join('');
+ const svg='<div class="kt56-chart-scroll"><svg class="kt56-chart-svg" viewBox="0 0 '+w+' '+h+'" role="img" aria-label="Evolución financiera del '+esc(trend.from)+' al '+esc(trend.until)+'">'+grid+'<line x1="'+left+'" y1="'+yy(0)+'" x2="'+(w-right)+'" y2="'+yy(0)+'" stroke="currentColor" stroke-opacity=".38" stroke-dasharray="4 5"/><path d="'+line('net_sales_cents')+'" fill="none" stroke="#147c68" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><path d="'+line('expenses_cents')+'" fill="none" stroke="#d39b4e" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>'+dots+labels+'</svg></div>';
+ const legend='<div class="kt56-chart-legend"><span><i class="kt56-dot kt56-dot-net"></i>Ventas netas</span><span><i class="kt56-dot kt56-dot-expenses"></i>Gastos registrados</span></div>';
+ const totals=trend.totals||{};
+ return '<section class="card cloud-pane kt56-chart-panel">'+head+(hasData?svg+legend:'<div class="kt56-empty">Aún no hay ventas ni gastos registrados durante este periodo.</div>')+
+ '<div class="kt56-chart-totals"><div><span>Ventas netas</span><strong>'+mxn(totals.net_sales_cents)+'</strong></div><div><span>Gastos</span><strong>'+mxn(totals.expenses_cents)+'</strong></div><div><span>Flujo tras gastos</span><strong>'+mxn(totals.cashflow_after_expenses_cents)+'</strong></div></div><p class="cloud-head-note">Solo movimientos registrados; el flujo no representa utilidad contable.</p></section>';
+}
+function financePaymentChart(summary){
+ const labels={cash:'Efectivo',card:'Tarjeta',transfer:'Transferencia'};
+ const rows=(summary.by_method||[]).map(m=>({...m,gross_cents:Math.max(0,Number(m.gross_cents)||0)}));
+ const total=rows.reduce((n,m)=>n+m.gross_cents,0);
+ const bars=rows.map(m=>'<div class="kt56-method"><div class="kt56-method-label"><strong>'+esc(labels[m.method]||m.method)+'</strong><span>'+mxn(m.gross_cents)+' · '+(total?(m.gross_cents/total*100).toFixed(0):0)+'%</span></div><div class="kt56-method-track"><div class="kt56-method-fill kt56-method-'+esc(m.method)+'" style="width:'+(total?(m.gross_cents/total*100).toFixed(2):0)+'%"></div></div></div>').join('');
+ return '<section class="card cloud-pane kt56-method-panel"><h2>Formas de pago</h2><p class="cloud-head-note">Cobros brutos del '+esc(summary.date)+'</p>'+(total?bars:'<div class="kt56-empty">Sin cobros registrados en la fecha seleccionada.</div>')+'</section>';
+}
 function financePage(){
  const r=state.financeSummary;
  let unresolved=null;
@@ -806,7 +837,8 @@ function financePage(){
  pendingAlert+historicalNotice+'<div class="cloud-grid cloud-stats">'+tile('Ventas cobradas',r.gross_cents,'Incluye ventas rápidas')+
  tile('Devoluciones',r.refunded_cents)+tile('Ventas netas',r.net_sales_cents)+
  tile('Gastos anotados',r.expenses_cents)+tile('Flujo tras gastos',r.cashflow_after_expenses_cents,'No equivale a utilidad')+
- tile('Ventas rápidas',r.manual_sales_cents,'Sin desglose de productos')+tile('Propinas netas',r.net_tips_cents,'Separadas de los ingresos por ventas')+'</div>'+
+ tile('Ventas rápidas',r.manual_sales_cents,'Sin desglose de productos')+tile('Propinas netas',r.net_tips_cents,'Separadas de los ingresos por ventas')+'</div>'
+ '<div class="kt56-analytics-grid">'+financeTrendChart(r)+financePaymentChart(r)+'</div>'+
  '<div class="two-cols cloud-cash-panel"><section class="card cloud-pane"><h2>Movimiento rápido</h2><p class="cloud-head-note">Registra importes sin agregar todos los productos al catálogo. Debe existir un turno abierto.</p>'+
  '<form id="kt-finance-entry" class="cloud-form"><label>Operación<select name="kind" class="field"><option value="sale">Venta rápida</option><option value="expense">Gasto rápido</option></select></label>'+
  '<label>Importe en MXN<input required name="amount" type="number" min=".01" step=".01" class="field" placeholder="250.00"></label>'+
