@@ -23,6 +23,8 @@ def make_client(tmp_path):
             con.close()
     with connection() as con:
         con.executescript("""
+        CREATE TABLE businesses(id TEXT PRIMARY KEY,qr_mode TEXT DEFAULT 'pay_first');
+        INSERT INTO businesses(id,qr_mode) VALUES('biz','pay_first');
         CREATE TABLE shifts(id TEXT PRIMARY KEY,business_id TEXT,opened_by TEXT,opening_cents INTEGER,opened_at TEXT,closed_at TEXT,closing_cents INTEGER);
         CREATE TABLE cash_events(id TEXT,shift_id TEXT,business_id TEXT,actor_id TEXT,kind TEXT,amount_cents INTEGER,note TEXT,created_at TEXT,order_id TEXT);
         CREATE TABLE restaurant_payments(order_id TEXT,business_id TEXT,amount_cents INTEGER,created_at TEXT);
@@ -68,7 +70,7 @@ def test_cash_expense_checks_balance_and_non_cash_does_not_change_till(tmp_path)
 
 def test_settings_restrict_modes_and_require_active_shift(tmp_path):
     client,connection=make_client(tmp_path)
-    assert client.get('/api/businesses/biz/finance/settings').json()['payment_mode']=='after'
+    assert client.get('/api/businesses/biz/finance/settings').json()['payment_mode']=='before'
     assert client.put('/api/businesses/biz/finance/settings',json={'payment_mode':'flexible'}).status_code==200
     assert client.get('/api/businesses/biz/finance/settings').json()['payment_mode']=='flexible'
     assert client.put('/api/businesses/biz/finance/settings',json={'payment_mode':'unsupported'}).status_code==422
