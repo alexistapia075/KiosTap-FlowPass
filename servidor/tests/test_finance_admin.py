@@ -3,11 +3,12 @@ import hashlib
 import sqlite3
 from contextlib import contextmanager
 from datetime import timezone
+from zoneinfo import ZoneInfo
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from finance_admin import schema, attach
 
-def make_client(tmp_path):
+def make_client(tmp_path,business_timezone=timezone.utc):
     db=tmp_path/'test.sqlite'
     @contextmanager
     def connection():
@@ -40,7 +41,7 @@ def make_client(tmp_path):
         return {'id':'owner'},{'role':'owner'}
     def audit(con,bid,actor,action,detail):
         pass
-    attach(app,connection,auth,audit,lambda:'2026-11-17T16:00:00+00:00',timezone.utc,b'secret')
+    attach(app,connection,auth,audit,lambda:'2026-11-17T16:00:00+00:00',business_timezone,b'secret')
     return TestClient(app),connection
 
 def test_manual_sale_is_idempotent_and_cash_only_affects_till(tmp_path):
@@ -172,3 +173,32 @@ def test_tips_are_separate_from_sales_and_cash_expected_includes_tips(tmp_path):
     assert data['cash_reconciliation']['expected_cents']==23300
     method=next(m for m in data['by_method'] if m['method']=='cash')
     assert method['tips_cents']==500 and method['refunded_tips_cents']==200
+
+def test_overnight_shift_is_counted_once_on_opening_business_day(tmp_path):
+    client,connection=make_client(tmp_path)
+    with connection() as con:
+        con.execute("UPDATE shifts SET opened_at='2026-11-17T23:30:00+00:00',closed_at='2026-11-18T02:30:00+00:00',closing_cents=20000 WHERE id='shift1'")
+    prior=client.get('/api/businesses/biz/finance/summary',params={'day':'2026-11-17'}).json()
+    next_day=client.get('/api/businesses/biz/finance/summary',params={'day':'2026-11-18'}).json()
+    assert [s['shift_id'] for s in prior['cash_reconciliations']]==['shift1']
+    assert next_day['cash_reconciliations']==[]
+
+
+def test_manual_entries_follow_business_timezone_not_utc_midnight(tmp_path):
+    client,connection=make_client(tmp_path,ZoneInfo('America/Mexico_City'))
+    with connection() as con:
+        con.execute("""INSERT INTO kt_manual_entries
+        (id,business_id,actor_id,kind,amount_cents,concept,method,shift_id,client_key,request_hash,created_at)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
+        ('sale-local','biz','owner','sale',2500,'Venta nocturna','transfer','shift1',
+         'local-night-sale-key', 'hash','2026-11-18T03:00:00+00:00'))
+        con.execute("""INSERT INTO kt_manual_entries
+        (id,business_id,actor_id,kind,amount_cents,concept,method,shift_id,client_key,request_hash,created_at)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
+        ('sale-next','biz','owner','sale',1500,'Venta madrugada','transfer','shift1',
+         'next-morning-key', 'hash','2026-11-18T08:00:00+00:00'))
+    on_17=client.get('/api/businesses/biz/finance/summary',params={'day':'2026-11-17'}).json()
+    on_18=client.get('/api/businesses/biz/finance/summary',params={'day':'2026-11-18'}).json()
+    assert on_17['manual_sales_cents']==2500
+    assert on_18['manual_sales_cents']==1500
+    assert on_17['gross_cents']==2500 and on_18['gross_cents']==1500
