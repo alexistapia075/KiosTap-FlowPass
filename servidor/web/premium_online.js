@@ -1338,7 +1338,7 @@ function setMenuOpen(open){
 document.addEventListener('change',async event=>{
  if(event.target?.id!=='kt-finance-date')return;
  const date=event.target.value;
- if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date))return;
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return;
  state.financeDate=date;
  try{await loadFinance();if(state.page==='finance')render()}catch(e){notice(errText(e),true)}
 });
