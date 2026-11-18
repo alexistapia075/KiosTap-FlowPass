@@ -781,6 +781,9 @@ function financePage(){
  const tile=(label,value,note='')=>'<div class="card cloud-stat"><span>'+esc(label)+'</span><strong>'+mxn(value)+'</strong><small>'+esc(note)+'</small></div>';
  const top=(r.top_products||[]).map(p=>'<tr><td>'+esc(p.name)+'</td><td>'+p.quantity+'</td><td>'+mxn(p.sales_cents)+'</td></tr>').join('');
  const least=(r.least_products||[]).map(p=>'<tr><td>'+esc(p.name)+'</td><td>'+p.quantity+'</td></tr>').join('');
+ const most=Math.max(1,...(r.top_products||[]).map(p=>p.quantity));
+ const bars=(r.top_products||[]).slice(0,6).map(p=>'<div style="display:grid;grid-template-columns:minmax(90px,1fr) 2fr auto;align-items:center;gap:12px;margin:12px 0;font-size:13px"><span>'+esc(p.name)+'</span><div role="img" aria-label="'+esc(p.quantity+' unidades de '+p.name)+'" style="height:12px;border-radius:20px;overflow:hidden;background:rgba(99,130,115,.15)"><div style="height:100%;width:'+Math.max(2,Math.round(p.quantity/most*100))+'%;border-radius:20px;background:linear-gradient(90deg,#27ac8e,#70d3bc)"></div></div><strong>'+p.quantity+'</strong></div>').join('');
+
  return pageHeader('ADMINISTRACIÓN','Finanzas y análisis','Movimientos del día '+esc(r.date)+' · MXN','<button class="btn btn-light" data-op="finance-refresh">↻ Actualizar</button>')+
  '<div class="cloud-grid cloud-stats">'+tile('Ventas cobradas',r.gross_cents,'Incluye ventas rápidas')+
  tile('Devoluciones',r.refunded_cents)+tile('Ventas netas',r.net_sales_cents)+
@@ -793,12 +796,12 @@ function financePage(){
  '<label>Método<select name="method" class="field"><option value="cash">Efectivo</option><option value="card">Tarjeta</option><option value="transfer">Transferencia</option></select></label>'+
  '<button class="btn" type="submit" '+(!state.shift||state.shift.closed_at?'disabled':'')+'>Registrar movimiento</button></form>'+
  (!state.shift||state.shift.closed_at?'<p class="cloud-alert">Abre un turno en Caja antes de registrar.</p>':'')+'</section>'+
- '<section class="card cloud-pane"><h2>Modalidad de cobro</h2><p class="cloud-head-note">Preferencia guardada por negocio. Su aplicación automática al flujo QR y al servicio requiere la siguiente integración.</p>'+
+ '<section class="card cloud-pane"><h2>Modalidad de cobro</h2><p class="cloud-head-note">Los clientes con mesa identificada pueden elegir cuándo pagar cuando activas el modo flexible. Los pedidos para llevar se pagan antes; el personal autoriza la preparación posterior.</p>'+
  '<form class="cloud-form" id="kt-finance-settings"><label>Cuándo cobrar<select class="field" name="payment_mode">'+
  [['before','Antes de preparar'],['after','Después del consumo'],['flexible','A elección del cliente']].map(([id,label])=>'<option value="'+id+'" '+(state.financeSettings?.payment_mode===id?'selected':'')+'>'+label+'</option>').join('')+
  '</select></label><button class="btn" type="submit">Guardar preferencia</button></form>'+
  '<h3 style="margin-top:22px">Productos menos vendidos</h3><div class="table-wrap"><table class="cloud-table"><thead><tr><th>Producto</th><th>Unidades</th></tr></thead><tbody>'+least+'</tbody></table></div></section></div>'+
- '<section class="card cloud-pane" style="margin-top:18px"><h2>Productos más vendidos</h2><div class="table-wrap"><table class="cloud-table"><thead><tr><th>Producto</th><th>Unidades</th><th>Venta</th></tr></thead><tbody>'+top+'</tbody></table></div><p class="cloud-head-note">La clasificación no incluye ventas rápidas sin artículo identificado. Las ventas netas no descuentan costos de inventario.</p></section>';
+ '<section class="card cloud-pane" style="margin-top:18px"><h2>Productos más vendidos</h2>'+bars+'<div class="table-wrap"><table class="cloud-table"><thead><tr><th>Producto</th><th>Unidades</th><th>Venta</th></tr></thead><tbody>'+top+'</tbody></table></div><p class="cloud-head-note">Clasificación de pedidos cobrados de hoy, sin ventas rápidas anónimas. Las ventas netas no descuentan costos de inventario.</p></section>';
 }
 
 function cashierPage(){if(!can('owner','cashier','platform'))return pageHeader('CAJA · CONSULTA','Control de caja','Consulta los pedidos sin permisos para realizar cobros.')+'<div class="cloud-card-list">'+state.orders.filter(o=>o.status==='pending').map(o=>orderCard(o,'read')).join('')+'</div>';const pending=state.orders.filter(o=>o.status==='pending');const ready=state.orders.filter(o=>o.status==='ready');return pageHeader('COBRO Y ENTREGA','Control de caja','Puedes enviar a cocina antes del pago desde Servicio y cobros.','<button class="btn btn-light" data-op="refresh">↻ Actualizar</button>')+
