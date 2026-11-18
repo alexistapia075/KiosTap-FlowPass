@@ -127,3 +127,11 @@ def test_cash_reconciliation_uses_full_shift_events_and_actual_close(tmp_path):
     assert closed['expected_cents']==23000
     assert closed['counted_cents']==22900
     assert closed['difference_cents']==-100
+    previous=client.get('/api/businesses/biz/finance/summary',params={'day':'2026-11-16'}).json()
+    assert previous['cash_reconciliation'] is None
+    with connection() as con:
+        con.execute("INSERT INTO shifts VALUES(?,?,?,?,?,?,?)",
+                    ('shift2','biz','owner',5000,'2026-11-18T08:00:00+00:00',None,None))
+    report=client.get('/api/businesses/biz/finance/summary',params={'day':'2026-11-17'}).json()
+    assert report['cash_reconciliation']['shift_id']=='shift1'
+    assert report['cash_reconciliation']['difference_cents']==-100
