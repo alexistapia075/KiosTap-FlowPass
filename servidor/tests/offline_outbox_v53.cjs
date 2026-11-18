@@ -11,7 +11,7 @@ new Function('window',storeJs);
 new Function('window','document','navigator',offlineJs);
 new Function(main);new Function('self','caches','fetch','Response',sw);
 assert(server.includes("@app.get('/offline_store_v53.js')"),'IDB module must have explicit FastAPI static route');
-assert(page.includes('/offline_store_v53.js?v=53')&&page.includes('/offline.js?v=53'),'Offline page scripts missing/cache stale');
+assert(page.includes('/offline_store_v53.js?v=53')&&/\/offline\.js\?v=(?:53|54)/.test(page),'Offline page scripts missing/cache stale');
 assert(page.includes('id="queue-order"')&&page.includes('id="offline-queue"'),'Local order queue UI missing');
 assert(read('premium_online.html').includes('/offline_store_v53.js?v=53'),'Operator must load shared local storage');
 assert(/\/premium_online\.js\?v=(?:53-offline|54-reliability)/.test(read('premium_online.html')),'Operator controller must be cache-busted');
