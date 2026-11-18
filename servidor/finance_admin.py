@@ -125,10 +125,12 @@ def attach(app, connection, require_business, audit, now, timezone, secret):
             products=[dict(r) for r in con.execute('SELECT name FROM products WHERE business_id=?',(bid,))]
             shifts=con.execute('SELECT id,opening_cents,opened_at,closed_at,closing_cents FROM shifts WHERE business_id=? ORDER BY opened_at DESC',(bid,)).fetchall()
             local_day=lambda stamp:datetime.fromisoformat(stamp).astimezone(timezone).strftime('%Y-%m-%d')
-            # A historical report must never show a later shift as the selected day's cash.
-            last_shift=next((sh for sh in shifts if
-                local_day(sh['opened_at'])==day or (sh['closed_at'] and local_day(sh['closed_at'])==day)),None)
-            shift_events=[dict(r) for r in con.execute('SELECT kind,amount_cents FROM cash_events WHERE business_id=? AND shift_id=?',(bid,last_shift['id']))] if last_shift else []
+            # Keep every shift that opened or closed on the requested day; never mix
+            # different shifts into a fabricated single cash count.
+            selected_shifts=[sh for sh in shifts if
+                local_day(sh['opened_at'])==day or (sh['closed_at'] and local_day(sh['closed_at'])==day)]
+            selected_events=[dict(r) for r in con.execute(
+                'SELECT shift_id,kind,amount_cents FROM cash_events WHERE business_id=?',(bid,))] if selected_shifts else []
 
         selected=[r for r in entries if local_day(r['created_at'])==day]
         manual_sales=sum(x['amount_cents'] for x in selected if x['kind']=='sale')
@@ -157,16 +159,17 @@ def attach(app, connection, require_business, audit, now, timezone, secret):
         returned=sum(m['refunded_cents'] for m in methods.values())
         tips=sum(m['tips_cents'] for m in methods.values())
         tip_returns=sum(m['refunded_tips_cents'] for m in methods.values())
-        cash_reconciliation=None
-        if last_shift:
-            expected=last_shift['opening_cents']+sum(
+        cash_reconciliations=[]
+        for sh in selected_shifts:
+            expected=sh['opening_cents']+sum(
                 ev['amount_cents'] if ev['kind'] in ('sale','in') else -ev['amount_cents']
-                for ev in shift_events)
-            cash_reconciliation={'shift_id':last_shift['id'],
-                'opened_at':last_shift['opened_at'],'closed_at':last_shift['closed_at'],
-                'opening_cents':last_shift['opening_cents'],'expected_cents':expected,
-                'counted_cents':last_shift['closing_cents'],
-                'difference_cents':last_shift['closing_cents']-expected if last_shift['closing_cents'] is not None else None}
+                for ev in selected_events if ev['shift_id']==sh['id'])
+            cash_reconciliations.append({'shift_id':sh['id'],
+                'opened_at':sh['opened_at'],'closed_at':sh['closed_at'],
+                'opening_cents':sh['opening_cents'],'expected_cents':expected,
+                'counted_cents':sh['closing_cents'],
+                'difference_cents':sh['closing_cents']-expected if sh['closing_cents'] is not None else None})
+        cash_reconciliation=cash_reconciliations[0] if cash_reconciliations else None
         product_totals={}
         for o in orders:
             if o['refunded_at'] and local_day(o['refunded_at'])<=day:continue
@@ -183,6 +186,7 @@ def attach(app, connection, require_business, audit, now, timezone, secret):
           'by_method':list(methods.values()),
           'tips_cents':tips,'refunded_tips_cents':tip_returns,'net_tips_cents':tips-tip_returns,
           'cash_reconciliation':cash_reconciliation,
+          'cash_reconciliations':cash_reconciliations,
           'cashflow_after_expenses_cents':gross-returned-expenses,
           'profit_is_estimate':True,'profit_cents':None,
           'top_products':ranked[:10],'least_products':sorted(ranked+unseen,key=lambda p:(p['quantity'],p['name']))[:10],
