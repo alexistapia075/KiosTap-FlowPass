@@ -1,0 +1,78 @@
+"""Regression tests for quick financial entries and payment settings."""
+import hashlib
+import sqlite3
+from contextlib import contextmanager
+from datetime import timezone
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from finance_admin import schema, attach
+
+def make_client(tmp_path):
+    db=tmp_path/'test.sqlite'
+    @contextmanager
+    def connection():
+        con=sqlite3.connect(db)
+        con.row_factory=sqlite3.Row
+        try:
+            yield con
+            con.commit()
+        except Exception:
+            con.rollback()
+            raise
+        finally:
+            con.close()
+    with connection() as con:
+        con.executescript("""
+        CREATE TABLE shifts(id TEXT PRIMARY KEY,business_id TEXT,opened_by TEXT,opening_cents INTEGER,opened_at TEXT,closed_at TEXT,closing_cents INTEGER);
+        CREATE TABLE cash_events(id TEXT,shift_id TEXT,business_id TEXT,actor_id TEXT,kind TEXT,amount_cents INTEGER,note TEXT,created_at TEXT,order_id TEXT);
+        CREATE TABLE restaurant_payments(order_id TEXT,business_id TEXT,amount_cents INTEGER,created_at TEXT);
+        CREATE TABLE restaurant_refunds(business_id TEXT,amount_cents INTEGER,created_at TEXT);
+        CREATE TABLE orders(id TEXT,business_id TEXT,total_cents INTEGER,paid_at TEXT,refunded_at TEXT,items TEXT,status TEXT);
+        CREATE TABLE products(name TEXT,business_id TEXT);
+        INSERT INTO shifts VALUES('shift1','biz','owner',20000,'2026-11-17T14:00:00+00:00',NULL,NULL);
+        """)
+        schema(con)
+    app=FastAPI()
+    def auth(req,bid,roles=None):
+        assert bid=='biz'
+        return {'id':'owner'},{'role':'owner'}
+    def audit(con,bid,actor,action,detail):
+        pass
+    attach(app,connection,auth,audit,lambda:'2026-11-17T16:00:00+00:00',timezone.utc,b'secret')
+    return TestClient(app),connection
+
+def test_manual_sale_is_idempotent_and_cash_only_affects_till(tmp_path):
+    client,connection=make_client(tmp_path)
+    base={'amount_cents':3500,'concept':'Venta general','method':'cash','shift_id':'shift1','client_key':'unique-key-00001'}
+    assert client.post('/api/businesses/biz/finance/sale',json=base).status_code==201
+    repeated=client.post('/api/businesses/biz/finance/sale',json=base)
+    assert repeated.status_code==201 and repeated.json()['replayed']
+    with connection() as con:
+        assert con.execute('SELECT count(*) FROM kt_manual_entries').fetchone()[0]==1
+        assert con.execute("SELECT sum(amount_cents) FROM cash_events WHERE kind='sale'").fetchone()[0]==3500
+    today=client.get('/api/businesses/biz/finance/summary',params={'day':'2026-11-17'}).json()
+    assert today['gross_cents']==3500 and today['net_sales_cents']==3500
+    assert today['profit_cents'] is None
+    assert client.post('/api/businesses/biz/finance/sale',json={**base,'amount_cents':4000}).status_code==409
+
+def test_cash_expense_checks_balance_and_non_cash_does_not_change_till(tmp_path):
+    client,connection=make_client(tmp_path)
+    out={'amount_cents':5000,'concept':'Compra insumos','method':'cash','shift_id':'shift1','client_key':'expense-key-00001'}
+    assert client.post('/api/businesses/biz/finance/expense',json=out).status_code==201
+    assert client.post('/api/businesses/biz/finance/expense',json={**out,'client_key':'expense-key-00002','amount_cents':16000}).status_code==409
+    assert client.post('/api/businesses/biz/finance/expense',json={**out,'client_key':'expense-key-00003','method':'transfer'}).status_code==201
+    with connection() as con:
+        assert con.execute("SELECT count(*) FROM cash_events WHERE kind='out'").fetchone()[0]==1
+    result=client.get('/api/businesses/biz/finance/summary',params={'day':'2026-11-17'}).json()
+    assert result['expenses_cents']==10000
+
+def test_settings_restrict_modes_and_require_active_shift(tmp_path):
+    client,connection=make_client(tmp_path)
+    assert client.get('/api/businesses/biz/finance/settings').json()['payment_mode']=='after'
+    assert client.put('/api/businesses/biz/finance/settings',json={'payment_mode':'flexible'}).status_code==200
+    assert client.get('/api/businesses/biz/finance/settings').json()['payment_mode']=='flexible'
+    assert client.put('/api/businesses/biz/finance/settings',json={'payment_mode':'unsupported'}).status_code==422
+    with connection() as con:
+        con.execute("UPDATE shifts SET closed_at='2026-11-17T18:00:00+00:00'")
+    sale={'amount_cents':100,'concept':'Venta rápida','method':'cash','shift_id':'shift1','client_key':'another-key-00001'}
+    assert client.post('/api/businesses/biz/finance/sale',json=sale).status_code==409
