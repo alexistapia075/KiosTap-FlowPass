@@ -837,7 +837,7 @@ function financePage(){
  pendingAlert+historicalNotice+'<div class="cloud-grid cloud-stats">'+tile('Ventas cobradas',r.gross_cents,'Incluye ventas rápidas')+
  tile('Devoluciones',r.refunded_cents)+tile('Ventas netas',r.net_sales_cents)+
  tile('Gastos anotados',r.expenses_cents)+tile('Flujo tras gastos',r.cashflow_after_expenses_cents,'No equivale a utilidad')+
- tile('Ventas rápidas',r.manual_sales_cents,'Sin desglose de productos')+tile('Propinas netas',r.net_tips_cents,'Separadas de los ingresos por ventas')+'</div>'
+ tile('Ventas rápidas',r.manual_sales_cents,'Sin desglose de productos')+tile('Propinas netas',r.net_tips_cents,'Separadas de los ingresos por ventas')+'</div>'+
  '<div class="kt56-analytics-grid">'+financeTrendChart(r)+financePaymentChart(r)+'</div>'+
  '<div class="two-cols cloud-cash-panel"><section class="card cloud-pane"><h2>Movimiento rápido</h2><p class="cloud-head-note">Registra importes sin agregar todos los productos al catálogo. Debe existir un turno abierto.</p>'+
  '<form id="kt-finance-entry" class="cloud-form"><label>Operación<select name="kind" class="field"><option value="sale">Venta rápida</option><option value="expense">Gasto rápido</option></select></label>'+
