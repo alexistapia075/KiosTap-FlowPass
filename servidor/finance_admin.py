@@ -191,7 +191,7 @@ def attach(app, connection, require_business, audit, now, timezone, secret):
                 t['sales_cents']+=line.get('subtotal_cents',0)
         ranked=sorted(product_totals.values(),key=lambda p:-p['quantity'])
         unseen=[{'name':r['name'],'quantity':0,'sales_cents':0} for r in products if r['name'] not in product_totals]
-        return {'date':day,'gross_cents':gross,'refunded_cents':returned,'net_sales_cents':gross-returned,
+        return {'date':day,'current_date':datetime.now(timezone).strftime('%Y-%m-%d'),'gross_cents':gross,'refunded_cents':returned,'net_sales_cents':gross-returned,
           'manual_sales_cents':manual_sales,'expenses_cents':expenses,
           'by_method':list(methods.values()),
           'tips_cents':tips,'refunded_tips_cents':tip_returns,'net_tips_cents':tips-tip_returns,
