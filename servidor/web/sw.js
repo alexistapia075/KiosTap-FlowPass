@@ -23,7 +23,8 @@ self.addEventListener('fetch',e=>{
    const c=await caches.open(CACHE);
    try{
     const res=await fetch(e.request);
-    if(res.ok&&res.type!=='opaque')await c.put(u.pathname,res.clone());
+    if(!res.ok)throw Error('Recurso temporalmente no disponible');
+    if(res.type!=='opaque')await c.put(u.pathname,res.clone());
     return res;
    }catch{const cached=await c.match(u.pathname);return cached||Response.error()}
   })());
@@ -31,6 +32,6 @@ self.addEventListener('fetch',e=>{
  }
  if(e.request.mode==='navigate'&&['/','/cloud','/mesas','/inventario','/servicio'].includes(u.pathname)){
   // Never cache a logged-in page, even if online. Use the public offline screen.
-  e.respondWith(fetch(e.request).catch(()=>caches.match('/sin-conexion')));
+  e.respondWith((async()=>{try{const r=await fetch(e.request);if(r.ok)return r;return await caches.match('/sin-conexion')||r}catch{return await caches.match('/sin-conexion')||Response.error()}})());
  }
 });
