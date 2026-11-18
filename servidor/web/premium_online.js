@@ -149,6 +149,7 @@ async function syncOfflineOrder(id){
  if(!window.confirm('¿Enviar este pedido de '+mxn(row.payload.expected_total_cents)+'? Los precios y disponibilidad se validarán en el servidor; el pedido no estará cobrado.'))return;
  if(state.bid!==bid||state.me?.user?.id!==uid)throw Error('Cambió el negocio o la sesión. Vuelve a abrir la cola.');
  await storage.mark(ctx,id,'uncertain',{message:'Comprobando si el servidor recibió el pedido…'});
+ let confirmedOrder=null;
  try{
   const base='/businesses/'+encodeURIComponent(bid);
   const known=await api(base+'/orders/by-client-key/'+encodeURIComponent(row.id));
@@ -161,8 +162,7 @@ async function syncOfflineOrder(id){
   }
   if(!order?.id)throw Error('El servidor no confirmó el pedido. Revisa antes de reenviar.');
   await storage.mark(ctx,id,'confirmed',{orderId:order.id,folio:order.folio});
-  notice('Pedido local sincronizado · folio #'+order.folio+'. Todavía no está cobrado.');
-  await refresh(true);
+  confirmedOrder=order;
  }catch(e){
   const incompatible=[400,403,409,422].includes(e.httpStatus);
   await storage.mark(ctx,id,incompatible?'needs_review':'uncertain',{
@@ -170,9 +170,17 @@ async function syncOfflineOrder(id){
   try{if(state.bid===bid&&state.me?.user?.id===uid)await showOfflineOutbox()}catch{}
   throw e;
  }
+ notice('Pedido local confirmado · folio #'+confirmedOrder.folio+'. No está cobrado.');
+ await refreshAfterConfirmedOrder();
  if(state.bid===bid&&state.me?.user?.id===uid)await showOfflineOutbox();
 }
 
+/* V54: a successful server acknowledgement is final even if the next UI poll fails.
+   Never reclassify a confirmed order as an uncertain POST due to refresh/render. */
+async function refreshAfterConfirmedOrder(){
+ try{await refresh(true)}
+ catch(error){notice('Pedido confirmado por el servidor, pero no se actualizó la pantalla. Recarga o abre Historial; NO repitas el pedido.',true)}
+}
 function completeCheckout(order){
  state.cart=[];state.orderKey=null;state.pendingSubmission=null;state.customer='';state.tableId='';state.expanded='';
  draftSave();render();
@@ -1203,6 +1211,7 @@ async function checkout(){
  if(!state.cart.length)throw Error('Agrega productos');
  if(state.offline)throw Error('No hay conexión. Conservaremos el carrito.');
  if(state.pendingSubmission)throw Error('Primero verifica tu envío pendiente.');
+ await guardOfflineDraftDuplicate();
  if(!state.orderKey)state.orderKey=serial();
  const payload={client_key:state.orderKey,
   lines:state.cart.map(x=>({product_id:x.product_id,quantity:x.quantity,extra_ids:x.extra_ids,note:x.note})),
@@ -1210,9 +1219,11 @@ async function checkout(){
  state.pendingSubmission={client_key:state.orderKey,payload,createdAt:new Date().toISOString()};
  draftSave();render();
  if(!state.draftPersisted){state.pendingSubmission=null;state.orderKey=null;render();throw Error('No se pudo guardar la clave del envío. Libera espacio o usa otro dispositivo antes de enviar.');}
+ let confirmedOrder;
  try{
   const r=await api('/businesses/'+encodeURIComponent(state.bid)+'/orders','POST',payload);
-  completeCheckout(r.order);await refresh(true);
+  if(!r.order?.id)throw Error('El servidor no confirmó un identificador de pedido.');
+  confirmedOrder=r.order;
  }catch(e){
   if([400,422].includes(e.httpStatus)){
     // Rechazo confirmado: el servidor no creó el pedido. Permitir corregir borrador.
@@ -1221,16 +1232,24 @@ async function checkout(){
   }
   draftSave();render();notice('Envío incierto. Comprueba el pedido antes de intentarlo de nuevo.',true);throw e;
  }
+ completeCheckout(confirmedOrder);
+ await refreshAfterConfirmedOrder();
 }
 async function retryPending(){
  if(!state.pendingSubmission)return;
- if(await reconcilePending()){await refresh(true);return;}
+ if(await reconcilePending()){await refreshAfterConfirmedOrder();return;}
  const payload=state.pendingSubmission.payload;
+ let confirmedOrder;
  try{
- const r=await api('/businesses/'+encodeURIComponent(state.bid)+'/orders','POST',payload);
- completeCheckout(r.order);await refresh(true);
- }catch(e){if([400,422].includes(e.httpStatus)){state.pendingSubmission=null;state.orderKey=null;draftSave();render();}throw e;}
-
+  const r=await api('/businesses/'+encodeURIComponent(state.bid)+'/orders','POST',payload);
+  if(!r.order?.id)throw Error('El servidor no confirmó un identificador de pedido.');
+  confirmedOrder=r.order;
+ }catch(e){
+  if([400,422].includes(e.httpStatus)){state.pendingSubmission=null;state.orderKey=null;draftSave();render();}
+  throw e;
+ }
+ completeCheckout(confirmedOrder);
+ await refreshAfterConfirmedOrder();
 }
 async function exportExcel(){if(!can('owner','platform'))throw Error('No tienes permiso para exportar');const bid=encodeURIComponent(state.bid);const res=await fetch('/api/businesses/'+bid+'/reports.xlsx',{headers:{Authorization:'Bearer '+state.token}});if(!res.ok)throw Error('No se pudo descargar el reporte');if(navigator.userAgent.includes('KiosTapAndroid')){location.assign('/api/businesses/'+bid+'/reports.xlsx');return;}const blob=await res.blob();const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='Mesa_Lista_Reporte.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);}
 function setMenuOpen(open){
@@ -1357,7 +1376,7 @@ async function handler(node){const op=node.dataset.op,id=node.dataset.id;
  if(op==='cart-add'){ensureNoPending();const p=state.products.find(x=>x.id===id);if(!p||!p.available)throw Error('Producto agotado');const extra=(p.extras||[]).filter(x=>state.extraIds.has(x.id));const line={product_id:id,name:p.name,quantity:state.quantity,extra_ids:extra.map(x=>x.id),extras:extra.map(x=>({name:x.name,price_cents:x.price_cents})),note:state.note,subtotal:(p.price_cents+extra.reduce((s,x)=>s+x.price_cents,0))*state.quantity};state.cart.push(line);state.orderKey=null;state.expanded='';draftSave();render();notice('Producto añadido');window.KiosTapSound?.emit('cart');return}
  if(op==='remove'){ensureNoPending();state.cart.splice(Number(node.dataset.index),1);state.orderKey=null;draftSave();refreshCartUI();return}
  if(op==='mode'){ensureNoPending();state.mode=node.dataset.mode;if(state.mode==='takeout')state.tableId='';draftSave();render();return}
- if(op==='pending-check'){if(await reconcilePending())await refresh(true);else notice('No consta en el servidor. Puedes reintentar usando la misma clave.');return}
+ if(op==='pending-check'){if(await reconcilePending())await refreshAfterConfirmedOrder();else notice('No consta en el servidor. Puedes reintentar usando la misma clave.');return}
  if(op==='pending-retry'){await retryPending();return}
  if(op==='checkout'){await checkout();return}
  if(op==='open-shift'){shiftOpen();return}
