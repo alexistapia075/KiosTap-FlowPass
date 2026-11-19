@@ -248,7 +248,7 @@ body.kt-simple-v32 .kt62-flow-secondary .kt44-flow-link{
   border-radius:16px!important;box-shadow:none!important;
 }
 body.kt-simple-v32 .kt62-home :is(button,a,summary):focus-visible,
-body.kt-simple-v32 #app>.kt-integrated-shell .mobile-bottom button:focus-visible{
+body.kt-simple-v32 #app>.mobile-bottom button:focus-visible{
   outline:3px solid #31846c!important;outline-offset:3px!important;
 }
 body.kt-simple-v32 .kt62-appearance{margin:0 0 18px;padding:20px}
@@ -278,14 +278,14 @@ body.kt-simple-v32 #app>.kt-integrated-shell :is(.sidebar,.topbar,.kt62-home,.ca
   padding-left:240px!important;
  }
  body.kt-simple-v32 #app>.kt-integrated-shell .mobile-toggle{display:none!important}
- body.kt-simple-v32 #app>.kt-integrated-shell .mobile-bottom{display:none!important}
+ body.kt-simple-v32 #app>.mobile-bottom{display:none!important}
  body.kt-simple-v32 #app>.kt-integrated-shell .topbar{padding-right:clamp(25px,4vw,52px)!important}
 }
 @media (max-width:1023px) {
  body.kt-simple-v32 #app>.kt-integrated-shell>#kt-business-sidebar{
   width:min(308px,calc(100vw - 28px))!important;border-radius:24px!important;
  }
- body.kt-simple-v32 #app>.kt-integrated-shell .mobile-bottom{
+ body.kt-simple-v32 #app>.mobile-bottom{
   display:grid!important;grid-template-columns:repeat(var(--kt-dock-items,5),minmax(0,1fr))!important;
   position:fixed!important;left:16px!important;right:16px!important;
   bottom:calc(10px + env(safe-area-inset-bottom))!important;
@@ -298,20 +298,20 @@ body.kt-simple-v32 #app>.kt-integrated-shell :is(.sidebar,.topbar,.kt62-home,.ca
   box-shadow:0 7px 28px #00000016!important;z-index:75!important;
   overflow:visible!important;
  }
- body.kt-simple-v32 #app>.kt-integrated-shell .mobile-bottom button{
+ body.kt-simple-v32 #app>.mobile-bottom button{
   display:flex!important;flex-direction:column!important;align-items:center;justify-content:center;
   min-width:0!important;min-height:52px!important;max-width:none!important;
   padding:6px 2px!important;border-radius:17px!important;
   background:transparent!important;border:0!important;color:#64676d!important;
   font-size:.65rem!important;gap:3px!important;box-shadow:none!important;
  }
- body.kt-simple-v32 #app>.kt-integrated-shell .mobile-bottom button.active{
+ body.kt-simple-v32 #app>.mobile-bottom button.active{
   background:#e0ebe5!important;color:#205d48!important;
  }
- body.kt-simple-v32 #app>.kt-integrated-shell .mobile-bottom .ico{
+ body.kt-simple-v32 #app>.mobile-bottom .ico{
   font-size:20px!important;display:grid!important;place-items:center!important;
  }
- body.kt-simple-v32 #app>.kt-integrated-shell .mobile-bottom .kt-dock-label{
+ body.kt-simple-v32 #app>.mobile-bottom .kt-dock-label{
   font-size:.66rem!important;font-weight:570!important;white-space:nowrap;
  }
  body.kt-simple-v32 #app>.kt-integrated-shell .topbar .mobile-toggle{
@@ -374,7 +374,7 @@ body.kt-simple-v32 #app>.kt-integrated-shell :is(.sidebar,.topbar,.kt62-home,.ca
 }
 @media (max-width:350px) {
  body.kt-simple-v32 .kt62-home .kt33-actions .kt32-action-text small{display:none}
- body.kt-simple-v32 #app>.kt-integrated-shell .mobile-bottom{left:8px!important;right:8px!important}
+ body.kt-simple-v32 #app>.mobile-bottom{left:8px!important;right:8px!important}
 }
 @media (prefers-reduced-motion:reduce) {
  body.kt-simple-v32 .kt62-home :is(a,button),body.kt-simple-v32 .kt62-home .kt33-metric{
@@ -388,16 +388,33 @@ body.kt-simple-v32[data-kt-theme="dark"]{
   --kt62-green:#286b53;--kt62-soft:#28382f;--kt62-active:#2f4438;
   --kt62-orange:#ffb368;--kt62-blue:#7ab4ff;--kt62-ready:#68d39a;
 }
-body.kt-simple-v32[data-kt-theme="dark"] #app>.kt-integrated-shell .mobile-bottom{
+body.kt-simple-v32[data-kt-theme="dark"] #app>.mobile-bottom{
   background:rgba(38,39,44,.93)!important;border-color:#5b5b6377!important;
 }
-body.kt-simple-v32[data-kt-theme="dark"] #app>.kt-integrated-shell .mobile-bottom button{
+body.kt-simple-v32[data-kt-theme="dark"] #app>.mobile-bottom button{
   color:#c3c4cc!important;
 }
-body.kt-simple-v32[data-kt-theme="dark"] #app>.kt-integrated-shell .mobile-bottom button.active{
+body.kt-simple-v32[data-kt-theme="dark"] #app>.mobile-bottom button.active{
   background:#2d4439!important;color:#95e1ba!important;
 }
 body.kt-simple-v32[data-kt-theme="dark"] .kt62-home .kt33-actions .kt32-action-primary,
 body.kt-simple-v32[data-kt-theme="dark"] .kt62-theme-options button[aria-pressed="true"]{
   color:#fff!important;
+}
+
+/* The dock is a sibling of .kt-integrated-shell inside #app. */
+body.kt-simple-v32 #app>.mobile-bottom.is-drawer-open{
+ opacity:0!important;visibility:hidden!important;pointer-events:none!important;
+}
+body.kt-simple-v32 #app>.mobile-bottom button .kt62-icon{width:21px;height:21px}
+body.kt-simple-v32 #app>.kt-integrated-shell #kt-business-sidebar .local-badge.offline .dot{
+ background:#e4624f!important;
+}
+body.kt-simple-v32[data-role="waiter"] .kt62-quick .kt33-actions,
+body.kt-simple-v32[data-role="cashier"] .kt62-quick .kt33-actions,
+body.kt-simple-v32[data-role="kitchen"] .kt62-quick .kt33-actions{
+ grid-template-columns:minmax(0,1fr)!important;
+}
+body.kt-simple-v32 .kt62-more .kt32-more-grid :is(.kt32-action,.kt32-extra-link){
+ background:var(--kt62-bg)!important;color:var(--kt62-ink)!important;
 }
