@@ -177,6 +177,7 @@ def attach(app, connection, public_business, resolve_table, snapshot_lines,
 
     @app.post('/api/businesses/{bid}/tables/{table_id}/shared-code/rotate')
     def rotate_code(bid:str,table_id:str,request:Request):
+        allowed()
         same_origin(request)
         actor,_=require_business(request,bid,('owner',))
         alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
