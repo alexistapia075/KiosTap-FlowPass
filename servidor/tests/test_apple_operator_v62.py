@@ -32,8 +32,9 @@ def test_apple_operator_files_and_role_safety():
     start=source.index('function simpleHomePage(){')
     end=source.index('function servicesPage()',start)
     home=source[start:end]
-    assert home.index('class="kt62-quick"') < home.index('class="kt62-status"')
-    assert home.index('class="kt62-status"') < home.index('class="kt62-active"')
+    layout=home[home.index("return '<section class=\"kt32-home"):]
+    assert layout.index('class="kt62-quick"') < layout.index('class="kt62-status"')
+    assert layout.index('class="kt62-status"') < layout.index('activeList+offlineSetup')
     assert home.index('activeList+offlineSetup') < home.index('kt62-flow-secondary')
     assert 'kt57-offline-prep' not in home
     assert 'dashboardHero()' not in home
