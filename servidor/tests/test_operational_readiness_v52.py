@@ -199,3 +199,17 @@ def test_v57_operator_and_offline_scripts_parse_when_node_is_available():
         run=subprocess.run([executable,'--check',str(script)],
                            cwd=ROOT,capture_output=True,text=True,timeout=20)
         assert run.returncode==0,name+'\n'+run.stdout+'\n'+run.stderr
+
+
+def test_v57_offline_setup_is_available_on_simple_home():
+    """A customer must prepare the local cache while online; Simple cannot hide it."""
+    js=(ROOT/'web'/'premium_online.js').read_text(encoding='utf-8')
+    html=(ROOT/'web'/'premium_online.html').read_text(encoding='utf-8')
+    sw=(ROOT/'web'/'sw.js').read_text(encoding='utf-8')
+    assert "const offlineSetup=owner&&enabled?" in js
+    assert 'offlineSetup+' in js
+    assert 'data-op="offline-prepare"' in js
+    assert "caches.open('kiostap-static-v057-offline-controls')" in js
+    assert "kiostap-static-v057-offline-controls" in sw
+    assert 'body.kt-simple-v32 .kt57-offline-prep{' in html
+    assert "SIMPLE_MODE?'V57':'Clásico'" in js
