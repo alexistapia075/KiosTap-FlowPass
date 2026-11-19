@@ -61,6 +61,12 @@ def test_apple_operator_files_and_role_safety():
     assert "function readOperatorTheme" in source
     assert "function readableOperatorAccent" in source
     assert "function simpleAppearanceSettings" in source
+    assert "data-op=\"set-effects\"" in source
+    assert "kt_prismatic_quality_operator_v62" in source
+    visual=(WEB/'prismatic_ui_v24.js').read_text(encoding='utf-8')
+    assert 'fastOperator' in visual
+    assert "document.querySelector('#kt-glass-prefs')?.remove()" in visual
+
     assert "function operatorMoreSheet" in source
     assert 'data-op="operator-more"' in source
     assert "if(state.modal==='operator-more')closeModal()" in source
