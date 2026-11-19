@@ -1302,9 +1302,13 @@ function operatorMoreSheet(){
  const base=encodeURIComponent(state.bid);
  const external=(granted.has('orders')?'<a class="kt62-more-item" href="/mesas?business='+base+'"><span><strong>Mesas y cuentas</strong><small>Mesas, QR y pedidos compartidos</small></span><span aria-hidden="true">›</span></a>':'')+
  (granted.has('products')?'<a class="kt62-more-item" href="/inventario?business='+base+'"><span><strong>Inventario</strong><small>Ingredientes y costos</small></span><span aria-hidden="true">›</span></a>':'');
+ const account=(state.businesses.length>1?
+   '<button type="button" data-op="business-picker" class="kt62-more-item"><span><strong>Cambiar negocio</strong><small>Seleccionar establecimiento</small></span><span aria-hidden="true">›</span></button>':'')+
+   '<button type="button" data-op="set-theme" data-theme="'+(readOperatorTheme()==='dark'?'light':'dark')+'" class="kt62-more-item"><span><strong>Apariencia</strong><small>'+ (readOperatorTheme()==='dark'?'Cambiar a modo claro':'Cambiar a modo oscuro') +'</small></span><span aria-hidden="true">›</span></button>'+
+   '<button type="button" data-op="logout" class="kt62-more-item"><span><strong>Cerrar sesión</strong><small>Salir de KiosTap</small></span><span aria-hidden="true">›</span></button>';
  state.modal='operator-more';
  showModal('<div class="kt62-more-sheet"><header><h2 id="kt62-more-heading">Más</h2><button type="button" data-op="close-modal" aria-label="Cerrar Más">✕</button></header><div class="kt62-more-links">'+
-  (links+external||'<p>No hay más opciones habilitadas para este perfil.</p>')+
+  (links+external+account)+
   '</div></div>');
  const dialog=document.querySelector('#overlay .cloud-modal');
  dialog?.setAttribute('aria-labelledby','kt62-more-heading');
@@ -1895,7 +1899,7 @@ if(op==='offline-open'){window.location.assign('/sin-conexion');return;}
  if(op==='remove-hero'){await removeBusinessHero();return}
  if(op==='set-theme'&&SIMPLE_MODE){const theme=node.dataset.theme;if(!['light','dark'].includes(theme))return;try{localStorage.setItem('kiostap-operator-theme',theme)}catch{}render();return}
   if(op==='operator-more'&&SIMPLE_MODE){operatorMoreSheet();return}
-  if(op==='logout'){await logout();return}
+  if(op==='logout'){if(state.modal==='operator-more')closeModal();await logout();return}
  if(op==='enable-alerts'){await activateAlerts();return}
  if(op==='nav'){if(state.modal==='operator-more')closeModal();await navigate(node.dataset.page);return}
  if(op==='license-open'){
@@ -1910,7 +1914,7 @@ if(op==='offline-open'){window.location.assign('/sin-conexion');return;}
    setMenuOpen(op==='show-menu'?!state.mobile:false);
    return;
  }
- if(op==='business-picker'){businessPicker();return}
+ if(op==='business-picker'){if(state.modal==='operator-more')closeModal();businessPicker();return}
  if(op==='business-switch'){closeModal();await setBusiness(id);return}
  if(op==='refresh'){await refresh(true);notice('Datos actualizados');return}
  if(op==='flowpass-open'){if(!state.modules?.flowpass?.enabled)throw Error('Primero activa tu licencia de FlowPass');window.location.href='/flowpass-panel?business='+encodeURIComponent(state.bid);return}
