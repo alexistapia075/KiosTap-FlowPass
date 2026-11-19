@@ -1,8 +1,8 @@
 """KiosTap V61: collaborative QR table cart (online pilot, disabled by default).
 
 One SQLite row per business/table, optimistic revisions, one frozen checkout.
-The public QR is a bearer capability for the table: display this feature only
-in supervised pilots; it is not a substitute for a rotating physical table code.
+Public QR links only open the entry screen. A rotating physical table code
+is required to read, update, or submit the shared cart.
 """
 from __future__ import annotations
 
