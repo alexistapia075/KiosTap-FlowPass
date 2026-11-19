@@ -52,13 +52,14 @@ s1=ok(one.get(base))
 s2=ok(two.get(base))
 assert s1['session_id']==s2['session_id'] and s1['revision']==0
 assert one.get(base).headers.get('cache-control')=='no-store, private'
-with one.websocket_connect(base+'/live') as events:
-    assert events.receive_json()['type']=='connected'
-    added=ok(two.post(base+'/mutate',json={
-        'expected_revision':0,'action':'add','product_id':product,
-        'quantity':2,'guest':'Primera persona','note':'Sin chile'
-    }))
-    assert events.receive_json()['type']=='cart_changed'
+with one:
+    with one.websocket_connect(base+'/live') as events:
+        assert events.receive_json()['type']=='connected'
+        added=ok(one.post(base+'/mutate',json={
+            'expected_revision':0,'action':'add','product_id':product,
+            'quantity':2,'guest':'Primera persona','note':'Sin chile'
+        }))
+        assert events.receive_json()['type']=='cart_changed'
 assert added['revision']==1 and added['total_cents']==2500
 assert added['lines'][0]['guest']=='Primera persona'
 assert ok(two.get(base))['lines'][0]['note']=='Sin chile'
@@ -77,10 +78,11 @@ r=two.post(base+'/mutate',json={
 assert r.status_code==200,r.text
 assert r.json()['revision']==2 and r.json()['total_cents']==3750
 # Rotating the access code immediately invalidates both browsers' old cookies.
-with one.websocket_connect(base+'/live') as events:
-    assert events.receive_json()['type']=='connected'
-    new_code=ok(owner.post('/api/businesses/'+bid+'/tables/'+table+'/shared-code/rotate',headers=auth,json={}))['code']
-    assert events.receive_json()['type']=='access_revoked'
+with one:
+    with one.websocket_connect(base+'/live') as events:
+        assert events.receive_json()['type']=='connected'
+        new_code=ok(one.post('/api/businesses/'+bid+'/tables/'+table+'/shared-code/rotate',headers=auth,json={}))['code']
+        assert events.receive_json()['type']=='access_revoked'
 assert new_code!=code
 assert one.get(base).status_code==403
 assert two.get(base).status_code==403
