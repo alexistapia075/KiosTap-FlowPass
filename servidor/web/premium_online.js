@@ -16,7 +16,7 @@ const titles={services:'Mis servicios',dashboard:'Vista general',orders:'Tomar p
 const roles={platform:'Administrador general',owner:'Dueño del negocio',cashier:'Cajero · consulta y cobro',kitchen:'Personal de cocina',waiter:'Mesero'};
 const pages={platform:['services','platform','dashboard','orders','catalog','cashier','kitchen','history','products','staff','settings','audit'],owner:['services','dashboard','orders','catalog','cashier','kitchen','history','products','staff','settings','audit'],cashier:['services','catalog','cashier','history'],kitchen:['services','kitchen'],waiter:['services','orders','catalog','history']};
 const symbols={services:'◈',dashboard:'◫',orders:'✚',catalog:'☷',cashier:'▣',finance:'◫',kitchen:'♨',history:'▤',products:'⚙',staff:'♙',settings:'◈',audit:'≡',platform:'⌘'};
-const state={modules:null,token:null,me:null,businesses:[],bid:'',role:'',page:'dashboard',products:[],tables:[],tableId:'',orders:[],staff:[],audit:[],shift:null,platformBusinesses:[],backupStatus:null,financeSummary:null,financeSettings:null,financeTrends:null,financeTrendDays:7,financeDate:'',expanded:'',quantity:1,note:'',extraIds:new Set(),cart:[],mode:'here',customer:'',orderKey:null,pendingSubmission:null,lastSync:null,draftPersisted:true,editing:null,cashId:'',paidInput:'',modal:null,locked:false,connected:false,offline:!navigator.onLine,mobile:false,search:'',orderCategory:'',cartOpen:false,socket:null,poll:null,switching:false,registration:false,showArchivedStaff:false,showPassword:false,simpleFilter:null,tabHidden:false,onlineCount:0,alertsEnabled:false,audioContext:null,heartbeat:null,reconnectTimer:null,retries:0,refreshing:false,production:false};
+const state={modules:null,token:null,me:null,businesses:[],bid:'',role:'',page:'dashboard',products:[],tables:[],tableId:'',orders:[],staff:[],audit:[],shift:null,platformBusinesses:[],backupStatus:null,financeSummary:null,financeSettings:null,financeTrends:null,financeInsights:null,financeTrendDays:7,financeDate:'',expanded:'',quantity:1,note:'',extraIds:new Set(),cart:[],mode:'here',customer:'',orderKey:null,pendingSubmission:null,lastSync:null,draftPersisted:true,editing:null,cashId:'',paidInput:'',modal:null,locked:false,connected:false,offline:!navigator.onLine,mobile:false,search:'',orderCategory:'',cartOpen:false,socket:null,poll:null,switching:false,registration:false,showArchivedStaff:false,showPassword:false,simpleFilter:null,tabHidden:false,onlineCount:0,alertsEnabled:false,audioContext:null,heartbeat:null,reconnectTimer:null,retries:0,refreshing:false,production:false};
 const can=(...r)=>r.includes(state.role), business=()=>state.businesses.find(x=>x.id===state.bid)||state.businesses[0]||{name:'Mesa Lista',slug:'',color:'#177b62'};
 function notice(msg,bad=false){const root=$('#toast-zone');if(!root)return;const e=document.createElement('div');e.className='toast'+(bad?' error':'');e.textContent=msg;root.append(e);setTimeout(()=>e.remove(),4500)}
 function errText(e){return e?.message||'Error inesperado'}
@@ -376,7 +376,7 @@ async function navigate(page){
  // open menus remain protected by shouldProtectView().
  await refresh(false);
 }
-function clearBusinessData(){state.products=[];state.tables=[];state.tableId='';state.orders=[];state.staff=[];state.audit=[];state.shift=null;state.modules=null;state.financeSummary=null;state.financeSettings=null;state.financeTrends=null;state.financeTrendDays=7;state.financeDate='';state.cart=[];state.orderKey=null;state.pendingSubmission=null;state.customer='';state.mode='here';state.expanded='';state.cartOpen=false;state.orderCategory='';state.simpleFilter=null;}
+function clearBusinessData(){state.products=[];state.tables=[];state.tableId='';state.orders=[];state.staff=[];state.audit=[];state.shift=null;state.modules=null;state.financeSummary=null;state.financeSettings=null;state.financeTrends=null;state.financeInsights=null;state.financeTrendDays=7;state.financeDate='';state.cart=[];state.orderKey=null;state.pendingSubmission=null;state.customer='';state.mode='here';state.expanded='';state.cartOpen=false;state.orderCategory='';state.simpleFilter=null;}
 async function setBusiness(id){try{sessionStorage.removeItem('kt-offline-context');localStorage.removeItem('kt-offline-context-v53')}catch{};if(!state.businesses.some(b=>b.id===id))return;stopLive();clearBusinessData();state.bid=id;state.role=state.me?.user?.is_platform_admin?'platform':business().role;state.cart=[];draftLoad();state.page=state.role==='platform'?'platform':'services';state.simpleFilter=null;state.modules=null;render();await loadModules();if(state.modules?.orders?.enabled&&canWatchOrders())connect();await refresh(true);}
 function pageHeader(kicker,title,description,actions=''){return `<header class="page-head"><div><p class="eyebrow">${esc(kicker)}</p><h1 class="page-title">${esc(title)}</h1><p class="page-desc">${esc(description)}</p></div>${actions?`<div class="page-actions">${actions}</div>`:''}</header>`}
 function blank(icon,title,description){return `<div class="cloud-empty"><span class="emoji">${icon}</span><strong>${title}</strong><p>${description}</p></div>`}
@@ -777,19 +777,20 @@ async function loadFinance(){
  if(!state.bid)return;
  const bid=encodeURIComponent(state.bid);
  const rawBid=state.bid,date=state.financeDate,days=state.financeTrendDays;
- const [summary,settings,trends]=await Promise.all([
+ const [summary,settings,trends,insights]=await Promise.all([
   api('/businesses/'+bid+'/finance/summary'+(date?'?day='+encodeURIComponent(date):'')),
   api('/businesses/'+bid+'/finance/settings'),
-  api('/businesses/'+bid+'/finance/trends?days='+days+(date?'&until='+encodeURIComponent(date):''))
+  api('/businesses/'+bid+'/finance/trends?days='+days+(date?'&until='+encodeURIComponent(date):'')),
+  api('/businesses/'+bid+'/finance/insights?days='+days+(date?'&until='+encodeURIComponent(date):''))
  ]);
  if(state.bid!==rawBid||state.financeDate!==date||state.financeTrendDays!==days)return;
- state.financeSummary=summary;state.financeSettings=settings;state.financeTrends=trends;
+ state.financeSummary=summary;state.financeSettings=settings;state.financeTrends=trends;state.financeInsights=insights;
 }
 
 /* V56: the analytics below only display audited business-scoped ledger values. */
 function financeTrendChart(report){
  const trend=state.financeTrends;
- const toggles=[7,30].map(days=>'<button type="button" class="kt56-range'+(state.financeTrendDays===days?' is-active':'')+'" data-op="finance-range" data-days="'+days+'" aria-pressed="'+(state.financeTrendDays===days)+'">'+days+' días</button>').join('');
+ const toggles=[7,30,90].map(days=>'<button type="button" class="kt56-range'+(state.financeTrendDays===days?' is-active':'')+'" data-op="finance-range" data-days="'+days+'" aria-pressed="'+(state.financeTrendDays===days)+'">'+days+' días</button>').join('');
  const head='<div class="kt56-chart-head"><div><h2>Ventas y gastos</h2><p class="cloud-head-note">Evolución hasta '+esc(report.date)+' · MXN</p></div><div class="kt56-range-group" role="group" aria-label="Periodo de las gráficas">'+toggles+'</div></div>';
  if(!trend?.series?.length)return '<section class="card cloud-pane kt56-chart-panel">'+head+'<p class="kt56-empty">Actualiza Finanzas para cargar las gráficas.</p></section>';
  const rows=trend.series,hasData=rows.some(p=>p.gross_cents||p.refunded_cents||p.expenses_cents);
@@ -1441,7 +1442,7 @@ document.addEventListener('keydown',event=>{
 });
 async function handler(node){const op=node.dataset.op,id=node.dataset.id;
  if(op==='finance-refresh'){await loadFinance();render();return;}
- if(op==='finance-range'){const days=Number(node.dataset.days);if(![7,30].includes(days)||days===state.financeTrendDays)return;state.financeTrendDays=days;await loadFinance();render();return;}
+ if(op==='finance-range'){const days=Number(node.dataset.days);if(![7,30,90].includes(days)||days===state.financeTrendDays)return;state.financeTrendDays=days;await loadFinance();render();return;}
  if(op==='finance-verify'){
    const key='kt-finance-pending-'+state.bid;
    let pending;try{pending=JSON.parse(sessionStorage.getItem(key)||'null')}catch{}
