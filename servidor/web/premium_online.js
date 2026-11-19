@@ -622,12 +622,23 @@ function canWatchOrders(){return allowedPages().some(k=>staffOrderModules.includ
 function nav(){
  if(!SIMPLE_MODE)return allowedPages().map(k=>[k,symbols[k],titles[k]]);
  const granted=new Set(allowedPages());
- const priority=can('owner','platform')?['services','orders','cashier','finance','kitchen']:
-  can('waiter')?['services','orders','history']:
-  can('cashier')?['services','cashier','history']:
+ const priority=can('owner','platform')?['services','orders','kitchen','cashier']:
+  can('waiter')?['services','orders']:
+  can('cashier')?['services','cashier']:
   can('kitchen')?['services','kitchen']:['services'];
- const names={services:'Inicio',orders:'Pedidos',cashier:'Caja y corte',finance:'Finanzas',kitchen:'Cocina',history:'Historial'};
- return priority.filter(k=>granted.has(k)).map(k=>[k,symbols[k],names[k]||titles[k]]);
+ const names={services:'Inicio',orders:'Pedidos',cashier:'Caja',kitchen:'Cocina'};
+ return priority.filter(k=>granted.has(k)).map(k=>[k,symbols[k],names[k]]);
+}
+function readOperatorTheme(){try{return localStorage.getItem('kiostap-operator-theme')==='dark'?'dark':'light'}catch{return 'light'}}
+function simpleIcon(kind){
+ const paths={
+ services:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',
+ orders:'<path d="M12 5v14M5 12h14"/>',
+ kitchen:'<path d="M6 13a4 4 0 0 1 .3-7.9A5 5 0 0 1 15 5a4 4 0 0 1 3 8v6H6v-6zM6 16h12"/>',
+ cashier:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h3"/>',
+ more:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>'
+ };
+ return '<svg class="kt62-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(paths[kind]||paths.more)+'</svg>';
 }
 function moduleCheckboxes(selected=[]){
  const chosen=new Set(selected);
@@ -797,15 +808,14 @@ function simpleHomePage(){
  };
  const primary=[
   orderAllowed?action('Nuevo pedido','Productos, mesas y comandas','＋','page','orders',true):'',
-  cashAllowed?action('Cobrar','Pagos, abonos y pendientes','▣','link',service+'&view=unpaid'):'',
+  cashAllowed?action('Cobrar','Pagos y pendientes','▣','page','cashier'):'',
   kitchenAllowed?action('Cocina','Preparación y entregas','♨','page','kitchen'):''
  ].filter(Boolean).join('');
  const secondary=[
   granted.has('products')?action('Editar menú','Precios, productos y disponibilidad','☷','page','products'):'',
   granted.has('history')?action('Historial','Pedidos anteriores','▤','page','history'):'',
   granted.has('catalog')?action('Consultar menú','Productos disponibles','☷','page','catalog'):'',
-  cashAllowed?action('Caja y corte','Abrir y cerrar turno de caja','▣','page','cashier'):'',
-  granted.has('staff')?action('Equipo y permisos','Accesos del personal','♙','page','staff'):'',
+    granted.has('staff')?action('Equipo y permisos','Accesos del personal','♙','page','staff'):'',
   granted.has('settings')?action('Configuración','Marca, QR y contraseña','⚙','page','settings'):'',
   granted.has('audit')?action('Auditoría','Movimientos del negocio','≡','page','audit'):'',
   granted.has('products')?'<a class="kt32-extra-link" href="/inventario?business='+encodeURIComponent(state.bid)+'">Inventario y costos</a>':'',
@@ -819,7 +829,10 @@ function simpleHomePage(){
  const owner=can('owner','platform');
  const flowHref='/flowpass-panel?business='+encodeURIComponent(state.bid);
  const offlineSetup=enabled&&offlineCanTakeOrders()?
-  '<section class="kt57-offline-prep" aria-label="Modo sin conexión"><div><strong>'+(state.offlineReady?'✓ Pedidos disponibles sin internet':(state.offlinePreparing?'Preparando pedidos locales…':'Modo offline: preparando automáticamente'))+'</strong><p>'+(state.offlineReady?'Catálogo, borrador y archivos guardados en esta instalación. Acceso local válido durante 24 horas desde la preparación.':(state.offlinePreparationError?'No se pudo completar la preparación: '+esc(state.offlinePreparationError):'KiosTap prepara automáticamente el catálogo al iniciar sesión y lo mantiene actualizado mientras hay internet. Safari y el icono instalado guardan sus datos por separado.'))+'</p></div><button type="button" data-op="offline-prepare">'+(state.offlineReady?'Actualizar copia local':'Reintentar preparación')+'</button>'+(state.offlineReady?'<button type="button" data-op="offline-open">Abrir pedidos locales</button>':'')+'</section>':'';
+  '<div class="kt62-offline" role="status"><span class="kt62-small-dot '+(state.offlineReady?'is-ready':'')+'"></span><span>'+
+  (state.offlineReady?'✓ Funciona sin internet':state.offlinePreparing?'Preparando copia local…':state.offlinePreparationError?'Copia local aún no disponible':'Preparando modo sin conexión…')+
+  '</span>'+(state.offline?'<button type="button" data-op="offline-open" '+(!state.offlineReady?'disabled':'')+'>Abrir pedidos locales</button>':'')+
+  '</div>':'';
  const flowLink=flowActive&&flowAllowed?
   '<section class="kt44-flow-link" aria-label="Abrir aplicación FlowPass"><div class="kt44-flow-brand"><span aria-hidden="true">◉</span><div><strong>FlowPass</strong><small>Turnos, citas y reservaciones</small></div></div><a href="'+esc(flowHref)+'">Abrir FlowPass <span aria-hidden="true">↗</span></a></section>':'';
  const flowAddon=!flowActive&&owner?
@@ -918,7 +931,7 @@ document.addEventListener('keydown',e=>{
 const mobileCartBreakpoint=window.matchMedia('(max-width: 760px)');
 if(mobileCartBreakpoint.addEventListener)mobileCartBreakpoint.addEventListener('change',()=>{if(state.token&&state.page==='orders')render()});
 else if(mobileCartBreakpoint.addListener)mobileCartBreakpoint.addListener(()=>{if(state.token&&state.page==='orders')render()});
-function render(){document.body.classList.toggle('kt-simple-v32',SIMPLE_MODE);document.body.classList.toggle('kt-drawer-visible',state.mobile);
+function render(){document.body.classList.toggle('kt-simple-v32',SIMPLE_MODE);if(SIMPLE_MODE)document.body.dataset.ktTheme=readOperatorTheme();document.body.classList.toggle('kt-drawer-visible',state.mobile);
  const simpleMoreOpen=SIMPLE_MODE&&state.page==='services'&&!!document.querySelector('.kt32-more[open]');
  const simpleLicenseOpen=SIMPLE_MODE&&state.page==='settings'&&!!document.querySelector('#kt-license-section[open]');
  const simpleSettingsOpen=SIMPLE_MODE&&!!document.querySelector('.kt33-settings[open]');
