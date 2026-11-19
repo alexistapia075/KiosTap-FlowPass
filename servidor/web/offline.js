@@ -52,7 +52,7 @@ async function diagnoseOffline(){
   }catch(e){status.push('Almacenamiento local: ERROR '+(e?.message||'sin acceso'))}
  }else status.push('Pedidos locales: requieren autenticación y preparación previa');
  try{
-  const cache=await caches.open('kiostap-static-v059-reliable');
+  const cache=await caches.open('kiostap-static-v060-auto');
   const paths=['/sin-conexion','/offline.js','/offline_store_v53.js','/manifest.webmanifest'];
   const found=await Promise.all(paths.map(p=>cache.match(p)));
   status.push('Archivos offline: '+(found.every(Boolean)?'completos':'incompletos; prepara el dispositivo con internet'));
