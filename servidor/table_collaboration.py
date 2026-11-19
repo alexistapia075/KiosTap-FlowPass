@@ -201,11 +201,26 @@ def attach(app, connection, public_business, resolve_table, snapshot_lines,
         with connection() as con:
             con.execute('BEGIN IMMEDIATE')
             table=resolve_table(con,bid,table_id,'here')
+            current=con.execute(
+                'SELECT status FROM table_shared_carts WHERE business_id=? AND table_id=?',
+                (bid,table_id)
+            ).fetchone()
+            if current and current['status']=='submitting':
+                raise HTTPException(409,'Hay un envío pendiente de confirmación. Resuélvelo antes de cambiar el código')
             new_hash=code_digest(bid,table_id,code)
             con.execute('''INSERT INTO table_shared_codes(business_id,table_id,secret_hash,changed_at)
                 VALUES(?,?,?,?) ON CONFLICT(business_id,table_id)
                 DO UPDATE SET secret_hash=excluded.secret_hash,changed_at=excluded.changed_at''',
                 (bid,table_id,new_hash,now()))
+            # The new guests must never see or reuse the previous party's cart
+            # or order tracking. Completed orders and payments remain untouched.
+            if current:
+                con.execute('''UPDATE table_shared_carts
+                    SET session_id=?,revision=revision+1,status='open',
+                    lines_json='[]',frozen_order_json=NULL,order_id=NULL,
+                    tracking_token=NULL,folio=NULL,updated_at=?
+                    WHERE business_id=? AND table_id=?''',
+                    (str(uuid4()),now(),bid,table_id))
         await broadcast(bid,table_id,'access_revoked')
         return {'table_id':table_id,'table_name':table['name'],'code':code,
                 'note':'Muestra este código físicamente en la mesa. Al regenerarlo se invalidan los anteriores.'}
