@@ -1754,6 +1754,11 @@ def kiostap_apple_operator_v63_css():
     return FileResponse(WEB/'kiostap_apple_operator_v63.css',media_type='text/css',
                         headers={'Cache-Control':'public, max-age=300'})
 
+@app.get('/kiostap_apple_inventory_v63.css')
+def kiostap_apple_inventory_v63_css():
+    return FileResponse(WEB/'kiostap_apple_inventory_v63.css',media_type='text/css',
+                        headers={'Cache-Control':'public, max-age=300'})
+
 @app.get('/kiostap_apple_tables_v63.css')
 def kiostap_apple_tables_v63_css():
     return FileResponse(WEB/'kiostap_apple_tables_v63.css',media_type='text/css',
