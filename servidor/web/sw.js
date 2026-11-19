@@ -1,8 +1,8 @@
-/* KiosTap V59. Only the public offline shell and static assets are cached.
+/* KiosTap V60. Only the public offline shell and static assets are cached.
  * NEVER cache API responses, private business screens, user sessions or orders.
  * Pending offline orders live in scoped IndexedDB, never in Cache Storage.
  */
-const CACHE='kiostap-static-v059-reliable';
+const CACHE='kiostap-static-v060-auto';
 const CORE=['/sin-conexion','/offline.js','/offline_store_v53.js','/manifest.webmanifest'];
 const OPTIONAL=['/kiostap-icon-192.png','/kiostap-icon-512.png','/kiostap-icon-maskable-512.png'];
 const OFFLINE_ROUTES=new Set(['/','/cloud','/simple','/classic','/mesas','/inventario','/servicio']);
@@ -45,7 +45,7 @@ async function offlineShell(){
 self.addEventListener('message',event=>{
  if(event.data?.type==='KIOS_TAP_OFFLINE_STATUS'){
   const port=event.ports?.[0];
-  if(port)port.postMessage({version:59,cache:CACHE});
+  if(port)port.postMessage({version:60,cache:CACHE});
  }
 });
 
