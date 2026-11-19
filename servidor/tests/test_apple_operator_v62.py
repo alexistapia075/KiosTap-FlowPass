@@ -46,8 +46,8 @@ def test_apple_operator_files_and_role_safety():
 
     nav=source[source.index('function nav(){'):source.index('function moduleCheckboxes')]
     assert "can('kitchen')?['services','kitchen']" in nav
-    assert "can('waiter')?['services','orders']" in nav
-    assert "can('cashier')?['services','cashier']" in nav
+    assert "can('waiter')?['services','orders','history']" in nav
+    assert "can('cashier')?['services','cashier','history']" in nav
     assert "['services','orders','kitchen','cashier','finance']" in nav
     assert "k==='services'||staffModuleChoices.includes(k)" not in nav
 
