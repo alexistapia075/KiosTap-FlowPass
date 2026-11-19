@@ -817,6 +817,88 @@ function financePaymentChart(summary){
  const bars=rows.map(m=>'<div class="kt56-method"><div class="kt56-method-label"><strong>'+esc(labels[m.method]||m.method)+'</strong><span>'+mxn(m.gross_cents)+' · '+(total?(m.gross_cents/total*100).toFixed(0):0)+'%</span></div><div class="kt56-method-track"><div class="kt56-method-fill kt56-method-'+esc(m.method)+'" style="width:'+(total?(m.gross_cents/total*100).toFixed(2):0)+'%"></div></div></div>').join('');
  return '<section class="card cloud-pane kt56-method-panel"><h2>Formas de pago</h2><p class="cloud-head-note">Cobros brutos del '+esc(summary.date)+'</p>'+(total?bars:'<div class="kt56-empty">Sin cobros registrados en la fecha seleccionada.</div>')+'</section>';
 }
+
+/* V58: owner-only analytical views. Monetary figures originate in the server
+ * ledgers; partial-payment events are NOT treated as whole-order tickets. */
+function financeAdvancedDashboard(){
+ const ins=state.financeInsights;
+ if(!ins)return '<section class="card cloud-pane kt58-loading"><p>El análisis avanzado estará disponible al actualizar Finanzas.</p></section>';
+ const cur=ins.current||{},prev=ins.previous||{},changes=ins.changes_pct||{},cost=ins.cost_coverage||{};
+ const money=(x)=>mxn(Number(x)||0),number=x=>String(Number(x)||0);
+ const metrics=[
+  ['Ventas netas','net_sales_cents',true],
+  ['Cobros realizados','collection_count',false],
+  ['Gastos registrados','expenses_cents',true],
+  ['Flujo tras gastos','cashflow_after_expenses_cents',true]
+ ];
+ const kpis=metrics.map(([label,field,currency])=>{
+  const current=currency?money(cur[field]):number(cur[field]);
+  const previous=currency?money(prev[field]):number(prev[field]);
+  const change=changes[field];
+  const delta=change===null||change===undefined?'Sin referencia anterior':(change>0?'+':'')+Number(change).toFixed(1)+'% frente al anterior';
+  return '<div class="kt58-compare-card"><span>'+esc(label)+'</span><strong>'+esc(current)+'</strong><small>'+esc(delta)+'</small><em>Anterior: '+esc(previous)+'</em></div>';
+ }).join('');
+ const hours=ins.hourly||[],maxHour=Math.max(1,...hours.map(x=>Number(x.gross_cents)||0));
+ const peak=hours.filter(x=>x.gross_cents>0).sort((a,b)=>b.gross_cents-a.gross_cents)[0];
+ const hourly=hours.map(x=>{
+   const amount=Number(x.gross_cents)||0,high=Math.max(0,Math.round(amount/maxHour*100));
+   const hour=String(x.hour).padStart(2,'0');
+   return '<div class="kt58-hour-item" title="'+esc(hour+':00 · '+money(amount)+' · '+x.collection_count+' cobros')+'"><div class="kt58-hour-track"><span style="height:'+(amount?Math.max(5,high):0)+'%"></span></div><small>'+(x.hour%3===0?hour:'')+'</small></div>';
+ }).join('');
+ const labels=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
+ const weekdays=ins.weekdays||[],maxWeek=Math.max(1,...weekdays.map(x=>Number(x.average_per_day_cents)||0));
+ const week=weekdays.map(x=>{
+   const avg=Number(x.average_per_day_cents)||0,pct=Math.max(0,Math.min(100,avg/maxWeek*100));
+   return '<div class="kt58-week-row"><span>'+esc(labels[x.weekday]||'—')+'</span><div class="kt58-week-track"><i style="width:'+pct.toFixed(2)+'%"></i></div><strong>'+esc(money(avg))+'</strong></div>';
+ }).join('');
+ const staff=(ins.staff_activity||[]).map(x=>{
+  const collectionActions=(Number(x.restaurant_payment)||0)+(Number(x.manual_sale)||0);
+  return '<tr><td>'+esc(x.display_name)+'</td><td>'+number(x.order_created)+'</td><td>'+number(collectionActions)+'</td><td>'+number(x.kitchen_stage)+'</td><td><strong>'+number(x.total_actions)+'</strong></td></tr>';
+ }).join('');
+ const coverage=Number(cost.orders_with_snapshot)||0;
+ const known=Number(cost.orders_with_complete_cost)||0;
+ const pct=coverage?Math.round(known/coverage*100):0;
+ const unavailable='<p class="kt58-no-cost">Todavía no hay pedidos con costos históricos completos. Configura ingredientes, costos y recetas para empezar a medirlos.</p>';
+ const costBlock='<div class="kt58-cost-stats"><div><span>Pedidos con costo registrado</span><strong>'+number(coverage)+'</strong></div><div><span>Costos completos</span><strong>'+number(known)+' / '+number(coverage)+'</strong></div><div><span>Cobertura</span><strong>'+pct+'%</strong></div></div>'+
+  '<div class="kt58-coverage-track" role="progressbar" aria-label="Cobertura de costos" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'"><span style="width:'+pct+'%"></span></div>'+
+  (Number(cost.eligible_orders)?'<div class="kt58-contribution"><span>Contribución estimada de '+number(cost.eligible_orders)+' pedidos con costo completo y sin devoluciones</span><strong>'+money(cost.estimated_contribution_cents)+'</strong><small>Costo de ingredientes de esos pedidos: '+money(cost.known_ingredient_cost_cents)+'</small></div>':unavailable)+
+  '<p class="cloud-head-note">Es una estimación parcial basada en costos históricos de ingredientes, no utilidad neta. No incluye todos los gastos, impuestos ni pedidos sin receta completa.</p>';
+ const activityTable=staff?'<div class="table-wrap"><table class="cloud-table"><thead><tr><th>Usuario</th><th>Pedidos creados</th><th>Acciones de cobro</th><th>Cocina</th><th>Acciones totales</th></tr></thead><tbody>'+staff+'</tbody></table></div>':'<p class="kt58-empty">No hay actividad de empleados registrada en este periodo.</p>';
+ const gross=Number(cur.gross_cents)||0,collections=Number(cur.collection_count)||0;
+ const avg=collections?money(Math.round(gross/collections)):'—';
+ return '<section class="kt58-dashboard" aria-label="Centro de análisis empresarial">'+
+  '<div class="kt58-dashboard-head"><div><span class="kt58-eyebrow">INTELIGENCIA DEL NEGOCIO</span><h2>Panorama de '+ins.days+' días</h2><p>Comparación con el periodo anterior ('+esc(ins.previous_from)+' al '+esc(ins.previous_until)+').</p></div>'+
+  '<button type="button" class="kt58-export" data-op="finance-export">↧ Exportar CSV</button></div>'+
+  '<div class="kt58-compare-grid">'+kpis+'</div>'+
+  '<div class="kt58-data-note">Cobro promedio por operación: <strong>'+esc(avg)+'</strong> · '+number(collections)+' movimientos registrados. Un pedido con varios abonos puede aparecer como varios cobros.</div>'+
+  '<div class="kt58-operations-grid">'+
+  '<section class="card cloud-pane kt58-op-card"><h3>Horas con más cobros</h3><p>Ventas brutas por hora local del negocio.</p>'+
+  '<div class="kt58-hour-chart" role="img" aria-label="Gráfico de los cobros en las 24 horas del día">'+hourly+'</div>'+
+  '<div class="kt58-highlight">'+(peak?'Hora de mayor cobro: <strong>'+String(peak.hour).padStart(2,'0')+':00 · '+esc(money(peak.gross_cents))+'</strong>':'Aún no hay cobros registrados en este periodo.')+'</div></section>'+
+  '<section class="card cloud-pane kt58-op-card"><h3>Días más fuertes</h3><p>Promedio diario de cobros brutos por día de la semana.</p>'+
+  '<div class="kt58-week-list">'+week+'</div></section></div>'+
+  '<div class="kt58-operations-grid">'+
+  '<section class="card cloud-pane kt58-op-card"><h3>Actividad del equipo</h3><p>Acciones registradas por persona. No significa ventas o comisiones generadas.</p>'+activityTable+'</section>'+
+  '<section class="card cloud-pane kt58-op-card"><h3>Costos y contribución</h3><p>Cobertura real de los costos históricos de recetas.</p>'+costBlock+'</section></div>'+
+  '<p class="kt58-disclaimer">Los importes de cobros dependen de lo que el negocio haya registrado. Las acciones del equipo no se usan para atribuir dinero a empleados. Los datos históricos de ingredientes no se recalculan a precios actuales.</p></section>';
+}
+function downloadFinanceCsv(){
+ const trend=state.financeTrends;
+ if(!trend?.series?.length)throw Error('Actualiza Finanzas para exportar el reporte');
+ const columns=['date','gross_cents','refunded_cents','net_sales_cents','expenses_cents','cashflow_after_expenses_cents'];
+ const names=['Fecha','Ventas brutas (MXN)','Devoluciones (MXN)','Ventas netas (MXN)','Gastos (MXN)','Flujo tras gastos (MXN)'];
+ const quote=value=>'"'+String(value??'').replace(/"/g,'""')+'"';
+ const lines=[names.map(quote).join(',')];
+ for(const row of trend.series){
+  lines.push(columns.map((key,i)=>quote(i===0?row[key]:(Number(row[key])||0)/100)).join(','));
+ }
+ const blob=new Blob(['\uFEFF'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
+ const objectUrl=URL.createObjectURL(blob);
+ const link=document.createElement('a');
+ link.href=objectUrl;link.download='KiosTap_Finanzas_'+trend.from+'_'+trend.until+'.csv';
+ document.body.appendChild(link);link.click();link.remove();
+ setTimeout(()=>URL.revokeObjectURL(objectUrl),1000);
+}
 function financePage(){
  const r=state.financeSummary;
  let unresolved=null;
@@ -843,6 +925,7 @@ function financePage(){
  tile('Gastos anotados',r.expenses_cents)+tile('Flujo tras gastos',r.cashflow_after_expenses_cents,'No equivale a utilidad')+
  tile('Ventas rápidas',r.manual_sales_cents,'Sin desglose de productos')+tile('Propinas netas',r.net_tips_cents,'Separadas de los ingresos por ventas')+'</div>'+
  '<div class="kt56-analytics-grid">'+financeTrendChart(r)+financePaymentChart(r)+'</div>'+
+ financeAdvancedDashboard()+
  '<div class="two-cols cloud-cash-panel"><section class="card cloud-pane"><h2>Movimiento rápido</h2><p class="cloud-head-note">Registra importes sin agregar todos los productos al catálogo. Debe existir un turno abierto.</p>'+
  '<form id="kt-finance-entry" class="cloud-form"><label>Operación<select name="kind" class="field"><option value="sale">Venta rápida</option><option value="expense">Gasto rápido</option></select></label>'+
  '<label>Importe en MXN<input required name="amount" type="number" min=".01" step=".01" class="field" placeholder="250.00"></label>'+
@@ -1441,6 +1524,7 @@ document.addEventListener('keydown',event=>{
  }
 });
 async function handler(node){const op=node.dataset.op,id=node.dataset.id;
+ if(op==='finance-export'){downloadFinanceCsv();return;}
  if(op==='finance-refresh'){await loadFinance();render();return;}
  if(op==='finance-range'){const days=Number(node.dataset.days);if(![7,30,90].includes(days)||days===state.financeTrendDays)return;state.financeTrendDays=days;await loadFinance();render();return;}
  if(op==='finance-verify'){
