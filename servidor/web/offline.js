@@ -7,8 +7,60 @@ const $=s=>document.querySelector(s),money=n=>new Intl.NumberFormat('es-MX',{sty
 const store=window.KiosTapOfflineStore;
 let ctx,catalog,draft,revision=0,locked=false,busy=false;
 const message=s=>{$('#message').textContent=s};
-const valid=()=>Boolean(ctx&&ctx.session===localStorage.getItem('kt-offline-session')&&
-  Date.now()>=ctx.savedAt-60000&&Date.now()-ctx.savedAt<86400000);
+const valid=()=>{
+ try{return Boolean(ctx&&ctx.session===localStorage.getItem('kt-offline-session')&&
+  Number.isFinite(ctx.savedAt)&&Date.now()>=ctx.savedAt-60000&&
+  Date.now()-ctx.savedAt<86400000)}
+ catch{return false}
+};
+const readContext=()=>{
+ let active=null;try{active=localStorage.getItem('kt-offline-session')}catch{}
+ const sources=['session','local'];
+ for(const source of sources){
+  try{
+   const raw=source==='session'?sessionStorage.getItem('kt-offline-context'):localStorage.getItem('kt-offline-context-v53');
+   const found=JSON.parse(raw||'null');
+   if(found?.session===active&&typeof found.bid==='string'&&typeof found.userId==='string')return found;
+  }catch{}
+ }
+ return null;
+};
+function blockedReason(){
+ if(!ctx)return 'No hay una preparación válida en esta instalación. Entra con internet, abre Inicio → Preparar este dispositivo y comprueba que diga LISTO.';
+ if(!valid())return 'La autorización local caducó o se cerró. Conecta internet y vuelve a preparar este dispositivo. Los pedidos guardados no se borraron.';
+ return 'El catálogo local no se pudo abrir. Con internet, revisa el diagnóstico y vuelve a preparar el dispositivo.';
+}
+async function diagnoseOffline(){
+ const output=$('#offline-status');
+ if(!output)return;
+ const status=[];
+ status.push('Conexión: '+(navigator.onLine?'conectado o intentando conectar':'sin internet'));
+ const standalone=window.matchMedia?.('(display-mode: standalone)')?.matches||navigator.standalone===true;
+ status.push('Entorno: '+(standalone?'aplicación instalada':'navegador Safari/Chrome'));
+ status.push('Autorización: '+(valid()?'válida':'NO preparada o caducada'));
+ if(valid()){
+  const hours=Math.max(0,Math.floor((86400000-(Date.now()-ctx.savedAt))/3600000));
+  status.push('Vigencia local: '+hours+' hora(s) restantes');
+ }
+ if(!store){status.push('Pedidos locales: biblioteca no disponible');}
+ else if(ctx&&valid()){
+  try{
+   const snapshot=await store.snapshot(ctx);
+   const count=(await store.list(ctx)).filter(r=>!['confirmed','discarded'].includes(r.status)).length;
+   status.push('Catálogo guardado: '+(snapshot?.catalog?.products?.length??'NO disponible')+' productos');
+   status.push('Pedidos pendientes locales: '+count);
+  }catch(e){status.push('Almacenamiento local: ERROR '+(e?.message||'sin acceso'))}
+ }else status.push('Pedidos locales: requieren autenticación y preparación previa');
+ try{
+  const cache=await caches.open('kiostap-static-v059-reliable');
+  const paths=['/sin-conexion','/offline.js','/offline_store_v53.js','/manifest.webmanifest'];
+  const found=await Promise.all(paths.map(p=>cache.match(p)));
+  status.push('Archivos offline: '+(found.every(Boolean)?'completos':'incompletos; prepara el dispositivo con internet'));
+ }catch{status.push('Archivos offline: no se pudo comprobar la caché')}
+ status.push('Si usas el icono de inicio, no prepares los datos en Safari: cada aplicación guarda sus propios datos.');
+ output.textContent=status.join('\n');
+}
+
 function block(text){locked=true;$('#workspace').hidden=true;message(text)}
 /* V57: these two recovery controls must work even if IndexedDB, the catalog
  * or local authentication fails during boot. Never erase queued orders. */
@@ -27,6 +79,8 @@ function closeLocalAccess(){
   return message('No fue posible cerrar el acceso local: '+(e?.message||'almacenamiento bloqueado'));
  }
  block('Acceso local cerrado. Los pedidos y borradores siguen guardados en este dispositivo; para recuperarlos, inicia sesión con internet en KiosTap.');
+ ctx=null;
+ diagnoseOffline().catch(()=>{});
  const btn=$('#forget');
  if(btn){btn.disabled=true;btn.textContent='Acceso local cerrado'}
 }
@@ -45,7 +99,9 @@ async function reviewOrReturn(event){
   }catch{}
  }
  if(!valid()){
-  message('Sin conexión no es posible abrir KiosTap ni revisar los pedidos de otra sesión. Conecta internet e inicia sesión; los pedidos locales no se borraron.');
+  message(blockedReason());
+  await diagnoseOffline();
+  $('#offline-status')?.scrollIntoView({block:'start',behavior:'auto'});
   return;
  }
  try{
@@ -70,6 +126,7 @@ async function reviewOrReturn(event){
 $('#forget')?.addEventListener('click',closeLocalAccess);
 $('#return')?.addEventListener('click',reviewOrReturn);
 $('#sync-shortcut')?.addEventListener('click',reviewOrReturn);
+$('#check-status')?.addEventListener('click',()=>diagnoseOffline().catch(e=>message(e.message)));
 updateRecoveryLinks();
 window.addEventListener('online',()=>{updateRecoveryLinks();if(!locked&&draft&&catalog)draw()});
 window.addEventListener('offline',()=>{updateRecoveryLinks();if(!locked&&draft&&catalog)draw()});
@@ -177,8 +234,9 @@ async function queueOrder(){
 async function boot(){
  try{
   if(!store)throw Error('No se pudo cargar IndexedDB de KiosTap. Reabre el modo offline con conexión.');
-  ctx=JSON.parse(sessionStorage.getItem('kt-offline-context')||localStorage.getItem('kt-offline-context-v53')||'null');
-  if(!valid())return block('Prepara este dispositivo desde Tomar pedidos mientras tengas conexión. La sesión local dura 24 horas.');
+  ctx=readContext();
+  if(!valid()){block(blockedReason());await diagnoseOffline();return;}
+  await diagnoseOffline();
   let saved=await store.snapshot(ctx);
   if(!saved){
    const legacy=JSON.parse(localStorage.getItem('kt-offline-catalog-'+ctx.userId+'-'+ctx.bid)||'null');
@@ -204,8 +262,8 @@ async function boot(){
   $('#queue-order').onclick=queueOrder;
   window.addEventListener('storage',event=>{if(!valid())block('Acceso local cerrado en otra pestaña.');else if(event.key===ctx.draftKey&&event.newValue!==JSON.stringify(draft))block('El carrito cambió desde otra pestaña. Recarga y revisa los pedidos guardados antes de continuar.')});
   setInterval(()=>{if(!valid()&&!locked)block('La sesión local ha caducado. Los pedidos locales permanecen guardados para la próxima sesión.')},30000);
-  draw();await refreshList();
- }catch(e){block('Modo offline no disponible: '+(e?.message||'error de almacenamiento'))}
+  draw();await refreshList();await diagnoseOffline();
+ }catch(e){block('Modo offline no disponible: '+(e?.message||'error de almacenamiento'));await diagnoseOffline().catch(()=>{})}
 }
 boot();
 })();
