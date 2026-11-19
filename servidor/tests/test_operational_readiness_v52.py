@@ -264,7 +264,7 @@ def test_v59_offline_preparation_requires_proven_worker_and_cached_shell():
     assert "if(id!==state.bid){try{sessionStorage.removeItem('kt-offline-context')" in js
     assert "state.offlineReady?'✓ Funciona sin internet'" in js
     assert "data-op=\"offline-open\"" in js
-    assert 'data-ui-revision="60"' in html
+    assert 'data-ui-revision="64"' in html
     assert '/premium_online.js?v=64-unified-icons' in html
     assert 'function diagnoseOffline()' in offline and "const readContext=()=>" in offline
     assert "id=\"offline-status\"" in shell and "id=\"check-status\"" in shell
