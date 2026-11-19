@@ -2,7 +2,8 @@
 (()=>{'use strict';
 const root=document.documentElement;
 const key='kt_prismatic_quality_v24';
-let quality='full';try{quality=localStorage.getItem(key)==='light'?'light':'full'}catch{}
+const fastOperator=document.body?.dataset.ktSurface==='operator'&&location.pathname!=='/classic';
+let quality=fastOperator?'light':'full';if(!fastOperator){try{quality=localStorage.getItem(key)==='light'?'light':'full'}catch{}}
 if(matchMedia('(prefers-reduced-motion: reduce)').matches)quality='light';
 root.dataset.glassQuality=quality;
 const targetSelector=['body:has(.hero[data-prism-theme=\"booking\"]) .card','body:has(.hero[data-prism-theme=\"booking\"]) .pick','body:has(.hero[data-prism-theme=\"booking\"]) .date-pick','body:has(.hero[data-prism-theme=\"booking\"]) .slot','.flow-module .fp-surface','.flow-module .fp-metric','.flow-module .fp-service-tile','.flow-module .fp-action-card','.flow-module .fp-panel','.flow-module .fp-primary-small','.flow-module .fp-charge','.flow-module .fp-mini','.flow-module .fp-hero-button','.flow-module .fp-page-tools button','.cloud-card','.cloud-pane','.module-card','.auth-form-box','.cash-panel','.product','.panel','.metric','.fp-fin-panel','.sidebar .nav button','.sidebar button[data-page]','.sidebar .side-link'].join(',');
