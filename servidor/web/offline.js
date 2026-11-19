@@ -250,11 +250,31 @@ async function boot(){
    local=await store.writeDraft(ctx,legacy&&Array.isArray(legacy.cart)?legacy:store.baseDraft(),0);
   }
   draft=local.draft;revision=local.revision;
-  const liveCart=JSON.parse(localStorage.getItem(ctx.draftKey)||'null');
+  // The online cart can have changed after the last snapshot. Reuse it only
+  // if the offline draft is empty and there is no uncertain submission.
+  // Never overwrite a local draft, previous pending order, or delivery receipt.
+  let liveCart=null;
+  try{liveCart=JSON.parse(localStorage.getItem(ctx.draftKey)||'null')}catch{}
   if(liveCart&&Array.isArray(liveCart.cart)){
    const signature=v=>JSON.stringify({cart:v.cart||[],mode:v.mode||'here',customer:v.customer||'',tableId:v.tableId||''});
-   if(liveCart.cart.length&&signature(liveCart)!==signature(draft))
-    return block('El carrito conectado cambió después de preparar el modo offline. No hemos sobrescrito esos productos. Entra a KiosTap con internet, revisa el borrador y vuelve a preparar este dispositivo.');
+   if(liveCart.cart.length&&signature(liveCart)!==signature(draft)){
+    if(!draft.cart.length&&!draft.pendingSubmission&&!liveCart.pendingSubmission){
+     const candidate={cart:liveCart.cart,mode:liveCart.mode==='takeout'?'takeout':'here',
+       customer:String(liveCart.customer||'').slice(0,70),tableId:String(liveCart.tableId||''),
+       orderKey:null,pendingSubmission:null};
+     try{
+      const migrated=await store.writeDraft(ctx,candidate,revision);
+      draft=migrated.draft;revision=migrated.revision;
+      message('Recuperamos el carrito que estabas preparando cuando se perdió la conexión. Revisa productos y precios antes de guardar.');
+     }catch(e){
+      message('Hay un carrito conectado pendiente, pero no se pudo importar. Los pedidos locales siguen intactos: '+(e?.message||'error'));
+     }
+    }else{
+     message(liveCart.pendingSubmission?
+      'Existe un envío conectado sin confirmar. No se duplicará ni se importará automáticamente; revisa al recuperar internet.':
+      'Hay un carrito diferente guardado en KiosTap. Se conserva separado para no sobrescribir el pedido local que estás preparando.');
+    }
+   }
   }
   $('#mode').onchange=()=>mutate(v=>{v.mode=$('#mode').value;if(v.mode==='takeout')v.tableId=''});
   $('#table').onchange=()=>mutate(v=>{v.tableId=$('#table').value});
