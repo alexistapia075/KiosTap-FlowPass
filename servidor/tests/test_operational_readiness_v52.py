@@ -162,7 +162,7 @@ def test_v57_mobile_dock_is_uniform_and_hidden_by_drawer():
     assert "dock?.classList.toggle('is-drawer-open',state.mobile)" in js
     assert 'if(dock)dock.inert=state.mobile' in js
     assert 'aria-label="Navegación rápida"' in js
-    assert '/premium_online.js?v=57-dock-offline' in html
+    assert '/premium_online.js?v=58-insights' in html
 
 
 def test_v57_offline_recovery_actions_are_bound_before_boot():
@@ -212,4 +212,33 @@ def test_v57_offline_setup_is_available_on_simple_home():
     assert "caches.open('kiostap-static-v057-offline-controls')" in js
     assert "kiostap-static-v057-offline-controls" in sw
     assert 'body.kt-simple-v32 .kt57-offline-prep{' in html
-    assert "SIMPLE_MODE?'V57':'Clásico'" in js
+    assert "SIMPLE_MODE?'V58':'Clásico'" in js
+
+
+def test_v58_insights_endpoint_and_dashboard_are_connected():
+    """The upgraded owner analytics must remain visible in Simple on mobile."""
+    js=(ROOT/'web'/'premium_online.js').read_text(encoding='utf-8')
+    html=(ROOT/'web'/'premium_online.html').read_text(encoding='utf-8')
+    from finance_insights_v58 import PERIODS
+    assert PERIODS==(7,30,90)
+    assert "financeInsights:null" in js
+    assert '/finance/insights?days=' in js
+    assert "financeAdvancedDashboard()+" in js
+    assert "function downloadFinanceCsv()" in js
+    assert "if(op==='finance-export')" in js
+    assert "function financeAdvancedDashboard()" in js
+    assert "data-op=\"finance-range\"" in js
+    assert 'id="kt58-analytics"' in html
+    assert '/premium_online.js?v=58-insights' in html
+
+
+def test_v58_end_to_end_finance_insights():
+    """Run all isolated V58 finance cases in the existing Render staging build."""
+    env={**os.environ,'MESA_PRODUCTION':'0','MESA_ENABLE_DAILY_BACKUPS':'0'}
+    env.pop('RENDER_SERVICE_ID',None)
+    with tempfile.TemporaryDirectory(prefix='kiostap-v58-insights-') as data:
+        env['MESA_DATA_DIR']=data
+        res=subprocess.run([sys.executable,'-m','pytest','-q',
+                            'tests/test_finance_insights_v58.py'],
+                           cwd=ROOT,env=env,capture_output=True,text=True,timeout=120)
+    assert res.returncode==0,res.stdout+'\n'+res.stderr
