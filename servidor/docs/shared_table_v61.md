@@ -1,41 +1,85 @@
-# KiosTap V61 — Carrito colaborativo por mesa (piloto)
+# KiosTap V61 — pedidos compartidos por mesa (piloto, sin despliegue)
 
-## Estado
-Implementado en la rama de desarrollo V61, **no habilitado en producción**.
-Para activar en un entorno supervisado: `KIOSTAP_SHARED_TABLES=1`.
-No modificar el plan comercial existente; solo negocios con KiosTap habilitado.
-La ruta de cliente es `/pedido-compartido/{slug}?table={uuid}` y el menú QR existente
-muestra «Pedir juntos» únicamente cuando la bandera está activa y el QR identifica una mesa.
+## Estado real
+La V61 está guardada en la rama de desarrollo `feature/shared-table-cart-v61`.
+**No está fusionada ni activada en Render**. La bandera `KIOSTAP_SHARED_TABLES`
+permanece apagada por defecto: `0`.
 
-## Flujo
-1. Dos o más teléfonos abren el QR de la **misma mesa**.
-2. El carrito se guarda en SQLite por negocio/mesa; los cambios se consultan cada 2,2 segundos mientras la pestaña está visible (sin prometer WebSockets cliente en esta fase).
-3. Agregar o quitar requiere la última revisión del carrito; ante conflicto el segundo dispositivo actualiza en vez de sobrescribir.
-4. Al confirmar, se congela la operación con una única clave de cliente por sesión. Cualquier teléfono puede reintentar **la misma** operación si el servidor tarda o la respuesta se pierde.
-5. El backend ya existente crea un solo pedido público con precios verificados, una orden para el personal y un código de seguimiento. La lógica de pago antes/después del negocio se conserva.
-6. La mesa puede iniciar un carrito nuevo **solo después** de registrar el anterior.
+## Cómo funcionará en un piloto controlado con internet
+1. El dueño entra en **KiosTap → Mesas y cuentas**, elige una mesa y usa
+   **Código para pedir juntos**. Genera un código alfanumérico de 12 caracteres.
+2. Deja ese código **físicamente junto al QR de la mesa** (no lo publica en el enlace).
+   Si vuelve a generar otro, se revocan al instante las sesiones anteriores.
+3. El cliente escanea el QR habitual y pulsa **Pedir juntos**. Introduce el
+   código físico para desbloquear su carrito grupal. El acceso al carrito se
+   conserva en una cookie HttpOnly, SameSite=Strict, delimitada a esa mesa,
+   con duración máxima de 4 horas.
+4. Los clientes agregan productos con nombres opcionales, cantidades, extras y
+   notas. El sistema verifica la última revisión antes de cada modificación.
+   La interfaz se actualiza por consulta periódica (~2,2 s) mientras la
+   pestaña está visible, **no** por WebSockets para los teléfonos en esta fase.
+5. Uno confirma todo el carrito. Se congela el contenido, se valida el precio
+   contra el catálogo del servidor y se envía con una clave idempotente única.
+   En caso de pérdida de confirmación, varios teléfonos pueden reintentar
+   **el mismo** pedido sin generarlo de nuevo.
+6. Tras confirmar, el pedido entra en el flujo actual de caja/cocina según la
+   configuración de pago antes o después del negocio. Cuando ya está
+   confirmado, se puede abrir otra ronda.
 
-## API
-- `GET /api/public/{slug}/tables/{table}/shared`
-- `POST /api/public/{slug}/tables/{table}/shared/mutate`
-- `POST /api/public/{slug}/tables/{table}/shared/submit`
-- `POST /api/public/{slug}/tables/{table}/shared/new`
+## Seguridad aplicada
+- El QR **por sí solo ya no da acceso** al carrito. La lectura, escritura y
+  confirmación exigen una cookie firmada para esa mesa.
+- Solo el propietario puede generar o rotar el código, usando la autenticación
+  y protección CSRF ya existentes del backend KiosTap.
+- El código se almacena como HMAC en SQLite, no en texto claro. Solo se muestra
+  al propietario al generar el nuevo código.
+- La cookie se asocia al código vigente y caduca en 4 horas; al regenerar
+  un código, las cookies anteriores dejan de funcionar.
+- Los mensajes compartidos se escapan antes de insertarse en HTML. Los precios,
+  IDs de producto, extras, totales, cuotas y estado de mesa se validan otra vez
+  en el servidor.
+- Las lecturas del carrito no abren transacciones de escritura salvo que
+  necesiten crear una sesión nueva. Respuestas privadas: `no-store, private`.
+- Las operaciones públicas tienen limitador de solicitudes por IP/ruta.
 
-## Advertencias de seguridad y privacidad
-- Cualquier persona que tenga **el QR/URL válido de la mesa** puede ver el carrito y editarlo mientras esté abierto. Esto es un piloto, **no aún apto para liberar a todos los negocios**: agregar un código de mesa rotativo o autorización física antes de habilitarlo en producción.
-- Las notas y los nombres proporcionados por participantes son visibles a quien tenga el enlace. Sugerimos nombres cortos opcionales, sin información sensible.
-- Las mutaciones se validan por revisión, SKU, extra y precio, y tienen límite de intentos por IP. Falta una política de retención/purga explícita para sesiones antiguas.
-- La app valida nuevamente precios y disponibilidad al generar la orden; nunca marca un carrito como venta o cobro. Se debe verificar cómo maneja el personal los pedidos pendientes en Cocina.
-- Antes de liberar, verificar cancelaciones, cambio de mesa, dispositivos con Wi-Fi lento, suspensión de cuenta, errores 429 y reintentos durante una caída del servidor.
-- Los datos residen en `MESA_DATA_DIR` (SQLite): probar persistencia de disco y backups en Render antes de usar datos reales.
+## Límites que impiden liberación masiva
+- No hay aún **servidor local multi-dispositivo**, por lo que el carrito
+  compartido necesita internet. La cola offline actual se mantiene separada.
+- El código físico puede ser copiado/fotografiado: debe regenerarse en cada
+  cambio de turno o ante cualquier sospecha. Un visitante con código válido
+  puede ver y editar todo el carrito; más adelante se requieren permisos por
+  participante o una sesión de mesa supervisada.
+- La división por persona y la presencia en vivo se añadirán después de
+  verificar que todos los participantes usan el mismo total y que caja no
+  registra dos cobros.
+- Una caída durante `submitting` debe recuperarse con el mismo identificador.
+  Falta una prueba de estrés con corte de conexión y reinicio de proceso.
+- Hay que comprobar los efectos del modo de pago flexible, devoluciones,
+  agotados, cambios de mesa y restablecimiento de una sesión caducada.
+- El sistema depende de la persistencia real de SQLite y sus backups en
+  `MESA_DATA_DIR`. No habilitar en un servidor efímero.
 
-## Lo que NO cubre todavía
-- **No es modo offline multi-dispositivo**. Sin internet solo es posible compartir entre teléfonos si hay un servidor local encendido y todos usan la misma red. Este piloto no implementa ese hub.
-- No hay pagos de tarjeta, división de cuentas entre participantes ni WebSockets/SSE de carritos. La actualización es por consulta periódica; la emisión a pantallas del personal aprovecha los WebSockets existentes.
-- Si un dispositivo nunca abrió el sitio, no puede instalar la PWA ni descargar catálogo sin conexión.
+## Pruebas
+```bash
+cd servidor
+python -m pytest tests/test_shared_table_v61.py tests/test_restaurant_operations.py tests/test_customer_qr_v20.py -q
+```
 
-## Validación
-- Ejecutar: `cd servidor && python -m pytest tests/test_shared_table_v61.py -q`.
-- También ejecutar pruebas actuales de QR, pedidos, caja y trabajo offline.
-- Probar dos teléfonos físicos, un tercero confirmando durante reconexión, y restauración después de caída de Render.
-- No habilitar la bandera en el servicio usado por negocios hasta completar los criterios anteriores.
+Una tarea CI específica está en `.github/workflows/shared-table-v61.yml`.
+Los jobs actuales de GitHub Actions están terminando sin ejecutar pasos:
+**eso no significa que hayan pasado las pruebas**. Se requiere ejecución
+real en un entorno con dependencias disponibles y en dos teléfonos físicos.
+
+## Siguiente fase: KiosTap Local Hub
+Un proceso local con almacenamiento durable y host fijo en la LAN:
+- Descubrimiento y entrega de la app local antes de cualquier corte,
+  idealmente mediante HTTPS local con certificados válidos.
+- Carritos con revisiones + eventos WebSocket por mesa, unidos al estado
+  confirmado del hub.
+- Cola de sincronización firmada con el backend y deduplicación por clave
+  de operación. Nunca contar ventas locales no reconciliadas como cobradas.
+- Recuperación ante caída de hub/router y autorización por dispositivo.
+- Requiere conectar router, dispositivo host y, para apagones, respaldo eléctrico.
+
+**No asumir que una PWA por sí sola puede intercambiar pedidos entre teléfonos
+cuando falla internet y no hay servidor local.**
