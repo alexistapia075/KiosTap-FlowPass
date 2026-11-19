@@ -10,6 +10,69 @@ const message=s=>{$('#message').textContent=s};
 const valid=()=>Boolean(ctx&&ctx.session===localStorage.getItem('kt-offline-session')&&
   Date.now()>=ctx.savedAt-60000&&Date.now()-ctx.savedAt<86400000);
 function block(text){locked=true;$('#workspace').hidden=true;message(text)}
+/* V57: these two recovery controls must work even if IndexedDB, the catalog
+ * or local authentication fails during boot. Never erase queued orders. */
+function updateRecoveryLinks(){
+ const offline=!navigator.onLine;
+ const back=$('#return'),sync=$('#sync-shortcut');
+ if(back)back.textContent=offline?'Revisar pedidos guardados':'Volver a KiosTap';
+ if(sync)sync.textContent=offline?'Ver pedidos locales':'Revisar en KiosTap';
+}
+function closeLocalAccess(){
+ try{
+  sessionStorage.removeItem('kt-offline-context');
+  localStorage.removeItem('kt-offline-context-v53');
+  localStorage.removeItem('kt-offline-session');
+ }catch(e){
+  return message('No fue posible cerrar el acceso local: '+(e?.message||'almacenamiento bloqueado'));
+ }
+ block('Acceso local cerrado. Los pedidos y borradores siguen guardados en este dispositivo; para recuperarlos, inicia sesión con internet en KiosTap.');
+ const btn=$('#forget');
+ if(btn){btn.disabled=true;btn.textContent='Acceso local cerrado'}
+}
+async function reviewOrReturn(event){
+ event.preventDefault();
+ if(navigator.onLine){
+  // Safari may report online when Wi-Fi is connected without internet.
+  // Never navigate to /cloud blindly: the service worker would display this
+  // same offline fallback and appear to ignore the user's tap.
+  try{
+   const response=await fetch('/api/health',{cache:'no-store'});
+   if(response.ok){
+    window.location.assign('/cloud'+(ctx?.bid?'?business='+encodeURIComponent(ctx.bid):''));
+    return;
+   }
+  }catch{}
+ }
+ if(!valid()){
+  message('Sin conexión no es posible abrir KiosTap ni revisar los pedidos de otra sesión. Conecta internet e inicia sesión; los pedidos locales no se borraron.');
+  return;
+ }
+ try{
+  await refreshList();
+  if(locked){
+   message('La edición local está bloqueada. Conéctate a KiosTap para revisar el pedido. Los registros de este dispositivo se conservaron.');
+  }else{
+   $('#sync-status').textContent='Sin conexión: estos pedidos se guardaron aquí y no se han enviado a cocina ni a caja.';
+   message('Pedidos locales mostrados abajo. Necesitarás conexión para verificar y sincronizar.');
+  }
+  $('#workspace').hidden=false;
+  // A blocked screen stays read-only; avoid exposing controls that may have
+  // been left uninitialized after a storage failure.
+  if(locked){
+   $('#catalog').replaceChildren();
+   $('#cart').replaceChildren();
+   for(const id of ['#mode','#customer','#table','#queue-order'])$(id).disabled=true;
+  }
+  $('#offline-queue').scrollIntoView({block:'start',behavior:'auto'});
+ }catch(e){message('No se pudieron consultar los pedidos locales: '+(e?.message||'error'))}
+}
+$('#forget')?.addEventListener('click',closeLocalAccess);
+$('#return')?.addEventListener('click',reviewOrReturn);
+$('#sync-shortcut')?.addEventListener('click',reviewOrReturn);
+updateRecoveryLinks();
+window.addEventListener('online',()=>{updateRecoveryLinks();if(!locked&&draft&&catalog)draw()});
+window.addEventListener('offline',()=>{updateRecoveryLinks();if(!locked&&draft&&catalog)draw()});
 const clean=d=>JSON.parse(JSON.stringify(d));
 function shadowLegacy(){
  // Keep the connected cart from reopening a checkout already in the local outbox.
@@ -36,6 +99,7 @@ function draw(){
  if(!valid())return block('El acceso local caducó. Inicia sesión con internet para preparar este dispositivo de nuevo. Los pedidos guardados siguen disponibles para revisar al volver.');
  $('#return').href='/cloud?business='+encodeURIComponent(ctx.bid);
  $('#sync-shortcut').href=$('#return').href;
+ updateRecoveryLinks();
  $('#workspace').hidden=false;$('#business').textContent=ctx.name;
  $('#snapshot').textContent='Catálogo guardado: '+new Date(ctx.savedAt).toLocaleString('es-MX')+' · Los cambios de precios y stock se validarán al sincronizar';
  $('#mode').value=draft.mode;$('#customer').value=draft.customer||'';
@@ -138,15 +202,7 @@ async function boot(){
   $('#table').onchange=()=>mutate(v=>{v.tableId=$('#table').value});
   $('#customer').onchange=()=>mutate(v=>{v.customer=$('#customer').value.slice(0,70)});
   $('#queue-order').onclick=queueOrder;
-  $('#forget').onclick=()=>{
-   sessionStorage.removeItem('kt-offline-context');
-   localStorage.removeItem('kt-offline-context-v53');
-   localStorage.removeItem('kt-offline-session');
-   block('Acceso local cerrado. Los pedidos guardados solo podrán recuperarse tras autenticarte como propietario.');
-  };
   window.addEventListener('storage',event=>{if(!valid())block('Acceso local cerrado en otra pestaña.');else if(event.key===ctx.draftKey&&event.newValue!==JSON.stringify(draft))block('El carrito cambió desde otra pestaña. Recarga y revisa los pedidos guardados antes de continuar.')});
-  window.addEventListener('online',()=>{if(!locked)draw()});
-  window.addEventListener('offline',()=>{if(!locked)draw()});
   setInterval(()=>{if(!valid()&&!locked)block('La sesión local ha caducado. Los pedidos locales permanecen guardados para la próxima sesión.')},30000);
   draw();await refreshList();
  }catch(e){block('Modo offline no disponible: '+(e?.message||'error de almacenamiento'))}
