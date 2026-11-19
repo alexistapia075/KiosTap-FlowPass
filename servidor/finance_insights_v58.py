@@ -128,7 +128,8 @@ def attach(app, connection, require_business, business_tz):
                   'orders_without_complete_cost':0,'eligible_orders':0,
                   'known_ingredient_cost_cents':0,'estimated_contribution_cents':0}
             for row in con.execute("""SELECT c.estimated_cost_cents,c.complete,
-                       o.total_cents,o.refunded_at,o.refund_total_cents
+                       o.total_cents,o.refunded_at,o.refund_total_cents,
+                       o.paid_at,o.service_managed,o.settled_cents
                   FROM inventory_order_costs c JOIN orders o
                     ON o.business_id=c.business_id AND o.id=c.order_id
                   WHERE c.business_id=? AND c.captured_at>=? AND c.captured_at<?""",
@@ -138,7 +139,9 @@ def attach(app, connection, require_business, business_tz):
                 cost['orders_with_snapshot']+=1
                 if row['complete'] and row['estimated_cost_cents'] is not None:
                     cost['orders_with_complete_cost']+=1
-                    if not row['refunded_at'] and not row['refund_total_cents']:
+                    fully_settled=bool(row['paid_at']) and (
+                        not row['service_managed'] or row['settled_cents']>=row['total_cents'])
+                    if fully_settled and not row['refunded_at'] and not row['refund_total_cents']:
                         cost['eligible_orders']+=1
                         cost['known_ingredient_cost_cents']+=int(row['estimated_cost_cents'])
                         cost['estimated_contribution_cents']+=int(row['total_cents'])-int(row['estimated_cost_cents'])
@@ -170,6 +173,6 @@ def attach(app, connection, require_business, business_tz):
                 'collection':'Un cobro es una operación registrada; un pedido puede tener varios abonos.',
                 'hours':'Los horarios reflejan cobros brutos, no pedidos creados ni devoluciones.',
                 'staff':'Actividad registrada por usuario; no atribuye ventas, comisiones ni productividad individual.',
-                'cost':'Contribución estimada solo de pedidos con costo histórico completo y sin devoluciones. No es utilidad neta: faltan gastos, impuestos y otros costos.',
+                'cost':'Contribución estimada solo de pedidos completamente pagados, con costo histórico completo y sin devoluciones. No es utilidad neta: faltan gastos, impuestos y otros costos.',
                 'previous':'La comparación utiliza un periodo inmediatamente anterior de la misma duración.'
             }}
