@@ -35,7 +35,8 @@ def fixture(tmp_path):
         CREATE TABLE restaurant_refunds(business_id TEXT,amount_cents INTEGER,
             tip_cents INTEGER,created_at TEXT);
         CREATE TABLE orders(id TEXT,business_id TEXT,total_cents INTEGER,paid_at TEXT,
-            refunded_at TEXT,status TEXT,refund_total_cents INTEGER);
+            refunded_at TEXT,status TEXT,refund_total_cents INTEGER,
+            service_managed INTEGER DEFAULT 0,settled_cents INTEGER DEFAULT 0);
         CREATE TABLE audit(business_id TEXT,actor_id TEXT,action TEXT,
             details TEXT,created_at TEXT);
         CREATE TABLE inventory_order_costs(business_id TEXT,order_id TEXT,
@@ -46,11 +47,15 @@ def fixture(tmp_path):
           ('biz','expense',500,'2026-11-18T03:03:00+00:00','u1'),
           ('biz','sale',4000,'2026-11-09T18:00:00+00:00','u1'),
           ('other','sale',900000,'2026-11-17T18:00:00+00:00','u2')])
-        con.executemany("INSERT INTO orders VALUES(?,?,?,?,?,?,?)",[
+        con.executemany("INSERT INTO orders(id,business_id,total_cents,paid_at,refunded_at,status,refund_total_cents) VALUES(?,?,?,?,?,?,?)",[
           ('legacy','biz',6000,'2026-11-17T18:00:00+00:00','2026-11-18T18:00:00+00:00','paid',0),
           ('stable','biz',3200,'2026-11-17T20:00:00+00:00',None,'paid',0),
           ('partial','biz',7000,None,None,'pending',0),
+          ('unpaid','biz',2500,None,None,'pending',0),
+          ('partial-service','biz',4000,'2026-11-17T20:00:00+00:00',None,'pending',0),
           ('other-legacy','other',600000,'2026-11-17T18:00:00+00:00',None,'paid',0)])
+        con.execute("UPDATE orders SET service_managed=1,settled_cents=1000 WHERE id='partial-service'")
+        con.execute("UPDATE orders SET service_managed=1 WHERE id='unpaid'")
         con.executemany("INSERT INTO restaurant_payments VALUES(?,?,?,?,?)",[
           ('biz','partial',2000,300,'2026-11-17T20:00:00+00:00'),
           ('other','other-legacy',600000,0,'2026-11-17T20:00:00+00:00')])
@@ -66,6 +71,8 @@ def fixture(tmp_path):
           ('biz','legacy',1300,1,'2026-11-17T18:05:00+00:00'),
           ('biz','stable',1100,1,'2026-11-17T20:05:00+00:00'),
           ('biz','partial',None,0,'2026-11-17T20:30:00+00:00'),
+          ('biz','unpaid',700,1,'2026-11-17T20:31:00+00:00'),
+          ('biz','partial-service',900,1,'2026-11-17T20:32:00+00:00'),
           ('other','other-legacy',1000,1,'2026-11-17T20:30:00+00:00')])
     app=FastAPI()
     def auth(req,bid,roles):
@@ -115,8 +122,8 @@ def test_insights_staff_costs_and_access(tmp_path):
     assert staff['Cajero']['kitchen_stage']==1
     assert staff['Cajero']['restaurant_payment']==0
     cost=d['cost_coverage']
-    assert cost['orders_with_snapshot']==3
-    assert cost['orders_with_complete_cost']==2
+    assert cost['orders_with_snapshot']==5
+    assert cost['orders_with_complete_cost']==4
     assert cost['orders_without_complete_cost']==1
     assert cost['eligible_orders']==1
     assert cost['known_ingredient_cost_cents']==1100
