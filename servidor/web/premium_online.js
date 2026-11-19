@@ -622,12 +622,31 @@ function canWatchOrders(){return allowedPages().some(k=>staffOrderModules.includ
 function nav(){
  if(!SIMPLE_MODE)return allowedPages().map(k=>[k,symbols[k],titles[k]]);
  const granted=new Set(allowedPages());
- const priority=can('owner','platform')?['services','orders','cashier','finance','kitchen']:
+ const priority=can('owner','platform')?['services','orders','kitchen','cashier','finance']:
   can('waiter')?['services','orders','history']:
   can('cashier')?['services','cashier','history']:
   can('kitchen')?['services','kitchen']:['services'];
- const names={services:'Inicio',orders:'Pedidos',cashier:'Caja y corte',finance:'Finanzas',kitchen:'Cocina',history:'Historial'};
- return priority.filter(k=>granted.has(k)).map(k=>[k,symbols[k],names[k]||titles[k]]);
+ const names={services:'Inicio',orders:'Pedidos',cashier:'Caja',kitchen:'Cocina',finance:'Finanzas',history:'Historial'};
+ return priority.filter(k=>granted.has(k)).map(k=>[k,symbols[k],names[k]]);
+}
+function readOperatorTheme(){try{return localStorage.getItem('kiostap-operator-theme')==='dark'?'dark':'light'}catch{return 'light'}}
+function readableOperatorAccent(hex){
+ // Preserve the business's accent but darken very light colors for white labels.
+ let rgb=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));
+ const lum=values=>values.map(v=>{const s=v/255;return s<=.04045?s/12.92:Math.pow((s+.055)/1.055,2.4)}).reduce((s,v,i)=>s+v*[.2126,.7152,.0722][i],0);
+ for(let i=0;i<18&&1.05/(lum(rgb)+.05)<4.5;i++)rgb=rgb.map(v=>Math.max(0,Math.floor(v*.9)));
+ return '#'+rgb.map(v=>v.toString(16).padStart(2,'0')).join('');
+}
+
+function simpleIcon(kind){
+ const paths={
+ services:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',
+ orders:'<path d="M12 5v14M5 12h14"/>',
+ kitchen:'<path d="M6 13a4 4 0 0 1 .3-7.9A5 5 0 0 1 15 5a4 4 0 0 1 3 8v6H6v-6zM6 16h12"/>',
+ cashier:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h3"/>',
+ more:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>'
+ };
+ return '<svg class="kt62-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(paths[kind]||paths.more)+'</svg>';
 }
 function moduleCheckboxes(selected=[]){
  const chosen=new Set(selected);
@@ -791,21 +810,20 @@ function simpleHomePage(){
   const attr=href?'href="'+esc(target)+'"':'type="button" data-op="nav" data-page="'+esc(target)+'"';
   const tag=href?'a':'button';
   return '<'+tag+' class="kt32-action'+(primary?' kt32-action-primary':'')+'" '+attr+'>'+
-   '<span class="kt32-action-icon" aria-hidden="true">'+icon+'</span>'+
+   '<span class="kt32-action-icon" aria-hidden="true">'+(name==='Nuevo pedido'?simpleIcon('orders'):name==='Cobrar'?simpleIcon('cashier'):name==='Cocina'?simpleIcon('kitchen'):icon)+'</span>'+
    '<span class="kt32-action-text"><strong>'+esc(name)+'</strong><small>'+esc(description)+'</small></span>'+
    '<span class="kt32-action-arrow" aria-hidden="true">›</span></'+tag+'>';
  };
  const primary=[
   orderAllowed?action('Nuevo pedido','Productos, mesas y comandas','＋','page','orders',true):'',
-  cashAllowed?action('Cobrar','Pagos, abonos y pendientes','▣','link',service+'&view=unpaid'):'',
+  cashAllowed?action('Cobrar','Pagos y pendientes','▣','page','cashier'):'',
   kitchenAllowed?action('Cocina','Preparación y entregas','♨','page','kitchen'):''
  ].filter(Boolean).join('');
  const secondary=[
   granted.has('products')?action('Editar menú','Precios, productos y disponibilidad','☷','page','products'):'',
   granted.has('history')?action('Historial','Pedidos anteriores','▤','page','history'):'',
   granted.has('catalog')?action('Consultar menú','Productos disponibles','☷','page','catalog'):'',
-  cashAllowed?action('Caja y corte','Abrir y cerrar turno de caja','▣','page','cashier'):'',
-  granted.has('staff')?action('Equipo y permisos','Accesos del personal','♙','page','staff'):'',
+    granted.has('staff')?action('Equipo y permisos','Accesos del personal','♙','page','staff'):'',
   granted.has('settings')?action('Configuración','Marca, QR y contraseña','⚙','page','settings'):'',
   granted.has('audit')?action('Auditoría','Movimientos del negocio','≡','page','audit'):'',
   granted.has('products')?'<a class="kt32-extra-link" href="/inventario?business='+encodeURIComponent(state.bid)+'">Inventario y costos</a>':'',
@@ -819,7 +837,10 @@ function simpleHomePage(){
  const owner=can('owner','platform');
  const flowHref='/flowpass-panel?business='+encodeURIComponent(state.bid);
  const offlineSetup=enabled&&offlineCanTakeOrders()?
-  '<section class="kt57-offline-prep" aria-label="Modo sin conexión"><div><strong>'+(state.offlineReady?'✓ Pedidos disponibles sin internet':(state.offlinePreparing?'Preparando pedidos locales…':'Modo offline: preparando automáticamente'))+'</strong><p>'+(state.offlineReady?'Catálogo, borrador y archivos guardados en esta instalación. Acceso local válido durante 24 horas desde la preparación.':(state.offlinePreparationError?'No se pudo completar la preparación: '+esc(state.offlinePreparationError):'KiosTap prepara automáticamente el catálogo al iniciar sesión y lo mantiene actualizado mientras hay internet. Safari y el icono instalado guardan sus datos por separado.'))+'</p></div><button type="button" data-op="offline-prepare">'+(state.offlineReady?'Actualizar copia local':'Reintentar preparación')+'</button>'+(state.offlineReady?'<button type="button" data-op="offline-open">Abrir pedidos locales</button>':'')+'</section>':'';
+  '<div class="kt62-offline" role="status"><span class="kt62-small-dot '+(state.offlineReady?'is-ready':'')+'"></span><span>'+
+  (state.offlineReady?'✓ Funciona sin internet':state.offlinePreparing?'Preparando copia local…':state.offlinePreparationError?'Copia local aún no disponible':'Preparando modo sin conexión…')+
+  '</span>'+(state.offline?'<button type="button" data-op="offline-open" '+(!state.offlineReady?'disabled':'')+'>Abrir pedidos locales</button>':'')+
+  '</div>':'';
  const flowLink=flowActive&&flowAllowed?
   '<section class="kt44-flow-link" aria-label="Abrir aplicación FlowPass"><div class="kt44-flow-brand"><span aria-hidden="true">◉</span><div><strong>FlowPass</strong><small>Turnos, citas y reservaciones</small></div></div><a href="'+esc(flowHref)+'">Abrir FlowPass <span aria-hidden="true">↗</span></a></section>':'';
  const flowAddon=!flowActive&&owner?
@@ -828,7 +849,7 @@ function simpleHomePage(){
  const visibleMetrics=cashAllowed||orderAllowed?['unpaid','preparing','ready']:['preparing','ready'];
  const metric=type=>{
   const selected=state.simpleFilter===type;
-  return '<button type="button" class="kt33-metric'+(selected?' is-selected':'')+'" data-op="simple-filter" data-filter="'+type+'" aria-controls="kt33-live-list" aria-expanded="'+selected+'" aria-label="'+labels[type]+': '+sets[type].length+' pedidos. Ver lista">'+
+  return '<button type="button" class="kt33-metric kt62-metric-'+type+(selected?' is-selected':'')+'" data-op="simple-filter" data-filter="'+type+'" aria-controls="kt33-live-list" aria-expanded="'+selected+'" aria-label="'+labels[type]+': '+sets[type].length+' pedidos. Ver lista">'+
    '<strong>'+sets[type].length+'</strong><span>'+labels[type]+'</span><span class="kt33-metric-chevron" aria-hidden="true">⌄</span></button>';
  };
  const active=state.simpleFilter,rows=active&&sets[active]?sets[active]:[];
@@ -844,16 +865,35 @@ function simpleHomePage(){
    active==='ready'&&kitchenAllowed?'<button class="kt33-list-link" type="button" data-op="nav" data-page="kitchen">Ver entregas</button>':
    '<a class="kt33-list-link" href="'+esc(service+'&view='+active)+'">Ver pedidos</a>')+
   '</section>':'';
- return '<section class="kt32-home kt33-home">'+
-  '<div class="kt32-hero kt33-hero"><div class="kt32-hero-top"><span class="kt32-eyebrow">KIOSTAP · OPERACIÓN EN VIVO</span><span class="kt32-today">'+esc(new Date().toLocaleDateString('es-MX',{day:'numeric',month:'long'}))+'</span></div>'+
-  '<h1>'+esc(business().name)+'</h1><p>Todo lo importante de tu negocio, en un lugar.</p></div>'+flowLink+
-  (granted.has('finance')?'<section class="kt56-home-insights"><div class="kt56-home-insights-icon" aria-hidden="true">◫</div><div><strong>Estadísticas de tu negocio</strong><p>Ventas por día, gráficas, formas de pago y productos destacados.</p></div><button type="button" data-op="nav" data-page="finance">Ver análisis <span aria-hidden="true">›</span></button></section>':'')+
-  (protectedOrders?'<div class="kt32-stats kt33-stats'+(visibleMetrics.length===2?' kt33-stats-two':'')+'" aria-label="Estado de pedidos. Toca una cifra para ver su lista">'+visibleMetrics.map(metric).join('')+'</div>'+selected:'')+
-  '<h2 class="kt32-heading">Acciones rápidas</h2><div class="kt32-actions kt33-actions">'+(primary||'<p>Las herramientas habilitadas aparecerán aquí.</p>')+'</div>'+
-  offlineSetup+
-  (secondary?'<details class="kt32-more"><summary>Más herramientas <span>⌄</span></summary><div class="kt32-more-grid">'+secondary+'</div></details>':'')+flowAddon+
-  '<div class="kt32-footnote"><span>Las herramientas se adaptan a tus permisos.</span><span>Modo Simple activo</span></div>'+
- '</section>';
+ const operationalOrders=can('kitchen')?valid.filter(o=>['preparing','ready'].includes(statusOf(o))):
+  valid.filter(o=>o.status==='pending'||['preparing','ready'].includes(statusOf(o)));
+ const activeOrders=protectedOrders?operationalOrders.slice(0,6):[];
+ const orderTag=o=>statusOf(o)==='ready'?'ready':statusOf(o)==='preparing'?'preparing':'unpaid';
+ const orderLabel=o=>({ready:'Listo',preparing:'En cocina',unpaid:'Por cobrar'})[orderTag(o)];
+ const showPrice=can('owner','cashier','platform');
+ const destination=can('kitchen')?'kitchen':cashAllowed?'cashier':orderAllowed?'orders':'';
+ const activeList=protectedOrders?'<section class="kt62-active"><div class="kt62-section-head"><h2>Pedidos activos</h2>'+
+   (destination?'<button type="button" data-op="nav" data-page="'+destination+'">Ver todos</button>':'')+'</div><div class="kt62-order-list">'+
+   (activeOrders.length?activeOrders.map(o=>'<div class="kt62-order-row"><div class="kt62-order-name"><strong>'+
+    esc(o.table_name||o.customer||(o.mode==='takeout'?'Para llevar':'Pedido #'+o.folio))+'</strong><small>'+
+    (o.items||[]).reduce((sum,item)=>sum+Number(item.quantity||0),0)+' productos</small></div>'+
+    '<span class="kt62-order-status is-'+orderTag(o)+'">'+orderLabel(o)+'</span>'+
+    (showPrice?'<strong class="kt62-order-total">'+mxn(o.total_cents)+'</strong>':'')+'</div>').join(''):
+    '<div class="kt62-empty"><strong>Sin pedidos activos</strong><span>Los nuevos pedidos aparecerán aquí.</span></div>')+
+   '</div></section>':'';
+ // Operation counters belong on Inicio; financial analytics belong only in Finanzas.
+ return '<section class="kt32-home kt33-home kt62-home">'+
+   '<header class="kt62-home-title"><p>'+esc(business().name)+'</p><h1>Inicio</h1></header>'+
+   '<section class="kt62-quick"><h2 class="kt62-section-label">Acciones rápidas</h2><div class="kt32-actions kt33-actions">'+
+      (primary||'<p class="kt62-empty">Este perfil no tiene acciones habilitadas.</p>')+'</div></section>'+
+   (protectedOrders?'<section class="kt62-status"><h2 class="kt62-section-label">Estado de pedidos</h2>'+
+      '<div class="kt32-stats kt33-stats'+(visibleMetrics.length===2?' kt33-stats-two':'')+
+      '" aria-label="Toca una cifra para ver su lista">'+visibleMetrics.map(metric).join('')+'</div>'+selected+'</section>':'')+
+   activeList+offlineSetup+
+   (secondary||granted.has('finance')?'<details class="kt32-more kt62-more"><summary>Más herramientas <span aria-hidden="true">⌄</span></summary><div class="kt32-more-grid">'+secondary+
+      (granted.has('finance')?action('Finanzas','Gráficas y ventas','◫','page','finance'):'')+'</div></details>':'')+
+   (flowLink?'<div class="kt62-flow-secondary">'+flowLink+'</div>':'')+
+   '</section>';
 }
 function servicesPage(){if(SIMPLE_MODE){
   const mod=state.modules;
@@ -918,25 +958,25 @@ document.addEventListener('keydown',e=>{
 const mobileCartBreakpoint=window.matchMedia('(max-width: 760px)');
 if(mobileCartBreakpoint.addEventListener)mobileCartBreakpoint.addEventListener('change',()=>{if(state.token&&state.page==='orders')render()});
 else if(mobileCartBreakpoint.addListener)mobileCartBreakpoint.addListener(()=>{if(state.token&&state.page==='orders')render()});
-function render(){document.body.classList.toggle('kt-simple-v32',SIMPLE_MODE);document.body.classList.toggle('kt-drawer-visible',state.mobile);
+function render(){document.body.classList.toggle('kt-simple-v32',SIMPLE_MODE);if(SIMPLE_MODE)document.body.dataset.ktTheme=readOperatorTheme();document.body.classList.toggle('kt-drawer-visible',state.mobile);
  const simpleMoreOpen=SIMPLE_MODE&&state.page==='services'&&!!document.querySelector('.kt32-more[open]');
  const simpleLicenseOpen=SIMPLE_MODE&&state.page==='settings'&&!!document.querySelector('#kt-license-section[open]');
  const simpleSettingsOpen=SIMPLE_MODE&&!!document.querySelector('.kt33-settings[open]');
- if(!state.token){document.getElementById('kt-mobile-cart-portal-v25')?.remove();document.body.classList.remove('kt-mobile-cart-open-v25');displayAuth();return;}const orderScroll=$('#app')?.dataset.page==='orders'&&state.page==='orders'?window.scrollY:null;const sidebarScroll=$('#kt-business-sidebar')?.scrollTop??0;const b=business();const selectedBrand=/^#[0-9a-fA-F]{6}$/.test(b.color||'')?b.color:'#177b62';document.documentElement.style.setProperty('--brand',selectedBrand);globalThis.KiosTapBrand?.apply(selectedBrand);document.body.dataset.role=state.role;
-  if(!allowedPages().includes(state.page))state.page='services';const ns=nav();
-  $('#app').innerHTML=`<div class="app kt-integrated-shell"><div class="backdrop ${state.mobile?'show':''}" data-op="hide-menu" aria-hidden="true"></div><aside id="kt-business-sidebar" class="sidebar ${state.mobile?'open':''}" aria-label="Menú de navegación de KiosTap" aria-hidden="${!state.mobile}" ${state.mobile?'':'inert'}>
-    <div class="logo"><img class="logo-mark" src="/kiostap-logo-official-64.png?v=2" alt="Logo oficial de KiosTap" width="42" height="42" style="object-fit:cover;border-radius:13px"><div><div class="logo-title">KiosTap</div><div class="logo-sub">Business Studio · ${SIMPLE_MODE?'V60':'Clásico'}</div></div><button type="button" class="kt-drawer-close" data-op="hide-menu" aria-label="Cerrar menú" title="Cerrar menú">×</button></div>
+ if(!state.token){document.getElementById('kt-mobile-cart-portal-v25')?.remove();document.body.classList.remove('kt-mobile-cart-open-v25');displayAuth();return;}const orderScroll=$('#app')?.dataset.page==='orders'&&state.page==='orders'?window.scrollY:null;const sidebarScroll=$('#kt-business-sidebar')?.scrollTop??0;const b=business();const selectedBrand=/^#[0-9a-fA-F]{6}$/.test(b.color||'')?b.color:'#177b62';document.documentElement.style.setProperty('--brand',selectedBrand);if(SIMPLE_MODE){document.documentElement.style.setProperty('--kt62-operator-accent',readableOperatorAccent(selectedBrand));const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=readOperatorTheme()==='dark'?'#121316':'#f2f2f7';}globalThis.KiosTapBrand?.apply(selectedBrand);document.body.dataset.role=state.role;
+  if(!allowedPages().includes(state.page))state.page='services';const ns=nav();const desktopSidebar=SIMPLE_MODE&&window.matchMedia('(min-width:1024px)').matches;
+  $('#app').innerHTML=`<div class="app kt-integrated-shell"><div class="backdrop ${state.mobile?'show':''}" data-op="hide-menu" aria-hidden="true"></div><aside id="kt-business-sidebar" class="sidebar ${state.mobile?'open':''}" aria-label="Menú de navegación de KiosTap" aria-hidden="${!(state.mobile||desktopSidebar)}" ${state.mobile||desktopSidebar?'':'inert'}>
+    <div class="logo"><img class="logo-mark" src="/kiostap-logo-official-64.png?v=2" alt="Logo oficial de KiosTap" width="42" height="42" style="object-fit:cover;border-radius:13px"><div><div class="logo-title">KiosTap</div><div class="logo-sub">${SIMPLE_MODE?'Operación':'Business Studio · Clásico'}</div></div><button type="button" class="kt-drawer-close" data-op="hide-menu" aria-label="Cerrar menú" title="Cerrar menú">×</button></div>
     <div class="sb-cap">${can('platform')?'CONTROL GLOBAL':'ESTABLECIMIENTO'}</div>
     <button class="business-select" data-op="business-picker"><span class="biz-avatar">${esc(b.logo?'🏬':'🍽️')}</span><span style="min-width:0;flex:1"><strong>${esc(b.name)}</strong><small>${esc(can('platform')?'Todos tus establecimientos':'Espacio seguro')}</small></span>${state.businesses.length>1?'⌄':''}</button>
-    <div class="sb-cap" style="margin-top:24px">Tu espacio</div><nav class="nav">${ns.map(([id,icon,name])=>`<button class="nav-item ${state.page===id?'active':''}" data-op="nav" data-page="${id}"><span class="ico">${icon}</span><span>${esc(name)}</span>${id==='cashier'&&state.orders.filter(x=>x.status==='pending').length?`<span class="nav-count">${state.orders.filter(x=>x.status==='pending').length}</span>`:''}</button>`).join('')}</nav>
+    <div class="sb-cap" style="margin-top:24px">Tu espacio</div><nav class="nav">${ns.map(([id,icon,name])=>`<button class="nav-item ${state.page===id?'active':''}" data-op="nav" data-page="${id}"><span class="ico">${SIMPLE_MODE?simpleIcon(id):icon}</span><span>${esc(name)}</span>${id==='cashier'&&state.orders.filter(x=>x.status==='pending').length?`<span class="nav-count">${state.orders.filter(x=>x.status==='pending').length}</span>`:''}</button>`).join('')}</nav>
     ${!SIMPLE_MODE&&state.modules?.orders?.enabled&&(can('owner','platform')||allowedPages().includes('orders')||allowedPages().includes('cashier'))?`<a class="nav-item" href="/mesas?business=${encodeURIComponent(state.bid)}" style="margin:10px 8px;display:flex;gap:9px;text-decoration:none"><span class="ico">▦</span><span>Mesas y cuentas ↗</span></a><a class="nav-item" href="/instalar">Instalar aplicación ↗</a>${state.role==='owner'?`<button class="nav-item" data-op="offline-prepare">Preparar borrador sin conexión</button>`:''}`:''}
     ${!SIMPLE_MODE&&state.modules?.orders?.enabled&&canWatchOrders()?`<a class="nav-item" href="/servicio?business=${encodeURIComponent(state.bid)}" style="margin:10px 8px;display:flex;text-decoration:none">Servicio y cobros ↗</a>`:''}
     ${!SIMPLE_MODE&&state.modules?.orders?.enabled&&can('owner','platform')?`<a class="nav-item" href="/inventario?business=${encodeURIComponent(state.bid)}" style="margin:10px 8px;display:flex;align-items:center;gap:9px;text-decoration:none"><span class="ico">▤</span><span>Inventario y costos ↗</span></a>`:''}
-    ${SIMPLE_MODE&&allowedPages().includes('settings')?`<button type="button" class="nav-item kt44-settings-side" data-op="nav" data-page="settings"><span class="ico">⚙</span><span>Configuración</span></button>`:''}${SIMPLE_MODE&&state.modules?.flowpass?.enabled&&can("owner","cashier","platform")?`<div class="sb-cap kt41-flow-side-label">APLICACIÓN FLOWPASS</div><a class="nav-item kt41-flow-side-link" href="/flowpass-panel?business=${encodeURIComponent(state.bid)}"><span class="ico">◉</span><span>FlowPass · Abrir</span><span aria-hidden="true">↗</span></a>`:""}${!SIMPLE_MODE&&state.modules?.flowpass?.enabled&&can('owner','cashier','platform')?`<button class="nav-item" data-op="flowpass-open" style="margin:16px 8px 0;border:1px solid #b8e4c64d;border-radius:12px"><span class="ico">◉</span><span>FlowPass · Turnos</span><span style="font-size:9px;opacity:.7">↗</span></button>`:''}<a class="nav-item" href="https://flowpass-clinicas.onrender.com/" target="_blank" rel="noopener noreferrer" style="margin:10px 8px;display:flex;align-items:center;gap:9px;text-decoration:none"><span class="ico">✚</span><span>FlowPass Clínicas · Piloto ↗</span></a><button type="button" class="nav-item kt-v23-mobile-alerts" data-op="enable-alerts" ${state.alertsEnabled?'disabled':''}><span class="ico">♫</span><span>${state.alertsEnabled?'Avisos activos':'Activar avisos de pedidos'}</span></button><button type="button" class="nav-item kt-v23-mobile-logout" data-op="logout"><span class="ico">↪</span><span>Salir de mi cuenta</span></button><div class="sb-bottom"><div class="local-badge"><span class="dot"></span>Servidor conectado</div><p>La sesión y los permisos se verifican en el servidor, no en este navegador. Guarda tus contraseñas en un lugar seguro.</p></div>
-    </aside><div class="main"><header class="topbar"><div style="display:flex;align-items:center;gap:12px"><button class="icon-btn mobile-toggle" data-op="show-menu" aria-label="${state.mobile?'Cerrar menú':'Abrir menú'}" aria-expanded="${state.mobile}" aria-controls="kt-business-sidebar">☰</button><div><span class="crumb">KiosTap ${SIMPLE_MODE?'V59':'Clásico'} / ${esc(b.name)}</span><div class="topbar-title">${esc(SIMPLE_MODE&&state.page==='services'?'Inicio':titles[state.page])}</div></div></div>
+    ${SIMPLE_MODE&&allowedPages().includes('settings')?`<button type="button" class="nav-item kt44-settings-side" data-op="nav" data-page="settings"><span class="ico">⚙</span><span>Configuración</span></button>`:''}${!SIMPLE_MODE&&state.modules?.flowpass?.enabled&&can('owner','cashier','platform')?`<button class="nav-item" data-op="flowpass-open" style="margin:16px 8px 0;border:1px solid #b8e4c64d;border-radius:12px"><span class="ico">◉</span><span>FlowPass · Turnos</span><span style="font-size:9px;opacity:.7">↗</span></button>`:''}<a class="nav-item kt62-clinic-side" href="https://flowpass-clinicas.onrender.com/" target="_blank" rel="noopener noreferrer" style="margin:10px 8px;display:flex;align-items:center;gap:9px;text-decoration:none"><span class="ico">✚</span><span>FlowPass Clínicas · Piloto ↗</span></a><button type="button" class="nav-item kt-v23-mobile-alerts" data-op="enable-alerts" ${state.alertsEnabled?'disabled':''}><span class="ico">♫</span><span>${state.alertsEnabled?'Avisos activos':'Activar avisos de pedidos'}</span></button><button type="button" class="nav-item kt-v23-mobile-logout" data-op="logout"><span class="ico">↪</span><span>Salir de mi cuenta</span></button><div class="sb-bottom"><div class="local-badge ${state.offline?'offline':''}"><span class="dot"></span>${state.offline?'Sin conexión':state.connected?'Conectado':'Actualizando…'}</div><p>La sesión y los permisos se verifican en el servidor, no en este navegador. Guarda tus contraseñas en un lugar seguro.</p></div>
+    </aside><div class="main"><header class="topbar"><div style="display:flex;align-items:center;gap:12px"><button class="icon-btn mobile-toggle" data-op="show-menu" aria-label="${state.mobile?'Cerrar menú':'Abrir menú'}" aria-expanded="${state.mobile}" aria-controls="kt-business-sidebar">☰</button><div><span class="crumb">${SIMPLE_MODE?esc(b.name):'KiosTap Clásico / '+esc(b.name)}</span><div class="topbar-title">${esc(SIMPLE_MODE&&state.page==='services'?'Inicio':titles[state.page])}</div></div></div>
     <div class="topbar-actions">${SIMPLE_MODE?`<div class="kt39-sound-slot" aria-label="Sonidos de la interfaz"></div><details class="kt33-settings"><summary aria-label="Ajustes, avisos y sesión" title="Ajustes rápidos">⚙</summary><div class="kt33-settings-panel"><strong>Ajustes rápidos</strong><span id="connection" class="cloud-status">● Conectando…</span><button type="button" class="kt33-setting-row" data-op="enable-alerts" ${state.alertsEnabled?'disabled':''}>${state.alertsEnabled?'✓ Avisos de pedidos activos':'♫ Activar avisos de pedidos'}</button><p class="kt39-sound-help">Activa o silencia los sonidos desde el botón de bocina del encabezado.</p><button type="button" class="kt33-setting-row kt33-logout" data-op="logout">Cerrar sesión</button></div></details>`:`<span id="connection" class="cloud-status">● Conectando…</span><span id="online-peers" class="cloud-peers" title="Sesiones conectadas a este establecimiento">—</span><button class="btn btn-light btn-small cloud-alert-toggle" data-op="enable-alerts" ${state.alertsEnabled?'disabled':''} title="Activar notificaciones sonoras en esta pantalla">${state.alertsEnabled?'♫ Avisos activos':'♫ Activar avisos'}</button><span class="premium-role" title="${esc(roles[state.role])}">${esc(state.me?.user?.display_name||'Usuario')} · ${esc(roles[state.role])}</span><button class="btn btn-light btn-small" data-op="logout">Salir</button>`}</div></header>
     <main class="container" id="page-content">${state.offline?'<div class="cloud-alert" role="alert">⚠️ Se perdió la conexión con el servidor. Puedes consultar los últimos datos visibles, pero los cambios no se enviarán. Conserva esta pestaña abierta.</div>':''}${location.protocol==='http:'&&!['localhost','127.0.0.1'].includes(location.hostname)?'<div class="cloud-alert" role="alert">⚠️ Modo LAN de pruebas sin cifrar: usa cuentas y datos ficticios. No introduzcas contraseñas reales. Para uso comercial necesitas HTTPS.</div>':''}${!state.draftPersisted?'<div class="cloud-alert" role="alert">⚠️ El navegador no pudo guardar el borrador en este dispositivo. No cierres esta pestaña con pedidos pendientes.</div>':''}${content()}</main></div></div>
-    <nav class="mobile-bottom ${state.mobile?'is-drawer-open':''}" aria-label="Navegación rápida" aria-hidden="${state.mobile}" ${state.mobile?'inert':''} style="--kt-dock-items:${Math.max(1,Math.min(ns.length,5))}">${ns.slice(0,5).map(([id,icon,name])=>`<button type="button" data-op="nav" data-page="${id}" class="${state.page===id?'active':''}" aria-label="${esc(name)}" ${state.page===id?'aria-current="page"':''}><span class="ico" aria-hidden="true">${icon}</span><span class="kt-dock-label">${esc(name)}</span></button>`).join('')}</nav>`;
+    <nav class="mobile-bottom ${state.mobile?'is-drawer-open':''}" aria-label="Navegación rápida" aria-hidden="${state.mobile}" ${state.mobile?'inert':''} style="--kt-dock-items:${SIMPLE_MODE?Math.min(5,ns.length+1):Math.max(1,Math.min(ns.length,5))}">${ns.slice(0,SIMPLE_MODE?4:5).map(([id,icon,name])=>`<button type="button" data-op="nav" data-page="${id}" class="${state.page===id?'active':''}" aria-label="${esc(name)}" ${state.page===id?'aria-current="page"':''}><span class="ico" aria-hidden="true">${SIMPLE_MODE?simpleIcon(id):icon}</span><span class="kt-dock-label">${esc(name)}</span></button>`).join('')}${SIMPLE_MODE?`<button type="button" data-op="operator-more" class="${ns.slice(0,4).some(([id])=>id===state.page)?'':'active'}" aria-label="Más herramientas" aria-haspopup="dialog"><span class="ico" aria-hidden="true">${simpleIcon('more')}</span><span class="kt-dock-label">Más</span></button>`:''}</nav>`;
   // Rebuilding a desktop page must not jump the independent sidebar back to the top.
   const nextSidebar=$('#kt-business-sidebar');if(nextSidebar)nextSidebar.scrollTop=sidebarScroll;
   $('#app').dataset.page=state.page;
@@ -1245,7 +1285,47 @@ function staffPage(){
  <button class="btn ${state.showArchivedStaff?'':'btn-light'}" data-op="staff-tab-archived">Retirados (${archived.length})</button></div>
  <div class="card panel"><div class="cloud-card-list">${rows||blank('♙',state.showArchivedStaff?'Sin cuentas retiradas':'Sin empleados','Aquí aparecerán las cuentas de este establecimiento.')}</div></div>`;
 }
-function settingsPage(){const b=business();const edit=can('owner','platform');return pageHeader('IDENTIDAD DEL NEGOCIO','Configuración y QR','El dueño personaliza su negocio. Caja puede consultar esta información.')+ (SIMPLE_MODE?licenseSettingsSection():'')+
+function operatorMoreSheet(){
+ if(!SIMPLE_MODE)return;
+ const granted=new Set(allowedPages());
+ const options=[
+  ['finance','Finanzas','Análisis de ventas'],
+  ['history','Historial','Pedidos anteriores'],
+  ['products','Editar menú','Productos y precios'],
+  ['catalog','Consultar menú','Menú del negocio'],
+  ['staff','Equipo','Empleados y permisos'],
+  ['settings','Configuración','Apariencia, marca y QR'],
+  ['audit','Auditoría','Cambios del negocio'],
+  ['platform','Administración','Panel general']
+ ].filter(([page])=>granted.has(page));
+ const links=options.map(([page,title,desc])=>'<button type="button" data-op="nav" data-page="'+page+'" class="kt62-more-item"><span><strong>'+esc(title)+'</strong><small>'+esc(desc)+'</small></span><span aria-hidden="true">›</span></button>').join('');
+ const base=encodeURIComponent(state.bid);
+ const external=(granted.has('orders')?'<a class="kt62-more-item" href="/mesas?business='+base+'"><span><strong>Mesas y cuentas</strong><small>Mesas, QR y pedidos compartidos</small></span><span aria-hidden="true">›</span></a>':'')+
+ (granted.has('products')?'<a class="kt62-more-item" href="/inventario?business='+base+'"><span><strong>Inventario</strong><small>Ingredientes y costos</small></span><span aria-hidden="true">›</span></a>':'');
+ const account=(state.businesses.length>1?
+   '<button type="button" data-op="business-picker" class="kt62-more-item"><span><strong>Cambiar negocio</strong><small>Seleccionar establecimiento</small></span><span aria-hidden="true">›</span></button>':'')+
+   '<button type="button" data-op="set-theme" data-theme="'+(readOperatorTheme()==='dark'?'light':'dark')+'" class="kt62-more-item"><span><strong>Apariencia</strong><small>'+ (readOperatorTheme()==='dark'?'Cambiar a modo claro':'Cambiar a modo oscuro') +'</small></span><span aria-hidden="true">›</span></button>'+
+   '<button type="button" data-op="logout" class="kt62-more-item"><span><strong>Cerrar sesión</strong><small>Salir de KiosTap</small></span><span aria-hidden="true">›</span></button>';
+ state.modal='operator-more';
+ showModal('<div class="kt62-more-sheet"><header><h2 id="kt62-more-heading">Más</h2><button type="button" data-op="close-modal" aria-label="Cerrar Más">✕</button></header><div class="kt62-more-links">'+
+  (links+external+account)+
+  '</div></div>');
+ const dialog=document.querySelector('#overlay .cloud-modal');
+ dialog?.setAttribute('aria-labelledby','kt62-more-heading');
+}
+function simpleAppearanceSettings(){
+ const dark=readOperatorTheme()==='dark';
+ return '<section class="card panel kt62-appearance" aria-label="Apariencia">'+
+ '<h2 class="section-title">Apariencia</h2><p>Modo claro para el día. Oscuro para trabajar de noche.</p>'+
+ '<div class="kt62-theme-options" role="group" aria-label="Tema de KiosTap">'+
+ '<button type="button" data-op="set-theme" data-theme="light" aria-pressed="'+(!dark)+'">☀ Claro</button>'+
+ '<button type="button" data-op="set-theme" data-theme="dark" aria-pressed="'+dark+'">☾ Oscuro</button></div>'+
+ '<p class="kt62-effect-label">Efectos de navegación</p><div class="kt62-theme-options" role="group" aria-label="Intensidad de los efectos visuales">'+
+ '<button type="button" data-op="set-effects" data-quality="light" aria-pressed="'+(document.documentElement.dataset.glassQuality!=='full')+'">Reducidos</button>'+
+ '<button type="button" data-op="set-effects" data-quality="full" aria-pressed="'+(document.documentElement.dataset.glassQuality==='full')+'">Altos</button></div>'+
+ '<small>Interfaz V62 · Configuración de este dispositivo.</small></section>';
+}
+function settingsPage(){const b=business();const edit=can('owner','platform');return pageHeader('IDENTIDAD DEL NEGOCIO','Configuración y QR','El dueño personaliza su negocio. Caja puede consultar esta información.')+ (SIMPLE_MODE?simpleAppearanceSettings()+licenseSettingsSection():'')+
  `<div class="settings-grid"><div class="card panel"><h2 class="section-title">${esc(b.name)}</h2>${edit?`<form id="brand-form" class="cloud-form"><label>Nombre del negocio<input name="name" class="field" maxlength="100" minlength="2" required value="${esc(b.name)}"></label><label>Color principal<input type="color" name="color" value="${esc(b.color||'#177b62')}"></label><button class="btn" type="submit">Guardar cambios</button></form>`:'<p class="cloud-head-note">Consulta de la configuración sin permisos de edición.</p>'}
  <div class="cloud-actionbar"><button class="btn btn-light" data-op="change-password">🔐 Cambiar mi contraseña</button></div></div>${brandingAssetSettings()}${state.modules?.orders?.enabled?`<div class="card panel"><h2 class="section-title">Menú público por QR</h2><img class="cloud-qr" alt="QR del negocio" src="/api/public/${encodeURIComponent(b.slug)}/qr.png"><p class="cloud-head-note">Comparte el enlace para que el cliente haga su pedido sin registrarse.</p><p><a href="/pedido/${encodeURIComponent(b.slug)}" target="_blank" rel="noopener">Abrir menú del cliente ↗</a></p><p><a href="/espera/${encodeURIComponent(b.slug)}" target="_blank" rel="noopener">Abrir pantalla de espera ↗</a></p></div>`:`<div class="card panel"><h2 class="section-title">Turnos FlowPass</h2><p class="cloud-head-note">El negocio usa FlowPass de forma independiente. Sus clientes se registran desde el QR de FlowPass, no desde el menú de pedidos.</p><p><a href="/flowpass-panel?business=${encodeURIComponent(state.bid)}">Abrir FlowPass ↗</a></p></div>`}</div>`}
 function auditPage(){if(!can('owner','platform'))return blank('🔒','Acceso restringido','No tienes acceso al registro.');return pageHeader('SEGURIDAD INTERNA','Registro de movimientos','Historial de cambios de precios, cobros, empleados y cancelaciones.')+
@@ -1820,9 +1900,12 @@ if(op==='offline-open'){window.location.assign('/sin-conexion');return;}
   line.quantity=next;line.subtotal=unit*next;state.orderKey=null;draftSave();refreshCartUI();return;
  }
  if(op==='remove-hero'){await removeBusinessHero();return}
- if(op==='logout'){await logout();return}
+ if(op==='set-theme'&&SIMPLE_MODE){const theme=node.dataset.theme;if(!['light','dark'].includes(theme))return;try{localStorage.setItem('kiostap-operator-theme',theme)}catch{}if(state.modal==='operator-more')closeModal();render();return}
+  if(op==='set-effects'&&SIMPLE_MODE){const quality=node.dataset.quality;if(!['light','full'].includes(quality))return;document.documentElement.dataset.glassQuality=quality;try{localStorage.setItem('kt_prismatic_quality_operator_v62',quality)}catch{}render();return}
+  if(op==='operator-more'&&SIMPLE_MODE){operatorMoreSheet();return}
+  if(op==='logout'){if(state.modal==='operator-more')closeModal();await logout();return}
  if(op==='enable-alerts'){await activateAlerts();return}
- if(op==='nav'){await navigate(node.dataset.page);return}
+ if(op==='nav'){if(state.modal==='operator-more')closeModal();await navigate(node.dataset.page);return}
  if(op==='license-open'){
   if(!can('owner','platform'))throw Error('Solo el propietario puede gestionar licencias');
   if(!allowedPages().includes('settings'))throw Error('Tu cuenta no puede abrir la configuración');
@@ -1835,7 +1918,7 @@ if(op==='offline-open'){window.location.assign('/sin-conexion');return;}
    setMenuOpen(op==='show-menu'?!state.mobile:false);
    return;
  }
- if(op==='business-picker'){businessPicker();return}
+ if(op==='business-picker'){if(state.modal==='operator-more')closeModal();businessPicker();return}
  if(op==='business-switch'){closeModal();await setBusiness(id);return}
  if(op==='refresh'){await refresh(true);notice('Datos actualizados');return}
  if(op==='flowpass-open'){if(!state.modules?.flowpass?.enabled)throw Error('Primero activa tu licencia de FlowPass');window.location.href='/flowpass-panel?business='+encodeURIComponent(state.bid);return}
@@ -1897,7 +1980,7 @@ if(op==='offline-open'){window.location.assign('/sin-conexion');return;}
 /* Local UI interactions must stay responsive even while a different request
    is pending. Server mutations and checkout remain serialized. */
 const instantOps=new Set([
- 'nav','show-menu','hide-menu','close-modal','dismiss','business-picker',
+ 'nav','operator-more','set-theme','set-effects','show-menu','hide-menu','close-modal','dismiss','business-picker',
  'order-category','simple-filter','cart-toggle','cart-close','expand','qty-up','qty-down',
  'auth-toggle','auth-password-toggle','auth-guest','guest','flowpass-open','open-orders','license-open',
  'staff-tab-active','staff-tab-archived','new-product','edit-product','menu-import-open','menu-import-template','menu-visual-add','menu-visual-mark-reviewed',

@@ -51,7 +51,7 @@ assert pub.get(cover.json()['url']).status_code==200
 for page,css in [('/pedido/guest-a','/customer_qr_v20.css'),('/platform/console','/control_drawer_v20.css')]:
     response=pub.get(page)
     assert response.status_code==200,response.text
-    assert css+'?v=20' in response.text
+    assert css+'?v=' in response.text  # Cache version may increase without changing route
     style=pub.get(css)
     assert style.status_code==200,style.text
     assert 'text/css' in style.headers['content-type']

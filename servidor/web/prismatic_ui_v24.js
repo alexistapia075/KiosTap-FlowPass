@@ -1,12 +1,23 @@
 /* Design-layer only. No changes to orders, licensing, payments, auth or booking data. */
 (()=>{'use strict';
 const root=document.documentElement;
-const key='kt_prismatic_quality_v24';
-let quality='full';try{quality=localStorage.getItem(key)==='light'?'light':'full'}catch{}
+const fastOperator=document.body?.dataset.ktSurface==='operator'&&location.pathname!=='/classic';
+const key=fastOperator?'kt_prismatic_quality_operator_v62':'kt_prismatic_quality_v24';
+let quality=fastOperator?'light':'full';
+try{const saved=localStorage.getItem(key);if(saved==='full'||saved==='light')quality=saved}catch{}
 if(matchMedia('(prefers-reduced-motion: reduce)').matches)quality='light';
 root.dataset.glassQuality=quality;
 const targetSelector=['body:has(.hero[data-prism-theme=\"booking\"]) .card','body:has(.hero[data-prism-theme=\"booking\"]) .pick','body:has(.hero[data-prism-theme=\"booking\"]) .date-pick','body:has(.hero[data-prism-theme=\"booking\"]) .slot','.flow-module .fp-surface','.flow-module .fp-metric','.flow-module .fp-service-tile','.flow-module .fp-action-card','.flow-module .fp-panel','.flow-module .fp-primary-small','.flow-module .fp-charge','.flow-module .fp-mini','.flow-module .fp-hero-button','.flow-module .fp-page-tools button','.cloud-card','.cloud-pane','.module-card','.auth-form-box','.cash-panel','.product','.panel','.metric','.fp-fin-panel','.sidebar .nav button','.sidebar button[data-page]','.sidebar .side-link'].join(',');
 function sync(){
+ if(fastOperator){
+  // V62 keeps readable content solid; any optional lens belongs only to navigation.
+  document.body.dataset.prismProduct='kiostap';
+  document.querySelectorAll('.mobile-bottom,.topbar-actions .kt33-settings').forEach(el=>{
+   if(!el.classList.contains('liquid-lens'))el.classList.add('liquid-lens');
+  });
+  document.querySelector('#kt-glass-prefs')?.remove();
+  return;
+ }
  const flow=!!document.querySelector('.flow-module,.fp-hero,.top[data-prism-theme="flowpass"],.hero[data-prism-theme="booking"]');
  document.body.dataset.prismProduct=flow?'flowpass':'kiostap';
  // Decorative optics are on glass surfaces, not content or state containers.

@@ -162,7 +162,7 @@ def test_v57_mobile_dock_is_uniform_and_hidden_by_drawer():
     assert "dock?.classList.toggle('is-drawer-open',state.mobile)" in js
     assert 'if(dock)dock.inert=state.mobile' in js
     assert 'aria-label="Navegación rápida"' in js
-    assert '/premium_online.js?v=60-offline-auto' in html
+    assert '/premium_online.js?v=62-apple-operator' in html
 
 
 def test_v57_offline_recovery_actions_are_bound_before_boot():
@@ -212,7 +212,7 @@ def test_v57_offline_setup_is_available_on_simple_home():
     assert "caches.open(OFFLINE_CACHE_V59)" in js
     assert "kiostap-static-v060-auto" in sw
     assert 'body.kt-simple-v32 .kt57-offline-prep{' in html
-    assert "SIMPLE_MODE?'V60':'Clásico'" in js
+    assert "${SIMPLE_MODE?'Operación':'Business Studio · Clásico'}" in js
 
 
 def test_v58_insights_endpoint_and_dashboard_are_connected():
@@ -229,7 +229,7 @@ def test_v58_insights_endpoint_and_dashboard_are_connected():
     assert "function financeAdvancedDashboard()" in js
     assert "data-op=\"finance-range\"" in js
     assert 'id="kt58-analytics"' in html
-    assert '/premium_online.js?v=60-offline-auto' in html
+    assert '/premium_online.js?v=62-apple-operator' in html
 
 
 def test_v58_end_to_end_finance_insights():
@@ -262,10 +262,10 @@ def test_v59_offline_preparation_requires_proven_worker_and_cached_shell():
     assert "await cache.addAll(OFFLINE_ASSETS_V59" in js
     assert js.index("await cache.addAll(OFFLINE_ASSETS_V59") < js.index("localStorage.setItem('kt-offline-context-v53'")
     assert "if(id!==state.bid){try{sessionStorage.removeItem('kt-offline-context')" in js
-    assert "state.offlineReady?'✓ Pedidos disponibles sin internet'" in js
+    assert "state.offlineReady?'✓ Funciona sin internet'" in js
     assert "data-op=\"offline-open\"" in js
     assert 'data-ui-revision="60"' in html
-    assert '/premium_online.js?v=60-offline-auto' in html
+    assert '/premium_online.js?v=62-apple-operator' in html
     assert 'function diagnoseOffline()' in offline and "const readContext=()=>" in offline
     assert "id=\"offline-status\"" in shell and "id=\"check-status\"" in shell
     assert "fromisoformat" not in sw
@@ -313,10 +313,10 @@ def test_v60_automatically_prepares_on_login_reconnect_and_business_switch():
     assert "offlineAutoLastScope!==offlineScopeStamp()" in js
     assert "if(id!==state.bid){try{sessionStorage.removeItem('kt-offline-context')" in js
     assert "localStorage.setItem('kt-offline-context-v53',JSON.stringify(ctx))" in js
-    assert "No se pudo completar la preparación:" in js
+    assert "state.offlinePreparationError?'Copia local aún no disponible'" in js
     assert "data-op=\"offline-open\"" in js
-    assert "Modo offline: preparando automáticamente" in js
-    assert "/premium_online.js?v=60-offline-auto" in html
+    assert "Preparando modo sin conexión…" in js
+    assert "/premium_online.js?v=62-apple-operator" in html
 
 
 def test_v60_survives_outage_without_repeating_uncertain_orders():
