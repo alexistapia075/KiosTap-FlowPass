@@ -162,7 +162,7 @@ def test_v57_mobile_dock_is_uniform_and_hidden_by_drawer():
     assert "dock?.classList.toggle('is-drawer-open',state.mobile)" in js
     assert 'if(dock)dock.inert=state.mobile' in js
     assert 'aria-label="Navegación rápida"' in js
-    assert '/premium_online.js?v=58-insights' in html
+    assert '/premium_online.js?v=59-offline-verified' in html
 
 
 def test_v57_offline_recovery_actions_are_bound_before_boot():
@@ -183,8 +183,8 @@ def test_v57_offline_recovery_actions_are_bound_before_boot():
                   "$('#sync-shortcut')?.addEventListener('click',reviewOrReturn)"):
         assert token in js
         assert js.index(token) < js.index('async function boot()')
-    assert '/offline.js?v=57' in html
-    assert "kiostap-static-v057-offline-controls" in sw
+    assert '/offline.js?v=59' in html
+    assert "kiostap-static-v059-reliable" in sw
     assert "'/sin-conexion'" in sw and "'/offline.js'" in sw
 
 
@@ -209,10 +209,10 @@ def test_v57_offline_setup_is_available_on_simple_home():
     assert "const offlineSetup=owner&&enabled?" in js
     assert 'offlineSetup+' in js
     assert 'data-op="offline-prepare"' in js
-    assert "caches.open('kiostap-static-v057-offline-controls')" in js
-    assert "kiostap-static-v057-offline-controls" in sw
+    assert "caches.open(OFFLINE_CACHE_V59)" in js
+    assert "kiostap-static-v059-reliable" in sw
     assert 'body.kt-simple-v32 .kt57-offline-prep{' in html
-    assert "SIMPLE_MODE?'V58':'Clásico'" in js
+    assert "SIMPLE_MODE?'V59':'Clásico'" in js
 
 
 def test_v58_insights_endpoint_and_dashboard_are_connected():
@@ -229,7 +229,7 @@ def test_v58_insights_endpoint_and_dashboard_are_connected():
     assert "function financeAdvancedDashboard()" in js
     assert "data-op=\"finance-range\"" in js
     assert 'id="kt58-analytics"' in html
-    assert '/premium_online.js?v=58-insights' in html
+    assert '/premium_online.js?v=59-offline-verified' in html
 
 
 def test_v58_end_to_end_finance_insights():
@@ -242,3 +242,53 @@ def test_v58_end_to_end_finance_insights():
                             'tests/test_finance_insights_v58.py'],
                            cwd=ROOT,env=env,capture_output=True,text=True,timeout=120)
     assert res.returncode==0,res.stdout+'\n'+res.stderr
+
+
+def test_v59_offline_preparation_requires_proven_worker_and_cached_shell():
+    """A prepared flag without the current active worker is never displayed."""
+    js=(ROOT/'web'/'premium_online.js').read_text(encoding='utf-8')
+    html=(ROOT/'web'/'premium_online.html').read_text(encoding='utf-8')
+    offline=(ROOT/'web'/'offline.js').read_text(encoding='utf-8')
+    shell=(ROOT/'web'/'offline.html').read_text(encoding='utf-8')
+    sw=(ROOT/'web'/'sw.js').read_text(encoding='utf-8')
+    assert "async function prepareOfflineDevice()" in js
+    assert "async function verifyOfflineReady()" in js
+    assert "localOfflineContext()" in js
+    assert "state.offlineReady=await verifyOfflineReady()" in js
+    assert "const controlled=navigator.serviceWorker.controller" in js
+    assert "KIOS_TAP_OFFLINE_STATUS" in js and "KIOS_TAP_OFFLINE_STATUS" in sw
+    assert "new MessageChannel()" in js
+    assert "const cache=await caches.open(OFFLINE_CACHE_V59)" in js
+    assert "await cache.addAll(OFFLINE_ASSETS_V59" in js
+    assert js.index("await cache.addAll(OFFLINE_ASSETS_V59") < js.index("localStorage.setItem('kt-offline-context-v53'")
+    assert "if(id!==state.bid){try{sessionStorage.removeItem('kt-offline-context')" in js
+    assert "state.offlineReady?'✓ Dispositivo preparado para modo avión'" in js
+    assert "data-op=\"offline-open\"" in js
+    assert 'data-ui-revision="59"' in html
+    assert '/premium_online.js?v=59-offline-verified' in html
+    assert 'function diagnoseOffline()' in offline and "const readContext=()=>" in offline
+    assert "id=\"offline-status\"" in shell and "id=\"check-status\"" in shell
+    assert "fromisoformat" not in sw
+    assert "self.clients.claim()" in sw
+    assert "const CACHE='kiostap-static-v059-reliable'" in sw
+    assert "return await cache.match('/sin-conexion')||Response.error()" in sw
+    assert "if(req.method!=='GET')return;" in sw
+    assert "if(url.origin!==self.location.origin)return;" in sw
+    assert "if(CORE.includes(url.pathname)||OPTIONAL.includes(url.pathname))" in sw
+
+
+def test_v59_local_mode_does_not_cache_private_responses_or_delete_orders():
+    """Only public offline assets are cached; offline data remains in scoped IDB."""
+    worker=(ROOT/'web'/'sw.js').read_text(encoding='utf-8')
+    script=(ROOT/'web'/'offline.js').read_text(encoding='utf-8')
+    storage=(ROOT/'web'/'offline_store_v53.js').read_text(encoding='utf-8')
+    assert "if(req.method!=='GET')return" in worker
+    assert "if(url.origin!==self.location.origin)return" in worker
+    assert "'/api/" not in worker
+    assert "'/cloud'" in worker and "'/sin-conexion'" in worker
+    assert "'/premium_online.js'" not in worker
+    assert "indexedDB.deleteDatabase" not in worker+script+storage
+    assert "store.enqueue(ctx,revision)" in script
+    assert "store.list(ctx)" in script
+    assert "t.objectStore('outbox').index('scope').getAll(scope)" in storage
+    assert "await registration.update()" in (ROOT/'web'/'premium_online.js').read_text(encoding='utf-8')
