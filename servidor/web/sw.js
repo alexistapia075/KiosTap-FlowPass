@@ -42,6 +42,13 @@ async function offlineShell(){
  const cache=await caches.open(CACHE);
  return await cache.match('/sin-conexion')||Response.error();
 }
+self.addEventListener('message',event=>{
+ if(event.data?.type==='KIOS_TAP_OFFLINE_STATUS'){
+  const port=event.ports?.[0];
+  if(port)port.postMessage({version:59,cache:CACHE});
+ }
+});
+
 self.addEventListener('fetch',event=>{
  const req=event.request;
  if(req.method!=='GET')return;
