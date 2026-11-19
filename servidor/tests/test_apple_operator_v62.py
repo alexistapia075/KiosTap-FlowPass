@@ -48,7 +48,7 @@ def test_apple_operator_files_and_role_safety():
     assert "can('kitchen')?['services','kitchen']" in nav
     assert "can('waiter')?['services','orders']" in nav
     assert "can('cashier')?['services','cashier']" in nav
-    assert "['services','orders','kitchen','cashier']" in nav
+    assert "['services','orders','kitchen','cashier','finance']" in nav
     assert "k==='services'||staffModuleChoices.includes(k)" not in nav
 
     # Important: changes to the operator home must not alter server-side access
@@ -61,6 +61,9 @@ def test_apple_operator_files_and_role_safety():
     assert "function readOperatorTheme" in source
     assert "function readableOperatorAccent" in source
     assert "function simpleAppearanceSettings" in source
+    assert "function operatorMoreSheet" in source
+    assert 'data-op="operator-more"' in source
+    assert "if(state.modal==='operator-more')closeModal()" in source
     assert "data-op=\"set-theme\"" in source
     assert "kt62-operator-accent" in source
 
