@@ -10,6 +10,7 @@ from menu_visual_import import (validate_visual_file, extract_visual_menu, norma
 from reliability_core import order_request_fingerprint
 from inventory_core import create_schema as create_inventory_schema, require_stock as settle_inventory, profitability as inventory_profitability
 from restaurant_operations import schema as restaurant_schema, resolve_table, attach_restaurant
+from table_collaboration import schema as shared_cart_schema, attach as attach_shared_cart
 from finance_admin import schema as finance_schema, attach as attach_finance
 from finance_insights_v58 import attach as attach_finance_insights
 from service_workflow import schema as service_schema, ROLE_SQL
@@ -135,9 +136,10 @@ async def limit_abuse(req:Request,call_next):
     path=req.url.path
     is_queue_join = path.startswith('/api/flowpass/public/') and path.endswith('/join')
     is_public_booking = path.startswith('/api/flowpass/public/') and path.endswith('/booking/reservations')
-    if req.method=='POST' and (path in ('/api/register','/api/login') or (path.startswith('/api/public/') and path.endswith('/orders')) or is_queue_join or is_public_booking or (path.startswith('/api/flowpass/businesses/') and path.endswith('/redeem-code'))):
+    is_shared_action = '/tables/' in path and '/shared/' in path and path.startswith('/api/public/')
+    if req.method=='POST' and (path in ('/api/register','/api/login') or (path.startswith('/api/public/') and path.endswith('/orders')) or is_queue_join or is_public_booking or is_shared_action or (path.startswith('/api/flowpass/businesses/') and path.endswith('/redeem-code'))):
         ip = req.client.host if req.client else 'unknown'
-        limit,window = ((6,3600) if path=='/api/register' else (18,60) if path=='/api/login' else (12,60) if is_queue_join else (8,3600) if is_public_booking else (15,900) if path.endswith('/redeem-code') else (35,60))
+        limit,window = ((6,3600) if path=='/api/register' else (18,60) if path=='/api/login' else (12,60) if is_queue_join else (8,3600) if is_public_booking else (45,60) if is_shared_action else (15,900) if path.endswith('/redeem-code') else (35,60))
         key = (ip,path.rsplit('/',2)[0] if '/public/' in path else path)
         with _RATE_LOCK:
             series=_RATE[key];current=time.time()
@@ -216,6 +218,7 @@ def setup():
         con.execute("CREATE UNIQUE INDEX IF NOT EXISTS ix_one_refund_per_order ON cash_events(business_id,order_id) WHERE kind='refund'")
         create_inventory_schema(con)
         restaurant_schema(con)
+        shared_cart_schema(con)
         service_schema(con)
         finance_schema(con)
         qr_schema(con)
@@ -1021,7 +1024,7 @@ def public_menu(slug:str,req:Request):
     with connection() as con:
         pref=con.execute('SELECT payment_mode FROM kt_finance_settings WHERE business_id=?',(b['id'],)).fetchone()
     effective_payment=pref['payment_mode'] if pref else ('after' if b.get('qr_mode')=='staff_approval' else 'before')
-    response=JSONResponse({'business':{'payment_mode':effective_payment,'name':b['name'],'slug':b['slug'],'color':b['color'],'logo':b['logo'],'hero_image':b.get('hero_image'),'qr_mode':b.get('qr_mode','pay_first')},'products':[read_product(x) for x in p]})
+    response=JSONResponse({'business':{'payment_mode':effective_payment,'shared_tables_enabled':os.getenv('KIOSTAP_SHARED_TABLES','0')=='1','name':b['name'],'slug':b['slug'],'color':b['color'],'logo':b['logo'],'hero_image':b.get('hero_image'),'qr_mode':b.get('qr_mode','pay_first')},'products':[read_product(x) for x in p]})
     # Fijar identificador de dispositivo al abrir menú ANTES de intentar comprar.
     # Si se pierde la respuesta del POST, el reintento conserva la misma cookie.
     raw=req.cookies.get('ml_device','')
@@ -2087,6 +2090,7 @@ from business_control import attach_business_control
 attach_business_control(app, connection, platform_auth, audit, now)
 
 attach_restaurant(app,connection,require_business,public_business,audit,now,order_json,snapshot_lines,OrderLine,send_live,TRACK_KEY,BUSINESS_TIMEZONE,WEB)
+attach_shared_cart(app,connection,public_business,resolve_table,snapshot_lines,OrderLine,OrderData,create_order,now,WEB)
 attach_qr_settings(app,connection,require_business,audit)
 attach_finance(app,connection,require_business,audit,now,BUSINESS_TIMEZONE,TRACK_KEY)
 attach_finance_insights(app,connection,require_business,BUSINESS_TIMEZONE)
