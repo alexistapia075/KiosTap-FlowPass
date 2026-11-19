@@ -3,7 +3,7 @@
    Content is solid and high-contrast. Glass is reserved for the mobile dock. */
 body.kt-simple-v32 {
   --kt62-bg:#f2f2f7;--kt62-card:#fff;--kt62-ink:#1c1c1e;
-  --kt62-muted:#68686e;--kt62-border:#e2e2e8;--kt62-green:#205d48;
+  --kt62-muted:#68686e;--kt62-border:#e2e2e8;--kt62-green:var(--kt62-operator-accent,#205d48);
   --kt62-soft:#e9f1eb;--kt62-active:#dfece5;
   --kt62-orange:#b94c12;--kt62-blue:#1467c8;--kt62-ready:#187943;
   background:var(--kt62-bg)!important;color:var(--kt62-ink)!important;
@@ -385,7 +385,7 @@ body.kt-simple-v32 #app>.kt-integrated-shell :is(.sidebar,.topbar,.kt62-home,.ca
 body.kt-simple-v32[data-kt-theme="dark"]{
   --kt62-bg:#121316;--kt62-card:#232428;--kt62-ink:#f5f5f7;
   --kt62-muted:#b5b5bb;--kt62-border:#3a3b40;
-  --kt62-green:#286b53;--kt62-soft:#28382f;--kt62-active:#2f4438;
+  --kt62-green:var(--kt62-operator-accent,#286b53);--kt62-soft:#28382f;--kt62-active:#2f4438;
   --kt62-orange:#ffb368;--kt62-blue:#7ab4ff;--kt62-ready:#68d39a;
 }
 body.kt-simple-v32[data-kt-theme="dark"] #app>.mobile-bottom{
