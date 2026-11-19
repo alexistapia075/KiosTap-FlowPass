@@ -147,3 +147,69 @@ def test_qr_and_print():
         r=subprocess.run([sys.executable,'-c',SCENARIO],cwd=ROOT,env=env,
                          capture_output=True,text=True,timeout=130)
         assert r.returncode==0,r.stdout+'\n'+r.stderr
+
+
+def test_v57_mobile_dock_is_uniform_and_hidden_by_drawer():
+    """Navigation must be one equal-height row and never cover the open menu."""
+    html=(ROOT/'web'/'premium_online.html').read_text(encoding='utf-8')
+    js=(ROOT/'web'/'premium_online.js').read_text(encoding='utf-8')
+    assert 'id="kt57-mobile-dock"' in html
+    assert 'grid-template-columns:repeat(var(--kt-dock-items,5),minmax(0,1fr))' in html
+    assert 'height:70px!important;min-height:70px!important;max-height:70px!important' in html
+    assert '.mobile-bottom.is-drawer-open' in html and 'display:none!important' in html
+    assert 'class="mobile-bottom ${state.mobile?' in js or 'class="mobile-bottom ' in js
+    assert 'class="kt-dock-label"' in js
+    assert "dock?.classList.toggle('is-drawer-open',state.mobile)" in js
+    assert 'if(dock)dock.inert=state.mobile' in js
+    assert 'aria-label="Navegación rápida"' in js
+    assert '/premium_online.js?v=57-dock-offline' in html
+
+
+def test_v57_offline_recovery_actions_are_bound_before_boot():
+    """Offline review cannot loop to the SW fallback; closing must never clear queue."""
+    js=(ROOT/'web'/'offline.js').read_text(encoding='utf-8')
+    html=(ROOT/'web'/'offline.html').read_text(encoding='utf-8')
+    sw=(ROOT/'web'/'sw.js').read_text(encoding='utf-8')
+    assert "function reviewOrReturn(event){" in js
+    assert "event.preventDefault();" in js
+    assert "if(navigator.onLine){" in js
+    assert "await refreshList();" in js
+    assert "function closeLocalAccess(){" in js
+    assert "sessionStorage.removeItem('kt-offline-context');" in js
+    assert "localStorage.removeItem('kt-offline-session');" in js
+    assert "deleteDatabase" not in js
+    for token in ("$('#forget')?.addEventListener('click',closeLocalAccess)",
+                  "$('#return')?.addEventListener('click',reviewOrReturn)",
+                  "$('#sync-shortcut')?.addEventListener('click',reviewOrReturn)"):
+        assert token in js
+        assert js.index(token) < js.index('async function boot()')
+    assert '/offline.js?v=57' in html
+    assert "kiostap-static-v057-offline-controls" in sw
+    assert "'/sin-conexion'" in sw and "'/offline.js'" in sw
+
+
+def test_v57_operator_and_offline_scripts_parse_when_node_is_available():
+    import shutil
+    import pytest
+    executable=shutil.which('node')
+    if executable is None:
+        pytest.skip('Node.js not available in the Render Python image')
+    for name in ('premium_online.js','offline.js','sw.js'):
+        script=ROOT/'web'/name
+        run=subprocess.run([executable,'--check',str(script)],
+                           cwd=ROOT,capture_output=True,text=True,timeout=20)
+        assert run.returncode==0,name+'\n'+run.stdout+'\n'+run.stderr
+
+
+def test_v57_offline_setup_is_available_on_simple_home():
+    """A customer must prepare the local cache while online; Simple cannot hide it."""
+    js=(ROOT/'web'/'premium_online.js').read_text(encoding='utf-8')
+    html=(ROOT/'web'/'premium_online.html').read_text(encoding='utf-8')
+    sw=(ROOT/'web'/'sw.js').read_text(encoding='utf-8')
+    assert "const offlineSetup=owner&&enabled?" in js
+    assert 'offlineSetup+' in js
+    assert 'data-op="offline-prepare"' in js
+    assert "caches.open('kiostap-static-v057-offline-controls')" in js
+    assert "kiostap-static-v057-offline-controls" in sw
+    assert 'body.kt-simple-v32 .kt57-offline-prep{' in html
+    assert "SIMPLE_MODE?'V57':'Clásico'" in js
