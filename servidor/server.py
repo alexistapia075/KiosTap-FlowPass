@@ -11,6 +11,7 @@ from reliability_core import order_request_fingerprint
 from inventory_core import create_schema as create_inventory_schema, require_stock as settle_inventory, profitability as inventory_profitability
 from restaurant_operations import schema as restaurant_schema, resolve_table, attach_restaurant
 from finance_admin import schema as finance_schema, attach as attach_finance
+from finance_insights_v58 import attach as attach_finance_insights
 from service_workflow import schema as service_schema, ROLE_SQL
 from qr_settings_v52 import schema as qr_schema, attach as attach_qr_settings
 from operational_print_v52 import attach as attach_operational_print
@@ -2088,6 +2089,7 @@ attach_business_control(app, connection, platform_auth, audit, now)
 attach_restaurant(app,connection,require_business,public_business,audit,now,order_json,snapshot_lines,OrderLine,send_live,TRACK_KEY,BUSINESS_TIMEZONE,WEB)
 attach_qr_settings(app,connection,require_business,audit)
 attach_finance(app,connection,require_business,audit,now,BUSINESS_TIMEZONE,TRACK_KEY)
+attach_finance_insights(app,connection,require_business,BUSINESS_TIMEZONE)
 attach_operational_print(app,connection,require_business,employee_sections,order_json,WEB)
 
 @app.get("/restaurant_ui.js")
