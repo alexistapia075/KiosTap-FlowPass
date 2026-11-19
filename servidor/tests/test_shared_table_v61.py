@@ -89,8 +89,14 @@ assert two.get(base).status_code==403
 assert one.post(base+'/join',json={'code':code}).status_code==403
 ok(one.post(base+'/join',json={'code':new_code}))
 ok(two.post(base+'/join',json={'code':new_code}))
-assert ok(one.get(base))['total_cents']==3750
-payload={'expected_revision':2,'customer':'Mesa 3','payment_timing':'before'}
+fresh=ok(one.get(base))
+assert fresh['total_cents']==0 and fresh['revision']==3
+assert fresh['lines']==[] and fresh['session_id']!=s1['session_id']
+assert ok(one.post(base+'/mutate',json={
+    'expected_revision':3,'action':'add','product_id':product,
+    'quantity':3,'guest':'Mesa nueva'
+}))['total_cents']==3750
+payload={'expected_revision':4,'customer':'Mesa nueva','payment_timing':'before'}
 # Both tabs submit simultaneously: server must generate precisely one order.
 with ThreadPoolExecutor(max_workers=2) as pool:
     outcomes=list(pool.map(lambda client:client.post(base+'/submit',json=payload),[one,two]))
@@ -108,8 +114,8 @@ assert len(stored)==1 and stored[0]['id']==orders[0] and stored[0]['total_cents'
 again=ok(two.post(base+'/submit',json=payload))
 assert again['order']['id']==orders[0]
 assert one.post(base+'/new',json={'expected_revision':1}).status_code==409
-next_order=ok(one.post(base+'/new',json={'expected_revision':2}))
-assert next_order['revision']==3 and next_order['status']=='open'
+next_order=ok(one.post(base+'/new',json={'expected_revision':4}))
+assert next_order['revision']==5 and next_order['status']=='open'
 assert next_order['lines']==[] and next_order['session_id']!=s1['session_id']
 assert one.get('/api/public/mesa-compartida/track/'+orders[0]+'?token='+outcomes[0].json()['order']['tracking_token']).status_code==200
 # Dynamic feature flag disables public link and API.
