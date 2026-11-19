@@ -68,14 +68,14 @@ var pesos=function(c){return new Intl.NumberFormat('es-MX',{style:'currency',cur
 var slug=decodeURIComponent(location.pathname.split('/').pop());
 var tableId=new URLSearchParams(location.search).get('table')||'';
 var base='/api/public/'+encodeURIComponent(slug), shared=base+'/tables/'+encodeURIComponent(tableId)+'/shared';
-var S={business:null,products:[],group:null,busy:false,available:false,tracking:null};
+var S={business:null,products:[],group:null,busy:false,available:false,tracking:null,socket:null};
 q('#back-link').href='/pedido/'+encodeURIComponent(slug)+'?table='+encodeURIComponent(tableId);
 try{q('#guest').value=localStorage.getItem('kt-share-guest')||''}catch(e){}
 function toast(msg){var el=q('#toast');el.textContent=msg;el.style.display='block';clearTimeout(toast.timeout);toast.timeout=setTimeout(function(){el.style.display='none'},4200)}
 function connection(ok){S.available=ok;q('#connection').classList.toggle('offline',!ok);q('#connection-text').textContent=ok?'Mesa sincronizada':'Sin conexión al servidor'}
 function fail(message){q('#error').textContent=message;q('#error').classList.remove('hidden')}
-function askCode(message){S.group=null;q('#workspace').classList.add('hidden');q('#join').classList.remove('hidden');q('#join-message').textContent=message||'Introduce el código mostrado en la mesa';q('#error').classList.add('hidden')}
-function ready(){q('#workspace').classList.remove('hidden');q('#join').classList.add('hidden');q('#error').classList.add('hidden')}
+function askCode(message){S.group=null;if(S.socket){var old=S.socket;S.socket=null;old.close()}q('#workspace').classList.add('hidden');q('#join').classList.remove('hidden');q('#join-message').textContent=message||'Introduce el código mostrado en la mesa';q('#error').classList.add('hidden')}
+function ready(){q('#workspace').classList.remove('hidden');q('#join').classList.add('hidden');q('#error').classList.add('hidden');connectLive()}
 async function req(url,method,data){var opts={method:method||'GET',credentials:'same-origin',cache:'no-store',headers:{}};if(data){opts.headers['Content-Type']='application/json';opts.body=JSON.stringify(data)}var response=await fetch(url,opts),body=await response.json().catch(function(){return {}});if(!response.ok){var err=Error(body.detail||'No se pudo conectar');err.code=response.status;throw err}connection(true);return body}
 function renderMenu(){
 q('#products').innerHTML=S.products.filter(function(p){return p.available}).map(function(p){
@@ -111,6 +111,16 @@ if(g.status==='submitted')track();
 async function refresh(silent){
 if(S.busy||!tableId||document.hidden||!S.group)return;
 try{var fresh=await req(shared);if(!S.group||fresh.revision!==S.group.revision||fresh.status!==S.group.status||JSON.stringify(fresh.order)!==JSON.stringify(S.group.order)){S.group=fresh;renderCart()}}catch(e){connection(false);if(e.code===403){askCode(e.message);return}if(!silent)toast(e.message)}
+}
+function connectLive(){
+if(!S.group||!S.available||S.socket||!('WebSocket' in window))return;
+try{
+ var url=(location.protocol==='https:'?'wss://':'ws://')+location.host+shared+'/live';
+ var socket=new WebSocket(url);S.socket=socket;
+ socket.onmessage=function(e){try{var message=JSON.parse(e.data);if(message.type==='access_revoked'){askCode('El negocio actualizó el código de tu mesa');return}if(message.type==='cart_changed')refresh(true)}catch(error){}};
+ socket.onclose=function(){if(S.socket===socket)S.socket=null;if(S.group&&!document.hidden)setTimeout(connectLive,3500)};
+ socket.onerror=function(){};
+}catch(e){S.socket=null}
 }
 async function mutate(data){
 if(S.busy||!S.group||S.group.status!=='open')return;
@@ -161,7 +171,7 @@ try{S.group=await req(shared);ready();renderCart()}catch(e){if(e.code===403){ask
 q('#join-form').addEventListener('submit',async function(e){e.preventDefault();var input=q('#table-code'),button=e.target.querySelector('button');if(!tableId)return;button.disabled=true;q('#join-message').textContent='Verificando código...';try{await req(shared+'/join','POST',{code:input.value.trim().toUpperCase()});S.group=await req(shared);input.value='';ready();renderCart();toast('Acceso compartido activado')}catch(err){q('#join-message').textContent=err.message;if(err.code!==403)connection(false)}finally{button.disabled=false}});
 setInterval(function(){refresh(true)},2200);
 setInterval(function(){if(S.group&&S.group.status==='submitted'&&!document.hidden)track()},7000);
-document.addEventListener('visibilitychange',function(){if(!document.hidden)refresh(true)});
+document.addEventListener('visibilitychange',function(){if(!document.hidden){refresh(true);connectLive()}});
 window.addEventListener('online',function(){refresh(false)});
 window.addEventListener('offline',function(){connection(false)});
 boot();
