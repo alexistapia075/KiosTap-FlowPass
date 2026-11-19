@@ -47,7 +47,8 @@ details{margin-top:10px}summary{font-size:13px;color:#24644b;cursor:pointer}deta
 <div><span class="badge" id="table-name">Tu mesa</span><h1 style="margin-top:12px">Pidan juntos, desde sus teléfonos.</h1><p class="muted" style="margin:0">Todo lo que agreguen aparece aquí en unos segundos. La cuenta se confirma una sola vez.</p></div>
 <a id="back-link" href="#">Volver al menú individual</a></div>
 <div id="error" class="notice error hidden" role="alert"></div>
-<div class="grid">
+<section id="join" class="panel hidden" style="max-width:500px;margin:0 auto 22px" aria-labelledby="join-title"><h2 id="join-title">Código de acceso de tu mesa</h2><p class="muted">Para proteger los pedidos, escribe el código que el negocio dejó junto al QR físico. No viene incluido en el enlace.</p><form id="join-form"><div class="field"><label for="table-code">Código de mesa</label><input id="table-code" type="text" required minlength="10" maxlength="20" autocomplete="off" spellcheck="false" autocapitalize="characters" placeholder="Escribe el código de 12 caracteres"></div><button type="submit" class="btn" style="width:100%">Entrar al pedido compartido</button></form><p class="muted" id="join-message" role="status"></p></section>
+<div id="workspace" class="grid hidden">
 <section class="panel" aria-label="Menú"><h2>Agregar al pedido</h2><p class="muted">Los precios y productos son validados por el negocio al confirmar.</p>
 <div class="field"><label for="guest">Cómo te llamas (opcional)</label><input id="guest" type="text" maxlength="45" placeholder="Por ejemplo: Alex" autocomplete="nickname"></div>
 <div id="products"><p class="muted">Cargando menú…</p></div></section>
@@ -73,6 +74,8 @@ try{q('#guest').value=localStorage.getItem('kt-share-guest')||''}catch(e){}
 function toast(msg){var el=q('#toast');el.textContent=msg;el.style.display='block';clearTimeout(toast.timeout);toast.timeout=setTimeout(function(){el.style.display='none'},4200)}
 function connection(ok){S.available=ok;q('#connection').classList.toggle('offline',!ok);q('#connection-text').textContent=ok?'Mesa sincronizada':'Sin conexión al servidor'}
 function fail(message){q('#error').textContent=message;q('#error').classList.remove('hidden')}
+function askCode(message){S.group=null;q('#workspace').classList.add('hidden');q('#join').classList.remove('hidden');q('#join-message').textContent=message||'Introduce el código mostrado en la mesa';q('#error').classList.add('hidden')}
+function ready(){q('#workspace').classList.remove('hidden');q('#join').classList.add('hidden');q('#error').classList.add('hidden')}
 async function req(url,method,data){var opts={method:method||'GET',credentials:'same-origin',cache:'no-store',headers:{}};if(data){opts.headers['Content-Type']='application/json';opts.body=JSON.stringify(data)}var response=await fetch(url,opts),body=await response.json().catch(function(){return {}});if(!response.ok){var err=Error(body.detail||'No se pudo conectar');err.code=response.status;throw err}connection(true);return body}
 function renderMenu(){
 q('#products').innerHTML=S.products.filter(function(p){return p.available}).map(function(p){
@@ -106,8 +109,8 @@ q('#checkout').innerHTML=html;
 if(g.status==='submitted')track();
 }
 async function refresh(silent){
-if(S.busy||!tableId||document.hidden)return;
-try{var fresh=await req(shared);if(!S.group||fresh.revision!==S.group.revision||fresh.status!==S.group.status||JSON.stringify(fresh.order)!==JSON.stringify(S.group.order)){S.group=fresh;renderCart()}}catch(e){connection(false);if(!silent)toast(e.message)}
+if(S.busy||!tableId||document.hidden||!S.group)return;
+try{var fresh=await req(shared);if(!S.group||fresh.revision!==S.group.revision||fresh.status!==S.group.status||JSON.stringify(fresh.order)!==JSON.stringify(S.group.order)){S.group=fresh;renderCart()}}catch(e){connection(false);if(e.code===403){askCode(e.message);return}if(!silent)toast(e.message)}
 }
 async function mutate(data){
 if(S.busy||!S.group||S.group.status!=='open')return;
@@ -152,9 +155,10 @@ if(!tableId){fail('El enlace no contiene una mesa. Pide al negocio su código QR
 try{var menu=await req(base);if(!menu.business.shared_tables_enabled)throw Error('Esta función aún no está habilitada para este negocio');
 S.business=menu.business;S.products=menu.products;
 q('#brand').textContent=menu.business.name+' · Pedido en grupo';renderMenu();
-S.group=await req(shared);renderCart();
+try{S.group=await req(shared);ready();renderCart()}catch(e){if(e.code===403){askCode(e.message);return}throw e}
 }catch(e){connection(false);fail(e.message)}
 }
+q('#join-form').addEventListener('submit',async function(e){e.preventDefault();var input=q('#table-code'),button=e.target.querySelector('button');if(!tableId)return;button.disabled=true;q('#join-message').textContent='Verificando código...';try{await req(shared+'/join','POST',{code:input.value.trim().toUpperCase()});S.group=await req(shared);input.value='';ready();renderCart();toast('Acceso compartido activado')}catch(err){q('#join-message').textContent=err.message;if(err.code!==403)connection(false)}finally{button.disabled=false}});
 setInterval(function(){refresh(true)},2200);
 setInterval(function(){if(S.group&&S.group.status==='submitted'&&!document.hidden)track()},7000);
 document.addEventListener('visibilitychange',function(){if(!document.hidden)refresh(true)});
