@@ -383,7 +383,14 @@ async function api(path,method='GET',payload){
   if(res.status===401 && state.token){await logout(false);throw Error('Tu sesión expiró. Inicia sesión nuevamente.');}
   if(!res.ok){const err=new Error(d.detail||d.error||('Error '+res.status));err.httpStatus=res.status;throw err;}
   state.offline=false;state.lastSync=new Date().toISOString();return d;
- }catch(e){if(e instanceof TypeError||e.name==='AbortError')state.offline=true;throw e}
+ }catch(e){
+  if(e instanceof TypeError||e.name==='AbortError'){
+   state.offline=true;
+   // Never redirect after a potentially delivered POST: reconciliation first.
+   if(method==='GET'&&state.offlineReady)setTimeout(()=>handoffToOfflineIfSafe(),0);
+  }
+  throw e;
+ }
  finally{clearTimeout(timeout)}
 }
 function displayAuth(){document.body.dataset.role='locked';state.page='login';$('#overlay').innerHTML='';$('#app').innerHTML=`<main class="kt38-auth-page"><div class="kt38-auth-shell"><section class="kt38-auth-form-column"><div class="kt38-brand"><span class="kt38-brand-icon"><img src="/kiostap-logo-official-64.png?v=40" alt="Logotipo oficial de KiosTap" width="42" height="42" decoding="async"></span><strong>KiosTap</strong><span class="kt38-brand-dot" aria-hidden="true"></span><small>FlowPass</small></div><div class="kt38-form-box"><p class="kt38-eyebrow">${state.registration?'COMIENZA CON KIOSTAP':'TU ESPACIO DE TRABAJO'}</p><h1>${state.registration?'Crea tu negocio':'Bienvenido'}</h1><p class="kt38-subtitle">${state.registration?'Prepara tu espacio para empezar.':'Accede a tu negocio'}</p>
@@ -516,10 +523,25 @@ if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('contro
  if(!state.token||!offlineCanTakeOrders())return;
  verifyOfflineReady().then(ready=>{state.offlineReady=ready;paintOfflineStatus();if(!ready)scheduleOfflineAuto('worker-update')}).catch(()=>{});
 });
+function handoffToOfflineIfSafe(){
+ if(!state.offlineReady||!offlineCanTakeOrders()||state.pendingSubmission||
+    shouldProtectView()||!['services','orders'].includes(state.page))return false;
+ if(state.page==='orders'){
+  draftSave();
+  if(!state.draftPersisted)return false;
+ }
+ window.location.assign('/sin-conexion');
+ return true;
+}
 window.addEventListener('online',()=>{state.offline=false;if(state.token&&state.modules?.orders?.enabled&&canWatchOrders()&&!state.socket)connect();
  if(state.token){loadModules().then(()=>refresh(true)).then(()=>scheduleOfflineAuto('reconnected')).catch(()=>scheduleOfflineAuto('reconnected'));}
 });
-window.addEventListener('offline',()=>{state.offline=true;connectionIndicator();notice(state.offlineReady?'Sin conexión: abre Pedidos locales para guardar las órdenes en este dispositivo.':'Sin conexión y sin copia local confirmada en esta instalación. Usa conexión móvil si está disponible; los pedidos no se inventarán.',true)});
+window.addEventListener('offline',()=>{
+ state.offline=true;connectionIndicator();
+ if(handoffToOfflineIfSafe())return;
+ notice(state.offlineReady?'Sin conexión: entra a Pedidos locales para continuar. Se conservó el borrador actual.':'Sin conexión y sin copia local confirmada en esta instalación. Usa datos móviles si es posible.',true);
+ if(!shouldProtectView())render();
+});
 async function refresh(renderIt=false){if(!state.token||!state.bid||state.switching||state.refreshing)return;state.refreshing=true;const requestedBid=state.bid;const bid=encodeURIComponent(state.bid);
   try{
     const ordering=!!state.modules?.orders?.enabled;
@@ -969,7 +991,7 @@ function refreshCartUI(){
 function ordersPage(){if(!can('owner','platform','waiter'))return pageHeader('PEDIDOS · CONSULTA','Tomar pedidos','Este empleado puede consultar órdenes; solo el dueño crea pedidos desde este módulo.')+'<div class="cloud-card-list">'+(state.orders.map(o=>orderCard(o,'read')).join('')||blank('◌','Sin pedidos','No hay pedidos para consultar.'))+'</div>';
  const b=business();return pageHeader('TOMA DE PEDIDOS','Nuevo pedido','Agrega con un toque o entra a Opciones para personalizar. El servidor verifica los precios.',`<button class="btn btn-light" data-op="guest">♢ Abrir menú QR</button>${offlineCanTakeOrders()?'<button class="btn btn-light" data-op="offline-review">Pedidos offline</button>':''}${SIMPLE_MODE?`<a class="btn btn-light" href="/mesas?business=${encodeURIComponent(state.bid)}">Mesas</a><a class="btn btn-light" href="/servicio?business=${encodeURIComponent(state.bid)}&view=active&from=simple">Comandas y servicio</a>`:''}`)+
  `${pendingNotice()}`+
- `${state.offline?'<div class="cloud-alert">⚠️ Sin conexión. El borrador se conserva si el navegador permite almacenamiento; no se enviará ninguna orden.</div>':''}`+
+ `${state.offline?'<div class="cloud-alert">⚠️ Sin conexión. No se enviará ninguna orden.'+(state.offlineReady?'<button type="button" class="btn btn-light" data-op="offline-open">Continuar con pedidos locales</button>':'<span>Este dispositivo aún no tenía una copia local confirmada.</span>')+'</div>':''}`+
  `<div class="cloud-menu-grid quick-order" id="quick-order"><section class="quick-order-catalog"><div class="quick-order-heading"><strong>Productos</strong><span>Pulsa ＋ para agregar</span></div><div class="order-tools"><div class="search"><span class="search-icon">⌕</span><input id="product-search" type="search" placeholder="Buscar producto o categoría..." autocomplete="off" value="${esc(state.search)}"></div></div><div class="quick-category-row" id="order-category-row">${orderCategories().map(c=>`<button type="button" class="quick-category-chip ${state.orderCategory===c?'selected':''}" data-op="order-category" data-category="${esc(c)}" aria-pressed="${state.orderCategory===c}">${esc(c||'Todos')}</button>`).join('')}</div><div class="product-grid" id="quick-order-products">${orderProductsMarkup()}</div></section>
  <aside class="card cart quick-order-cart ${state.cartOpen?'is-open':''}" id="quick-order-cart" aria-label="Resumen del pedido"><div class="cart-title"><div><h3>🛒 Pedido actual</h3><p>Guardado automáticamente hasta confirmar.</p></div><button class="quick-cart-close" type="button" data-op="cart-close">Cerrar ✕</button></div><div class="cart-lines">${cartLinesHTML()}</div>
  <button class="btn btn-light" data-op="cart-reprice" ${state.pendingSubmission||state.offline?'disabled':''}>Actualizar precios del carrito</button><div class="cart-service"><div class="cart-label"><strong>Tipo de servicio</strong></div><div class="service-switch"><button class="${state.mode==='here'?'selected':''}" data-op="mode" data-mode="here" ${state.pendingSubmission?'disabled':''}>🍽️ Comer aquí</button><button class="${state.mode==='takeout'?'selected':''}" data-op="mode" data-mode="takeout" ${state.pendingSubmission?'disabled':''}>🥡 Para llevar</button></div><label class="customer-label" for="order-table">Mesa</label><select class="customer-input" id="order-table" ${state.mode!=='here'||state.pendingSubmission?'disabled':''}><option value="">Sin mesa</option>${state.tables.filter(t=>t.active).map(t=>`<option value="${esc(t.id)}" ${state.tableId===t.id?'selected':''}>${esc(t.name)}</option>`).join('')}</select><label class="customer-label">Referencia del pedido</label><input class="customer-input" id="order-customer" maxlength="70" ${state.pendingSubmission?'disabled':''} placeholder="Nombre o mesa (opcional)" value="${esc(state.customer)}"></div>
