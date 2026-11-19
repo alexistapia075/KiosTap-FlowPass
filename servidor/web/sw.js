@@ -66,7 +66,7 @@ self.addEventListener('fetch',event=>{
    let timeout;
    try{
     const controller=new AbortController();
-    timeout=setTimeout(()=>controller.abort(),3500);
+    timeout=setTimeout(()=>controller.abort(),10000);
     const response=await fetch(req,{signal:controller.signal});
     if(response.ok)return response;
     return offlineShell();
