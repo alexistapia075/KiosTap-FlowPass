@@ -1320,7 +1320,7 @@ function simpleAppearanceSettings(){
  '<p class="kt62-effect-label">Efectos de navegación</p><div class="kt62-theme-options" role="group" aria-label="Intensidad de los efectos visuales">'+
  '<button type="button" data-op="set-effects" data-quality="light" aria-pressed="'+(document.documentElement.dataset.glassQuality!=='full')+'">Reducidos</button>'+
  '<button type="button" data-op="set-effects" data-quality="full" aria-pressed="'+(document.documentElement.dataset.glassQuality==='full')+'">Altos</button></div>'+
- '<small>Interfaz V63 · Configuración de este dispositivo.</small></section>';
+ '<small>Interfaz V64 · Configuración de este dispositivo.</small></section>';
 }
 function settingsPage(){const b=business();const edit=can('owner','platform');return pageHeader('IDENTIDAD DEL NEGOCIO','Configuración','Identidad del negocio, apariencia y menú QR.')+ (SIMPLE_MODE?simpleAppearanceSettings()+licenseSettingsSection():'')+
  `<div class="settings-grid"><div class="card panel"><h2 class="section-title">${esc(b.name)}</h2>${edit?`<form id="brand-form" class="cloud-form"><label>Nombre del negocio<input name="name" class="field" maxlength="100" minlength="2" required value="${esc(b.name)}"></label><label>Color principal<input type="color" name="color" value="${esc(b.color||'#177b62')}"></label><button class="btn" type="submit">Guardar cambios</button></form>`:'<p class="cloud-head-note">Consulta de la configuración sin permisos de edición.</p>'}
