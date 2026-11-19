@@ -1,0 +1,56 @@
+name: "KiosTap V61 shared table pilot"
+on:
+  pull_request:
+    paths:
+      - "servidor/table_collaboration.py"
+      - "servidor/server.py"
+      - "servidor/web/pedido_compartido.html"
+      - "servidor/web/restaurant_ui.js"
+      - "servidor/web/pedido.html"
+      - "servidor/tests/test_shared_table_v61.py"
+      - ".github/workflows/shared-table-v61.yml"
+  push:
+    branches: ["feature/shared-table-cart-v61"]
+    paths:
+      - "servidor/table_collaboration.py"
+      - "servidor/server.py"
+      - "servidor/web/pedido_compartido.html"
+      - "servidor/web/restaurant_ui.js"
+      - "servidor/web/pedido.html"
+      - "servidor/tests/test_shared_table_v61.py"
+      - ".github/workflows/shared-table-v61.yml"
+jobs:
+  test-shared-table:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: |
+          cd servidor
+          python -m pip install -r requirements.txt -r requirements-test.txt
+      - name: "Syntax checks"
+        run: |
+          python -m py_compile servidor/table_collaboration.py servidor/server.py servidor/tests/test_shared_table_v61.py
+          node --check servidor/web/restaurant_ui.js
+          python - <<'PY'
+          from pathlib import Path
+          import re, subprocess, tempfile
+          source=Path('servidor/web/pedido_compartido.html').read_text(encoding='utf-8')
+          scripts=re.findall(r'<script(?:\s[^>]*)?>([\s\S]*?)</script>',source)
+          assert scripts, 'Missing shared-cart UI JavaScript'
+          with tempfile.TemporaryDirectory() as tmp:
+              for i,script in enumerate(scripts):
+                  path=Path(tmp)/f'client-{i}.js'
+                  path.write_text(script,encoding='utf-8')
+                  subprocess.run(['node','--check',str(path)],check=True)
+          PY
+      - name: "Live shared-table integration tests"
+        run: |
+          cd servidor
+          python -m pytest tests/test_shared_table_v61.py tests/test_restaurant_operations.py tests/test_customer_qr_v20.py -q

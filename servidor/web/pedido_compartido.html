@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>KiosTap · Pedido compartido</title>
+<meta name="theme-color" content="#edf3ef">
+<style>
+:root{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#172b26;background:#f3f7f5;font-synthesis:none}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at top left,#deeee6,transparent 55%),#f3f7f5}
+button,input,select{font:inherit}button{cursor:pointer}button:disabled{opacity:.45;cursor:default}
+header{background:#132e28;color:#fff;padding:23px max(18px,calc((100vw - 1180px)/2));display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}
+header strong{font-size:20px;letter-spacing:-.5px}header small{color:#cae5d9;display:block;margin-top:4px}
+a{color:#176a51}header a{color:#ebfff5}main{max-width:1180px;margin:auto;padding:28px 18px 100px}
+h1{font-size:clamp(25px,3vw,37px);margin:0 0 9px;letter-spacing:-1.2px}h2{font-size:20px;margin:0 0 15px}
+p{line-height:1.5}small,.muted{color:#648176}section{min-width:0}.grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(320px,1fr);gap:22px;align-items:start}
+.panel{background:#fff;border:1px solid #dfe9e3;border-radius:22px;padding:22px;box-shadow:0 10px 35px #2c4a3b0a}
+.item{padding:16px 0;border-bottom:1px solid #edf1ed}.item:last-child{border:0;padding-bottom:0}
+.row{display:flex;gap:12px;align-items:center;justify-content:space-between}.row>div{min-width:0}
+.item strong{display:block;font-size:16px}.item p{margin:4px 0;color:#65776e;font-size:13px}
+.price{white-space:nowrap;font-weight:700}.controls{display:flex;flex-wrap:wrap;align-items:end;gap:9px;margin-top:12px}
+.controls label{font-size:12px;color:#536d61}.controls input[type=number]{max-width:70px}
+input[type=text],input[type=number],select{background:#fff;border:1px solid #cddfd4;border-radius:11px;padding:10px;color:#183b2e;min-height:43px;max-width:100%}
+input[type=text]{width:100%}.field{margin-bottom:13px}.field label{display:block;font-size:12px;font-weight:700;margin:0 0 7px}
+.btn{border:0;background:#174c39;color:white;padding:11px 16px;border-radius:12px;min-height:43px;font-weight:720}
+.btn:hover:not(:disabled){background:#266248}.ghost{background:#e8f0eb;color:#174c39}.ghost:hover:not(:disabled){background:#d5e9dc}
+.danger{background:#fcebec;color:#9a353f}.danger:hover:not(:disabled){background:#f8dddf}
+.cart-line{border-bottom:1px solid #e6ede7;padding:13px 0}.cart-line:last-child{border:0}
+.cart-line strong{font-size:14px}.cart-line small{display:block;margin-top:4px}
+.badge{display:inline-flex;padding:6px 11px;border-radius:30px;background:#e5f1e9;color:#146044;font-size:12px;font-weight:720}
+.notice{background:#eef8f1;border:1px solid #cae4d2;padding:13px;border-radius:12px;margin:16px 0;font-size:13px;color:#194c36}
+.notice.error{background:#ffeded;border-color:#f3c7cc;color:#9a2f3b}.notice.warning{background:#fff5e8;border-color:#efdfc0;color:#7b5529}
+.total{font-size:28px;font-weight:800;letter-spacing:-1px}.fixed{position:sticky;top:18px}
+details{margin-top:10px}summary{font-size:13px;color:#24644b;cursor:pointer}details label{display:inline-flex;align-items:center;gap:5px;margin:8px 8px 4px 0;font-size:13px}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#193b2c;color:#fff;border-radius:12px;padding:14px 20px;box-shadow:0 15px 38px #0003;z-index:30;max-width:94vw;display:none}
+.live{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700}.dot{width:9px;height:9px;border-radius:100%;background:#36b681}
+.live.offline .dot{background:#d27256}
+.hidden{display:none!important}
+@media(max-width:830px){.grid{grid-template-columns:1fr}.fixed{position:static}main{padding:20px 13px 100px}.panel{padding:17px}header{padding:18px}}
+</style>
+</head>
+<body>
+<header><div><strong>◈ KiosTap</strong><small id="brand">Pedido compartido por mesa</small></div>
+<div class="live offline" id="connection"><span class="dot"></span><span id="connection-text">Conectando...</span></div></header>
+<main>
+<div class="row" style="margin:0 0 24px;align-items:start;flex-wrap:wrap">
+<div><span class="badge" id="table-name">Tu mesa</span><h1 style="margin-top:12px">Pidan juntos, desde sus teléfonos.</h1><p class="muted" style="margin:0">Todo lo que agreguen aparece aquí en unos segundos. La cuenta se confirma una sola vez.</p></div>
+<a id="back-link" href="#">Volver al menú individual</a></div>
+<div id="error" class="notice error hidden" role="alert"></div>
+<section id="join" class="panel hidden" style="max-width:500px;margin:0 auto 22px" aria-labelledby="join-title"><h2 id="join-title">Código de acceso de tu mesa</h2><p class="muted">Para proteger los pedidos, escribe el código que el negocio dejó junto al QR físico. No viene incluido en el enlace.</p><form id="join-form"><div class="field"><label for="table-code">Código de mesa</label><input id="table-code" type="text" required minlength="10" maxlength="20" autocomplete="off" spellcheck="false" autocapitalize="characters" placeholder="Escribe el código de 12 caracteres"></div><button type="submit" class="btn" style="width:100%">Entrar al pedido compartido</button></form><p class="muted" id="join-message" role="status"></p></section>
+<div id="workspace" class="grid hidden">
+<section class="panel" aria-label="Menú"><h2>Agregar al pedido</h2><p class="muted">Los precios y productos son validados por el negocio al confirmar.</p>
+<div class="field"><label for="guest">Cómo te llamas (opcional)</label><input id="guest" type="text" maxlength="45" placeholder="Por ejemplo: Alex" autocomplete="nickname"></div>
+<div id="products"><p class="muted">Cargando menú…</p></div></section>
+<section class="panel fixed" aria-label="Carrito compartido"><div class="row"><h2 style="margin:0">Carrito de la mesa</h2><span class="badge" id="rev">Sincronizando</span></div>
+<div id="cart" aria-live="polite"><p class="muted">Buscando cambios...</p></div>
+<div class="row" style="border-top:1px solid #e7ece8;margin-top:15px;padding-top:16px"><strong>Total</strong><span class="total" id="total">$0.00</span></div>
+<div id="checkout"></div>
+</section></div>
+</main>
+<div id="toast" role="status"></div>
+<script>
+(function(){
+'use strict';
+var q=function(x){return document.querySelector(x)};
+var safe=function(x){return String(x==null?'':x).replace(/[&<>"']/g,function(t){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[t]})};
+var pesos=function(c){return new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN'}).format(Number(c||0)/100)};
+var slug=decodeURIComponent(location.pathname.split('/').pop());
+var tableId=new URLSearchParams(location.search).get('table')||'';
+var base='/api/public/'+encodeURIComponent(slug), shared=base+'/tables/'+encodeURIComponent(tableId)+'/shared';
+var S={business:null,products:[],group:null,busy:false,available:false,tracking:null,socket:null};
+q('#back-link').href='/pedido/'+encodeURIComponent(slug)+'?table='+encodeURIComponent(tableId);
+try{q('#guest').value=localStorage.getItem('kt-share-guest')||''}catch(e){}
+function toast(msg){var el=q('#toast');el.textContent=msg;el.style.display='block';clearTimeout(toast.timeout);toast.timeout=setTimeout(function(){el.style.display='none'},4200)}
+function connection(ok){S.available=ok;q('#connection').classList.toggle('offline',!ok);q('#connection-text').textContent=ok?'Mesa sincronizada':'Sin conexión al servidor'}
+function fail(message){q('#error').textContent=message;q('#error').classList.remove('hidden')}
+function askCode(message){S.group=null;if(S.socket){var old=S.socket;S.socket=null;old.close()}q('#workspace').classList.add('hidden');q('#join').classList.remove('hidden');q('#join-message').textContent=message||'Introduce el código mostrado en la mesa';q('#error').classList.add('hidden')}
+function ready(){q('#workspace').classList.remove('hidden');q('#join').classList.add('hidden');q('#error').classList.add('hidden');connectLive()}
+async function req(url,method,data){var opts={method:method||'GET',credentials:'same-origin',cache:'no-store',headers:{}};if(data){opts.headers['Content-Type']='application/json';opts.body=JSON.stringify(data)}var response=await fetch(url,opts),body=await response.json().catch(function(){return {}});if(!response.ok){var err=Error(body.detail||'No se pudo conectar');err.code=response.status;throw err}connection(true);return body}
+function renderMenu(){
+q('#products').innerHTML=S.products.filter(function(p){return p.available}).map(function(p){
+var extras=(p.extras||[]).map(function(e){return '<label><input type="checkbox" data-extra="'+safe(e.id)+'"> '+safe(e.name)+' · '+pesos(e.price_cents)+'</label>'}).join('');
+return '<article class="item" data-product="'+safe(p.id)+'"><div class="row"><div><strong>'+safe(p.name)+'</strong><p>'+safe(p.description||p.category||'')+'</p></div><span class="price">'+pesos(p.price_cents)+'</span></div>'+
+(extras?'<details><summary>Elegir extras</summary>'+extras+'</details>':'')+
+'<div class="controls"><label>Cantidad<input type="number" min="1" max="99" value="1" data-qty></label><label style="flex:1;min-width:130px">Nota para cocina<input type="text" maxlength="200" data-note placeholder="Sin cebolla..."></label><button type="button" class="btn" data-add="'+safe(p.id)+'">Agregar +</button></div></article>'
+}).join('')||'<p>No hay productos disponibles.</p>'
+}
+function renderCart(){
+var g=S.group;if(!g)return;
+q('#table-name').textContent=g.table.name;q('#rev').textContent=g.status==='submitted'?'Enviado':g.status==='submitting'?'Confirmando':'Actualizado';
+q('#total').textContent=pesos(g.total_cents);
+q('#cart').innerHTML=g.lines.map(function(x){
+return '<div class="cart-line"><div class="row"><div><strong>'+safe(x.quantity+' × '+x.name)+'</strong><small>Agregado por '+safe(x.guest)+(x.note?' · '+safe(x.note):'')+'</small>'+(x.extras||[]).map(function(e){return '<small>+ '+safe(e.name)+'</small>'}).join('')+'</div><strong>'+pesos(x.subtotal_cents)+'</strong></div>'+
+(g.status==='open'?'<button type="button" class="btn danger" style="min-height:34px;padding:5px 10px;margin-top:8px" data-remove="'+safe(x.id)+'">Quitar</button>':'')+'</div>'
+}).join('')||'<p class="muted">Todavía no hay productos. Agreguen algo desde cualquiera de sus teléfonos.</p>';
+var setting=S.business.payment_mode||((S.business.qr_mode==='staff_approval')?'after':'before');
+var html='';
+if(g.status==='submitted'){
+html='<div class="notice">✓ Pedido #'+safe(g.order&&g.order.folio)+' registrado. Ya es visible para el personal según el flujo de cobro.</div><div id="tracking" class="notice">Consultando preparación...</div><button class="btn ghost" data-new>Crear otro pedido en esta mesa</button>';
+}else if(g.status==='submitting'){
+html='<div class="notice warning">La confirmación está pendiente. No hagas un pedido nuevo; reintenta la misma operación.</div><button class="btn" data-submit>Comprobar / reintentar envío</button>';
+}else{
+html='<div class="field" style="margin-top:16px"><label for="pay">¿Cuándo pagar?</label>';
+if(setting==='flexible')html+='<select id="pay"><option value="before">Antes de preparar</option><option value="after">Después, con autorización del personal</option></select>';
+else html+='<div class="badge" data-payment="'+safe(setting)+'">'+(setting==='after'?'Después, con autorización':'Antes de preparar')+'</div>';
+html+='</div><button type="button" class="btn" style="width:100%" data-submit '+(!g.lines.length?'disabled':'')+'>Confirmar pedido compartido</button><p class="muted" style="font-size:12px">Solo una persona debe confirmar. El negocio valida el total y el pago.</p>';
+}
+q('#checkout').innerHTML=html;
+if(g.status==='submitted')track();
+}
+async function refresh(silent){
+if(S.busy||!tableId||document.hidden||!S.group)return;
+try{var fresh=await req(shared);if(!S.group||fresh.revision!==S.group.revision||fresh.status!==S.group.status||JSON.stringify(fresh.order)!==JSON.stringify(S.group.order)){S.group=fresh;renderCart()}}catch(e){connection(false);if(e.code===403){askCode(e.message);return}if(!silent)toast(e.message)}
+}
+function connectLive(){
+if(!S.group||!S.available||S.socket||!('WebSocket' in window))return;
+try{
+ var url=(location.protocol==='https:'?'wss://':'ws://')+location.host+shared+'/live';
+ var socket=new WebSocket(url);S.socket=socket;
+ socket.onmessage=function(e){try{var message=JSON.parse(e.data);if(message.type==='access_revoked'){askCode('El negocio actualizó el código de tu mesa');return}if(message.type==='cart_changed')refresh(true)}catch(error){}};
+ socket.onclose=function(){if(S.socket===socket)S.socket=null;if(S.group&&!document.hidden)setTimeout(connectLive,3500)};
+ socket.onerror=function(){};
+}catch(e){S.socket=null}
+}
+async function mutate(data){
+if(S.busy||!S.group||S.group.status!=='open')return;
+S.busy=true;try{data.expected_revision=S.group.revision;S.group=await req(shared+'/mutate','POST',data);renderCart()}catch(e){toast(e.message);if(e.code===409){S.busy=false;await refresh(true)}}finally{S.busy=false}
+}
+async function submit(){
+if(S.busy||!S.group||!S.available)return;
+S.busy=true;try{
+var setting=S.business.payment_mode||((S.business.qr_mode==='staff_approval')?'after':'before');
+var pay=setting==='flexible'?(q('#pay')?.value||'before'):setting;
+var result=await req(shared+'/submit','POST',{expected_revision:S.group.revision,customer:q('#guest').value||'',payment_timing:pay});
+S.group=result;renderCart();toast('Pedido confirmado para toda la mesa');
+}catch(e){toast(e.message);if(e.code===409){S.busy=false;await refresh(true)}}finally{S.busy=false}
+}
+async function newRound(){
+if(S.busy||!S.group||S.group.status!=='submitted')return;
+if(!confirm('¿Crear otro pedido compartido para esta mesa?'))return;
+S.busy=true;try{S.group=await req(shared+'/new','POST',{expected_revision:S.group.revision});renderCart()}catch(e){toast(e.message);if(e.code===409){S.busy=false;await refresh(true)}}finally{S.busy=false}
+}
+async function track(){
+if(!S.group||S.group.status!=='submitted'||!S.group.order)return;
+var order=S.group.order;
+try{var d=await req(base+'/track/'+encodeURIComponent(order.id)+'?token='+encodeURIComponent(order.tracking_token));
+var status={pending:'Esperando pago o autorización',paid:'Preparando',ready:'Listo para entregar',delivered:'Entregado',cancelled:'Cancelado',split:'Cuenta dividida',refunded:'Devuelto'};
+var el=q('#tracking');if(el)el.textContent=status[d.status]||'Revisando el pedido';
+}catch(e){}
+}
+document.addEventListener('click',async function(e){
+var a=e.target.closest('[data-add],[data-remove],[data-submit],[data-new]');if(!a)return;
+e.preventDefault();if(a.hasAttribute('data-add')){
+var article=a.closest('[data-product]'),qty=Number(article.querySelector('[data-qty]').value);
+if(!Number.isInteger(qty)||qty<1||qty>99){toast('Cantidad inválida');return}
+try{localStorage.setItem('kt-share-guest',q('#guest').value)}catch(e){}
+await mutate({action:'add',product_id:a.dataset.add,quantity:qty,note:article.querySelector('[data-note]').value,
+guest:q('#guest').value,extra_ids:Array.from(article.querySelectorAll('[data-extra]:checked')).map(function(x){return x.dataset.extra})});
+}else if(a.hasAttribute('data-remove'))await mutate({action:'remove',line_id:a.dataset.remove});
+else if(a.hasAttribute('data-submit'))await submit();
+else if(a.hasAttribute('data-new'))await newRound();
+});
+async function boot(){
+if(!tableId){fail('El enlace no contiene una mesa. Pide al negocio su código QR de mesa.');return}
+try{var menu=await req(base);if(!menu.business.shared_tables_enabled)throw Error('Esta función aún no está habilitada para este negocio');
+S.business=menu.business;S.products=menu.products;
+q('#brand').textContent=menu.business.name+' · Pedido en grupo';renderMenu();
+try{S.group=await req(shared);ready();renderCart()}catch(e){if(e.code===403){askCode(e.message);return}throw e}
+}catch(e){connection(false);fail(e.message)}
+}
+q('#join-form').addEventListener('submit',async function(e){e.preventDefault();var input=q('#table-code'),button=e.target.querySelector('button');if(!tableId)return;button.disabled=true;q('#join-message').textContent='Verificando código...';try{await req(shared+'/join','POST',{code:input.value.trim().toUpperCase()});S.group=await req(shared);input.value='';ready();renderCart();toast('Acceso compartido activado')}catch(err){q('#join-message').textContent=err.message;if(err.code!==403)connection(false)}finally{button.disabled=false}});
+setInterval(function(){refresh(true)},2200);
+setInterval(function(){if(S.group&&S.group.status==='submitted'&&!document.hidden)track()},7000);
+document.addEventListener('visibilitychange',function(){if(!document.hidden){refresh(true);connectLive()}});
+window.addEventListener('online',function(){refresh(false)});
+window.addEventListener('offline',function(){connection(false)});
+boot();
+})();
+</script>
+</body></html>
