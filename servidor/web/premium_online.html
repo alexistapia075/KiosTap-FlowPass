@@ -125,7 +125,53 @@
 @media(max-width:980px){.kt56-analytics-grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:620px){.kt56-home-insights{padding:16px;gap:10px;flex-wrap:wrap;border-radius:18px}.kt56-home-insights-icon{width:42px;height:42px;font-size:24px}.kt56-home-insights strong{font-size:16px}.kt56-home-insights button{margin-left:52px;padding:11px 14px}.kt56-chart-head{flex-wrap:wrap}.kt56-chart-panel,.kt56-method-panel{padding:16px!important}.kt56-chart-totals{grid-template-columns:1fr;gap:11px}.kt56-chart-totals>div{flex-direction:row;justify-content:space-between}.kt56-chart-totals strong{font-size:16px}}
 </style>
-<script src="/brand_contrast_v21.js?v=21" defer></script><script src="/menu_ocr_free_v28.js?v=31-1" defer></script><script src="/offline_store_v53.js?v=53" defer></script><script src="/premium_online.js?v=56-analytics" defer></script>
+<style id="kt57-mobile-dock">
+/* V57: one equal-sized dock on Safari, kept behind an open sidebar. */
+@media(max-width:760px){
+ body[data-kt-surface="operator"] #app > .mobile-bottom{
+  display:grid!important;grid-template-columns:repeat(var(--kt-dock-items,5),minmax(0,1fr))!important;
+  align-items:stretch!important;justify-content:stretch!important;gap:clamp(4px,1.2vw,9px)!important;
+  width:100%!important;max-width:100vw!important;box-sizing:border-box!important;
+  position:fixed!important;left:0!important;right:0!important;bottom:0!important;
+  z-index:45!important;min-height:0!important;
+  padding:9px max(7px,env(safe-area-inset-left)) calc(8px + env(safe-area-inset-bottom)) max(7px,env(safe-area-inset-right))!important;
+  background:rgba(250,255,251,.95)!important;
+  -webkit-backdrop-filter:blur(20px) saturate(140%)!important;backdrop-filter:blur(20px) saturate(140%)!important;
+  border:1px solid rgba(69,132,94,.22)!important;border-left:0!important;border-right:0!important;
+  box-shadow:0 -7px 28px rgba(18,66,43,.09)!important;
+ }
+ body[data-kt-surface="operator"].kt-simple-v32 #app > .mobile-bottom button[data-op="nav"]{
+  box-sizing:border-box!important;display:flex!important;flex-direction:column!important;
+  align-items:center!important;justify-content:center!important;
+  flex:none!important;width:100%!important;min-width:0!important;max-width:none!important;
+  height:70px!important;min-height:70px!important;max-height:70px!important;
+  margin:0!important;padding:6px 2px!important;gap:4px!important;
+  border-radius:17px!important;position:relative!important;
+  font-size:11px!important;line-height:1.15!important;letter-spacing:0!important;
+  text-align:center!important;vertical-align:middle!important;touch-action:manipulation;
+ }
+ body[data-kt-surface="operator"].kt-simple-v32 #app > .mobile-bottom .ico{
+  display:block!important;flex:0 0 25px!important;height:25px!important;min-height:25px!important;
+  font-size:22px!important;line-height:25px!important;text-align:center!important;
+ }
+ body[data-kt-surface="operator"].kt-simple-v32 #app > .mobile-bottom .kt-dock-label{
+  display:-webkit-box!important;-webkit-box-orient:vertical!important;-webkit-line-clamp:2!important;
+  max-width:100%!important;width:100%!important;min-height:25px!important;max-height:25px!important;
+  font:inherit!important;line-height:12px!important;font-weight:800!important;text-align:center!important;
+  white-space:normal!important;overflow:hidden!important;overflow-wrap:normal!important;
+  color:inherit!important;-webkit-text-fill-color:inherit!important;
+ }
+ body[data-kt-surface="operator"] #app > .mobile-bottom.is-drawer-open,
+ body[data-kt-surface="operator"].kt-drawer-visible #app > .mobile-bottom{
+  display:none!important;visibility:hidden!important;pointer-events:none!important;opacity:0!important;
+ }
+}
+@media(max-width:360px){
+ body[data-kt-surface="operator"].kt-simple-v32 #app > .mobile-bottom button[data-op="nav"]{height:66px!important;min-height:66px!important;max-height:66px!important;font-size:10px!important}
+ body[data-kt-surface="operator"].kt-simple-v32 #app > .mobile-bottom .ico{font-size:20px!important}
+}
+</style>
+<script src="/brand_contrast_v21.js?v=21" defer></script><script src="/menu_ocr_free_v28.js?v=31-1" defer></script><script src="/offline_store_v53.js?v=53" defer></script><script src="/premium_online.js?v=57-dock-offline" defer></script>
 <link rel="stylesheet" href="/prismatic_glass.css?v=023"><link rel="stylesheet" href="/prismatic_ui_v24.css?v=024">
 <script src="/cookie_auth_v044.js"></script><link rel="stylesheet" href="/visual_experience_v1.css?v=1"><link rel="stylesheet" href="/visual_experience_v3.css?v=3"><link rel="stylesheet" href="/visual_feedback_v4.css?v=4"><link rel="stylesheet" href="/prismatic_motion_v1.css?v=1"><link rel="stylesheet" href="/kiostap_prismatic_phase1.css?v=1"><link rel="stylesheet" href="/kiostap_integrated_shell_v18.css?v=20"><link rel="stylesheet" href="/brand_contrast_v21.css?v=21"><link rel="stylesheet" href="/iphone_layout_v23.css?v=23"><link rel="stylesheet" href="/mobile_cart_v25.css?v=25"><link rel="stylesheet" href="/menu_import_v26.css?v=31"><link rel="stylesheet" href="/kiostap_simple_v32.css?v=44"><link rel="stylesheet" href="/kiostap_login_v38.css?v=40"><style>
 /* V53 local outbox: clear statuses on desktop and iPhone. */
@@ -138,7 +184,7 @@
 .kt53-outbox-item button{justify-self:start;min-height:43px}
 @media(max-width:600px){.kt53-outbox-item{padding:13px;border-radius:14px}.kt53-outbox-item button{justify-self:stretch;width:100%}}
 </style></head>
-<body data-kt-surface="operator" data-ui-revision="56"><div id="app"></div><div id="toast-zone" class="toast-zone" aria-live="polite"></div><div id="overlay"></div><aside id="pilot-warning" aria-label="Aviso de prueba" style="position:fixed;z-index:9999;bottom:10px;right:10px;max-width:min(400px,calc(100vw - 20px));background:#fff9e6;color:#774500;border:1px solid #ead19a;padding:9px 12px;border-radius:12px;font:600 12px/1.4 system-ui;box-shadow:0 5px 18px #0002">⚠ Prueba pública: utiliza datos inventados. Las cuentas y pedidos pueden borrarse al reiniciar el servidor gratuito.</aside>
+<body data-kt-surface="operator" data-ui-revision="57"><div id="app"></div><div id="toast-zone" class="toast-zone" aria-live="polite"></div><div id="overlay"></div><aside id="pilot-warning" aria-label="Aviso de prueba" style="position:fixed;z-index:9999;bottom:10px;right:10px;max-width:min(400px,calc(100vw - 20px));background:#fff9e6;color:#774500;border:1px solid #ead19a;padding:9px 12px;border-radius:12px;font:600 12px/1.4 system-ui;box-shadow:0 5px 18px #0002">⚠ Prueba pública: utiliza datos inventados. Las cuentas y pedidos pueden borrarse al reiniciar el servidor gratuito.</aside>
 <script>fetch('/api/health',{cache:'no-store'}).then(r=>r.json()).then(d=>{if(d.mode==='production')document.getElementById('pilot-warning')?.remove()}).catch(()=>{})</script>
 <script src="/prismatic_glass.js?v=023" defer></script><script src="/prismatic_ui_v24.js?v=024" defer></script>
 <script src="/visual_experience_v1.js?v=1" defer></script><script src="/visual_experience_v3.js?v=40-contrast" defer></script><script src="/visual_feedback_v4.js?v=39" defer></script><script src="/prismatic_motion_v1.js?v=1" defer></script></body>
