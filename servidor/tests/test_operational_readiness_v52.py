@@ -162,7 +162,7 @@ def test_v57_mobile_dock_is_uniform_and_hidden_by_drawer():
     assert "dock?.classList.toggle('is-drawer-open',state.mobile)" in js
     assert 'if(dock)dock.inert=state.mobile' in js
     assert 'aria-label="Navegación rápida"' in js
-    assert '/premium_online.js?v=62-apple-operator' in html
+    assert '/premium_online.js?v=63-apple-consistency' in html
 
 
 def test_v57_offline_recovery_actions_are_bound_before_boot():
@@ -229,7 +229,7 @@ def test_v58_insights_endpoint_and_dashboard_are_connected():
     assert "function financeAdvancedDashboard()" in js
     assert "data-op=\"finance-range\"" in js
     assert 'id="kt58-analytics"' in html
-    assert '/premium_online.js?v=62-apple-operator' in html
+    assert '/premium_online.js?v=63-apple-consistency' in html
 
 
 def test_v58_end_to_end_finance_insights():
@@ -265,7 +265,7 @@ def test_v59_offline_preparation_requires_proven_worker_and_cached_shell():
     assert "state.offlineReady?'✓ Funciona sin internet'" in js
     assert "data-op=\"offline-open\"" in js
     assert 'data-ui-revision="60"' in html
-    assert '/premium_online.js?v=62-apple-operator' in html
+    assert '/premium_online.js?v=63-apple-consistency' in html
     assert 'function diagnoseOffline()' in offline and "const readContext=()=>" in offline
     assert "id=\"offline-status\"" in shell and "id=\"check-status\"" in shell
     assert "fromisoformat" not in sw
@@ -316,7 +316,7 @@ def test_v60_automatically_prepares_on_login_reconnect_and_business_switch():
     assert "state.offlinePreparationError?'Copia local aún no disponible'" in js
     assert "data-op=\"offline-open\"" in js
     assert "Preparando modo sin conexión…" in js
-    assert "/premium_online.js?v=62-apple-operator" in html
+    assert "/premium_online.js?v=63-apple-consistency" in html
 
 
 def test_v60_survives_outage_without_repeating_uncertain_orders():
