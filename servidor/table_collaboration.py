@@ -14,7 +14,7 @@ import secrets
 import time
 from uuid import uuid4
 
-from fastapi import HTTPException, Request
+from fastapi import HTTPException, Request, Response
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
 
@@ -209,12 +209,18 @@ def attach(app, connection, public_business, resolve_table, snapshot_lines,
         return response
 
     @app.get('/api/public/{slug}/tables/{table_id}/shared')
-    def shared_read(slug:str, table_id:str,request:Request):
+    def shared_read(slug:str, table_id:str,request:Request,response:Response):
+        response.headers['Cache-Control']='no-store, private'
+        response.headers['Vary']='Cookie'
         with connection() as con:
-            con.execute('BEGIN IMMEDIATE')
             business,table = get_business_table(slug, table_id, con)
             require_code(request,con,business['id'],table_id)
-            return view(initial(con,business['id'],table_id),table)
+            row=con.execute('SELECT * FROM table_shared_carts WHERE business_id=? AND table_id=?',
+                            (business['id'],table_id)).fetchone()
+            if row is None:
+                con.execute('BEGIN IMMEDIATE')
+                row=initial(con,business['id'],table_id)
+            return view(row,table)
 
     @app.post('/api/public/{slug}/tables/{table_id}/shared/mutate')
     def shared_mutate(slug:str, table_id:str, data:Mutation, request:Request):
