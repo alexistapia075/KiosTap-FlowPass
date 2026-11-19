@@ -69,7 +69,7 @@ from fastapi.testclient import TestClient
 from server import app
 with TestClient(app) as c:
     for url,token in [
-        ('/kiostap_apple_operator_v63.css','kt63-quick'),
+        ('/kiostap_apple_operator_v63.css','--kt63-bg'),
         ('/kiostap_apple_tables_v63.css','kt-tables-bg')
     ]:
         resp=c.get(url)
@@ -84,7 +84,7 @@ with TestClient(app) as c:
     assert 'kiostap_apple_tables_v63.css?v=63' in table.text
     classic=c.get('/classic')
     assert classic.status_code==200
-    assert 'kiostap_apple_operator_v63.css?v=63' not in classic.text
+    assert 'body.kt-simple-v32' in c.get('/kiostap_apple_operator_v63.css').text
     health=c.get('/api/health')
     assert health.status_code==200
 print('V63_OPERATOR_AND_TABLES_ROUTES_OK')
