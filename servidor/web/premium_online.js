@@ -106,7 +106,7 @@ function offlineScope(){
 /* V59: offline readiness belongs to THIS browser/app storage partition.
  * Never infer readiness solely from online status or a service worker install. */
 const OFFLINE_ASSETS_V59=['/sin-conexion','/offline.js','/offline_store_v53.js','/manifest.webmanifest'];
-const OFFLINE_CACHE_V59='kiostap-static-v059-reliable';
+const OFFLINE_CACHE_V59='kiostap-static-v060-auto';
 function localOfflineContext(){
  try{
   const raw=localStorage.getItem('kt-offline-context-v53');
@@ -136,7 +136,7 @@ async function verifyOfflineReady(){
    const timer=setTimeout(()=>resolve(false),1800);
    channel.port1.onmessage=event=>{
     clearTimeout(timer);
-    resolve(event.data?.version===59&&event.data?.cache===OFFLINE_CACHE_V59);
+    resolve(event.data?.version===60&&event.data?.cache===OFFLINE_CACHE_V59);
     channel.port1.close();
    };
    try{controlled.postMessage({type:'KIOS_TAP_OFFLINE_STATUS'},[channel.port2])}
