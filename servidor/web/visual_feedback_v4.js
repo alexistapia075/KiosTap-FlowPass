@@ -81,7 +81,7 @@ function updateButton(){
  b.setAttribute('aria-pressed',String(enabled));
  b.setAttribute('aria-label',enabled?'Silenciar los sonidos de KiosTap':'Activar los sonidos de KiosTap');
  b.setAttribute('title',enabled?'Sonidos activados; pulsar para silenciar':'Sonidos silenciados; pulsar para activar');
- b.innerHTML='<span class="kt-v4-icon" aria-hidden="true">'+(enabled?'🔊':'🔇')+'</span><span class="kt-v4-label">'+(enabled?'Sonido activado':'Sonido apagado')+'</span>';
+ b.innerHTML='<span class="kt-v4-icon" aria-hidden="true">'+(window.KiosTapIcons?.svg?.(enabled?'volume-2':'volume-x',22)||'<svg class="kt-ui-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.85"><path d="M11 5 6 9H3v6h3l5 4V5"/></svg>')+'</span><span class="kt-v4-label">'+(enabled?'Sonido activado':'Sonido apagado')+'</span>';
 }
 window.KiosTapSound=Object.freeze({emit,play,enabled:()=>enabled});
 updateButton();
