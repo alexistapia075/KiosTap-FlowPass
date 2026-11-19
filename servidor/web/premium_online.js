@@ -857,16 +857,35 @@ function simpleHomePage(){
    active==='ready'&&kitchenAllowed?'<button class="kt33-list-link" type="button" data-op="nav" data-page="kitchen">Ver entregas</button>':
    '<a class="kt33-list-link" href="'+esc(service+'&view='+active)+'">Ver pedidos</a>')+
   '</section>':'';
- return '<section class="kt32-home kt33-home">'+
-  '<div class="kt32-hero kt33-hero"><div class="kt32-hero-top"><span class="kt32-eyebrow">KIOSTAP · OPERACIÓN EN VIVO</span><span class="kt32-today">'+esc(new Date().toLocaleDateString('es-MX',{day:'numeric',month:'long'}))+'</span></div>'+
-  '<h1>'+esc(business().name)+'</h1><p>Todo lo importante de tu negocio, en un lugar.</p></div>'+flowLink+
-  (granted.has('finance')?'<section class="kt56-home-insights"><div class="kt56-home-insights-icon" aria-hidden="true">◫</div><div><strong>Estadísticas de tu negocio</strong><p>Ventas por día, gráficas, formas de pago y productos destacados.</p></div><button type="button" data-op="nav" data-page="finance">Ver análisis <span aria-hidden="true">›</span></button></section>':'')+
-  (protectedOrders?'<div class="kt32-stats kt33-stats'+(visibleMetrics.length===2?' kt33-stats-two':'')+'" aria-label="Estado de pedidos. Toca una cifra para ver su lista">'+visibleMetrics.map(metric).join('')+'</div>'+selected:'')+
-  '<h2 class="kt32-heading">Acciones rápidas</h2><div class="kt32-actions kt33-actions">'+(primary||'<p>Las herramientas habilitadas aparecerán aquí.</p>')+'</div>'+
-  offlineSetup+
-  (secondary?'<details class="kt32-more"><summary>Más herramientas <span>⌄</span></summary><div class="kt32-more-grid">'+secondary+'</div></details>':'')+flowAddon+
-  '<div class="kt32-footnote"><span>Las herramientas se adaptan a tus permisos.</span><span>Modo Simple activo</span></div>'+
- '</section>';
+ const operationalOrders=can('kitchen')?valid.filter(o=>['preparing','ready'].includes(statusOf(o))):
+  valid.filter(o=>o.status==='pending'||['preparing','ready'].includes(statusOf(o)));
+ const activeOrders=protectedOrders?operationalOrders.slice(0,6):[];
+ const orderTag=o=>statusOf(o)==='ready'?'ready':statusOf(o)==='preparing'?'preparing':'unpaid';
+ const orderLabel=o=>({ready:'Listo',preparing:'En cocina',unpaid:'Por cobrar'})[orderTag(o)];
+ const showPrice=can('owner','cashier','platform');
+ const destination=can('kitchen')?'kitchen':cashAllowed?'cashier':orderAllowed?'orders':'';
+ const activeList=protectedOrders?'<section class="kt62-active"><div class="kt62-section-head"><h2>Pedidos activos</h2>'+
+   (destination?'<button type="button" data-op="nav" data-page="'+destination+'">Ver todos</button>':'')+'</div><div class="kt62-order-list">'+
+   (activeOrders.length?activeOrders.map(o=>'<div class="kt62-order-row"><div class="kt62-order-name"><strong>'+
+    esc(o.table_name||o.customer||(o.mode==='takeout'?'Para llevar':'Pedido #'+o.folio))+'</strong><small>'+
+    (o.items||[]).reduce((sum,item)=>sum+Number(item.quantity||0),0)+' productos</small></div>'+
+    '<span class="kt62-order-status is-'+orderTag(o)+'">'+orderLabel(o)+'</span>'+
+    (showPrice?'<strong class="kt62-order-total">'+mxn(o.total_cents)+'</strong>':'')+'</div>').join(''):
+    '<div class="kt62-empty"><strong>Sin pedidos activos</strong><span>Los nuevos pedidos aparecerán aquí.</span></div>')+
+   '</div></section>':'';
+ // Operation counters belong on Inicio; financial analytics belong only in Finanzas.
+ return '<section class="kt32-home kt33-home kt62-home">'+
+   '<header class="kt62-home-title"><p>'+esc(business().name)+'</p><h1>Inicio</h1></header>'+
+   '<section class="kt62-quick"><h2 class="kt62-section-label">Acciones rápidas</h2><div class="kt32-actions kt33-actions">'+
+      (primary||'<p class="kt62-empty">Este perfil no tiene acciones habilitadas.</p>')+'</div></section>'+
+   (protectedOrders?'<section class="kt62-status"><h2 class="kt62-section-label">Estado de pedidos</h2>'+
+      '<div class="kt32-stats kt33-stats'+(visibleMetrics.length===2?' kt33-stats-two':'')+
+      '" aria-label="Toca una cifra para ver su lista">'+visibleMetrics.map(metric).join('')+'</div>'+selected+'</section>':'')+
+   activeList+offlineSetup+
+   (secondary||granted.has('finance')?'<details class="kt32-more kt62-more"><summary>Más herramientas <span aria-hidden="true">⌄</span></summary><div class="kt32-more-grid">'+secondary+
+      (granted.has('finance')?action('Finanzas','Gráficas y ventas','◫','page','finance'):'')+'</div></details>':'')+
+   (flowLink?'<div class="kt62-flow-secondary">'+flowLink+'</div>':'')+
+   '</section>';
 }
 function servicesPage(){if(SIMPLE_MODE){
   const mod=state.modules;
