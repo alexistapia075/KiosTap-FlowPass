@@ -139,7 +139,7 @@ def attach(app, connection, public_business, resolve_table, snapshot_lines,
                 await ws.send_json({'type':event,'table_id':table})
                 if event=='access_revoked':
                     await ws.close(code=1008)
-            except (RuntimeError,WebSocketDisconnect,Exception):
+            except Exception:
                 pass
             if event=='access_revoked' or ws.client_state.name=='DISCONNECTED':
                 peers[(bid,table)].discard(ws)
@@ -367,6 +367,8 @@ def attach(app, connection, public_business, resolve_table, snapshot_lines,
             session_id=row['session_id']
             business_id=business['id']
 
+        await broadcast(business_id,table_id)
+
         # The frozen payload and session UUID survive timeouts and restarts.
         # All phones retry the same operation and the same device fingerprint.
         try:
@@ -388,6 +390,7 @@ def attach(app, connection, public_business, resolve_table, snapshot_lines,
                           AND status='submitting'""",
                         (now(),business_id,table_id,session_id)
                     )
+                await broadcast(business_id,table_id)
             raise
 
         with connection() as con:
@@ -401,7 +404,9 @@ def attach(app, connection, public_business, resolve_table, snapshot_lines,
                  result['tracking_token'],now(),business_id,table_id,session_id)
             )
             business,table=get_business_table(slug,table_id,con)
-            return view(initial(con,business_id,table_id),table)
+            updated=view(initial(con,business_id,table_id),table)
+        await broadcast(business_id,table_id)
+        return updated
 
     @app.post('/api/public/{slug}/tables/{table_id}/shared/new')
     async def shared_new_round(slug:str,table_id:str,data:NewRound,request:Request):
