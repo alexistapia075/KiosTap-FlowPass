@@ -6,6 +6,8 @@ in supervised pilots; it is not a substitute for a rotating physical table code.
 """
 from __future__ import annotations
 
+import asyncio
+from collections import defaultdict
 import hashlib
 import hmac
 import json
@@ -14,7 +16,7 @@ import secrets
 import time
 from uuid import uuid4
 
-from fastapi import HTTPException, Request, Response
+from fastapi import HTTPException, Request, Response, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
 
@@ -128,6 +130,20 @@ def attach(app, connection, public_business, resolve_table, snapshot_lines,
         if not hmac.compare_digest(expected,sig):
             raise HTTPException(403,'Acceso revocado. Solicita el código actualizado')
 
+    peers=defaultdict(set)
+
+    async def broadcast(bid,table,event='cart_changed'):
+        connections=list(peers.get((bid,table),set()))
+        for ws in connections:
+            try:
+                await ws.send_json({'type':event,'table_id':table})
+                if event=='access_revoked':
+                    await ws.close(code=1008)
+            except (RuntimeError,WebSocketDisconnect,Exception):
+                pass
+            if event=='access_revoked' or ws.client_state.name=='DISCONNECTED':
+                peers[(bid,table)].discard(ws)
+
     def initial(con, business_id, table_id):
         row = con.execute(
             'SELECT * FROM table_shared_carts WHERE business_id=? AND table_id=?',
@@ -176,7 +192,7 @@ def attach(app, connection, public_business, resolve_table, snapshot_lines,
                             headers={'Cache-Control':'no-store'})
 
     @app.post('/api/businesses/{bid}/tables/{table_id}/shared-code/rotate')
-    def rotate_code(bid:str,table_id:str,request:Request):
+    async def rotate_code(bid:str,table_id:str,request:Request):
         allowed()
         same_origin(request)
         actor,_=require_business(request,bid,('owner',))
@@ -190,6 +206,7 @@ def attach(app, connection, public_business, resolve_table, snapshot_lines,
                 VALUES(?,?,?,?) ON CONFLICT(business_id,table_id)
                 DO UPDATE SET secret_hash=excluded.secret_hash,changed_at=excluded.changed_at''',
                 (bid,table_id,new_hash,now()))
+        await broadcast(bid,table_id,'access_revoked')
         return {'table_id':table_id,'table_name':table['name'],'code':code,
                 'note':'Muestra este código físicamente en la mesa. Al regenerarlo se invalidan los anteriores.'}
 
@@ -208,6 +225,49 @@ def attach(app, connection, public_business, resolve_table, snapshot_lines,
             path=cookie_path(slug,table_id))
         return response
 
+    @app.websocket('/api/public/{slug}/tables/{table_id}/shared/live')
+    async def shared_live(ws:WebSocket,slug:str,table_id:str):
+        from urllib.parse import urlsplit
+        origin=ws.headers.get('origin','')
+        if origin:
+            parsed=urlsplit(origin)
+            expected='https' if ws.url.scheme=='wss' else 'http'
+            if parsed.scheme!=expected or parsed.netloc.lower()!=ws.url.netloc.lower():
+                await ws.close(code=1008)
+                return
+        elif os.getenv('MESA_PRODUCTION','0')=='1':
+            await ws.close(code=1008)
+            return
+        try:
+            with connection() as con:
+                business,table=get_business_table(slug,table_id,con)
+                require_code(ws,con,business['id'],table_id)
+            bid=business['id']
+        except HTTPException:
+            await ws.close(code=1008)
+            return
+        await ws.accept()
+        peers[(bid,table_id)].add(ws)
+        try:
+            await ws.send_json({'type':'connected','table_id':table_id})
+            while True:
+                try:
+                    message=await asyncio.wait_for(ws.receive_text(),timeout=20)
+                except asyncio.TimeoutError:
+                    message=''
+                with connection() as con:
+                    require_code(ws,con,bid,table_id)
+                if message=='ping':
+                    await ws.send_json({'type':'pong'})
+        except (WebSocketDisconnect,HTTPException,RuntimeError):
+            pass
+        finally:
+            peers[(bid,table_id)].discard(ws)
+            try:
+                await ws.close(code=1008)
+            except Exception:
+                pass
+
     @app.get('/api/public/{slug}/tables/{table_id}/shared')
     def shared_read(slug:str, table_id:str,request:Request,response:Response):
         response.headers['Cache-Control']='no-store, private'
@@ -223,7 +283,7 @@ def attach(app, connection, public_business, resolve_table, snapshot_lines,
             return view(row,table)
 
     @app.post('/api/public/{slug}/tables/{table_id}/shared/mutate')
-    def shared_mutate(slug:str, table_id:str, data:Mutation, request:Request):
+    async def shared_mutate(slug:str, table_id:str, data:Mutation, request:Request):
         same_origin(request)
         with connection() as con:
             con.execute('BEGIN IMMEDIATE')
@@ -263,7 +323,10 @@ def attach(app, connection, public_business, resolve_table, snapshot_lines,
                 lines_json=?,updated_at=? WHERE business_id=? AND table_id=?""",
                 (json.dumps(lines,ensure_ascii=False),now(),business['id'],table_id)
             )
-            return view(initial(con,business['id'],table_id),table)
+            updated=view(initial(con,business['id'],table_id),table)
+            channel=(business['id'],table_id)
+        await broadcast(*channel)
+        return updated
 
     @app.post('/api/public/{slug}/tables/{table_id}/shared/submit')
     async def shared_submit(slug:str, table_id:str, data:Submit, request:Request):
@@ -341,7 +404,7 @@ def attach(app, connection, public_business, resolve_table, snapshot_lines,
             return view(initial(con,business_id,table_id),table)
 
     @app.post('/api/public/{slug}/tables/{table_id}/shared/new')
-    def shared_new_round(slug:str,table_id:str,data:NewRound,request:Request):
+    async def shared_new_round(slug:str,table_id:str,data:NewRound,request:Request):
         same_origin(request)
         with connection() as con:
             con.execute('BEGIN IMMEDIATE')
@@ -359,4 +422,7 @@ def attach(app, connection, public_business, resolve_table, snapshot_lines,
                 WHERE business_id=? AND table_id=?""",
                 (str(uuid4()),now(),business['id'],table_id)
             )
-            return view(initial(con,business['id'],table_id),table)
+            updated=view(initial(con,business['id'],table_id),table)
+            channel=(business['id'],table_id)
+        await broadcast(*channel)
+        return updated
