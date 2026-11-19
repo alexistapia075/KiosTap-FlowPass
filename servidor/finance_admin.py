@@ -120,8 +120,8 @@ def attach(app, connection, require_business, audit, now, timezone, secret):
         used by the daily report. The range always uses business-local dates.
         """
         require_business(request,bid,('owner',))
-        if days not in (7,30):
-            raise HTTPException(422,'Selecciona 7 o 30 días')
+        if days not in (7,30,90):
+            raise HTTPException(422,'Selecciona 7, 30 o 90 días')
         if until is None:
             end_date=datetime.now(timezone).date()
         else:
