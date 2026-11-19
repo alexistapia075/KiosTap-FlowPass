@@ -189,6 +189,12 @@ body.kt-simple-v32 .kt57-offline-prep button{
  background:#176549;color:white;-webkit-text-fill-color:white;font-weight:800;font-size:13px;
  touch-action:manipulation;cursor:pointer
 }
+body.kt-simple-v32 .kt57-offline-prep button[data-op="offline-open"]{
+ background:#effcf3;border:1px solid #277758;color:#15563c;-webkit-text-fill-color:#15563c;
+}
+body.kt-simple-v32 .kt57-offline-prep:has(button[data-op="offline-open"]){
+ border-color:#79c7a0;background:linear-gradient(120deg,#ecfff1,#f8fffc);
+}
 body.kt-simple-v32 .kt57-offline-prep button:focus-visible{
  outline:3px solid #1c92ba;outline-offset:3px
 }
@@ -260,7 +266,7 @@ body.kt-simple-v32 .kt57-offline-prep button:focus-visible{
 }
 @media(prefers-reduced-motion:reduce){.kt58-hour-track span,.kt58-week-track i{transition:none!important}}
 </style>
-<script src="/brand_contrast_v21.js?v=21" defer></script><script src="/menu_ocr_free_v28.js?v=31-1" defer></script><script src="/offline_store_v53.js?v=53" defer></script><script src="/premium_online.js?v=58-insights" defer></script>
+<script src="/brand_contrast_v21.js?v=21" defer></script><script src="/menu_ocr_free_v28.js?v=31-1" defer></script><script src="/offline_store_v53.js?v=53" defer></script><script src="/premium_online.js?v=59-offline-verified" defer></script>
 <link rel="stylesheet" href="/prismatic_glass.css?v=023"><link rel="stylesheet" href="/prismatic_ui_v24.css?v=024">
 <script src="/cookie_auth_v044.js"></script><link rel="stylesheet" href="/visual_experience_v1.css?v=1"><link rel="stylesheet" href="/visual_experience_v3.css?v=3"><link rel="stylesheet" href="/visual_feedback_v4.css?v=4"><link rel="stylesheet" href="/prismatic_motion_v1.css?v=1"><link rel="stylesheet" href="/kiostap_prismatic_phase1.css?v=1"><link rel="stylesheet" href="/kiostap_integrated_shell_v18.css?v=20"><link rel="stylesheet" href="/brand_contrast_v21.css?v=21"><link rel="stylesheet" href="/iphone_layout_v23.css?v=23"><link rel="stylesheet" href="/mobile_cart_v25.css?v=25"><link rel="stylesheet" href="/menu_import_v26.css?v=31"><link rel="stylesheet" href="/kiostap_simple_v32.css?v=44"><link rel="stylesheet" href="/kiostap_login_v38.css?v=40"><style>
 /* V53 local outbox: clear statuses on desktop and iPhone. */
@@ -273,7 +279,7 @@ body.kt-simple-v32 .kt57-offline-prep button:focus-visible{
 .kt53-outbox-item button{justify-self:start;min-height:43px}
 @media(max-width:600px){.kt53-outbox-item{padding:13px;border-radius:14px}.kt53-outbox-item button{justify-self:stretch;width:100%}}
 </style></head>
-<body data-kt-surface="operator" data-ui-revision="58"><div id="app"></div><div id="toast-zone" class="toast-zone" aria-live="polite"></div><div id="overlay"></div><aside id="pilot-warning" aria-label="Aviso de prueba" style="position:fixed;z-index:9999;bottom:10px;right:10px;max-width:min(400px,calc(100vw - 20px));background:#fff9e6;color:#774500;border:1px solid #ead19a;padding:9px 12px;border-radius:12px;font:600 12px/1.4 system-ui;box-shadow:0 5px 18px #0002">⚠ Prueba pública: utiliza datos inventados. Las cuentas y pedidos pueden borrarse al reiniciar el servidor gratuito.</aside>
+<body data-kt-surface="operator" data-ui-revision="59"><div id="app"></div><div id="toast-zone" class="toast-zone" aria-live="polite"></div><div id="overlay"></div><aside id="pilot-warning" aria-label="Aviso de prueba" style="position:fixed;z-index:9999;bottom:10px;right:10px;max-width:min(400px,calc(100vw - 20px));background:#fff9e6;color:#774500;border:1px solid #ead19a;padding:9px 12px;border-radius:12px;font:600 12px/1.4 system-ui;box-shadow:0 5px 18px #0002">⚠ Prueba pública: utiliza datos inventados. Las cuentas y pedidos pueden borrarse al reiniciar el servidor gratuito.</aside>
 <script>fetch('/api/health',{cache:'no-store'}).then(r=>r.json()).then(d=>{if(d.mode==='production')document.getElementById('pilot-warning')?.remove()}).catch(()=>{})</script>
 <script src="/prismatic_glass.js?v=023" defer></script><script src="/prismatic_ui_v24.js?v=024" defer></script>
 <script src="/visual_experience_v1.js?v=1" defer></script><script src="/visual_experience_v3.js?v=40-contrast" defer></script><script src="/visual_feedback_v4.js?v=39" defer></script><script src="/prismatic_motion_v1.js?v=1" defer></script></body>
