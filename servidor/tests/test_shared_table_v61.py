@@ -37,6 +37,17 @@ two=TestClient(app)
 base='/api/public/mesa-compartida/tables/'+table+'/shared'
 assert ok(one.get('/api/public/mesa-compartida'))['business']['shared_tables_enabled']
 assert one.get('/pedido-compartido/mesa-compartida?table='+table).status_code==200
+# No physical table code: no one may read or edit this cart, even with its QR.
+assert one.get(base).status_code==403
+assert one.post(base+'/mutate',json={'action':'add','expected_revision':0,'product_id':product}).status_code==403
+assert one.post(base+'/join',json={'code':'AAAAAAAAAAAA'}).status_code==403
+assert one.post(base+'/join',json={'code':'AAAAAAAAAAAA'},headers={'Origin':'https://attacker.invalid'}).status_code==403
+assert one.post('/api/businesses/'+bid+'/tables/'+table+'/shared-code/rotate',json={}).status_code in (401,403)
+code=ok(owner.post('/api/businesses/'+bid+'/tables/'+table+'/shared-code/rotate',headers=auth,json={}))['code']
+assert len(code)==12 and code not in str(one.get('/api/public/mesa-compartida').json())
+assert one.post(base+'/join',json={'code':'AAAAAAAAAAAA'}).status_code==403
+ok(one.post(base+'/join',json={'code':code}))
+ok(two.post(base+'/join',json={'code':code}))
 s1=ok(one.get(base))
 s2=ok(two.get(base))
 assert s1['session_id']==s2['session_id'] and s1['revision']==0
@@ -53,7 +64,7 @@ assert two.post(base+'/mutate',json={
 # A guest on a different table/business cannot read this group's cart.
 other=ok(owner.post('/api/businesses/'+bid+'/tables',headers=auth,
     json={'name':'Mesa 4','seats':2}),201)['id']
-assert ok(one.get('/api/public/mesa-compartida/tables/'+other+'/shared'))['lines']==[]
+assert one.get('/api/public/mesa-compartida/tables/'+other+'/shared').status_code==403
 assert one.get('/api/public/mesa-compartida/tables/not-a-table/shared').status_code==422
 r=two.post(base+'/mutate',json={
     'expected_revision':1,'action':'add','product_id':product,
@@ -61,6 +72,15 @@ r=two.post(base+'/mutate',json={
 })
 assert r.status_code==200,r.text
 assert r.json()['revision']==2 and r.json()['total_cents']==3750
+# Rotating the access code immediately invalidates both browsers' old cookies.
+new_code=ok(owner.post('/api/businesses/'+bid+'/tables/'+table+'/shared-code/rotate',headers=auth,json={}))['code']
+assert new_code!=code
+assert one.get(base).status_code==403
+assert two.get(base).status_code==403
+assert one.post(base+'/join',json={'code':code}).status_code==403
+ok(one.post(base+'/join',json={'code':new_code}))
+ok(two.post(base+'/join',json={'code':new_code}))
+assert ok(one.get(base))['total_cents']==3750
 payload={'expected_revision':2,'customer':'Mesa 3','payment_timing':'before'}
 # Both tabs submit simultaneously: server must generate precisely one order.
 with ThreadPoolExecutor(max_workers=2) as pool:
