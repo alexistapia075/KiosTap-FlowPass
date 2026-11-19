@@ -16,6 +16,8 @@ WEB=ROOT/'web'
 def test_consistent_operator_and_tables_css_contract():
     operator=(WEB/'kiostap_apple_operator_v63.css').read_text(encoding='utf-8')
     tables=(WEB/'kiostap_apple_tables_v63.css').read_text(encoding='utf-8')
+    inventory=(WEB/'kiostap_apple_inventory_v63.css').read_text(encoding='utf-8')
+    inventory_html=(WEB/'inventario.html').read_text(encoding='utf-8')
     html=(WEB/'premium_online.html').read_text(encoding='utf-8')
     mesas=(WEB/'mesas.html').read_text(encoding='utf-8')
     js=(WEB/'premium_online.js').read_text(encoding='utf-8')
@@ -30,6 +32,10 @@ def test_consistent_operator_and_tables_css_contract():
     assert 'id="qr-mode"' in mesas and 'id="save-qr-mode"' in mesas
     assert 'id="new-table"' in mesas and 'id="tables"' in mesas
     assert 'viewport-fit=cover' in mesas
+    assert 'kiostap_apple_inventory_v63.css?v=63' in inventory_html
+    assert 'href="/simple"' in inventory_html
+    assert 'body[data-kt-surface="operator"]>main .card' in inventory
+    assert 'overflow-wrap:anywhere' in inventory
     assert 'Interfaz V63' in js
     assert 'async function checkout' in js
     assert 'async function prepareOfflineDevice' in js
@@ -62,6 +68,7 @@ def test_consistent_operator_and_tables_css_contract():
     assert "fetch('/api" not in tables
     assert operator.count('{') == operator.count('}')
     assert tables.count('{') == tables.count('}')
+    assert inventory.count('{') == inventory.count('}')
 
 
 SCENARIO=r"""
@@ -70,7 +77,8 @@ from server import app
 with TestClient(app) as c:
     for url,token in [
         ('/kiostap_apple_operator_v63.css','--kt63-bg'),
-        ('/kiostap_apple_tables_v63.css','kt-tables-bg')
+        ('/kiostap_apple_tables_v63.css','kt-tables-bg'),
+        ('/kiostap_apple_inventory_v63.css','color-scheme:light')
     ]:
         resp=c.get(url)
         assert resp.status_code==200,(url,resp.status_code,resp.text[:250])
@@ -82,6 +90,9 @@ with TestClient(app) as c:
     table=c.get('/mesas')
     assert table.status_code==200,table.text[:300]
     assert 'kiostap_apple_tables_v63.css?v=63' in table.text
+    stock=c.get('/inventario')
+    assert stock.status_code==200,stock.text[:300]
+    assert 'kiostap_apple_inventory_v63.css?v=63' in stock.text
     classic=c.get('/classic')
     assert classic.status_code==200
     assert 'body.kt-simple-v32' in c.get('/kiostap_apple_operator_v63.css').text
