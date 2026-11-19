@@ -7,14 +7,15 @@ in supervised pilots; it is not a substitute for a rotating physical table code.
 from __future__ import annotations
 
 import hashlib
+import hmac
 import json
 import os
-import sqlite3
+import secrets
 import time
 from uuid import uuid4
 
 from fastapi import HTTPException, Request
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
 
 FEATURE_FLAG = 'KIOSTAP_SHARED_TABLES'
@@ -40,6 +41,20 @@ def schema(con):
       FOREIGN KEY(table_id) REFERENCES restaurant_tables(id)
     )
     """)
+    con.execute("""
+    CREATE TABLE IF NOT EXISTS table_shared_codes(
+      business_id TEXT NOT NULL,
+      table_id TEXT NOT NULL,
+      secret_hash TEXT NOT NULL,
+      changed_at TEXT NOT NULL,
+      PRIMARY KEY(business_id,table_id),
+      FOREIGN KEY(table_id) REFERENCES restaurant_tables(id)
+    )
+    """)
+
+
+class Join(BaseModel):
+    code: str = Field(min_length=10,max_length=20)
 
 
 class Mutation(BaseModel):
@@ -64,7 +79,7 @@ class NewRound(BaseModel):
 
 
 def attach(app, connection, public_business, resolve_table, snapshot_lines,
-           OrderLine, OrderData, create_order, now, web):
+           OrderLine, OrderData, create_order, now, web, require_business, secret):
     def allowed():
         if os.getenv(FEATURE_FLAG, '0') != '1':
             raise HTTPException(404, 'Función no habilitada')
@@ -74,6 +89,44 @@ def attach(app, connection, public_business, resolve_table, snapshot_lines,
         business = public_business(slug)
         table = resolve_table(con, business['id'], table_id, 'here')
         return business, table
+
+    def code_digest(bid, table, code):
+        return hmac.new(secret, (bid+':'+table+':'+code).encode(),hashlib.sha256).hexdigest()
+
+    def code_row(con,bid,table):
+        return con.execute(
+            'SELECT secret_hash FROM table_shared_codes WHERE business_id=? AND table_id=?',
+            (bid,table)
+        ).fetchone()
+
+    def cookie_path(slug,table):
+        from urllib.parse import quote
+        return '/api/public/'+quote(slug,safe='')+'/tables/'+quote(table,safe='')+'/shared'
+
+    def grant_token(bid,table,code_hash):
+        # The signed cookie is bound to the current table-code hash and expires
+        # automatically. Rotating the physical code revokes every old cookie.
+        exp=str(int(time.time())+4*3600)
+        nonce=secrets.token_hex(8)
+        msg=':'.join([bid,table,code_hash,exp,nonce]).encode()
+        sig=hmac.new(secret,msg,hashlib.sha256).hexdigest()
+        return exp+'.'+nonce+'.'+sig
+
+    def require_code(req,con,bid,table):
+        row=code_row(con,bid,table)
+        if not row: raise HTTPException(403,'El negocio todavía no habilitó el acceso compartido a esta mesa')
+        token=req.cookies.get('kt_shared_access','')
+        parts=token.split('.')
+        if len(parts)!=3:raise HTTPException(403,'Introduce el código que aparece en la mesa')
+        exp,nonce,sig=parts
+        if not exp.isdecimal() or len(exp)>12 or len(nonce)!=16 or len(sig)!=64:
+            raise HTTPException(403,'Acceso de mesa inválido')
+        if int(exp)<int(time.time()) or int(exp)>int(time.time())+4*3600:
+            raise HTTPException(403,'El código de acceso caducó')
+        msg=':'.join([bid,table,row['secret_hash'],exp,nonce]).encode()
+        expected=hmac.new(secret,msg,hashlib.sha256).hexdigest()
+        if not hmac.compare_digest(expected,sig):
+            raise HTTPException(403,'Acceso revocado. Solicita el código actualizado')
 
     def initial(con, business_id, table_id):
         row = con.execute(
@@ -122,11 +175,44 @@ def attach(app, connection, public_business, resolve_table, snapshot_lines,
         return FileResponse(web/'pedido_compartido.html',
                             headers={'Cache-Control':'no-store'})
 
+    @app.post('/api/businesses/{bid}/tables/{table_id}/shared-code/rotate')
+    def rotate_code(bid:str,table_id:str,request:Request):
+        same_origin(request)
+        actor,_=require_business(request,bid,('owner',))
+        alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+        code=''.join(secrets.choice(alphabet) for _ in range(12))
+        with connection() as con:
+            con.execute('BEGIN IMMEDIATE')
+            table=resolve_table(con,bid,table_id,'here')
+            new_hash=code_digest(bid,table_id,code)
+            con.execute('''INSERT INTO table_shared_codes(business_id,table_id,secret_hash,changed_at)
+                VALUES(?,?,?,?) ON CONFLICT(business_id,table_id)
+                DO UPDATE SET secret_hash=excluded.secret_hash,changed_at=excluded.changed_at''',
+                (bid,table_id,new_hash,now()))
+        return {'table_id':table_id,'table_name':table['name'],'code':code,
+                'note':'Muestra este código físicamente en la mesa. Al regenerarlo se invalidan los anteriores.'}
+
+    @app.post('/api/public/{slug}/tables/{table_id}/shared/join')
+    def join(slug:str,table_id:str,data:Join,request:Request):
+        same_origin(request)
+        with connection() as con:
+            business,table=get_business_table(slug,table_id,con)
+            row=code_row(con,business['id'],table_id)
+            if not row or not hmac.compare_digest(row['secret_hash'],code_digest(business['id'],table_id,data.code.strip().upper())):
+                raise HTTPException(403,'Código incorrecto o no disponible. Consulta al personal')
+            token=grant_token(business['id'],table_id,row['secret_hash'])
+        response=JSONResponse({'ok':True,'table':table['name']})
+        response.set_cookie('kt_shared_access',token,httponly=True,
+            secure=request.url.scheme=='https',samesite='strict',max_age=4*3600,
+            path=cookie_path(slug,table_id))
+        return response
+
     @app.get('/api/public/{slug}/tables/{table_id}/shared')
-    def shared_read(slug:str, table_id:str):
+    def shared_read(slug:str, table_id:str,request:Request):
         with connection() as con:
             con.execute('BEGIN IMMEDIATE')
             business,table = get_business_table(slug, table_id, con)
+            require_code(request,con,business['id'],table_id)
             return view(initial(con,business['id'],table_id),table)
 
     @app.post('/api/public/{slug}/tables/{table_id}/shared/mutate')
@@ -135,6 +221,7 @@ def attach(app, connection, public_business, resolve_table, snapshot_lines,
         with connection() as con:
             con.execute('BEGIN IMMEDIATE')
             business,table=get_business_table(slug,table_id,con)
+            require_code(request,con,business['id'],table_id)
             row=initial(con,business['id'],table_id)
             if row['status']!='open':
                 raise HTTPException(409,'Este carrito ya está en proceso de envío')
@@ -177,6 +264,7 @@ def attach(app, connection, public_business, resolve_table, snapshot_lines,
         with connection() as con:
             con.execute('BEGIN IMMEDIATE')
             business,table=get_business_table(slug,table_id,con)
+            require_code(request,con,business['id'],table_id)
             row=initial(con,business['id'],table_id)
             if row['status']=='submitted':
                 return view(row,table)
@@ -251,6 +339,7 @@ def attach(app, connection, public_business, resolve_table, snapshot_lines,
         with connection() as con:
             con.execute('BEGIN IMMEDIATE')
             business,table=get_business_table(slug,table_id,con)
+            require_code(request,con,business['id'],table_id)
             row=initial(con,business['id'],table_id)
             if row['revision']!=data.expected_revision:
                 raise HTTPException(409,'El estado del carrito cambió. Actualiza antes de continuar')
