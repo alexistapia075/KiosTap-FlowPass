@@ -16,8 +16,9 @@ permanece apagada por defecto: `0`.
    con duración máxima de 4 horas.
 4. Los clientes agregan productos con nombres opcionales, cantidades, extras y
    notas. El sistema verifica la última revisión antes de cada modificación.
-   La interfaz se actualiza por consulta periódica (~2,2 s) mientras la
-   pestaña está visible, **no** por WebSockets para los teléfonos en esta fase.
+   El backend envía notificaciones WebSocket a los participantes conectados,
+   con una consulta periódica (~2,2 s) como respaldo si una conexión se corta
+   o los participantes caen en procesos diferentes del servidor.
 5. Uno confirma todo el carrito. Se congela el contenido, se valida el precio
    contra el catálogo del servidor y se envía con una clave idempotente única.
    En caso de pérdida de confirmación, varios teléfonos pueden reintentar
@@ -34,7 +35,8 @@ permanece apagada por defecto: `0`.
 - El código se almacena como HMAC en SQLite, no en texto claro. Solo se muestra
   al propietario al generar el nuevo código.
 - La cookie se asocia al código vigente y caduca en 4 horas; al regenerar
-  un código, las cookies anteriores dejan de funcionar.
+  un código, las cookies anteriores dejan de funcionar. Los WebSockets
+  conectados reciben una señal de acceso revocado y se cierran.
 - Los mensajes compartidos se escapan antes de insertarse en HTML. Los precios,
   IDs de producto, extras, totales, cuotas y estado de mesa se validan otra vez
   en el servidor.
@@ -49,9 +51,8 @@ permanece apagada por defecto: `0`.
   cambio de turno o ante cualquier sospecha. Un visitante con código válido
   puede ver y editar todo el carrito; más adelante se requieren permisos por
   participante o una sesión de mesa supervisada.
-- La división por persona y la presencia en vivo se añadirán después de
-  verificar que todos los participantes usan el mismo total y que caja no
-  registra dos cobros.
+- La división de cuentas por participante y un historial de participantes
+  se añadirán después de comprobar que caja no registra dos cobros.
 - Una caída durante `submitting` debe recuperarse con el mismo identificador.
   Falta una prueba de estrés con corte de conexión y reinicio de proceso.
 - Hay que comprobar los efectos del modo de pago flexible, devoluciones,
