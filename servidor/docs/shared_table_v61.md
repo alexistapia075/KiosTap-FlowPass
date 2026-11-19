@@ -9,7 +9,9 @@ permanece apagada por defecto: `0`.
 1. El dueño entra en **KiosTap → Mesas y cuentas**, elige una mesa y usa
    **Código para pedir juntos**. Genera un código alfanumérico de 12 caracteres.
 2. Deja ese código **físicamente junto al QR de la mesa** (no lo publica en el enlace).
-   Si vuelve a generar otro, se revocan al instante las sesiones anteriores.
+   Si vuelve a generar otro, se revocan al instante las sesiones anteriores,
+   se vacía el carrito anterior (sin afectar pedidos confirmados) y se inicia
+   una nueva sesión. Se bloquea la rotación si hay un envío incierto.
 3. El cliente escanea el QR habitual y pulsa **Pedir juntos**. Introduce el
    código físico para desbloquear su carrito grupal. El acceso al carrito se
    conserva en una cookie HttpOnly, SameSite=Strict, delimitada a esa mesa,
@@ -37,6 +39,9 @@ permanece apagada por defecto: `0`.
 - La cookie se asocia al código vigente y caduca en 4 horas; al regenerar
   un código, las cookies anteriores dejan de funcionar. Los WebSockets
   conectados reciben una señal de acceso revocado y se cierran.
+- Un cambio de código inicia un carrito vacío: los siguientes clientes no ven
+  los nombres ni productos del grupo anterior. Las órdenes guardadas en caja
+  y cocina permanecen intactas.
 - Los mensajes compartidos se escapan antes de insertarse en HTML. Los precios,
   IDs de producto, extras, totales, cuotas y estado de mesa se validan otra vez
   en el servidor.
@@ -48,7 +53,8 @@ permanece apagada por defecto: `0`.
 - No hay aún **servidor local multi-dispositivo**, por lo que el carrito
   compartido necesita internet. La cola offline actual se mantiene separada.
 - El código físico puede ser copiado/fotografiado: debe regenerarse en cada
-  cambio de turno o ante cualquier sospecha. Un visitante con código válido
+  cambio de turno o ante cualquier sospecha. La regeneración descarta productos
+  todavía no enviados: el propietario debe confirmar que la mesa está libre. Un visitante con código válido
   puede ver y editar todo el carrito; más adelante se requieren permisos por
   participante o una sesión de mesa supervisada.
 - La división de cuentas por participante y un historial de participantes
