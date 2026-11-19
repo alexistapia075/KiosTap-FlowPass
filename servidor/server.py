@@ -2090,7 +2090,7 @@ from business_control import attach_business_control
 attach_business_control(app, connection, platform_auth, audit, now)
 
 attach_restaurant(app,connection,require_business,public_business,audit,now,order_json,snapshot_lines,OrderLine,send_live,TRACK_KEY,BUSINESS_TIMEZONE,WEB)
-attach_shared_cart(app,connection,public_business,resolve_table,snapshot_lines,OrderLine,OrderData,create_order,now,WEB)
+attach_shared_cart(app,connection,public_business,resolve_table,snapshot_lines,OrderLine,OrderData,create_order,now,WEB,require_business,TRACK_KEY)
 attach_qr_settings(app,connection,require_business,audit)
 attach_finance(app,connection,require_business,audit,now,BUSINESS_TIMEZONE,TRACK_KEY)
 attach_finance_insights(app,connection,require_business,BUSINESS_TIMEZONE)
