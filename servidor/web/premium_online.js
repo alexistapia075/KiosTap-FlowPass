@@ -16,7 +16,7 @@ const titles={services:'Mis servicios',dashboard:'Vista general',orders:'Tomar p
 const roles={platform:'Administrador general',owner:'Dueño del negocio',cashier:'Cajero · consulta y cobro',kitchen:'Personal de cocina',waiter:'Mesero'};
 const pages={platform:['services','platform','dashboard','orders','catalog','cashier','kitchen','history','products','staff','settings','audit'],owner:['services','dashboard','orders','catalog','cashier','kitchen','history','products','staff','settings','audit'],cashier:['services','catalog','cashier','history'],kitchen:['services','kitchen'],waiter:['services','orders','catalog','history']};
 const symbols={services:'◈',dashboard:'◫',orders:'✚',catalog:'☷',cashier:'▣',finance:'◫',kitchen:'♨',history:'▤',products:'⚙',staff:'♙',settings:'◈',audit:'≡',platform:'⌘'};
-const state={modules:null,token:null,me:null,businesses:[],bid:'',role:'',page:'dashboard',products:[],tables:[],tableId:'',orders:[],staff:[],audit:[],shift:null,platformBusinesses:[],backupStatus:null,financeSummary:null,financeSettings:null,offlineReady:false,financeTrends:null,financeInsights:null,financeTrendDays:7,financeDate:'',expanded:'',quantity:1,note:'',extraIds:new Set(),cart:[],mode:'here',customer:'',orderKey:null,pendingSubmission:null,lastSync:null,draftPersisted:true,editing:null,cashId:'',paidInput:'',modal:null,locked:false,connected:false,offline:!navigator.onLine,mobile:false,search:'',orderCategory:'',cartOpen:false,socket:null,poll:null,switching:false,registration:false,showArchivedStaff:false,showPassword:false,simpleFilter:null,tabHidden:false,onlineCount:0,alertsEnabled:false,audioContext:null,heartbeat:null,reconnectTimer:null,retries:0,refreshing:false,production:false};
+const state={modules:null,token:null,me:null,businesses:[],bid:'',role:'',page:'dashboard',products:[],tables:[],tableId:'',orders:[],staff:[],audit:[],shift:null,platformBusinesses:[],backupStatus:null,financeSummary:null,financeSettings:null,offlineReady:false,offlinePreparationError:'',offlinePreparing:false,financeTrends:null,financeInsights:null,financeTrendDays:7,financeDate:'',expanded:'',quantity:1,note:'',extraIds:new Set(),cart:[],mode:'here',customer:'',orderKey:null,pendingSubmission:null,lastSync:null,draftPersisted:true,editing:null,cashId:'',paidInput:'',modal:null,locked:false,connected:false,offline:!navigator.onLine,mobile:false,search:'',orderCategory:'',cartOpen:false,socket:null,poll:null,switching:false,registration:false,showArchivedStaff:false,showPassword:false,simpleFilter:null,tabHidden:false,onlineCount:0,alertsEnabled:false,audioContext:null,heartbeat:null,reconnectTimer:null,retries:0,refreshing:false,production:false};
 const can=(...r)=>r.includes(state.role), business=()=>state.businesses.find(x=>x.id===state.bid)||state.businesses[0]||{name:'Mesa Lista',slug:'',color:'#177b62'};
 function notice(msg,bad=false){const root=$('#toast-zone');if(!root)return;const e=document.createElement('div');e.className='toast'+(bad?' error':'');e.textContent=msg;root.append(e);setTimeout(()=>e.remove(),4500)}
 function errText(e){return e?.message||'Error inesperado'}
@@ -94,15 +94,19 @@ async function reconcilePending(){
 /* V53: owner-reviewed outbox. Never sync automatically on a network event;
    a human checks provisional orders and confirms the upload once. */
 const offlineStore=()=>{if(!window.KiosTapOfflineStore)throw Error('No se cargó el almacenamiento local. Actualiza KiosTap con internet.');return window.KiosTapOfflineStore};
+function offlineCanTakeOrders(){
+ return !!(state.me?.user?.id&&state.bid&&state.modules?.orders?.enabled&&
+   (state.role==='owner'||(state.role==='waiter'&&allowedPages().includes('orders'))));
+}
 function offlineScope(){
- if(!state.me?.user?.id||!state.bid||state.role!=='owner'||!state.modules?.orders?.enabled)
-  throw Error('Solo el propietario autorizado puede revisar los pedidos guardados en este dispositivo.');
+ if(!offlineCanTakeOrders())
+  throw Error('Esta cuenta necesita permiso de Tomar pedidos para revisar sus pedidos locales.');
  return {userId:state.me.user.id,bid:state.bid};
 }
 /* V59: offline readiness belongs to THIS browser/app storage partition.
  * Never infer readiness solely from online status or a service worker install. */
 const OFFLINE_ASSETS_V59=['/sin-conexion','/offline.js','/offline_store_v53.js','/manifest.webmanifest'];
-const OFFLINE_CACHE_V59='kiostap-static-v059-reliable';
+const OFFLINE_CACHE_V59='kiostap-static-v060-auto';
 function localOfflineContext(){
  try{
   const raw=localStorage.getItem('kt-offline-context-v53');
@@ -132,7 +136,7 @@ async function verifyOfflineReady(){
    const timer=setTimeout(()=>resolve(false),1800);
    channel.port1.onmessage=event=>{
     clearTimeout(timer);
-    resolve(event.data?.version===59&&event.data?.cache===OFFLINE_CACHE_V59);
+    resolve(event.data?.version===60&&event.data?.cache===OFFLINE_CACHE_V59);
     channel.port1.close();
    };
    try{controlled.postMessage({type:'KIOS_TAP_OFFLINE_STATUS'},[channel.port2])}
@@ -141,8 +145,8 @@ async function verifyOfflineReady(){
  }catch{return false}
 }
 async function prepareOfflineDevice(){
- if(state.role!=='owner'||!state.modules?.orders?.enabled)
-  throw Error('Solo el propietario puede preparar pedidos sin conexión.');
+ if(!offlineCanTakeOrders())
+  throw Error('Tu perfil no tiene permiso para preparar la toma de pedidos sin conexión.');
  if(!navigator.onLine)throw Error('Conecta internet para preparar el catálogo y los archivos sin conexión.');
  if(!('serviceWorker' in navigator)||!window.indexedDB||!window.caches)
   throw Error('Safari no permite preparar el almacenamiento seguro en este contexto. Abre KiosTap mediante el icono instalado o Safari con HTTPS.');
@@ -158,7 +162,8 @@ async function prepareOfflineDevice(){
   id:p.id,name:p.name,price_cents:p.price_cents,available:p.available,
   extras:(p.extras||[]).map(e=>({id:e.id,name:e.name,price_cents:e.price_cents}))})),
   tables:(tables.tables||[]).filter(t=>t.active).map(t=>({id:t.id,name:t.name}))};
- const session=localStorage.getItem('kt-offline-session')||uid+':'+serial();
+ const existingSession=localStorage.getItem('kt-offline-session');
+ const session=existingSession?.startsWith(uid+':')?existingSession:uid+':'+serial();
  const ctx={userId:uid,bid:preparedBid,name:business().name,session,
             draftKey:draftKey(),savedAt:Date.now()};
  // Preserve existing outbox and drafts for this business/user; never reset IDB.
@@ -185,6 +190,9 @@ async function prepareOfflineDevice(){
  const local=await offlineStore().readDraft(ctx);
  if(!snapshot?.catalog||!local?.draft)
   throw Error('No se confirmó el catálogo o el borrador local. Revisa el almacenamiento.');
+ // In-flight preparation must never reauthorize a different business or user.
+ if(state.bid!==preparedBid||state.me?.user?.id!==uid||!offlineCanTakeOrders())
+  throw Error('Cambió la sesión durante la preparación. No se activó el acceso local.');
  // This authorization is only committed once the WHOLE preparation passed.
  localStorage.setItem('kt-offline-session',session);
  localStorage.setItem('kt-offline-context-v53',JSON.stringify(ctx));
@@ -193,6 +201,91 @@ async function prepareOfflineDevice(){
  return {products:catalog.products.length,tables:catalog.tables.length,
          pendingActivation:!state.offlineReady,
          validUntil:new Date(ctx.savedAt+86400000)};
+}
+/* V60: automatic local-first preparation, without a manual button.
+ * One job per active session; a fresh online login or catalog update schedules
+ * a safe refresh. Failure does not clear the previous cache, drafts or outbox.
+ * This does not make never-signed-in devices magically usable without internet.
+ */
+const OFFLINE_AUTO_CHECK_MS=5*60*1000;
+const OFFLINE_AUTO_RETRY_MS=90*1000;
+let offlineAutoJob=null,offlineAutoNextRetry=0,offlineAutoLastCheck=0,offlineAutoLastScope='';
+function offlineScopeStamp(){return state.me?.user?.id+':'+state.bid}
+function offlineSnapshotMatches(snapshot){
+ if(!snapshot?.catalog||!Array.isArray(snapshot.catalog.products)||!Array.isArray(snapshot.catalog.tables))return false;
+ if(!Array.isArray(state.products)||!Array.isArray(state.tables))return false;
+ const simplifyProducts=rows=>rows.map(p=>[p.id,p.name,p.price_cents,
+  !!p.available,(p.extras||[]).map(e=>[e.id,e.name,e.price_cents])]);
+ const simplifyTables=rows=>rows.filter(t=>t.active!==false).map(t=>[t.id,t.name]);
+ return JSON.stringify(simplifyProducts(snapshot.catalog.products))===
+         JSON.stringify(simplifyProducts(state.products))&&
+        JSON.stringify(simplifyTables(snapshot.catalog.tables))===
+         JSON.stringify(simplifyTables(state.tables));
+}
+function paintOfflineStatus(){
+ if(state.page==='services'&&!state.mobile&&!state.modal&&!shouldProtectView())render();
+}
+async function ensureOfflineAutomatically(reason='session',force=false){
+ if(!offlineCanTakeOrders()||!navigator.onLine||!state.token||state.offline)return false;
+ if(offlineAutoJob){
+  // A user might switch businesses while the previous job is in flight.
+  return offlineAutoJob.then(()=>{
+   if(offlineCanTakeOrders()&&navigator.onLine&&offlineScopeStamp()!==offlineAutoLastScope)
+    scheduleOfflineAuto('new-business');
+   return state.offlineReady;
+  });
+ }
+ const scope=offlineScopeStamp();
+ if(scope!==offlineAutoLastScope){offlineAutoLastScope=scope;offlineAutoLastCheck=0;offlineAutoNextRetry=0}
+ const now=Date.now();
+ if(!force&&(now<offlineAutoNextRetry||now-offlineAutoLastCheck<OFFLINE_AUTO_CHECK_MS))return state.offlineReady;
+ offlineAutoLastCheck=now;
+ offlineAutoJob=(async()=>{
+  try{
+   state.offlinePreparing=true;state.offlinePreparationError='';
+   // A previously healthy cache may remain valid if fresh and identical to
+   // current server catalog. Never overwrite the offline outbox on refresh.
+   const ready=await verifyOfflineReady();
+   let upToDate=false;
+   if(ready&&!force){
+    const context=localOfflineContext();
+    if(context){
+     const snapshot=await offlineStore().snapshot(context);
+     upToDate=!!snapshot&&Date.now()-snapshot.savedAt<OFFLINE_AUTO_CHECK_MS&&
+              Date.now()-context.savedAt<20*60*60*1000&&offlineSnapshotMatches(snapshot);
+    }
+   }
+   if(scope!==offlineScopeStamp())return false;
+   if(upToDate){state.offlineReady=true;return true}
+   const result=await prepareOfflineDevice();
+   if(scope!==offlineScopeStamp())return false;
+   state.offlineReady=!result.pendingActivation;
+   offlineAutoNextRetry=0;
+   // On iOS a newly installed worker can take control only after re-opening.
+   // That is not a successful offline-ready state.
+   if(result.pendingActivation)
+    state.offlinePreparationError='Safari está activando el modo offline. Reabre KiosTap con internet para completar la preparación.';
+   return state.offlineReady;
+  }catch(e){
+   if(scope===offlineScopeStamp()){
+    state.offlinePreparationError=errText(e);
+    offlineAutoNextRetry=Date.now()+OFFLINE_AUTO_RETRY_MS;
+    state.offlineReady=await verifyOfflineReady().catch(()=>false);
+   }
+   return false;
+  }finally{
+   if(scope===offlineScopeStamp()){state.offlinePreparing=false;paintOfflineStatus()}
+   offlineAutoJob=null;
+   if(scope!==offlineScopeStamp()&&offlineCanTakeOrders()&&navigator.onLine)
+    scheduleOfflineAuto('account-change');
+  }
+ })();
+ return offlineAutoJob;
+}
+function scheduleOfflineAuto(reason='session'){
+ if(!offlineCanTakeOrders()||!navigator.onLine||state.offline)return;
+ // Yield to first paint. Never keep authentication blocked by SW / IDB.
+ setTimeout(()=>{ensureOfflineAutomatically(reason).catch(()=>{})},200);
 }
 async function showOfflineOutbox(){
  const ctx=offlineScope(),rows=await offlineStore().list(ctx);
@@ -290,7 +383,14 @@ async function api(path,method='GET',payload){
   if(res.status===401 && state.token){await logout(false);throw Error('Tu sesión expiró. Inicia sesión nuevamente.');}
   if(!res.ok){const err=new Error(d.detail||d.error||('Error '+res.status));err.httpStatus=res.status;throw err;}
   state.offline=false;state.lastSync=new Date().toISOString();return d;
- }catch(e){if(e instanceof TypeError||e.name==='AbortError')state.offline=true;throw e}
+ }catch(e){
+  if(e instanceof TypeError||e.name==='AbortError'){
+   state.offline=true;
+   // Never redirect after a potentially delivered POST: reconciliation first.
+   if(method==='GET'&&state.offlineReady)setTimeout(()=>handoffToOfflineIfSafe(),0);
+  }
+  throw e;
+ }
  finally{clearTimeout(timeout)}
 }
 function displayAuth(){document.body.dataset.role='locked';state.page='login';$('#overlay').innerHTML='';$('#app').innerHTML=`<main class="kt38-auth-page"><div class="kt38-auth-shell"><section class="kt38-auth-form-column"><div class="kt38-brand"><span class="kt38-brand-icon"><img src="/kiostap-logo-official-64.png?v=40" alt="Logotipo oficial de KiosTap" width="42" height="42" decoding="async"></span><strong>KiosTap</strong><span class="kt38-brand-dot" aria-hidden="true"></span><small>FlowPass</small></div><div class="kt38-form-box"><p class="kt38-eyebrow">${state.registration?'COMIENZA CON KIOSTAP':'TU ESPACIO DE TRABAJO'}</p><h1>${state.registration?'Crea tu negocio':'Bienvenido'}</h1><p class="kt38-subtitle">${state.registration?'Prepara tu espacio para empezar.':'Accede a tu negocio'}</p>
@@ -323,8 +423,9 @@ if(state.role==='platform' && location.protocol!=='file:'){try{sessionStorage.se
 if(!state.businesses.length){throw Error('Tu cuenta no tiene negocios activos. Pide acceso al dueño.');}
 state.bid=state.businesses.some(b=>b.id===previousBid)?previousBid:state.businesses[0].id;
 state.role=me.user?.is_platform_admin?'platform':business().role;
-state.page=state.role==='platform'?'platform':'services';state.cart=[];draftLoad();await loadModules();await refresh(true);if(state.modules?.orders?.enabled&&canWatchOrders())connect();verifyOfflineReady().then(ready=>{if(state.me?.user?.id===me.user.id){state.offlineReady=ready;if(state.page==='services')render()}}).catch(()=>{});if(state.pendingSubmission)notice('Recuperamos un envío sin confirmar. Revísalo en Pedidos.',true);}
-async function logout(server=true){try{localStorage.removeItem('kt-offline-session');localStorage.removeItem('kt-offline-context-v53');sessionStorage.removeItem('kt-offline-context')}catch{};const old=state.token;stopLive();clearBusinessData();state.token=null;state.me=null;state.businesses=[];state.bid='';state.cart=[];state.role='';state.offlineReady=false;state.orderKey=null;state.pendingSubmission=null;state.shift=null;state.modules=null;try{sessionStorage.removeItem('mesa-v093-token');sessionStorage.removeItem('ml-cloud-token')}catch{}if(server&&old){try{await fetch('/api/logout',{method:'POST',headers:{Authorization:'Bearer '+old}})}catch{}}displayAuth()}
+state.page=state.role==='platform'?'platform':'services';state.cart=[];draftLoad();await loadModules();await refresh(true);if(state.modules?.orders?.enabled&&canWatchOrders())connect();
+ verifyOfflineReady().then(ready=>{if(state.me?.user?.id===me.user.id){state.offlineReady=ready;paintOfflineStatus();scheduleOfflineAuto('login')}}).catch(()=>scheduleOfflineAuto('login'));if(state.pendingSubmission)notice('Recuperamos un envío sin confirmar. Revísalo en Pedidos.',true);}
+async function logout(server=true){try{localStorage.removeItem('kt-offline-session');localStorage.removeItem('kt-offline-context-v53');sessionStorage.removeItem('kt-offline-context')}catch{};const old=state.token;stopLive();clearBusinessData();state.token=null;state.me=null;state.businesses=[];state.bid='';state.cart=[];state.role='';state.offlineReady=false;state.offlinePreparing=false;state.offlinePreparationError='';state.orderKey=null;state.pendingSubmission=null;state.shift=null;state.modules=null;try{sessionStorage.removeItem('mesa-v093-token');sessionStorage.removeItem('ml-cloud-token')}catch{}if(server&&old){try{await fetch('/api/logout',{method:'POST',headers:{Authorization:'Bearer '+old}})}catch{}}displayAuth()}
 function stopLive(){
  if(state.heartbeat)clearInterval(state.heartbeat);state.heartbeat=null;
  if(state.reconnectTimer)clearTimeout(state.reconnectTimer);state.reconnectTimer=null;
@@ -418,8 +519,29 @@ function connectionIndicator(){
  }
  const peers=$('#online-peers');if(peers)peers.textContent=state.connected?state.onlineCount+' pantalla'+(state.onlineCount===1?'':'s')+' en línea':'Sin confirmación en vivo';
 }
-window.addEventListener('online',()=>{state.offline=false;if(state.token&&state.modules?.orders?.enabled&&canWatchOrders()&&!state.socket)connect();if(state.token){loadModules().then(()=>refresh(true)).catch(()=>refresh(true));}});
-window.addEventListener('offline',()=>{state.offline=true;connectionIndicator();notice(state.offlineReady?'Sin conexión: abre Pedidos locales para guardar sin enviar pedidos.':'Sin conexión y sin preparación local confirmada. Vuelve a conectar internet y pulsa Preparar este dispositivo en Inicio.',true)});
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('controllerchange',()=>{
+ if(!state.token||!offlineCanTakeOrders())return;
+ verifyOfflineReady().then(ready=>{state.offlineReady=ready;paintOfflineStatus();if(!ready)scheduleOfflineAuto('worker-update')}).catch(()=>{});
+});
+function handoffToOfflineIfSafe(){
+ if(!state.offlineReady||!offlineCanTakeOrders()||state.pendingSubmission||
+    shouldProtectView()||!['services','orders'].includes(state.page))return false;
+ if(state.page==='orders'){
+  draftSave();
+  if(!state.draftPersisted)return false;
+ }
+ window.location.assign('/sin-conexion');
+ return true;
+}
+window.addEventListener('online',()=>{state.offline=false;if(state.token&&state.modules?.orders?.enabled&&canWatchOrders()&&!state.socket)connect();
+ if(state.token){loadModules().then(()=>refresh(true)).then(()=>scheduleOfflineAuto('reconnected')).catch(()=>scheduleOfflineAuto('reconnected'));}
+});
+window.addEventListener('offline',()=>{
+ state.offline=true;connectionIndicator();
+ if(handoffToOfflineIfSafe())return;
+ notice(state.offlineReady?'Sin conexión: entra a Pedidos locales para continuar. Se conservó el borrador actual.':'Sin conexión y sin copia local confirmada en esta instalación. Usa datos móviles si es posible.',true);
+ if(!shouldProtectView())render();
+});
 async function refresh(renderIt=false){if(!state.token||!state.bid||state.switching||state.refreshing)return;state.refreshing=true;const requestedBid=state.bid;const bid=encodeURIComponent(state.bid);
   try{
     const ordering=!!state.modules?.orders?.enabled;
@@ -443,6 +565,9 @@ async function refresh(renderIt=false){if(!state.token||!state.bid||state.switch
       JSON.stringify(shift.shift||null)!==JSON.stringify(state.shift||null);
     state.tables=nextTables;state.products=nextProducts;state.orders=nextOrders;state.shift=shift.shift;
     state.lastSync=new Date().toISOString();
+    if(offlineCanTakeOrders()&&navigator.onLine&&
+       (offlineAutoLastScope!==offlineScopeStamp()||Date.now()-offlineAutoLastCheck>=OFFLINE_AUTO_CHECK_MS))
+      scheduleOfflineAuto('catalog-refresh');
     if(state.page==='staff'&&can('owner','platform')){try{state.staff=(await api('/businesses/'+bid+'/staff')).staff||[]}catch{state.staff=[]}}
     if(state.page==='audit'&&can('owner','platform')){try{state.audit=(await api('/businesses/'+bid+'/audit')).audit||[]}catch{state.audit=[]}}
     if(state.page==='platform'&&can('platform')){
@@ -471,13 +596,13 @@ async function navigate(page){
  // open menus remain protected by shouldProtectView().
  await refresh(false);
 }
-function clearBusinessData(){state.products=[];state.tables=[];state.tableId='';state.orders=[];state.staff=[];state.audit=[];state.shift=null;state.modules=null;state.financeSummary=null;state.financeSettings=null;state.offlineReady=false;state.financeTrends=null;state.financeInsights=null;state.financeTrendDays=7;state.financeDate='';state.cart=[];state.orderKey=null;state.pendingSubmission=null;state.customer='';state.mode='here';state.expanded='';state.cartOpen=false;state.orderCategory='';state.simpleFilter=null;}
+function clearBusinessData(){state.products=[];state.tables=[];state.tableId='';state.orders=[];state.staff=[];state.audit=[];state.shift=null;state.modules=null;state.financeSummary=null;state.financeSettings=null;state.offlineReady=false;state.offlinePreparing=false;state.offlinePreparationError='';state.financeTrends=null;state.financeInsights=null;state.financeTrendDays=7;state.financeDate='';state.cart=[];state.orderKey=null;state.pendingSubmission=null;state.customer='';state.mode='here';state.expanded='';state.cartOpen=false;state.orderCategory='';state.simpleFilter=null;}
 async function setBusiness(id){
  if(!state.businesses.some(b=>b.id===id))return;
  // Re-selecting the SAME establishment must not erase its local offline grant.
  // Changing establishments invalidates the local grant to prevent cross-tenant use.
  if(id!==state.bid){try{sessionStorage.removeItem('kt-offline-context');localStorage.removeItem('kt-offline-context-v53')}catch{}}
- stopLive();clearBusinessData();state.bid=id;state.role=state.me?.user?.is_platform_admin?'platform':business().role;state.cart=[];draftLoad();state.page=state.role==='platform'?'platform':'services';state.simpleFilter=null;state.modules=null;render();await loadModules();if(state.modules?.orders?.enabled&&canWatchOrders())connect();await refresh(true);state.offlineReady=await verifyOfflineReady();if(state.page==='services')render();}
+ stopLive();clearBusinessData();state.bid=id;state.role=state.me?.user?.is_platform_admin?'platform':business().role;state.cart=[];draftLoad();state.page=state.role==='platform'?'platform':'services';state.simpleFilter=null;state.modules=null;render();await loadModules();if(state.modules?.orders?.enabled&&canWatchOrders())connect();await refresh(true);state.offlineReady=await verifyOfflineReady();if(state.page==='services')render();scheduleOfflineAuto('business-switch');}
 function pageHeader(kicker,title,description,actions=''){return `<header class="page-head"><div><p class="eyebrow">${esc(kicker)}</p><h1 class="page-title">${esc(title)}</h1><p class="page-desc">${esc(description)}</p></div>${actions?`<div class="page-actions">${actions}</div>`:''}</header>`}
 function blank(icon,title,description){return `<div class="cloud-empty"><span class="emoji">${icon}</span><strong>${title}</strong><p>${description}</p></div>`}
 async function loadModules(){const bid=state.bid;if(!bid)return;const modules=await api('/businesses/'+encodeURIComponent(bid)+'/modules');if(state.bid===bid)state.modules=modules;}
@@ -693,8 +818,8 @@ function simpleHomePage(){
  const flowAllowed=can('owner','cashier','platform');
  const owner=can('owner','platform');
  const flowHref='/flowpass-panel?business='+encodeURIComponent(state.bid);
- const offlineSetup=owner&&enabled?
-  '<section class="kt57-offline-prep" aria-label="Modo sin conexión"><div><strong>'+(state.offlineReady?'✓ Dispositivo preparado para modo avión':'Modo offline: preparación necesaria')+'</strong><p>'+(state.offlineReady?'Catálogo, borrador y archivos guardados en esta instalación. Acceso local válido durante 24 horas desde la preparación.':'Con internet, prepara KiosTap desde la misma aplicación que abrirás sin conexión. Safari y el icono instalado tienen datos separados.')+'</p></div><button type="button" data-op="offline-prepare">'+(state.offlineReady?'Actualizar datos offline':'Preparar este dispositivo')+'</button>'+(state.offlineReady?'<button type="button" data-op="offline-open">Abrir pedidos locales</button>':'')+'</section>':'';
+ const offlineSetup=enabled&&offlineCanTakeOrders()?
+  '<section class="kt57-offline-prep" aria-label="Modo sin conexión"><div><strong>'+(state.offlineReady?'✓ Pedidos disponibles sin internet':(state.offlinePreparing?'Preparando pedidos locales…':'Modo offline: preparando automáticamente'))+'</strong><p>'+(state.offlineReady?'Catálogo, borrador y archivos guardados en esta instalación. Acceso local válido durante 24 horas desde la preparación.':(state.offlinePreparationError?'No se pudo completar la preparación: '+esc(state.offlinePreparationError):'KiosTap prepara automáticamente el catálogo al iniciar sesión y lo mantiene actualizado mientras hay internet. Safari y el icono instalado guardan sus datos por separado.'))+'</p></div><button type="button" data-op="offline-prepare">'+(state.offlineReady?'Actualizar copia local':'Reintentar preparación')+'</button>'+(state.offlineReady?'<button type="button" data-op="offline-open">Abrir pedidos locales</button>':'')+'</section>':'';
  const flowLink=flowActive&&flowAllowed?
   '<section class="kt44-flow-link" aria-label="Abrir aplicación FlowPass"><div class="kt44-flow-brand"><span aria-hidden="true">◉</span><div><strong>FlowPass</strong><small>Turnos, citas y reservaciones</small></div></div><a href="'+esc(flowHref)+'">Abrir FlowPass <span aria-hidden="true">↗</span></a></section>':'';
  const flowAddon=!flowActive&&owner?
@@ -800,7 +925,7 @@ function render(){document.body.classList.toggle('kt-simple-v32',SIMPLE_MODE);do
  if(!state.token){document.getElementById('kt-mobile-cart-portal-v25')?.remove();document.body.classList.remove('kt-mobile-cart-open-v25');displayAuth();return;}const orderScroll=$('#app')?.dataset.page==='orders'&&state.page==='orders'?window.scrollY:null;const sidebarScroll=$('#kt-business-sidebar')?.scrollTop??0;const b=business();const selectedBrand=/^#[0-9a-fA-F]{6}$/.test(b.color||'')?b.color:'#177b62';document.documentElement.style.setProperty('--brand',selectedBrand);globalThis.KiosTapBrand?.apply(selectedBrand);document.body.dataset.role=state.role;
   if(!allowedPages().includes(state.page))state.page='services';const ns=nav();
   $('#app').innerHTML=`<div class="app kt-integrated-shell"><div class="backdrop ${state.mobile?'show':''}" data-op="hide-menu" aria-hidden="true"></div><aside id="kt-business-sidebar" class="sidebar ${state.mobile?'open':''}" aria-label="Menú de navegación de KiosTap" aria-hidden="${!state.mobile}" ${state.mobile?'':'inert'}>
-    <div class="logo"><img class="logo-mark" src="/kiostap-logo-official-64.png?v=2" alt="Logo oficial de KiosTap" width="42" height="42" style="object-fit:cover;border-radius:13px"><div><div class="logo-title">KiosTap</div><div class="logo-sub">Business Studio · ${SIMPLE_MODE?'V59':'Clásico'}</div></div><button type="button" class="kt-drawer-close" data-op="hide-menu" aria-label="Cerrar menú" title="Cerrar menú">×</button></div>
+    <div class="logo"><img class="logo-mark" src="/kiostap-logo-official-64.png?v=2" alt="Logo oficial de KiosTap" width="42" height="42" style="object-fit:cover;border-radius:13px"><div><div class="logo-title">KiosTap</div><div class="logo-sub">Business Studio · ${SIMPLE_MODE?'V60':'Clásico'}</div></div><button type="button" class="kt-drawer-close" data-op="hide-menu" aria-label="Cerrar menú" title="Cerrar menú">×</button></div>
     <div class="sb-cap">${can('platform')?'CONTROL GLOBAL':'ESTABLECIMIENTO'}</div>
     <button class="business-select" data-op="business-picker"><span class="biz-avatar">${esc(b.logo?'🏬':'🍽️')}</span><span style="min-width:0;flex:1"><strong>${esc(b.name)}</strong><small>${esc(can('platform')?'Todos tus establecimientos':'Espacio seguro')}</small></span>${state.businesses.length>1?'⌄':''}</button>
     <div class="sb-cap" style="margin-top:24px">Tu espacio</div><nav class="nav">${ns.map(([id,icon,name])=>`<button class="nav-item ${state.page===id?'active':''}" data-op="nav" data-page="${id}"><span class="ico">${icon}</span><span>${esc(name)}</span>${id==='cashier'&&state.orders.filter(x=>x.status==='pending').length?`<span class="nav-count">${state.orders.filter(x=>x.status==='pending').length}</span>`:''}</button>`).join('')}</nav>
@@ -864,9 +989,9 @@ function refreshCartUI(){
  bar.setAttribute('aria-label','Ver carrito: '+count+' artículos, '+mxn(totalCart()));
 }
 function ordersPage(){if(!can('owner','platform','waiter'))return pageHeader('PEDIDOS · CONSULTA','Tomar pedidos','Este empleado puede consultar órdenes; solo el dueño crea pedidos desde este módulo.')+'<div class="cloud-card-list">'+(state.orders.map(o=>orderCard(o,'read')).join('')||blank('◌','Sin pedidos','No hay pedidos para consultar.'))+'</div>';
- const b=business();return pageHeader('TOMA DE PEDIDOS','Nuevo pedido','Agrega con un toque o entra a Opciones para personalizar. El servidor verifica los precios.',`<button class="btn btn-light" data-op="guest">♢ Abrir menú QR</button>${state.role==='owner'?'<button class="btn btn-light" data-op="offline-review">Pedidos offline</button>':''}${SIMPLE_MODE?`<a class="btn btn-light" href="/mesas?business=${encodeURIComponent(state.bid)}">Mesas</a><a class="btn btn-light" href="/servicio?business=${encodeURIComponent(state.bid)}&view=active&from=simple">Comandas y servicio</a>`:''}`)+
+ const b=business();return pageHeader('TOMA DE PEDIDOS','Nuevo pedido','Agrega con un toque o entra a Opciones para personalizar. El servidor verifica los precios.',`<button class="btn btn-light" data-op="guest">♢ Abrir menú QR</button>${offlineCanTakeOrders()?'<button class="btn btn-light" data-op="offline-review">Pedidos offline</button>':''}${SIMPLE_MODE?`<a class="btn btn-light" href="/mesas?business=${encodeURIComponent(state.bid)}">Mesas</a><a class="btn btn-light" href="/servicio?business=${encodeURIComponent(state.bid)}&view=active&from=simple">Comandas y servicio</a>`:''}`)+
  `${pendingNotice()}`+
- `${state.offline?'<div class="cloud-alert">⚠️ Sin conexión. El borrador se conserva si el navegador permite almacenamiento; no se enviará ninguna orden.</div>':''}`+
+ `${state.offline?'<div class="cloud-alert">⚠️ Sin conexión. No se enviará ninguna orden.'+(state.offlineReady?'<button type="button" class="btn btn-light" data-op="offline-open">Continuar con pedidos locales</button>':'<span>Este dispositivo aún no tenía una copia local confirmada.</span>')+'</div>':''}`+
  `<div class="cloud-menu-grid quick-order" id="quick-order"><section class="quick-order-catalog"><div class="quick-order-heading"><strong>Productos</strong><span>Pulsa ＋ para agregar</span></div><div class="order-tools"><div class="search"><span class="search-icon">⌕</span><input id="product-search" type="search" placeholder="Buscar producto o categoría..." autocomplete="off" value="${esc(state.search)}"></div></div><div class="quick-category-row" id="order-category-row">${orderCategories().map(c=>`<button type="button" class="quick-category-chip ${state.orderCategory===c?'selected':''}" data-op="order-category" data-category="${esc(c)}" aria-pressed="${state.orderCategory===c}">${esc(c||'Todos')}</button>`).join('')}</div><div class="product-grid" id="quick-order-products">${orderProductsMarkup()}</div></section>
  <aside class="card cart quick-order-cart ${state.cartOpen?'is-open':''}" id="quick-order-cart" aria-label="Resumen del pedido"><div class="cart-title"><div><h3>🛒 Pedido actual</h3><p>Guardado automáticamente hasta confirmar.</p></div><button class="quick-cart-close" type="button" data-op="cart-close">Cerrar ✕</button></div><div class="cart-lines">${cartLinesHTML()}</div>
  <button class="btn btn-light" data-op="cart-reprice" ${state.pendingSubmission||state.offline?'disabled':''}>Actualizar precios del carrito</button><div class="cart-service"><div class="cart-label"><strong>Tipo de servicio</strong></div><div class="service-switch"><button class="${state.mode==='here'?'selected':''}" data-op="mode" data-mode="here" ${state.pendingSubmission?'disabled':''}>🍽️ Comer aquí</button><button class="${state.mode==='takeout'?'selected':''}" data-op="mode" data-mode="takeout" ${state.pendingSubmission?'disabled':''}>🥡 Para llevar</button></div><label class="customer-label" for="order-table">Mesa</label><select class="customer-input" id="order-table" ${state.mode!=='here'||state.pendingSubmission?'disabled':''}><option value="">Sin mesa</option>${state.tables.filter(t=>t.active).map(t=>`<option value="${esc(t.id)}" ${state.tableId===t.id?'selected':''}>${esc(t.name)}</option>`).join('')}</select><label class="customer-label">Referencia del pedido</label><input class="customer-input" id="order-customer" maxlength="70" ${state.pendingSubmission?'disabled':''} placeholder="Nombre o mesa (opcional)" value="${esc(state.customer)}"></div>
@@ -1653,6 +1778,7 @@ async function handler(node){const op=node.dataset.op,id=node.dataset.id;
  if(op==='offline-sync'){await syncOfflineOrder(id);return;}
  if(op==='offline-discard'){await discardOfflineOrder(id);return;}
  if(op==='offline-prepare'){
+ if(offlineAutoJob)await offlineAutoJob;
  const status=await prepareOfflineDevice();
  render();
  if(status.pendingActivation)notice('Catálogo y archivos guardados ('+status.products+' productos). Para activar la nueva versión de Safari: cierra KiosTap, vuelve a abrirla CON internet y comprueba que Inicio diga "Dispositivo preparado". No actives modo avión hasta verlo.',true);

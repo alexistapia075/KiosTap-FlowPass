@@ -162,7 +162,7 @@ def test_v57_mobile_dock_is_uniform_and_hidden_by_drawer():
     assert "dock?.classList.toggle('is-drawer-open',state.mobile)" in js
     assert 'if(dock)dock.inert=state.mobile' in js
     assert 'aria-label="Navegación rápida"' in js
-    assert '/premium_online.js?v=59-offline-verified' in html
+    assert '/premium_online.js?v=60-offline-auto' in html
 
 
 def test_v57_offline_recovery_actions_are_bound_before_boot():
@@ -183,8 +183,8 @@ def test_v57_offline_recovery_actions_are_bound_before_boot():
                   "$('#sync-shortcut')?.addEventListener('click',reviewOrReturn)"):
         assert token in js
         assert js.index(token) < js.index('async function boot()')
-    assert '/offline.js?v=59' in html
-    assert "kiostap-static-v059-reliable" in sw
+    assert '/offline.js?v=60' in html
+    assert "kiostap-static-v060-auto" in sw
     assert "'/sin-conexion'" in sw and "'/offline.js'" in sw
 
 
@@ -206,13 +206,13 @@ def test_v57_offline_setup_is_available_on_simple_home():
     js=(ROOT/'web'/'premium_online.js').read_text(encoding='utf-8')
     html=(ROOT/'web'/'premium_online.html').read_text(encoding='utf-8')
     sw=(ROOT/'web'/'sw.js').read_text(encoding='utf-8')
-    assert "const offlineSetup=owner&&enabled?" in js
+    assert "const offlineSetup=enabled&&offlineCanTakeOrders()?" in js
     assert 'offlineSetup+' in js
     assert 'data-op="offline-prepare"' in js
     assert "caches.open(OFFLINE_CACHE_V59)" in js
-    assert "kiostap-static-v059-reliable" in sw
+    assert "kiostap-static-v060-auto" in sw
     assert 'body.kt-simple-v32 .kt57-offline-prep{' in html
-    assert "SIMPLE_MODE?'V59':'Clásico'" in js
+    assert "SIMPLE_MODE?'V60':'Clásico'" in js
 
 
 def test_v58_insights_endpoint_and_dashboard_are_connected():
@@ -229,7 +229,7 @@ def test_v58_insights_endpoint_and_dashboard_are_connected():
     assert "function financeAdvancedDashboard()" in js
     assert "data-op=\"finance-range\"" in js
     assert 'id="kt58-analytics"' in html
-    assert '/premium_online.js?v=59-offline-verified' in html
+    assert '/premium_online.js?v=60-offline-auto' in html
 
 
 def test_v58_end_to_end_finance_insights():
@@ -262,15 +262,15 @@ def test_v59_offline_preparation_requires_proven_worker_and_cached_shell():
     assert "await cache.addAll(OFFLINE_ASSETS_V59" in js
     assert js.index("await cache.addAll(OFFLINE_ASSETS_V59") < js.index("localStorage.setItem('kt-offline-context-v53'")
     assert "if(id!==state.bid){try{sessionStorage.removeItem('kt-offline-context')" in js
-    assert "state.offlineReady?'✓ Dispositivo preparado para modo avión'" in js
+    assert "state.offlineReady?'✓ Pedidos disponibles sin internet'" in js
     assert "data-op=\"offline-open\"" in js
-    assert 'data-ui-revision="59"' in html
-    assert '/premium_online.js?v=59-offline-verified' in html
+    assert 'data-ui-revision="60"' in html
+    assert '/premium_online.js?v=60-offline-auto' in html
     assert 'function diagnoseOffline()' in offline and "const readContext=()=>" in offline
     assert "id=\"offline-status\"" in shell and "id=\"check-status\"" in shell
     assert "fromisoformat" not in sw
     assert "self.clients.claim()" in sw
-    assert "const CACHE='kiostap-static-v059-reliable'" in sw
+    assert "const CACHE='kiostap-static-v060-auto'" in sw
     assert "return await cache.match('/sin-conexion')||Response.error()" in sw
     assert "if(req.method!=='GET')return;" in sw
     assert "if(url.origin!==self.location.origin)return;" in sw
@@ -292,3 +292,49 @@ def test_v59_local_mode_does_not_cache_private_responses_or_delete_orders():
     assert "store.list(ctx)" in script
     assert "t.objectStore('outbox').index('scope').getAll(scope)" in storage
     assert "await registration.update()" in (ROOT/'web'/'premium_online.js').read_text(encoding='utf-8')
+
+
+def test_v60_automatically_prepares_on_login_reconnect_and_business_switch():
+    js=(ROOT/'web'/'premium_online.js').read_text(encoding='utf-8')
+    html=(ROOT/'web'/'premium_online.html').read_text(encoding='utf-8')
+    assert "function offlineCanTakeOrders(){" in js
+    assert "state.role==='owner'" in js and "state.role==='waiter'" in js
+    assert "state.role==='waiter'&&allowedPages().includes('orders')" in js
+    assert "async function ensureOfflineAutomatically(reason='session',force=false)" in js
+    assert "function scheduleOfflineAuto(reason='session')" in js
+    assert "scheduleOfflineAuto('login')" in js
+    assert "scheduleOfflineAuto('business-switch')" in js
+    assert "scheduleOfflineAuto('reconnected')" in js
+    assert "scheduleOfflineAuto('catalog-refresh')" in js
+    assert "await prepareOfflineDevice()" in js
+    assert "if(offlineAutoJob)return offlineAutoJob" not in js
+    assert "state.offlinePreparationError=errText(e)" in js
+    assert "state.offlineReady=await verifyOfflineReady().catch(()=>false)" in js
+    assert "offlineAutoLastScope!==offlineScopeStamp()" in js
+    assert "if(id!==state.bid){try{sessionStorage.removeItem('kt-offline-context')" in js
+    assert "localStorage.setItem('kt-offline-context-v53',JSON.stringify(ctx))" in js
+    assert "No se pudo completar la preparación:" in js
+    assert "data-op=\"offline-open\"" in js
+    assert "Modo offline: preparando automáticamente" in js
+    assert "/premium_online.js?v=60-offline-auto" in html
+
+
+def test_v60_survives_outage_without_repeating_uncertain_orders():
+    js=(ROOT/'web'/'premium_online.js').read_text(encoding='utf-8')
+    offline=(ROOT/'web'/'offline.js').read_text(encoding='utf-8')
+    sw=(ROOT/'web'/'sw.js').read_text(encoding='utf-8')
+    assert "function handoffToOfflineIfSafe(){" in js
+    assert "state.pendingSubmission||" in js
+    assert "if(method==='GET'&&state.offlineReady)" in js
+    assert "draftSave();" in js
+    assert "if(!state.draftPersisted)return false" in js
+    assert "window.location.assign('/sin-conexion')" in js
+    assert "offlineCanTakeOrders()?'<button" in js
+    assert "if(!draft.cart.length&&!draft.pendingSubmission&&!liveCart.pendingSubmission)" in offline
+    assert "await store.writeDraft(ctx,candidate,revision)" in offline
+    assert "No se duplicará ni se importará automáticamente" in offline
+    assert "controller.abort(),2500" in offline
+    assert "const CACHE='kiostap-static-v060-auto'" in sw
+    assert "{version:60,cache:CACHE}" in sw
+    assert "event.data?.version===60" in js
+    assert "/offline.js?v=60" in (ROOT/'web'/'offline.html').read_text(encoding='utf-8')
