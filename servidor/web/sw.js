@@ -2,7 +2,7 @@
  * Authenticated APIs, private customer records, orders and business screens
  * NEVER enter Cache Storage. Local data lives in scoped IndexedDB instead.
  */
-const CACHE='kiostap-static-v053-offline';
+const CACHE='kiostap-static-v057-offline-controls';
 const CORE=['/sin-conexion','/offline.js','/offline_store_v53.js','/manifest.webmanifest'];
 const OPTIONAL=['/kiostap-icon-192.png','/kiostap-icon-512.png','/kiostap-icon-maskable-512.png'];
 self.addEventListener('install',e=>e.waitUntil((async()=>{
