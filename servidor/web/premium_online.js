@@ -209,7 +209,7 @@ async function prepareOfflineDevice(){
  */
 const OFFLINE_AUTO_CHECK_MS=5*60*1000;
 const OFFLINE_AUTO_RETRY_MS=90*1000;
-let offlineAutoJob=null,offlineAutoNextRetry=0,offlineAutoLastCheck=0;
+let offlineAutoJob=null,offlineAutoNextRetry=0,offlineAutoLastCheck=0,offlineAutoLastScope='';
 function offlineScopeStamp(){return state.me?.user?.id+':'+state.bid}
 function offlineSnapshotMatches(snapshot){
  if(!snapshot?.catalog||!Array.isArray(snapshot.catalog.products)||!Array.isArray(snapshot.catalog.tables))return false;
@@ -227,10 +227,18 @@ function paintOfflineStatus(){
 }
 async function ensureOfflineAutomatically(reason='session',force=false){
  if(!offlineCanTakeOrders()||!navigator.onLine||!state.token||state.offline)return false;
- if(offlineAutoJob)return offlineAutoJob;
+ if(offlineAutoJob){
+  // A user might switch businesses while the previous job is in flight.
+  return offlineAutoJob.then(()=>{
+   if(offlineCanTakeOrders()&&navigator.onLine&&offlineScopeStamp()!==offlineAutoLastScope)
+    scheduleOfflineAuto('new-business');
+   return state.offlineReady;
+  });
+ }
+ const scope=offlineScopeStamp();
+ if(scope!==offlineAutoLastScope){offlineAutoLastScope=scope;offlineAutoLastCheck=0;offlineAutoNextRetry=0}
  const now=Date.now();
  if(!force&&(now<offlineAutoNextRetry||now-offlineAutoLastCheck<OFFLINE_AUTO_CHECK_MS))return state.offlineReady;
- const scope=offlineScopeStamp();
  offlineAutoLastCheck=now;
  offlineAutoJob=(async()=>{
   try{
@@ -268,6 +276,8 @@ async function ensureOfflineAutomatically(reason='session',force=false){
   }finally{
    if(scope===offlineScopeStamp()){state.offlinePreparing=false;paintOfflineStatus()}
    offlineAutoJob=null;
+   if(scope!==offlineScopeStamp()&&offlineCanTakeOrders()&&navigator.onLine)
+    scheduleOfflineAuto('account-change');
   }
  })();
  return offlineAutoJob;
@@ -502,6 +512,10 @@ function connectionIndicator(){
  }
  const peers=$('#online-peers');if(peers)peers.textContent=state.connected?state.onlineCount+' pantalla'+(state.onlineCount===1?'':'s')+' en línea':'Sin confirmación en vivo';
 }
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('controllerchange',()=>{
+ if(!state.token||!offlineCanTakeOrders())return;
+ verifyOfflineReady().then(ready=>{state.offlineReady=ready;paintOfflineStatus();if(!ready)scheduleOfflineAuto('worker-update')}).catch(()=>{});
+});
 window.addEventListener('online',()=>{state.offline=false;if(state.token&&state.modules?.orders?.enabled&&canWatchOrders()&&!state.socket)connect();
  if(state.token){loadModules().then(()=>refresh(true)).then(()=>scheduleOfflineAuto('reconnected')).catch(()=>scheduleOfflineAuto('reconnected'));}
 });
@@ -530,7 +544,8 @@ async function refresh(renderIt=false){if(!state.token||!state.bid||state.switch
     state.tables=nextTables;state.products=nextProducts;state.orders=nextOrders;state.shift=shift.shift;
     state.lastSync=new Date().toISOString();
     if(offlineCanTakeOrders()&&navigator.onLine&&
-       Date.now()-offlineAutoLastCheck>=OFFLINE_AUTO_CHECK_MS)scheduleOfflineAuto('catalog-refresh');
+       (offlineAutoLastScope!==offlineScopeStamp()||Date.now()-offlineAutoLastCheck>=OFFLINE_AUTO_CHECK_MS))
+      scheduleOfflineAuto('catalog-refresh');
     if(state.page==='staff'&&can('owner','platform')){try{state.staff=(await api('/businesses/'+bid+'/staff')).staff||[]}catch{state.staff=[]}}
     if(state.page==='audit'&&can('owner','platform')){try{state.audit=(await api('/businesses/'+bid+'/audit')).audit||[]}catch{state.audit=[]}}
     if(state.page==='platform'&&can('platform')){
@@ -1741,6 +1756,7 @@ async function handler(node){const op=node.dataset.op,id=node.dataset.id;
  if(op==='offline-sync'){await syncOfflineOrder(id);return;}
  if(op==='offline-discard'){await discardOfflineOrder(id);return;}
  if(op==='offline-prepare'){
+ if(offlineAutoJob)await offlineAutoJob;
  const status=await prepareOfflineDevice();
  render();
  if(status.pendingActivation)notice('Catálogo y archivos guardados ('+status.products+' productos). Para activar la nueva versión de Safari: cierra KiosTap, vuelve a abrirla CON internet y comprueba que Inicio diga "Dispositivo preparado". No actives modo avión hasta verlo.',true);
