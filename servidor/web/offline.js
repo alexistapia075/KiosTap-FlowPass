@@ -52,7 +52,7 @@ async function diagnoseOffline(){
   }catch(e){status.push('Almacenamiento local: ERROR '+(e?.message||'sin acceso'))}
  }else status.push('Pedidos locales: requieren autenticación y preparación previa');
  try{
-  const cache=await caches.open('kiostap-static-v059-reliable');
+  const cache=await caches.open('kiostap-static-v060-auto');
   const paths=['/sin-conexion','/offline.js','/offline_store_v53.js','/manifest.webmanifest'];
   const found=await Promise.all(paths.map(p=>cache.match(p)));
   status.push('Archivos offline: '+(found.every(Boolean)?'completos':'incompletos; prepara el dispositivo con internet'));
@@ -90,13 +90,17 @@ async function reviewOrReturn(event){
   // Safari may report online when Wi-Fi is connected without internet.
   // Never navigate to /cloud blindly: the service worker would display this
   // same offline fallback and appear to ignore the user's tap.
+  let timeout;
   try{
-   const response=await fetch('/api/health',{cache:'no-store'});
+   const controller=new AbortController();
+   timeout=setTimeout(()=>controller.abort(),2500);
+   const response=await fetch('/api/health',{cache:'no-store',signal:controller.signal});
    if(response.ok){
     window.location.assign('/cloud'+(ctx?.bid?'?business='+encodeURIComponent(ctx.bid):''));
     return;
    }
   }catch{}
+  finally{if(timeout)clearTimeout(timeout)}
  }
  if(!valid()){
   message(blockedReason());
@@ -250,11 +254,31 @@ async function boot(){
    local=await store.writeDraft(ctx,legacy&&Array.isArray(legacy.cart)?legacy:store.baseDraft(),0);
   }
   draft=local.draft;revision=local.revision;
-  const liveCart=JSON.parse(localStorage.getItem(ctx.draftKey)||'null');
+  // The online cart can have changed after the last snapshot. Reuse it only
+  // if the offline draft is empty and there is no uncertain submission.
+  // Never overwrite a local draft, previous pending order, or delivery receipt.
+  let liveCart=null;
+  try{liveCart=JSON.parse(localStorage.getItem(ctx.draftKey)||'null')}catch{}
   if(liveCart&&Array.isArray(liveCart.cart)){
    const signature=v=>JSON.stringify({cart:v.cart||[],mode:v.mode||'here',customer:v.customer||'',tableId:v.tableId||''});
-   if(liveCart.cart.length&&signature(liveCart)!==signature(draft))
-    return block('El carrito conectado cambió después de preparar el modo offline. No hemos sobrescrito esos productos. Entra a KiosTap con internet, revisa el borrador y vuelve a preparar este dispositivo.');
+   if(liveCart.cart.length&&signature(liveCart)!==signature(draft)){
+    if(!draft.cart.length&&!draft.pendingSubmission&&!liveCart.pendingSubmission){
+     const candidate={cart:liveCart.cart,mode:liveCart.mode==='takeout'?'takeout':'here',
+       customer:String(liveCart.customer||'').slice(0,70),tableId:String(liveCart.tableId||''),
+       orderKey:null,pendingSubmission:null};
+     try{
+      const migrated=await store.writeDraft(ctx,candidate,revision);
+      draft=migrated.draft;revision=migrated.revision;
+      message('Recuperamos el carrito que estabas preparando cuando se perdió la conexión. Revisa productos y precios antes de guardar.');
+     }catch(e){
+      message('Hay un carrito conectado pendiente, pero no se pudo importar. Los pedidos locales siguen intactos: '+(e?.message||'error'));
+     }
+    }else{
+     message(liveCart.pendingSubmission?
+      'Existe un envío conectado sin confirmar. No se duplicará ni se importará automáticamente; revisa al recuperar internet.':
+      'Hay un carrito diferente guardado en KiosTap. Se conserva separado para no sobrescribir el pedido local que estás preparando.');
+    }
+   }
   }
   $('#mode').onchange=()=>mutate(v=>{v.mode=$('#mode').value;if(v.mode==='takeout')v.tableId=''});
   $('#table').onchange=()=>mutate(v=>{v.tableId=$('#table').value});
