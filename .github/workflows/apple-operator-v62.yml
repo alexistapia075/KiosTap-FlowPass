@@ -1,0 +1,46 @@
+name: KiosTap V62 Apple Operator UI
+on:
+  pull_request:
+    paths:
+      - "servidor/web/premium_online.js"
+      - "servidor/web/premium_online.html"
+      - "servidor/web/kiostap_apple_operator_v62.css"
+      - "servidor/web/prismatic_ui_v24.js"
+      - "servidor/server.py"
+      - "servidor/tests/test_apple_operator_v62.py"
+      - ".github/workflows/apple-operator-v62.yml"
+  push:
+    branches: ["feature/apple-operator-home-v62"]
+    paths:
+      - "servidor/web/premium_online.js"
+      - "servidor/web/premium_online.html"
+      - "servidor/web/kiostap_apple_operator_v62.css"
+      - "servidor/web/prismatic_ui_v24.js"
+      - "servidor/server.py"
+      - "servidor/tests/test_apple_operator_v62.py"
+      - ".github/workflows/apple-operator-v62.yml"
+jobs:
+  operator-ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install Python test dependencies
+        run: |
+          cd servidor
+          python -m pip install -r requirements.txt -r requirements-test.txt
+      - name: Check syntax
+        run: |
+          python -m py_compile servidor/server.py servidor/tests/test_apple_operator_v62.py
+          node --check servidor/web/premium_online.js
+          node --check servidor/web/prismatic_ui_v24.js
+      - name: Run operator and ordering regression tests
+        run: |
+          cd servidor
+          python -m pytest tests/test_apple_operator_v62.py tests/test_customer_qr_v20.py tests/test_restaurant_operations.py -q
