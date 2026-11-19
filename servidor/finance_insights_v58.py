@@ -34,6 +34,7 @@ def attach(app, connection, require_business, business_tz):
         start_local=datetime.combine(prior_start,datetime.min.time(),tzinfo=business_tz)
         end_local=datetime.combine(end_day+timedelta(days=1),datetime.min.time(),tzinfo=business_tz)
         lower=start_local.astimezone(utc_timezone.utc).isoformat()
+        current_lower=datetime.combine(start_day,datetime.min.time(),tzinfo=business_tz).astimezone(utc_timezone.utc).isoformat()
         upper=end_local.astimezone(utc_timezone.utc).isoformat()
 
         def zero():
@@ -107,15 +108,14 @@ def attach(app, connection, require_business, business_tz):
             # Activity means LOGGED ACTIONS, never attributed sales or
             # commissions. Public QR orders have no staff actor.
             marks=','.join('?' for _ in ACTIVITY_ACTIONS)
-            for row in con.execute("""SELECT a.actor_id,a.action,u.display_name FROM audit a
+            for row in con.execute("""SELECT a.actor_id,a.action,a.created_at,u.display_name FROM audit a
                   LEFT JOIN users u ON u.id=a.actor_id
                   WHERE a.business_id=? AND a.actor_id IS NOT NULL
                     AND a.created_at>=? AND a.created_at<?
                     AND a.action IN ("""+marks+""")""",
                     (bid,lower,upper,*ACTIVITY_ACTIONS)):
-                target,_=bucket(row['created_at']) if 'created_at' in row.keys() else (None,None)
-                # We selected only activity within a fixed UTC window, but
-                # must still exclude previous-period actions from today's table.
+                target,_=bucket(row['created_at'])
+                # Only current-period actions are shown for staff.
                 if target is not cur:continue
                 actor=row['actor_id']
                 staff[actor][row['action']]+=1
@@ -132,11 +132,9 @@ def attach(app, connection, require_business, business_tz):
                   FROM inventory_order_costs c JOIN orders o
                     ON o.business_id=c.business_id AND o.id=c.order_id
                   WHERE c.business_id=? AND c.captured_at>=? AND c.captured_at<?""",
-                    (bid,start_day.isoformat()+'T00:00:00',upper)):
-                # captured_at is UTC; the local-date filter below is the final rule.
-                captured=None
-                # Use an indexed range only as a broad bound; no expense is
-                # generated and no inventory snapshot is modified.
+                    (bid,current_lower,upper)):
+                # Snapshot captures are historical, so current ingredient prices
+                # are not substituted and no inventory quantities are modified.
                 cost['orders_with_snapshot']+=1
                 if row['complete'] and row['estimated_cost_cents'] is not None:
                     cost['orders_with_complete_cost']+=1
