@@ -125,7 +125,19 @@ async function verifyOfflineReady(){
   if(!local?.draft)return false;
   const cache=await caches.open(OFFLINE_CACHE_V59);
   for(const path of OFFLINE_ASSETS_V59)if(!await cache.match(path))return false;
-  return !!(await navigator.serviceWorker.getRegistration('/'));
+  const controlled=navigator.serviceWorker.controller;
+  if(!controlled||typeof MessageChannel==='undefined')return false;
+  return await new Promise(resolve=>{
+   const channel=new MessageChannel();
+   const timer=setTimeout(()=>resolve(false),1800);
+   channel.port1.onmessage=event=>{
+    clearTimeout(timer);
+    resolve(event.data?.version===59&&event.data?.cache===OFFLINE_CACHE_V59);
+    channel.port1.close();
+   };
+   try{controlled.postMessage({type:'KIOS_TAP_OFFLINE_STATUS'},[channel.port2])}
+   catch{clearTimeout(timer);resolve(false)}
+  });
  }catch{return false}
 }
 async function prepareOfflineDevice(){
@@ -178,9 +190,9 @@ async function prepareOfflineDevice(){
  localStorage.setItem('kt-offline-context-v53',JSON.stringify(ctx));
  sessionStorage.setItem('kt-offline-context',JSON.stringify(ctx));
  state.offlineReady=await verifyOfflineReady();
- if(!state.offlineReady)
-  throw Error('Los archivos fueron guardados, pero este dispositivo no confirmó su disponibilidad offline. Cierra y vuelve a abrir KiosTap con internet.');
- return {products:catalog.products.length,tables:catalog.tables.length,validUntil:new Date(ctx.savedAt+86400000)};
+ return {products:catalog.products.length,tables:catalog.tables.length,
+         pendingActivation:!state.offlineReady,
+         validUntil:new Date(ctx.savedAt+86400000)};
 }
 async function showOfflineOutbox(){
  const ctx=offlineScope(),rows=await offlineStore().list(ctx);
@@ -1638,7 +1650,8 @@ async function handler(node){const op=node.dataset.op,id=node.dataset.id;
  if(op==='offline-prepare'){
  const status=await prepareOfflineDevice();
  render();
- notice('Modo offline LISTO en este dispositivo · '+status.products+' productos guardados. Se puede usar sin internet hasta '+status.validUntil.toLocaleString('es-MX')+'. Para probar, entra a Pedidos locales y activa modo avión.');
+ if(status.pendingActivation)notice('Catálogo y archivos guardados ('+status.products+' productos). Para activar la nueva versión de Safari: cierra KiosTap, vuelve a abrirla CON internet y comprueba que Inicio diga "Dispositivo preparado". No actives modo avión hasta verlo.',true);
+ else notice('Modo offline LISTO en esta instalación · '+status.products+' productos. Acceso válido hasta '+status.validUntil.toLocaleString('es-MX')+'. Abre Pedidos locales y prueba modo avión.');
  return;
 }
 if(op==='offline-open'){window.location.assign('/sin-conexion');return;}
