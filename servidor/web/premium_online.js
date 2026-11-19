@@ -1320,6 +1320,9 @@ function simpleAppearanceSettings(){
  '<div class="kt62-theme-options" role="group" aria-label="Tema de KiosTap">'+
  '<button type="button" data-op="set-theme" data-theme="light" aria-pressed="'+(!dark)+'">☀ Claro</button>'+
  '<button type="button" data-op="set-theme" data-theme="dark" aria-pressed="'+dark+'">☾ Oscuro</button></div>'+
+ '<p class="kt62-effect-label">Efectos de navegación</p><div class="kt62-theme-options" role="group" aria-label="Intensidad de los efectos visuales">'+
+ '<button type="button" data-op="set-effects" data-quality="light" aria-pressed="'+(document.documentElement.dataset.glassQuality!=='full')+'">Reducidos</button>'+
+ '<button type="button" data-op="set-effects" data-quality="full" aria-pressed="'+(document.documentElement.dataset.glassQuality==='full')+'">Altos</button></div>'+
  '<small>Interfaz V62 · Configuración de este dispositivo.</small></section>';
 }
 function settingsPage(){const b=business();const edit=can('owner','platform');return pageHeader('IDENTIDAD DEL NEGOCIO','Configuración y QR','El dueño personaliza su negocio. Caja puede consultar esta información.')+ (SIMPLE_MODE?simpleAppearanceSettings()+licenseSettingsSection():'')+
@@ -1897,7 +1900,8 @@ if(op==='offline-open'){window.location.assign('/sin-conexion');return;}
   line.quantity=next;line.subtotal=unit*next;state.orderKey=null;draftSave();refreshCartUI();return;
  }
  if(op==='remove-hero'){await removeBusinessHero();return}
- if(op==='set-theme'&&SIMPLE_MODE){const theme=node.dataset.theme;if(!['light','dark'].includes(theme))return;try{localStorage.setItem('kiostap-operator-theme',theme)}catch{}render();return}
+ if(op==='set-theme'&&SIMPLE_MODE){const theme=node.dataset.theme;if(!['light','dark'].includes(theme))return;try{localStorage.setItem('kiostap-operator-theme',theme)}catch{}if(state.modal==='operator-more')closeModal();render();return}
+  if(op==='set-effects'&&SIMPLE_MODE){const quality=node.dataset.quality;if(!['light','full'].includes(quality))return;document.documentElement.dataset.glassQuality=quality;try{localStorage.setItem('kt_prismatic_quality_operator_v62',quality)}catch{}render();return}
   if(op==='operator-more'&&SIMPLE_MODE){operatorMoreSheet();return}
   if(op==='logout'){if(state.modal==='operator-more')closeModal();await logout();return}
  if(op==='enable-alerts'){await activateAlerts();return}
@@ -1976,7 +1980,7 @@ if(op==='offline-open'){window.location.assign('/sin-conexion');return;}
 /* Local UI interactions must stay responsive even while a different request
    is pending. Server mutations and checkout remain serialized. */
 const instantOps=new Set([
- 'nav','operator-more','set-theme','show-menu','hide-menu','close-modal','dismiss','business-picker',
+ 'nav','operator-more','set-theme','set-effects','show-menu','hide-menu','close-modal','dismiss','business-picker',
  'order-category','simple-filter','cart-toggle','cart-close','expand','qty-up','qty-down',
  'auth-toggle','auth-password-toggle','auth-guest','guest','flowpass-open','open-orders','license-open',
  'staff-tab-active','staff-tab-archived','new-product','edit-product','menu-import-open','menu-import-template','menu-visual-add','menu-visual-mark-reviewed',
