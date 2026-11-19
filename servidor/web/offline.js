@@ -90,13 +90,17 @@ async function reviewOrReturn(event){
   // Safari may report online when Wi-Fi is connected without internet.
   // Never navigate to /cloud blindly: the service worker would display this
   // same offline fallback and appear to ignore the user's tap.
+  let timeout;
   try{
-   const response=await fetch('/api/health',{cache:'no-store'});
+   const controller=new AbortController();
+   timeout=setTimeout(()=>controller.abort(),2500);
+   const response=await fetch('/api/health',{cache:'no-store',signal:controller.signal});
    if(response.ok){
     window.location.assign('/cloud'+(ctx?.bid?'?business='+encodeURIComponent(ctx.bid):''));
     return;
    }
   }catch{}
+  finally{if(timeout)clearTimeout(timeout)}
  }
  if(!valid()){
   message(blockedReason());
