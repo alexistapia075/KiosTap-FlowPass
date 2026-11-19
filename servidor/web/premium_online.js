@@ -630,6 +630,14 @@ function nav(){
  return priority.filter(k=>granted.has(k)).map(k=>[k,symbols[k],names[k]]);
 }
 function readOperatorTheme(){try{return localStorage.getItem('kiostap-operator-theme')==='dark'?'dark':'light'}catch{return 'light'}}
+function readableOperatorAccent(hex){
+ // Preserve the business's accent but darken very light colors for white labels.
+ let rgb=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));
+ const lum=values=>values.map(v=>{const s=v/255;return s<=.04045?s/12.92:Math.pow((s+.055)/1.055,2.4)}).reduce((s,v,i)=>s+v*[.2126,.7152,.0722][i],0);
+ for(let i=0;i<18&&1.05/(lum(rgb)+.05)<4.5;i++)rgb=rgb.map(v=>Math.max(0,Math.floor(v*.9)));
+ return '#'+rgb.map(v=>v.toString(16).padStart(2,'0')).join('');
+}
+
 function simpleIcon(kind){
  const paths={
  services:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',
@@ -954,7 +962,7 @@ function render(){document.body.classList.toggle('kt-simple-v32',SIMPLE_MODE);if
  const simpleMoreOpen=SIMPLE_MODE&&state.page==='services'&&!!document.querySelector('.kt32-more[open]');
  const simpleLicenseOpen=SIMPLE_MODE&&state.page==='settings'&&!!document.querySelector('#kt-license-section[open]');
  const simpleSettingsOpen=SIMPLE_MODE&&!!document.querySelector('.kt33-settings[open]');
- if(!state.token){document.getElementById('kt-mobile-cart-portal-v25')?.remove();document.body.classList.remove('kt-mobile-cart-open-v25');displayAuth();return;}const orderScroll=$('#app')?.dataset.page==='orders'&&state.page==='orders'?window.scrollY:null;const sidebarScroll=$('#kt-business-sidebar')?.scrollTop??0;const b=business();const selectedBrand=/^#[0-9a-fA-F]{6}$/.test(b.color||'')?b.color:'#177b62';document.documentElement.style.setProperty('--brand',selectedBrand);globalThis.KiosTapBrand?.apply(selectedBrand);document.body.dataset.role=state.role;
+ if(!state.token){document.getElementById('kt-mobile-cart-portal-v25')?.remove();document.body.classList.remove('kt-mobile-cart-open-v25');displayAuth();return;}const orderScroll=$('#app')?.dataset.page==='orders'&&state.page==='orders'?window.scrollY:null;const sidebarScroll=$('#kt-business-sidebar')?.scrollTop??0;const b=business();const selectedBrand=/^#[0-9a-fA-F]{6}$/.test(b.color||'')?b.color:'#177b62';document.documentElement.style.setProperty('--brand',selectedBrand);if(SIMPLE_MODE){document.documentElement.style.setProperty('--kt62-operator-accent',readableOperatorAccent(selectedBrand));const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=readOperatorTheme()==='dark'?'#121316':'#f2f2f7';}globalThis.KiosTapBrand?.apply(selectedBrand);document.body.dataset.role=state.role;
   if(!allowedPages().includes(state.page))state.page='services';const ns=nav();const desktopSidebar=SIMPLE_MODE&&window.matchMedia('(min-width:1024px)').matches;
   $('#app').innerHTML=`<div class="app kt-integrated-shell"><div class="backdrop ${state.mobile?'show':''}" data-op="hide-menu" aria-hidden="true"></div><aside id="kt-business-sidebar" class="sidebar ${state.mobile?'open':''}" aria-label="Menú de navegación de KiosTap" aria-hidden="${!(state.mobile||desktopSidebar)}" ${state.mobile||desktopSidebar?'':'inert'}>
     <div class="logo"><img class="logo-mark" src="/kiostap-logo-official-64.png?v=2" alt="Logo oficial de KiosTap" width="42" height="42" style="object-fit:cover;border-radius:13px"><div><div class="logo-title">KiosTap</div><div class="logo-sub">${SIMPLE_MODE?'Operación':'Business Studio · Clásico'}</div></div><button type="button" class="kt-drawer-close" data-op="hide-menu" aria-label="Cerrar menú" title="Cerrar menú">×</button></div>
