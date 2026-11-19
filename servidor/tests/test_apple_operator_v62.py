@@ -115,6 +115,6 @@ def test_v63_cross_screen_parity_smoke():
              "MESA_PRODUCTION":"0", "MESA_ENABLE_DAILY_BACKUPS":"0"}
         env.pop("RENDER_SERVICE_ID",None)
         result=subprocess.run(
-            [sys.executable,"-m","pytest","-q","tests/test_apple_operator_v63.py"],
+            [sys.executable,"-m","pytest","-q","tests/test_apple_operator_v63.py","tests/test_ui_icons_v64.py"],
             cwd=ROOT,env=env,capture_output=True,text=True,timeout=95)
         assert result.returncode==0,result.stdout+"\n"+result.stderr
