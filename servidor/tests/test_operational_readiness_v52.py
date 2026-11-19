@@ -206,7 +206,7 @@ def test_v57_offline_setup_is_available_on_simple_home():
     js=(ROOT/'web'/'premium_online.js').read_text(encoding='utf-8')
     html=(ROOT/'web'/'premium_online.html').read_text(encoding='utf-8')
     sw=(ROOT/'web'/'sw.js').read_text(encoding='utf-8')
-    assert "const offlineSetup=owner&&enabled?" in js
+    assert "const offlineSetup=enabled&&offlineCanTakeOrders()?" in js
     assert 'offlineSetup+' in js
     assert 'data-op="offline-prepare"' in js
     assert "caches.open(OFFLINE_CACHE_V59)" in js
