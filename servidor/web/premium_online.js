@@ -16,7 +16,7 @@ const titles={services:'Mis servicios',dashboard:'Vista general',orders:'Tomar p
 const roles={platform:'Administrador general',owner:'Dueño del negocio',cashier:'Cajero · consulta y cobro',kitchen:'Personal de cocina',waiter:'Mesero'};
 const pages={platform:['services','platform','dashboard','orders','catalog','cashier','kitchen','history','products','staff','settings','audit'],owner:['services','dashboard','orders','catalog','cashier','kitchen','history','products','staff','settings','audit'],cashier:['services','catalog','cashier','history'],kitchen:['services','kitchen'],waiter:['services','orders','catalog','history']};
 const symbols={services:'◈',dashboard:'◫',orders:'✚',catalog:'☷',cashier:'▣',finance:'◫',kitchen:'♨',history:'▤',products:'⚙',staff:'♙',settings:'◈',audit:'≡',platform:'⌘'};
-const state={modules:null,token:null,me:null,businesses:[],bid:'',role:'',page:'dashboard',products:[],tables:[],tableId:'',orders:[],staff:[],audit:[],shift:null,platformBusinesses:[],backupStatus:null,financeSummary:null,financeSettings:null,financeTrends:null,financeTrendDays:7,financeDate:'',expanded:'',quantity:1,note:'',extraIds:new Set(),cart:[],mode:'here',customer:'',orderKey:null,pendingSubmission:null,lastSync:null,draftPersisted:true,editing:null,cashId:'',paidInput:'',modal:null,locked:false,connected:false,offline:!navigator.onLine,mobile:false,search:'',orderCategory:'',cartOpen:false,socket:null,poll:null,switching:false,registration:false,showArchivedStaff:false,showPassword:false,simpleFilter:null,tabHidden:false,onlineCount:0,alertsEnabled:false,audioContext:null,heartbeat:null,reconnectTimer:null,retries:0,refreshing:false,production:false};
+const state={modules:null,token:null,me:null,businesses:[],bid:'',role:'',page:'dashboard',products:[],tables:[],tableId:'',orders:[],staff:[],audit:[],shift:null,platformBusinesses:[],backupStatus:null,financeSummary:null,financeSettings:null,financeTrends:null,financeInsights:null,financeTrendDays:7,financeDate:'',expanded:'',quantity:1,note:'',extraIds:new Set(),cart:[],mode:'here',customer:'',orderKey:null,pendingSubmission:null,lastSync:null,draftPersisted:true,editing:null,cashId:'',paidInput:'',modal:null,locked:false,connected:false,offline:!navigator.onLine,mobile:false,search:'',orderCategory:'',cartOpen:false,socket:null,poll:null,switching:false,registration:false,showArchivedStaff:false,showPassword:false,simpleFilter:null,tabHidden:false,onlineCount:0,alertsEnabled:false,audioContext:null,heartbeat:null,reconnectTimer:null,retries:0,refreshing:false,production:false};
 const can=(...r)=>r.includes(state.role), business=()=>state.businesses.find(x=>x.id===state.bid)||state.businesses[0]||{name:'Mesa Lista',slug:'',color:'#177b62'};
 function notice(msg,bad=false){const root=$('#toast-zone');if(!root)return;const e=document.createElement('div');e.className='toast'+(bad?' error':'');e.textContent=msg;root.append(e);setTimeout(()=>e.remove(),4500)}
 function errText(e){return e?.message||'Error inesperado'}
@@ -376,7 +376,7 @@ async function navigate(page){
  // open menus remain protected by shouldProtectView().
  await refresh(false);
 }
-function clearBusinessData(){state.products=[];state.tables=[];state.tableId='';state.orders=[];state.staff=[];state.audit=[];state.shift=null;state.modules=null;state.financeSummary=null;state.financeSettings=null;state.financeTrends=null;state.financeTrendDays=7;state.financeDate='';state.cart=[];state.orderKey=null;state.pendingSubmission=null;state.customer='';state.mode='here';state.expanded='';state.cartOpen=false;state.orderCategory='';state.simpleFilter=null;}
+function clearBusinessData(){state.products=[];state.tables=[];state.tableId='';state.orders=[];state.staff=[];state.audit=[];state.shift=null;state.modules=null;state.financeSummary=null;state.financeSettings=null;state.financeTrends=null;state.financeInsights=null;state.financeTrendDays=7;state.financeDate='';state.cart=[];state.orderKey=null;state.pendingSubmission=null;state.customer='';state.mode='here';state.expanded='';state.cartOpen=false;state.orderCategory='';state.simpleFilter=null;}
 async function setBusiness(id){try{sessionStorage.removeItem('kt-offline-context');localStorage.removeItem('kt-offline-context-v53')}catch{};if(!state.businesses.some(b=>b.id===id))return;stopLive();clearBusinessData();state.bid=id;state.role=state.me?.user?.is_platform_admin?'platform':business().role;state.cart=[];draftLoad();state.page=state.role==='platform'?'platform':'services';state.simpleFilter=null;state.modules=null;render();await loadModules();if(state.modules?.orders?.enabled&&canWatchOrders())connect();await refresh(true);}
 function pageHeader(kicker,title,description,actions=''){return `<header class="page-head"><div><p class="eyebrow">${esc(kicker)}</p><h1 class="page-title">${esc(title)}</h1><p class="page-desc">${esc(description)}</p></div>${actions?`<div class="page-actions">${actions}</div>`:''}</header>`}
 function blank(icon,title,description){return `<div class="cloud-empty"><span class="emoji">${icon}</span><strong>${title}</strong><p>${description}</p></div>`}
@@ -700,7 +700,7 @@ function render(){document.body.classList.toggle('kt-simple-v32',SIMPLE_MODE);do
  if(!state.token){document.getElementById('kt-mobile-cart-portal-v25')?.remove();document.body.classList.remove('kt-mobile-cart-open-v25');displayAuth();return;}const orderScroll=$('#app')?.dataset.page==='orders'&&state.page==='orders'?window.scrollY:null;const sidebarScroll=$('#kt-business-sidebar')?.scrollTop??0;const b=business();const selectedBrand=/^#[0-9a-fA-F]{6}$/.test(b.color||'')?b.color:'#177b62';document.documentElement.style.setProperty('--brand',selectedBrand);globalThis.KiosTapBrand?.apply(selectedBrand);document.body.dataset.role=state.role;
   if(!allowedPages().includes(state.page))state.page='services';const ns=nav();
   $('#app').innerHTML=`<div class="app kt-integrated-shell"><div class="backdrop ${state.mobile?'show':''}" data-op="hide-menu" aria-hidden="true"></div><aside id="kt-business-sidebar" class="sidebar ${state.mobile?'open':''}" aria-label="Menú de navegación de KiosTap" aria-hidden="${!state.mobile}" ${state.mobile?'':'inert'}>
-    <div class="logo"><img class="logo-mark" src="/kiostap-logo-official-64.png?v=2" alt="Logo oficial de KiosTap" width="42" height="42" style="object-fit:cover;border-radius:13px"><div><div class="logo-title">KiosTap</div><div class="logo-sub">Business Studio · ${SIMPLE_MODE?'V57':'Clásico'}</div></div><button type="button" class="kt-drawer-close" data-op="hide-menu" aria-label="Cerrar menú" title="Cerrar menú">×</button></div>
+    <div class="logo"><img class="logo-mark" src="/kiostap-logo-official-64.png?v=2" alt="Logo oficial de KiosTap" width="42" height="42" style="object-fit:cover;border-radius:13px"><div><div class="logo-title">KiosTap</div><div class="logo-sub">Business Studio · ${SIMPLE_MODE?'V58':'Clásico'}</div></div><button type="button" class="kt-drawer-close" data-op="hide-menu" aria-label="Cerrar menú" title="Cerrar menú">×</button></div>
     <div class="sb-cap">${can('platform')?'CONTROL GLOBAL':'ESTABLECIMIENTO'}</div>
     <button class="business-select" data-op="business-picker"><span class="biz-avatar">${esc(b.logo?'🏬':'🍽️')}</span><span style="min-width:0;flex:1"><strong>${esc(b.name)}</strong><small>${esc(can('platform')?'Todos tus establecimientos':'Espacio seguro')}</small></span>${state.businesses.length>1?'⌄':''}</button>
     <div class="sb-cap" style="margin-top:24px">Tu espacio</div><nav class="nav">${ns.map(([id,icon,name])=>`<button class="nav-item ${state.page===id?'active':''}" data-op="nav" data-page="${id}"><span class="ico">${icon}</span><span>${esc(name)}</span>${id==='cashier'&&state.orders.filter(x=>x.status==='pending').length?`<span class="nav-count">${state.orders.filter(x=>x.status==='pending').length}</span>`:''}</button>`).join('')}</nav>
@@ -708,7 +708,7 @@ function render(){document.body.classList.toggle('kt-simple-v32',SIMPLE_MODE);do
     ${!SIMPLE_MODE&&state.modules?.orders?.enabled&&canWatchOrders()?`<a class="nav-item" href="/servicio?business=${encodeURIComponent(state.bid)}" style="margin:10px 8px;display:flex;text-decoration:none">Servicio y cobros ↗</a>`:''}
     ${!SIMPLE_MODE&&state.modules?.orders?.enabled&&can('owner','platform')?`<a class="nav-item" href="/inventario?business=${encodeURIComponent(state.bid)}" style="margin:10px 8px;display:flex;align-items:center;gap:9px;text-decoration:none"><span class="ico">▤</span><span>Inventario y costos ↗</span></a>`:''}
     ${SIMPLE_MODE&&allowedPages().includes('settings')?`<button type="button" class="nav-item kt44-settings-side" data-op="nav" data-page="settings"><span class="ico">⚙</span><span>Configuración</span></button>`:''}${SIMPLE_MODE&&state.modules?.flowpass?.enabled&&can("owner","cashier","platform")?`<div class="sb-cap kt41-flow-side-label">APLICACIÓN FLOWPASS</div><a class="nav-item kt41-flow-side-link" href="/flowpass-panel?business=${encodeURIComponent(state.bid)}"><span class="ico">◉</span><span>FlowPass · Abrir</span><span aria-hidden="true">↗</span></a>`:""}${!SIMPLE_MODE&&state.modules?.flowpass?.enabled&&can('owner','cashier','platform')?`<button class="nav-item" data-op="flowpass-open" style="margin:16px 8px 0;border:1px solid #b8e4c64d;border-radius:12px"><span class="ico">◉</span><span>FlowPass · Turnos</span><span style="font-size:9px;opacity:.7">↗</span></button>`:''}<a class="nav-item" href="https://flowpass-clinicas.onrender.com/" target="_blank" rel="noopener noreferrer" style="margin:10px 8px;display:flex;align-items:center;gap:9px;text-decoration:none"><span class="ico">✚</span><span>FlowPass Clínicas · Piloto ↗</span></a><button type="button" class="nav-item kt-v23-mobile-alerts" data-op="enable-alerts" ${state.alertsEnabled?'disabled':''}><span class="ico">♫</span><span>${state.alertsEnabled?'Avisos activos':'Activar avisos de pedidos'}</span></button><button type="button" class="nav-item kt-v23-mobile-logout" data-op="logout"><span class="ico">↪</span><span>Salir de mi cuenta</span></button><div class="sb-bottom"><div class="local-badge"><span class="dot"></span>Servidor conectado</div><p>La sesión y los permisos se verifican en el servidor, no en este navegador. Guarda tus contraseñas en un lugar seguro.</p></div>
-    </aside><div class="main"><header class="topbar"><div style="display:flex;align-items:center;gap:12px"><button class="icon-btn mobile-toggle" data-op="show-menu" aria-label="${state.mobile?'Cerrar menú':'Abrir menú'}" aria-expanded="${state.mobile}" aria-controls="kt-business-sidebar">☰</button><div><span class="crumb">KiosTap ${SIMPLE_MODE?'V57':'Clásico'} / ${esc(b.name)}</span><div class="topbar-title">${esc(SIMPLE_MODE&&state.page==='services'?'Inicio':titles[state.page])}</div></div></div>
+    </aside><div class="main"><header class="topbar"><div style="display:flex;align-items:center;gap:12px"><button class="icon-btn mobile-toggle" data-op="show-menu" aria-label="${state.mobile?'Cerrar menú':'Abrir menú'}" aria-expanded="${state.mobile}" aria-controls="kt-business-sidebar">☰</button><div><span class="crumb">KiosTap ${SIMPLE_MODE?'V58':'Clásico'} / ${esc(b.name)}</span><div class="topbar-title">${esc(SIMPLE_MODE&&state.page==='services'?'Inicio':titles[state.page])}</div></div></div>
     <div class="topbar-actions">${SIMPLE_MODE?`<div class="kt39-sound-slot" aria-label="Sonidos de la interfaz"></div><details class="kt33-settings"><summary aria-label="Ajustes, avisos y sesión" title="Ajustes rápidos">⚙</summary><div class="kt33-settings-panel"><strong>Ajustes rápidos</strong><span id="connection" class="cloud-status">● Conectando…</span><button type="button" class="kt33-setting-row" data-op="enable-alerts" ${state.alertsEnabled?'disabled':''}>${state.alertsEnabled?'✓ Avisos de pedidos activos':'♫ Activar avisos de pedidos'}</button><p class="kt39-sound-help">Activa o silencia los sonidos desde el botón de bocina del encabezado.</p><button type="button" class="kt33-setting-row kt33-logout" data-op="logout">Cerrar sesión</button></div></details>`:`<span id="connection" class="cloud-status">● Conectando…</span><span id="online-peers" class="cloud-peers" title="Sesiones conectadas a este establecimiento">—</span><button class="btn btn-light btn-small cloud-alert-toggle" data-op="enable-alerts" ${state.alertsEnabled?'disabled':''} title="Activar notificaciones sonoras en esta pantalla">${state.alertsEnabled?'♫ Avisos activos':'♫ Activar avisos'}</button><span class="premium-role" title="${esc(roles[state.role])}">${esc(state.me?.user?.display_name||'Usuario')} · ${esc(roles[state.role])}</span><button class="btn btn-light btn-small" data-op="logout">Salir</button>`}</div></header>
     <main class="container" id="page-content">${state.offline?'<div class="cloud-alert" role="alert">⚠️ Se perdió la conexión con el servidor. Puedes consultar los últimos datos visibles, pero los cambios no se enviarán. Conserva esta pestaña abierta.</div>':''}${location.protocol==='http:'&&!['localhost','127.0.0.1'].includes(location.hostname)?'<div class="cloud-alert" role="alert">⚠️ Modo LAN de pruebas sin cifrar: usa cuentas y datos ficticios. No introduzcas contraseñas reales. Para uso comercial necesitas HTTPS.</div>':''}${!state.draftPersisted?'<div class="cloud-alert" role="alert">⚠️ El navegador no pudo guardar el borrador en este dispositivo. No cierres esta pestaña con pedidos pendientes.</div>':''}${content()}</main></div></div>
     <nav class="mobile-bottom ${state.mobile?'is-drawer-open':''}" aria-label="Navegación rápida" aria-hidden="${state.mobile}" ${state.mobile?'inert':''} style="--kt-dock-items:${Math.max(1,Math.min(ns.length,5))}">${ns.slice(0,5).map(([id,icon,name])=>`<button type="button" data-op="nav" data-page="${id}" class="${state.page===id?'active':''}" aria-label="${esc(name)}" ${state.page===id?'aria-current="page"':''}><span class="ico" aria-hidden="true">${icon}</span><span class="kt-dock-label">${esc(name)}</span></button>`).join('')}</nav>`;
@@ -777,19 +777,20 @@ async function loadFinance(){
  if(!state.bid)return;
  const bid=encodeURIComponent(state.bid);
  const rawBid=state.bid,date=state.financeDate,days=state.financeTrendDays;
- const [summary,settings,trends]=await Promise.all([
+ const [summary,settings,trends,insights]=await Promise.all([
   api('/businesses/'+bid+'/finance/summary'+(date?'?day='+encodeURIComponent(date):'')),
   api('/businesses/'+bid+'/finance/settings'),
-  api('/businesses/'+bid+'/finance/trends?days='+days+(date?'&until='+encodeURIComponent(date):''))
+  api('/businesses/'+bid+'/finance/trends?days='+days+(date?'&until='+encodeURIComponent(date):'')),
+  api('/businesses/'+bid+'/finance/insights?days='+days+(date?'&until='+encodeURIComponent(date):''))
  ]);
  if(state.bid!==rawBid||state.financeDate!==date||state.financeTrendDays!==days)return;
- state.financeSummary=summary;state.financeSettings=settings;state.financeTrends=trends;
+ state.financeSummary=summary;state.financeSettings=settings;state.financeTrends=trends;state.financeInsights=insights;
 }
 
 /* V56: the analytics below only display audited business-scoped ledger values. */
 function financeTrendChart(report){
  const trend=state.financeTrends;
- const toggles=[7,30].map(days=>'<button type="button" class="kt56-range'+(state.financeTrendDays===days?' is-active':'')+'" data-op="finance-range" data-days="'+days+'" aria-pressed="'+(state.financeTrendDays===days)+'">'+days+' días</button>').join('');
+ const toggles=[7,30,90].map(days=>'<button type="button" class="kt56-range'+(state.financeTrendDays===days?' is-active':'')+'" data-op="finance-range" data-days="'+days+'" aria-pressed="'+(state.financeTrendDays===days)+'">'+days+' días</button>').join('');
  const head='<div class="kt56-chart-head"><div><h2>Ventas y gastos</h2><p class="cloud-head-note">Evolución hasta '+esc(report.date)+' · MXN</p></div><div class="kt56-range-group" role="group" aria-label="Periodo de las gráficas">'+toggles+'</div></div>';
  if(!trend?.series?.length)return '<section class="card cloud-pane kt56-chart-panel">'+head+'<p class="kt56-empty">Actualiza Finanzas para cargar las gráficas.</p></section>';
  const rows=trend.series,hasData=rows.some(p=>p.gross_cents||p.refunded_cents||p.expenses_cents);
@@ -815,6 +816,88 @@ function financePaymentChart(summary){
  const total=rows.reduce((n,m)=>n+m.gross_cents,0);
  const bars=rows.map(m=>'<div class="kt56-method"><div class="kt56-method-label"><strong>'+esc(labels[m.method]||m.method)+'</strong><span>'+mxn(m.gross_cents)+' · '+(total?(m.gross_cents/total*100).toFixed(0):0)+'%</span></div><div class="kt56-method-track"><div class="kt56-method-fill kt56-method-'+esc(m.method)+'" style="width:'+(total?(m.gross_cents/total*100).toFixed(2):0)+'%"></div></div></div>').join('');
  return '<section class="card cloud-pane kt56-method-panel"><h2>Formas de pago</h2><p class="cloud-head-note">Cobros brutos del '+esc(summary.date)+'</p>'+(total?bars:'<div class="kt56-empty">Sin cobros registrados en la fecha seleccionada.</div>')+'</section>';
+}
+
+/* V58: owner-only analytical views. Monetary figures originate in the server
+ * ledgers; partial-payment events are NOT treated as whole-order tickets. */
+function financeAdvancedDashboard(){
+ const ins=state.financeInsights;
+ if(!ins)return '<section class="card cloud-pane kt58-loading"><p>El análisis avanzado estará disponible al actualizar Finanzas.</p></section>';
+ const cur=ins.current||{},prev=ins.previous||{},changes=ins.changes_pct||{},cost=ins.cost_coverage||{};
+ const money=(x)=>mxn(Number(x)||0),number=x=>String(Number(x)||0);
+ const metrics=[
+  ['Ventas netas','net_sales_cents',true],
+  ['Cobros realizados','collection_count',false],
+  ['Gastos registrados','expenses_cents',true],
+  ['Flujo tras gastos','cashflow_after_expenses_cents',true]
+ ];
+ const kpis=metrics.map(([label,field,currency])=>{
+  const current=currency?money(cur[field]):number(cur[field]);
+  const previous=currency?money(prev[field]):number(prev[field]);
+  const change=changes[field];
+  const delta=change===null||change===undefined?'Sin referencia anterior':(change>0?'+':'')+Number(change).toFixed(1)+'% frente al anterior';
+  return '<div class="kt58-compare-card"><span>'+esc(label)+'</span><strong>'+esc(current)+'</strong><small>'+esc(delta)+'</small><em>Anterior: '+esc(previous)+'</em></div>';
+ }).join('');
+ const hours=ins.hourly||[],maxHour=Math.max(1,...hours.map(x=>Number(x.gross_cents)||0));
+ const peak=hours.filter(x=>x.gross_cents>0).sort((a,b)=>b.gross_cents-a.gross_cents)[0];
+ const hourly=hours.map(x=>{
+   const amount=Number(x.gross_cents)||0,high=Math.max(0,Math.round(amount/maxHour*100));
+   const hour=String(x.hour).padStart(2,'0');
+   return '<div class="kt58-hour-item" title="'+esc(hour+':00 · '+money(amount)+' · '+x.collection_count+' cobros')+'"><div class="kt58-hour-track"><span style="height:'+(amount?Math.max(5,high):0)+'%"></span></div><small>'+(x.hour%3===0?hour:'')+'</small></div>';
+ }).join('');
+ const labels=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
+ const weekdays=ins.weekdays||[],maxWeek=Math.max(1,...weekdays.map(x=>Number(x.average_per_day_cents)||0));
+ const week=weekdays.map(x=>{
+   const avg=Number(x.average_per_day_cents)||0,pct=Math.max(0,Math.min(100,avg/maxWeek*100));
+   return '<div class="kt58-week-row"><span>'+esc(labels[x.weekday]||'—')+'</span><div class="kt58-week-track"><i style="width:'+pct.toFixed(2)+'%"></i></div><strong>'+esc(money(avg))+'</strong></div>';
+ }).join('');
+ const staff=(ins.staff_activity||[]).map(x=>{
+  const collectionActions=(Number(x.restaurant_payment)||0)+(Number(x.manual_sale)||0);
+  return '<tr><td>'+esc(x.display_name)+'</td><td>'+number(x.order_created)+'</td><td>'+number(collectionActions)+'</td><td>'+number(x.kitchen_stage)+'</td><td><strong>'+number(x.total_actions)+'</strong></td></tr>';
+ }).join('');
+ const coverage=Number(cost.orders_with_snapshot)||0;
+ const known=Number(cost.orders_with_complete_cost)||0;
+ const pct=coverage?Math.round(known/coverage*100):0;
+ const unavailable='<p class="kt58-no-cost">Todavía no hay pedidos con costos históricos completos. Configura ingredientes, costos y recetas para empezar a medirlos.</p>';
+ const costBlock='<div class="kt58-cost-stats"><div><span>Pedidos con costo registrado</span><strong>'+number(coverage)+'</strong></div><div><span>Costos completos</span><strong>'+number(known)+' / '+number(coverage)+'</strong></div><div><span>Cobertura</span><strong>'+pct+'%</strong></div></div>'+
+  '<div class="kt58-coverage-track" role="progressbar" aria-label="Cobertura de costos" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'"><span style="width:'+pct+'%"></span></div>'+
+  (Number(cost.eligible_orders)?'<div class="kt58-contribution"><span>Contribución estimada de '+number(cost.eligible_orders)+' pedidos con costo completo y sin devoluciones</span><strong>'+money(cost.estimated_contribution_cents)+'</strong><small>Costo de ingredientes de esos pedidos: '+money(cost.known_ingredient_cost_cents)+'</small></div>':unavailable)+
+  '<p class="cloud-head-note">Es una estimación parcial basada en costos históricos de ingredientes, no utilidad neta. No incluye todos los gastos, impuestos ni pedidos sin receta completa.</p>';
+ const activityTable=staff?'<div class="table-wrap"><table class="cloud-table"><thead><tr><th>Usuario</th><th>Pedidos creados</th><th>Acciones de cobro</th><th>Cocina</th><th>Acciones totales</th></tr></thead><tbody>'+staff+'</tbody></table></div>':'<p class="kt58-empty">No hay actividad de empleados registrada en este periodo.</p>';
+ const gross=Number(cur.gross_cents)||0,collections=Number(cur.collection_count)||0;
+ const avg=collections?money(Math.round(gross/collections)):'—';
+ return '<section class="kt58-dashboard" aria-label="Centro de análisis empresarial">'+
+  '<div class="kt58-dashboard-head"><div><span class="kt58-eyebrow">INTELIGENCIA DEL NEGOCIO</span><h2>Panorama de '+ins.days+' días</h2><p>Comparación con el periodo anterior ('+esc(ins.previous_from)+' al '+esc(ins.previous_until)+').</p></div>'+
+  '<button type="button" class="kt58-export" data-op="finance-export">↧ Exportar CSV</button></div>'+
+  '<div class="kt58-compare-grid">'+kpis+'</div>'+
+  '<div class="kt58-data-note">Cobro promedio por operación: <strong>'+esc(avg)+'</strong> · '+number(collections)+' movimientos registrados. Un pedido con varios abonos puede aparecer como varios cobros.</div>'+
+  '<div class="kt58-operations-grid">'+
+  '<section class="card cloud-pane kt58-op-card"><h3>Horas con más cobros</h3><p>Ventas brutas por hora local del negocio.</p>'+
+  '<div class="kt58-hour-chart" role="img" aria-label="Gráfico de los cobros en las 24 horas del día">'+hourly+'</div>'+
+  '<div class="kt58-highlight">'+(peak?'Hora de mayor cobro: <strong>'+String(peak.hour).padStart(2,'0')+':00 · '+esc(money(peak.gross_cents))+'</strong>':'Aún no hay cobros registrados en este periodo.')+'</div></section>'+
+  '<section class="card cloud-pane kt58-op-card"><h3>Días más fuertes</h3><p>Promedio diario de cobros brutos por día de la semana.</p>'+
+  '<div class="kt58-week-list">'+week+'</div></section></div>'+
+  '<div class="kt58-operations-grid">'+
+  '<section class="card cloud-pane kt58-op-card"><h3>Actividad del equipo</h3><p>Acciones registradas por persona. No significa ventas o comisiones generadas.</p>'+activityTable+'</section>'+
+  '<section class="card cloud-pane kt58-op-card"><h3>Costos y contribución</h3><p>Cobertura real de los costos históricos de recetas.</p>'+costBlock+'</section></div>'+
+  '<p class="kt58-disclaimer">Los importes de cobros dependen de lo que el negocio haya registrado. Las acciones del equipo no se usan para atribuir dinero a empleados. Los datos históricos de ingredientes no se recalculan a precios actuales.</p></section>';
+}
+function downloadFinanceCsv(){
+ const trend=state.financeTrends;
+ if(!trend?.series?.length)throw Error('Actualiza Finanzas para exportar el reporte');
+ const columns=['date','gross_cents','refunded_cents','net_sales_cents','expenses_cents','cashflow_after_expenses_cents'];
+ const names=['Fecha','Ventas brutas (MXN)','Devoluciones (MXN)','Ventas netas (MXN)','Gastos (MXN)','Flujo tras gastos (MXN)'];
+ const quote=value=>'"'+String(value??'').replace(/"/g,'""')+'"';
+ const lines=[names.map(quote).join(',')];
+ for(const row of trend.series){
+  lines.push(columns.map((key,i)=>quote(i===0?row[key]:(Number(row[key])||0)/100)).join(','));
+ }
+ const blob=new Blob(['\uFEFF'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
+ const objectUrl=URL.createObjectURL(blob);
+ const link=document.createElement('a');
+ link.href=objectUrl;link.download='KiosTap_Finanzas_'+trend.from+'_'+trend.until+'.csv';
+ document.body.appendChild(link);link.click();link.remove();
+ setTimeout(()=>URL.revokeObjectURL(objectUrl),1000);
 }
 function financePage(){
  const r=state.financeSummary;
@@ -842,6 +925,7 @@ function financePage(){
  tile('Gastos anotados',r.expenses_cents)+tile('Flujo tras gastos',r.cashflow_after_expenses_cents,'No equivale a utilidad')+
  tile('Ventas rápidas',r.manual_sales_cents,'Sin desglose de productos')+tile('Propinas netas',r.net_tips_cents,'Separadas de los ingresos por ventas')+'</div>'+
  '<div class="kt56-analytics-grid">'+financeTrendChart(r)+financePaymentChart(r)+'</div>'+
+ financeAdvancedDashboard()+
  '<div class="two-cols cloud-cash-panel"><section class="card cloud-pane"><h2>Movimiento rápido</h2><p class="cloud-head-note">Registra importes sin agregar todos los productos al catálogo. Debe existir un turno abierto.</p>'+
  '<form id="kt-finance-entry" class="cloud-form"><label>Operación<select name="kind" class="field"><option value="sale">Venta rápida</option><option value="expense">Gasto rápido</option></select></label>'+
  '<label>Importe en MXN<input required name="amount" type="number" min=".01" step=".01" class="field" placeholder="250.00"></label>'+
@@ -1440,8 +1524,9 @@ document.addEventListener('keydown',event=>{
  }
 });
 async function handler(node){const op=node.dataset.op,id=node.dataset.id;
+ if(op==='finance-export'){downloadFinanceCsv();return;}
  if(op==='finance-refresh'){await loadFinance();render();return;}
- if(op==='finance-range'){const days=Number(node.dataset.days);if(![7,30].includes(days)||days===state.financeTrendDays)return;state.financeTrendDays=days;await loadFinance();render();return;}
+ if(op==='finance-range'){const days=Number(node.dataset.days);if(![7,30,90].includes(days)||days===state.financeTrendDays)return;state.financeTrendDays=days;await loadFinance();render();return;}
  if(op==='finance-verify'){
    const key='kt-finance-pending-'+state.bid;
    let pending;try{pending=JSON.parse(sessionStorage.getItem(key)||'null')}catch{}
