@@ -477,3 +477,11 @@ body.kt-simple-v32 .kt62-more-sheet header button:focus-visible{
   border-radius:22px!important;max-height:80dvh!important;
  }
 }
+
+body.kt-simple-v32 .kt62-appearance .kt62-effect-label{
+  margin:18px 0 8px;color:var(--kt62-ink);
+  font-size:.92rem;font-weight:670;
+}
+body.kt-simple-v32 #app>.mobile-bottom button[aria-haspopup="dialog"].active{
+  background:var(--kt62-soft)!important;color:var(--kt62-green)!important;
+}
