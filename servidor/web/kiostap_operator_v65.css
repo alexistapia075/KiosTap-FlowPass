@@ -19,7 +19,7 @@ body.kt-simple-v32[data-kt-theme="dark"]{
  --kt62-ink:#f4f6f8;
  --kt62-muted:#b0b9c2;
  --kt62-border:#42474f;
- --kt62-green:#166f53;
+ --kt62-green:var(--kt62-operator-accent,#166f53);
  --kt62-soft:#293b34;
  --kt62-active:#284f40;
  --kt62-orange:#ffb879;
@@ -31,7 +31,7 @@ body.kt-simple-v32[data-kt-theme="dark"]{
  --kt65-text:#f4f6f8;
  --kt65-secondary:#b0b9c2;
  --kt65-border:#42474f;
- --kt65-primary:#166f53;
+ --kt65-primary:var(--kt62-operator-accent,#166f53);
  --kt65-hover:#293b34;
  --kt65-disabled:#444a52;
  --kt63-bg:var(--kt65-bg);
