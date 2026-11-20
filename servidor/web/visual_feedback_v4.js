@@ -102,6 +102,7 @@ function soundToolbar(){
    ||document.querySelector('.shell > .header');
  }
  if(surface==='customer-order')return document.querySelector('.kt51-top-actions')||document.querySelector('.kt-guest-top');
+  if(surface==='queue-display')return document.querySelector('.kt65-board-sound-slot');
  return null;
 }
 function moveSoundControl(){
