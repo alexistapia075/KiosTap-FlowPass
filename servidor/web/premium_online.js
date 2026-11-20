@@ -578,9 +578,14 @@ async function refresh(renderIt=false){if(!state.token||!state.bid||state.switch
     if(!shouldProtectView()&&(renderIt||changed||state.page==='staff'||state.page==='audit'))render();else connectionIndicator();
   }catch(e){if(!state.offline)notice(errText(e),true);connectionIndicator()}finally{state.refreshing=false}
 }
-async function navigate(page){
+const pageTrail=[];
+async function navigate(page,{fromBack=false}={}){
  if(!allowedPages().includes(page)){notice('Este módulo no está contratado o tu perfil no tiene permiso.',true);return;}
  const bid=state.bid;
+ if(SIMPLE_MODE&&!fromBack&&page!==state.page&&allowedPages().includes(state.page)){
+  if(page==='services')pageTrail.length=0;
+  else{pageTrail.push(state.page);if(pageTrail.length>15)pageTrail.shift();}
+ }
  state.page=page;state.search='';state.orderCategory='';state.cartOpen=false;state.mobile=false;
  // Safari must paint the requested page on the FIRST tap, even if a fetch
  // is still in flight. Do not block the UI on the roundtrip to Render.
@@ -596,13 +601,26 @@ async function navigate(page){
  // open menus remain protected by shouldProtectView().
  await refresh(false);
 }
-function clearBusinessData(){state.products=[];state.tables=[];state.tableId='';state.orders=[];state.staff=[];state.audit=[];state.shift=null;state.modules=null;state.financeSummary=null;state.financeSettings=null;state.offlineReady=false;state.offlinePreparing=false;state.offlinePreparationError='';state.financeTrends=null;state.financeInsights=null;state.financeTrendDays=7;state.financeDate='';state.cart=[];state.orderKey=null;state.pendingSubmission=null;state.customer='';state.mode='here';state.expanded='';state.cartOpen=false;state.orderCategory='';state.simpleFilter=null;}
+function clearBusinessData(){pageTrail.length=0;state.products=[];state.tables=[];state.tableId='';state.orders=[];state.staff=[];state.audit=[];state.shift=null;state.modules=null;state.financeSummary=null;state.financeSettings=null;state.offlineReady=false;state.offlinePreparing=false;state.offlinePreparationError='';state.financeTrends=null;state.financeInsights=null;state.financeTrendDays=7;state.financeDate='';state.cart=[];state.orderKey=null;state.pendingSubmission=null;state.customer='';state.mode='here';state.expanded='';state.cartOpen=false;state.orderCategory='';state.simpleFilter=null;}
 async function setBusiness(id){
  if(!state.businesses.some(b=>b.id===id))return;
  // Re-selecting the SAME establishment must not erase its local offline grant.
  // Changing establishments invalidates the local grant to prevent cross-tenant use.
  if(id!==state.bid){try{sessionStorage.removeItem('kt-offline-context');localStorage.removeItem('kt-offline-context-v53')}catch{}}
  stopLive();clearBusinessData();state.bid=id;state.role=state.me?.user?.is_platform_admin?'platform':business().role;state.cart=[];draftLoad();state.page=state.role==='platform'?'platform':'services';state.simpleFilter=null;state.modules=null;render();await loadModules();if(state.modules?.orders?.enabled&&canWatchOrders())connect();await refresh(true);state.offlineReady=await verifyOfflineReady();if(state.page==='services')render();scheduleOfflineAuto('business-switch');}
+async function operatorBack(){
+ if(!SIMPLE_MODE||state.page==='services')return;
+ let dest;
+ while(pageTrail.length&&!dest){
+  const prior=pageTrail.pop();
+  if(prior!==state.page&&allowedPages().includes(prior))dest=prior;
+ }
+ await navigate(dest||'services',{fromBack:true});
+}
+function operatorHeaderNav(){
+ if(!SIMPLE_MODE||state.page==='services')return '';
+ return '<button type="button" class="kt65-back-btn" data-op="operator-back" aria-label="Volver a la pantalla anterior" title="Volver">'+uiIcon('arrow-left',21)+'<span>Volver</span></button>';
+}
 function pageHeader(kicker,title,description,actions=''){return `<header class="page-head"><div><p class="eyebrow">${esc(kicker)}</p><h1 class="page-title">${esc(title)}</h1><p class="page-desc">${esc(description)}</p></div>${actions?`<div class="page-actions">${actions}</div>`:''}</header>`}
 function blank(icon,title,description){const map={'shopping-cart':'shopping-cart','🔒':'lock-keyhole','🍽️':'utensils','🧾':'receipt','🍳':'chef-hat','🍲':'chef-hat','🥡':'package','🏬':'store','✓':'circle-check','◌':'clipboard-list','lock-keyhole':'lock-keyhole','utensils':'utensils','receipt':'receipt','chef-hat':'chef-hat','package':'package','store':'store'};return `<div class="cloud-empty"><span class="emoji">${uiIcon(map[icon]||'clipboard-list',28)}</span><strong>${title}</strong><p>${description}</p></div>`}
 async function loadModules(){const bid=state.bid;if(!bid)return;const modules=await api('/businesses/'+encodeURIComponent(bid)+'/modules');if(state.bid===bid)state.modules=modules;}
@@ -970,7 +988,7 @@ function render(){document.body.classList.toggle('kt-simple-v32',SIMPLE_MODE);if
     ${!SIMPLE_MODE&&state.modules?.orders?.enabled&&canWatchOrders()?`<a class="nav-item" href="/servicio?business=${encodeURIComponent(state.bid)}" style="margin:10px 8px;display:flex;text-decoration:none">Servicio y cobros ↗</a>`:''}
     ${!SIMPLE_MODE&&state.modules?.orders?.enabled&&can('owner','platform')?`<a class="nav-item" href="/inventario?business=${encodeURIComponent(state.bid)}" style="margin:10px 8px;display:flex;align-items:center;gap:9px;text-decoration:none"><span class="ico">▤</span><span>Inventario y costos ↗</span></a>`:''}
     ${SIMPLE_MODE&&allowedPages().includes('settings')?`<button type="button" class="nav-item kt44-settings-side" data-op="nav" data-page="settings"><span class="ico">${uiIcon("settings")}</span><span>Configuración</span></button>`:''}${!SIMPLE_MODE&&state.modules?.flowpass?.enabled&&can('owner','cashier','platform')?`<button class="nav-item" data-op="flowpass-open" style="margin:16px 8px 0;border:1px solid #b8e4c64d;border-radius:12px"><span class="ico">${uiIcon("calendar-days")}</span><span>FlowPass · Turnos</span><span style="font-size:9px;opacity:.7">↗</span></button>`:''}<a class="nav-item kt62-clinic-side" href="https://flowpass-clinicas.onrender.com/" target="_blank" rel="noopener noreferrer" style="margin:10px 8px;display:flex;align-items:center;gap:9px;text-decoration:none"><span class="ico">${uiIcon("plus")}</span><span>FlowPass Clínicas · Piloto ↗</span></a><button type="button" class="nav-item kt-v23-mobile-alerts" data-op="enable-alerts" ${state.alertsEnabled?'disabled':''}><span class="ico">${uiIcon("bell-ring")}</span><span>${state.alertsEnabled?'Avisos activos':'Activar avisos de pedidos'}</span></button><button type="button" class="nav-item kt-v23-mobile-logout" data-op="logout"><span class="ico">${uiIcon("log-out")}</span><span>Salir de mi cuenta</span></button><div class="sb-bottom"><div class="local-badge ${state.offline?'offline':''}"><span class="dot"></span>${state.offline?'Sin conexión':state.connected?'Conectado':'Actualizando…'}</div><p>La sesión y los permisos se verifican en el servidor, no en este navegador. Guarda tus contraseñas en un lugar seguro.</p></div>
-    </aside><div class="main"><header class="topbar"><div style="display:flex;align-items:center;gap:12px"><button class="icon-btn mobile-toggle" data-op="show-menu" aria-label="${state.mobile?'Cerrar menú':'Abrir menú'}" aria-expanded="${state.mobile}" aria-controls="kt-business-sidebar">${uiIcon("menu")}</button><div><span class="crumb">${SIMPLE_MODE?esc(b.name):'KiosTap Clásico / '+esc(b.name)}</span><div class="topbar-title">${esc(SIMPLE_MODE&&state.page==='services'?'Inicio':titles[state.page])}</div></div></div>
+    </aside><div class="main"><header class="topbar"><div style="display:flex;align-items:center;gap:12px">${SIMPLE_MODE?operatorHeaderNav():''}<button class="icon-btn mobile-toggle" data-op="show-menu" aria-label="${state.mobile?'Cerrar menú':'Abrir menú'}" aria-expanded="${state.mobile}" aria-controls="kt-business-sidebar">${uiIcon("menu")}</button><div><span class="crumb">${SIMPLE_MODE?esc(b.name):'KiosTap Clásico / '+esc(b.name)}</span><div class="topbar-title">${esc(SIMPLE_MODE&&state.page==='services'?'Inicio':titles[state.page])}</div></div></div>
     <div class="topbar-actions">${SIMPLE_MODE?`<div class="kt39-sound-slot" aria-label="Sonidos de la interfaz"></div><details class="kt33-settings"><summary aria-label="Ajustes, avisos y sesión" title="Ajustes rápidos">${uiIcon("settings")}</summary><div class="kt33-settings-panel"><strong>Ajustes rápidos</strong><span id="connection" class="cloud-status">● Conectando…</span><button type="button" class="kt33-setting-row" data-op="enable-alerts" ${state.alertsEnabled?'disabled':''}>${state.alertsEnabled?'✓ Avisos de pedidos activos':'♫ Activar avisos de pedidos'}</button><p class="kt39-sound-help">Activa o silencia los sonidos desde el botón de bocina del encabezado.</p><button type="button" class="kt33-setting-row kt33-logout" data-op="logout">Cerrar sesión</button></div></details>`:`<span id="connection" class="cloud-status">● Conectando…</span><span id="online-peers" class="cloud-peers" title="Sesiones conectadas a este establecimiento">—</span><button class="btn btn-light btn-small cloud-alert-toggle" data-op="enable-alerts" ${state.alertsEnabled?'disabled':''} title="Activar notificaciones sonoras en esta pantalla">${state.alertsEnabled?'♫ Avisos activos':'♫ Activar avisos'}</button><span class="premium-role" title="${esc(roles[state.role])}">${esc(state.me?.user?.display_name||'Usuario')} · ${esc(roles[state.role])}</span><button class="btn btn-light btn-small" data-op="logout">Salir</button>`}</div></header>
     <main class="container" id="page-content">${state.offline?'<div class="cloud-alert" role="alert">${uiIcon("alert-triangle",18)} Se perdió la conexión con el servidor. Puedes consultar los últimos datos visibles, pero los cambios no se enviarán. Conserva esta pestaña abierta.</div>':''}${location.protocol==='http:'&&!['localhost','127.0.0.1'].includes(location.hostname)?'<div class="cloud-alert" role="alert">${uiIcon("alert-triangle",18)} Modo LAN de pruebas sin cifrar: usa cuentas y datos ficticios. No introduzcas contraseñas reales. Para uso comercial necesitas HTTPS.</div>':''}${!state.draftPersisted?'<div class="cloud-alert" role="alert">${uiIcon("alert-triangle",18)} El navegador no pudo guardar el borrador en este dispositivo. No cierres esta pestaña con pedidos pendientes.</div>':''}${content()}</main></div></div>
     <nav class="mobile-bottom ${state.mobile?'is-drawer-open':''}" aria-label="Navegación rápida" aria-hidden="${state.mobile}" ${state.mobile?'inert':''} style="--kt-dock-items:${SIMPLE_MODE?Math.min(5,ns.length+1):Math.max(1,Math.min(ns.length,5))}">${ns.slice(0,SIMPLE_MODE?4:5).map(([id,icon,name])=>`<button type="button" data-op="nav" data-page="${id}" class="${state.page===id?'active':''}" aria-label="${esc(name)}" ${state.page===id?'aria-current="page"':''}><span class="ico" aria-hidden="true">${simpleIcon(id)}</span><span class="kt-dock-label">${esc(name)}</span></button>`).join('')}${SIMPLE_MODE?`<button type="button" data-op="operator-more" class="${ns.slice(0,4).some(([id])=>id===state.page)?'':'active'}" aria-label="Más herramientas" aria-haspopup="dialog"><span class="ico" aria-hidden="true">${simpleIcon('more')}</span><span class="kt-dock-label">Más</span></button>`:''}</nav>`;
@@ -1299,13 +1317,14 @@ function operatorMoreSheet(){
  const base=encodeURIComponent(state.bid);
  const external=(granted.has('orders')?'<a class="kt62-more-item" href="/mesas?business='+base+'"><span><strong>Mesas y cuentas</strong><small>Mesas, QR y pedidos compartidos</small></span><span aria-hidden="true">›</span></a>':'')+
  (granted.has('products')?'<a class="kt62-more-item" href="/inventario?business='+base+'"><span><strong>Inventario</strong><small>Ingredientes y costos</small></span><span aria-hidden="true">›</span></a>':'');
+ const gestureAccess='<button type="button" class="kt62-more-item" data-op="show-menu"><span><strong>Menú lateral</strong><small>Desliza hacia la derecha para abrirlo</small></span>'+uiIcon('menu',21)+'</button>';
  const account=(state.businesses.length>1?
    '<button type="button" data-op="business-picker" class="kt62-more-item"><span><strong>Cambiar negocio</strong><small>Seleccionar establecimiento</small></span><span aria-hidden="true">›</span></button>':'')+
    '<button type="button" data-op="set-theme" data-theme="'+(readOperatorTheme()==='dark'?'light':'dark')+'" class="kt62-more-item"><span><strong>Apariencia</strong><small>'+ (readOperatorTheme()==='dark'?'Cambiar a modo claro':'Cambiar a modo oscuro') +'</small></span><span aria-hidden="true">›</span></button>'+
    '<button type="button" data-op="logout" class="kt62-more-item"><span><strong>Cerrar sesión</strong><small>Salir de KiosTap</small></span><span aria-hidden="true">›</span></button>';
  state.modal='operator-more';
  showModal('<div class="kt62-more-sheet"><header><h2 id="kt62-more-heading">Más</h2><button type="button" data-op="close-modal" aria-label="Cerrar Más">✕</button></header><div class="kt62-more-links">'+
-  (links+external+account)+
+  (gestureAccess+links+external+account)+
   '</div></div>');
  const dialog=document.querySelector('#overlay .cloud-modal');
  dialog?.setAttribute('aria-labelledby','kt62-more-heading');
@@ -1764,6 +1783,7 @@ function setMenuOpen(open){
  const veil=document.querySelector('#app .backdrop');
  const toggle=document.querySelector('#app .mobile-toggle');
  const restoreFocus=!open&&!!drawer?.contains(document.activeElement);
+ if(SIMPLE_MODE&&window.matchMedia('(min-width:1024px)').matches)return;
  state.mobile=!!open;
  document.body.classList.toggle('kt-drawer-visible',state.mobile);
  const dock=document.querySelector('#app .mobile-bottom');
@@ -1776,9 +1796,35 @@ function setMenuOpen(open){
  veil?.classList.toggle('show',state.mobile);
  toggle?.setAttribute('aria-expanded',String(state.mobile));
  toggle?.setAttribute('aria-label',state.mobile?'Cerrar menú':'Abrir menú');
- if(state.mobile)drawer?.querySelector('.kt-drawer-close')?.focus({preventScroll:true});
- else if(restoreFocus)toggle?.focus({preventScroll:true});
+ if(state.mobile)drawer?.querySelector('.kt-drawer-close,.nav-item')?.focus({preventScroll:true});
+ else if(restoreFocus)(document.querySelector('#app .mobile-bottom [data-op="operator-more"]')||toggle)?.focus({preventScroll:true});
 }
+
+/* V65: swipe from 32-96px inwards to avoid Safari native back gesture.
+   Swipe left inside the open drawer to close. Do not hijack scrolling/forms/cart. */
+let drawerTouch=null;
+document.addEventListener('touchstart',e=>{
+ if(!SIMPLE_MODE||!state.token||window.matchMedia('(min-width:1024px)').matches||
+    state.cartOpen||state.modal||e.touches.length!==1){drawerTouch=null;return;}
+ const target=e.target,touch=e.touches[0];
+ if(target.closest('input,textarea,select,[contenteditable="true"],#overlay,.kt-mobile-cart-portal-v25')){drawerTouch=null;return;}
+ if(!state.mobile){
+  if(touch.clientX<32||touch.clientX>96){drawerTouch=null;return;}
+ }else if(!target.closest('#kt-business-sidebar')){drawerTouch=null;return;}
+ drawerTouch={x:touch.clientX,y:touch.clientY,t:Date.now(),open:state.mobile};
+},{passive:true,capture:true});
+document.addEventListener('touchend',e=>{
+ if(!drawerTouch)return;
+ const start=drawerTouch;drawerTouch=null;
+ if(!SIMPLE_MODE||!state.token||e.changedTouches.length!==1||
+    state.modal||state.cartOpen||Date.now()-start.t>850)return;
+ const dx=e.changedTouches[0].clientX-start.x;
+ const dy=e.changedTouches[0].clientY-start.y;
+ if(Math.abs(dx)<85||Math.abs(dx)<Math.abs(dy)*1.55)return;
+ if(!start.open&&dx>0)setMenuOpen(true);
+ else if(start.open&&dx<0)setMenuOpen(false);
+},{passive:true,capture:true});
+document.addEventListener('touchcancel',()=>{drawerTouch=null},{passive:true});
 
 document.addEventListener('change',async event=>{
  if(event.target?.id!=='kt-finance-date')return;
@@ -1903,6 +1949,7 @@ if(op==='offline-open'){window.location.assign('/sin-conexion');return;}
   if(op==='logout'){if(state.modal==='operator-more')closeModal();await logout();return}
  if(op==='enable-alerts'){await activateAlerts();return}
  if(op==='nav'){if(state.modal==='operator-more')closeModal();await navigate(node.dataset.page);return}
+ if(op==='operator-back'&&SIMPLE_MODE){await operatorBack();return}
  if(op==='license-open'){
   if(!can('owner','platform'))throw Error('Solo el propietario puede gestionar licencias');
   if(!allowedPages().includes('settings'))throw Error('Tu cuenta no puede abrir la configuración');
@@ -1912,6 +1959,7 @@ if(op==='offline-open'){window.location.assign('/sin-conexion');return;}
   return;
  }
  if(op==='show-menu'||op==='hide-menu'){
+   if(state.modal==='operator-more')closeModal();
    setMenuOpen(op==='show-menu'?!state.mobile:false);
    return;
  }
@@ -1977,7 +2025,7 @@ if(op==='offline-open'){window.location.assign('/sin-conexion');return;}
 /* Local UI interactions must stay responsive even while a different request
    is pending. Server mutations and checkout remain serialized. */
 const instantOps=new Set([
- 'nav','operator-more','set-theme','set-effects','show-menu','hide-menu','close-modal','dismiss','business-picker',
+ 'nav','operator-back','operator-more','set-theme','set-effects','show-menu','hide-menu','close-modal','dismiss','business-picker',
  'order-category','simple-filter','cart-toggle','cart-close','expand','qty-up','qty-down',
  'auth-toggle','auth-password-toggle','auth-guest','guest','flowpass-open','open-orders','license-open',
  'staff-tab-active','staff-tab-archived','new-product','edit-product','menu-import-open','menu-import-template','menu-visual-add','menu-visual-mark-reviewed',
