@@ -243,3 +243,71 @@ body.kt-simple-v32 #page-content .service-switch button:not(.selected):not(:disa
  color:var(--kt65-text)!important;-webkit-text-fill-color:var(--kt65-text)!important;
  border:1px solid var(--kt65-border)!important;
 }
+
+/* Dark analytics and secondary tools use semantic foregrounds, never text
+   inherited from the former light-only cards. */
+body.kt-simple-v32[data-kt-theme="dark"]{
+ --kt65-link:#95e3bd;
+}
+body.kt-simple-v32 #app>.kt-integrated-shell #kt-business-sidebar .nav-item:not(.active){
+ background:transparent!important;background-image:none!important;
+ box-shadow:none!important;
+}
+body.kt-simple-v32[data-kt-theme="dark"] #page-content :is(
+ .kt58-op-card,.kt58-compare-card,.kt58-contribution,.kt58-cost-stats>div,
+ .kt58-no-cost,.kt58-empty,.kt56-chart-panel,.kt56-compare-card,
+ .kt56-metrics-card,.kt56-empty,.kt56-chart-summary,.kt56-chart-legend,
+ .cloud-pending,.cash-shift-banner,.kt53-outbox-item,.kt53-outbox-status,
+ .cloud-queue,.cloud-card,.cloud-card-list,.cloud-order-card){
+ background:var(--kt65-surface)!important;background-image:none!important;
+ color:var(--kt65-text)!important;
+ border-color:var(--kt65-border)!important;box-shadow:none!important;
+}
+body.kt-simple-v32[data-kt-theme="dark"] #page-content :is(
+ .kt58-compare-card strong,.kt58-op-card strong,.kt58-cost-stats strong,
+ .kt58-contribution strong,.kt58-week-row strong,.kt58-dashboard h2,
+ .kt56-chart-panel strong,.kt56-chart-summary strong,
+ .cloud-card strong,.kt53-outbox-item strong,.kt53-outbox-item b,
+ .quick-order .product strong,.product-price){
+ color:var(--kt65-text)!important;-webkit-text-fill-color:var(--kt65-text)!important;
+}
+body.kt-simple-v32[data-kt-theme="dark"] #page-content :is(
+ .kt58-compare-card span,.kt58-compare-card small,.kt58-compare-card em,
+ .kt58-week-row,.kt58-contribution span,.kt58-contribution small,
+ .kt58-hour-row,.kt58-dashboard p,.kt58-op-card p,.kt58-no-cost,
+ .kt58-empty,.kt58-disclaimer,.kt58-cost-stats span,
+ .kt56-chart-summary span,.kt56-chart-head p,.cloud-card-meta,
+ .kt53-outbox-item p,.kt53-outbox-status){
+ color:var(--kt65-secondary)!important;
+ -webkit-text-fill-color:var(--kt65-secondary)!important;
+}
+body.kt-simple-v32[data-kt-theme="dark"] #page-content :is(
+ .kt58-hour-track,.kt58-week-track,.kt58-coverage-track,.kt56-chart-grid,
+ .kt56-range-group,.kt58-compare-card .progress-track){
+ background:var(--kt65-elevated)!important;
+ border-color:var(--kt65-border)!important;
+}
+body.kt-simple-v32[data-kt-theme="dark"] #page-content :is(.kt58-cost-stats>div,.kt58-contribution,.kt58-no-cost){
+ background:var(--kt65-elevated)!important;
+}
+body.kt-simple-v32 #page-content :is(.kt62-section-head button,.kt33-list-link){
+ color:var(--kt65-link,var(--kt65-primary))!important;
+ -webkit-text-fill-color:var(--kt65-link,var(--kt65-primary))!important;
+}
+body.kt-simple-v32 #page-content .service-switch button.selected:disabled{
+ background:var(--kt65-disabled)!important;
+ color:var(--kt65-secondary)!important;
+ -webkit-text-fill-color:var(--kt65-secondary)!important;
+ border-color:var(--kt65-border)!important;
+}
+body.kt-simple-v32[data-kt-theme="dark"] #overlay .cloud-modal:has(.kt62-more-sheet){
+ background:var(--kt65-surface)!important;
+}
+body.kt-simple-v32[data-kt-theme="dark"] .kt62-more-sheet h2,
+body.kt-simple-v32[data-kt-theme="dark"] .kt62-more-item strong,
+body.kt-simple-v32[data-kt-theme="dark"] .kt62-more-sheet header button{
+ color:var(--kt65-text)!important;-webkit-text-fill-color:var(--kt65-text)!important;
+}
+body.kt-simple-v32[data-kt-theme="dark"] .kt62-more-item small{
+ color:var(--kt65-secondary)!important;-webkit-text-fill-color:var(--kt65-secondary)!important;
+}
