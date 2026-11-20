@@ -1,0 +1,313 @@
+/* KiosTap V65: stable navigation, semantic controls and complete dark theme.
+   Loaded after all V62–V64 layers; Simple operator only. */
+body.kt-simple-v32{
+ --kt65-bg:var(--kt62-bg,#f2f2f7);
+ --kt65-surface:var(--kt62-card,#fff);
+ --kt65-elevated:var(--kt62-card,#fff);
+ --kt65-text:var(--kt62-ink,#1c1c1e);
+ --kt65-secondary:var(--kt62-muted,#68686e);
+ --kt65-border:var(--kt62-border,#e2e2e8);
+ --kt65-primary:var(--kt62-green,#205d48);
+ --kt65-hover:var(--kt62-soft,#e9f1eb);
+ --kt65-disabled:#d6d6dc;
+ color-scheme:light;
+}
+body.kt-simple-v32[data-kt-theme="dark"]{
+ color-scheme:dark;
+ --kt62-bg:#121417;
+ --kt62-card:#202328;
+ --kt62-ink:#f4f6f8;
+ --kt62-muted:#b0b9c2;
+ --kt62-border:#42474f;
+ --kt62-green:var(--kt62-operator-accent,#166f53);
+ --kt62-soft:#293b34;
+ --kt62-active:#284f40;
+ --kt62-orange:#ffb879;
+ --kt62-blue:#85baff;
+ --kt62-ready:#73d6a0;
+ --kt65-bg:#121417;
+ --kt65-surface:#202328;
+ --kt65-elevated:#292e35;
+ --kt65-text:#f4f6f8;
+ --kt65-secondary:#b0b9c2;
+ --kt65-border:#42474f;
+ --kt65-primary:var(--kt62-operator-accent,#166f53);
+ --kt65-hover:#293b34;
+ --kt65-disabled:#444a52;
+ --kt63-bg:var(--kt65-bg);
+ --kt63-surface:var(--kt65-surface);
+ --kt63-text:var(--kt65-text);
+ --kt63-muted:var(--kt65-secondary);
+ --kt63-line:var(--kt65-border);
+ --kt63-accent:var(--kt65-primary);
+}
+body.kt-simple-v32 #app>.kt-integrated-shell .mobile-toggle{
+ display:none!important;
+}
+body.kt-simple-v32 .kt65-back-btn{
+ display:inline-flex!important;align-items:center;justify-content:center;
+ gap:7px;min-height:44px;min-width:44px;padding:9px 12px;
+ background:var(--kt65-surface)!important;border:1px solid var(--kt65-border)!important;
+ border-radius:12px!important;color:var(--kt65-text)!important;
+ -webkit-text-fill-color:var(--kt65-text)!important;
+ font:650 .89rem/1.1 -apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;
+ box-shadow:none!important;cursor:pointer;
+}
+body.kt-simple-v32 .kt65-back-btn .kt-ui-icon{width:21px!important;height:21px!important}
+body.kt-simple-v32 .kt65-back-btn:focus-visible{
+ outline:3px solid #40a17a!important;outline-offset:3px!important;
+}
+body.kt-simple-v32 #app>.kt-integrated-shell .topbar{
+ color:var(--kt65-text)!important;
+ background:var(--kt65-bg)!important;backdrop-filter:none!important;
+ -webkit-backdrop-filter:none!important;box-shadow:none!important;
+}
+body.kt-simple-v32 #app>.kt-integrated-shell .topbar :is(.crumb,.topbar-title){
+ color:var(--kt65-text)!important;-webkit-text-fill-color:var(--kt65-text)!important;
+}
+body.kt-simple-v32 #app>.kt-integrated-shell .topbar .crumb{
+ color:var(--kt65-secondary)!important;-webkit-text-fill-color:var(--kt65-secondary)!important;
+}
+body.kt-simple-v32 #app>.kt-integrated-shell #kt-business-sidebar{
+ background:var(--kt65-surface)!important;color:var(--kt65-text)!important;
+ border-color:var(--kt65-border)!important;
+}
+body.kt-simple-v32 #app>.kt-integrated-shell #kt-business-sidebar :is(.logo-title,.business-select strong,.nav-item:not(.active)){
+ color:var(--kt65-text)!important;-webkit-text-fill-color:var(--kt65-text)!important;
+}
+body.kt-simple-v32 #app>.kt-integrated-shell #kt-business-sidebar .nav-item.active{
+ background:var(--kt65-primary)!important;
+ color:#fff!important;-webkit-text-fill-color:#fff!important;
+}
+body.kt-simple-v32 #app>.kt-integrated-shell #kt-business-sidebar .nav-item.active :is(.ico,span){
+ color:#fff!important;-webkit-text-fill-color:#fff!important;
+}
+body.kt-simple-v32 #app>.kt-integrated-shell #kt-business-sidebar .business-select{
+ background:var(--kt65-elevated)!important;border-color:var(--kt65-border)!important;
+}
+body.kt-simple-v32 #app>.kt-integrated-shell #kt-business-sidebar .business-select small{
+ color:var(--kt65-secondary)!important;-webkit-text-fill-color:var(--kt65-secondary)!important;
+}
+body.kt-simple-v32 #app>.kt-integrated-shell .main,
+body.kt-simple-v32 #app>.kt-integrated-shell .main .container,
+body.kt-simple-v32 #page-content{
+ background:var(--kt65-bg)!important;color:var(--kt65-text)!important;
+}
+body.kt-simple-v32 #page-content :is(.card,.panel,.cloud-pane,.cloud-stat,.table-wrap,.cloud-empty,.kt62-order-list,.kt62-more){
+ color:var(--kt65-text)!important;background:var(--kt65-surface)!important;
+ border-color:var(--kt65-border)!important;box-shadow:none!important;
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+body.kt-simple-v32 #page-content :is(h1,h2,h3,h4,.section-title,.page-title,.kt62-order-name strong,.kt62-order-total){
+ color:var(--kt65-text)!important;-webkit-text-fill-color:var(--kt65-text)!important;
+}
+body.kt-simple-v32 #page-content :is(.muted,.page-desc,.cloud-head-note,.kt62-order-name small,.kt62-empty span,.section-subtitle){
+ color:var(--kt65-secondary)!important;
+ -webkit-text-fill-color:var(--kt65-secondary)!important;
+}
+body.kt-simple-v32 #page-content :is(.cloud-table,.cloud-table th,.cloud-table td,.table,.table th,.table td){
+ color:var(--kt65-text)!important;background:var(--kt65-surface)!important;
+ border-color:var(--kt65-border)!important;
+}
+body.kt-simple-v32 #page-content :is(.cloud-table th,.table th,.cloud-card-meta){
+ color:var(--kt65-secondary)!important;-webkit-text-fill-color:var(--kt65-secondary)!important;
+}
+/* Buttons have explicit foreground and background, even under old glass effects. */
+body.kt-simple-v32 #page-content :is(button,.btn,a.btn){
+ text-shadow:none!important;backdrop-filter:none!important;
+ -webkit-backdrop-filter:none!important;
+}
+body.kt-simple-v32 #page-content :is(.btn:not(.btn-light):not(.btn-danger),.checkout-btn,.kt33-list-link,.kt62-home .kt32-action-primary){
+ color:#fff!important;-webkit-text-fill-color:#fff!important;
+ background:var(--kt65-primary)!important;background-image:none!important;
+ border-color:var(--kt65-primary)!important;
+ box-shadow:none!important;
+}
+body.kt-simple-v32 #page-content :is(.btn-light,.ghost,.cloud-actionbar a,.cloud-actionbar .btn-light,.kt56-range-group .kt56-range:not(.is-active)){
+ color:var(--kt65-text)!important;-webkit-text-fill-color:var(--kt65-text)!important;
+ background:var(--kt65-elevated)!important;background-image:none!important;
+ border:1px solid var(--kt65-border)!important;box-shadow:none!important;
+ opacity:1!important;
+}
+body.kt-simple-v32 #page-content :is(.kt56-range-group .kt56-range.is-active,.kt62-theme-options button[aria-pressed="true"]){
+ color:#fff!important;-webkit-text-fill-color:#fff!important;
+ background:var(--kt65-primary)!important;background-image:none!important;
+ border-color:var(--kt65-primary)!important;
+}
+body.kt-simple-v32 #page-content :is(.kt62-theme-options button[aria-pressed="false"],.service-switch button,.quick-category-chip,.chip,.kt33-category,.kt-v23-product-controls .btn-light){
+ color:var(--kt65-text)!important;-webkit-text-fill-color:var(--kt65-text)!important;
+ background:var(--kt65-elevated)!important;background-image:none!important;
+ border:1px solid var(--kt65-border)!important;box-shadow:none!important;
+ opacity:1!important;
+}
+body.kt-simple-v32 #page-content :is(.service-switch button.active,.quick-category-chip.active,.chip:has(input:checked)){
+ background:var(--kt65-primary)!important;color:#fff!important;
+ -webkit-text-fill-color:#fff!important;border-color:var(--kt65-primary)!important;
+}
+body.kt-simple-v32 #page-content :is(button:disabled,.btn:disabled){
+ cursor:not-allowed!important;background:var(--kt65-disabled)!important;
+ color:var(--kt65-secondary)!important;-webkit-text-fill-color:var(--kt65-secondary)!important;
+ opacity:1!important;border-color:var(--kt65-border)!important;
+}
+body.kt-simple-v32 #page-content :is(input:not([type="color"]):not([type="checkbox"]),select,textarea,.field){
+ background:var(--kt65-elevated)!important;color:var(--kt65-text)!important;
+ -webkit-text-fill-color:var(--kt65-text)!important;
+ border:1px solid var(--kt65-border)!important;
+}
+body.kt-simple-v32 #page-content :is(input,textarea)::placeholder{
+ color:var(--kt65-secondary)!important;-webkit-text-fill-color:var(--kt65-secondary)!important;
+ opacity:1!important;
+}
+body.kt-simple-v32 #page-content .kt62-home .kt33-actions .kt32-action:not(.kt32-action-primary),
+body.kt-simple-v32 .kt62-home .kt33-stats button.kt33-metric,
+body.kt-simple-v32 #page-content .kt62-order-list,
+body.kt-simple-v32 #page-content .kt62-order-row,
+body.kt-simple-v32 #page-content :is(.kt-v23-product-card,.quick-order .product,.cloud-queue,.kt56-chart-panel,.kt56-compare-card,.kt58-compare-card){
+ background:var(--kt65-surface)!important;color:var(--kt65-text)!important;
+ border-color:var(--kt65-border)!important;box-shadow:none!important;
+}
+body.kt-simple-v32 .kt62-home .kt33-actions .kt32-action:not(.kt32-action-primary) :is(strong,small){
+ color:var(--kt65-text)!important;-webkit-text-fill-color:var(--kt65-text)!important;
+}
+body.kt-simple-v32 #page-content :is(.kt62-home .kt32-action-icon,.kt-v23-product-head .mini-icon,.product-image,.quick-order .product-visual,.cloud-avatar){
+ background:var(--kt65-elevated)!important;color:var(--kt65-text)!important;
+}
+body.kt-simple-v32 #page-content :is(.kt56-chart-panel .kt56-empty,.kt58-empty,.kt58-op-card,.kt58-cost-stats>div,.kt58-no-cost){
+ background:var(--kt65-elevated)!important;color:var(--kt65-secondary)!important;
+ border-color:var(--kt65-border)!important;
+}
+body.kt-simple-v32 #page-content .kt62-flow-secondary .kt44-flow-link{
+ background:var(--kt65-surface)!important;border-color:var(--kt65-border)!important;
+}
+body.kt-simple-v32 #page-content .kt62-flow-secondary .kt44-flow-brand strong{
+ color:var(--kt65-text)!important;-webkit-text-fill-color:var(--kt65-text)!important;
+}
+body.kt-simple-v32 #page-content .kt62-flow-secondary .kt44-flow-brand small{
+ color:var(--kt65-secondary)!important;-webkit-text-fill-color:var(--kt65-secondary)!important;
+}
+body.kt-simple-v32 #page-content .kt62-flow-secondary .kt44-flow-link>a{
+ color:var(--kt65-text)!important;-webkit-text-fill-color:var(--kt65-text)!important;
+ background:var(--kt65-elevated)!important;border-color:var(--kt65-border)!important;
+}
+body.kt-simple-v32 #page-content .kt62-more>summary,
+body.kt-simple-v32 #page-content .kt62-more-grid :is(.kt32-action,.kt32-extra-link){
+ color:var(--kt65-text)!important;-webkit-text-fill-color:var(--kt65-text)!important;
+ background:var(--kt65-surface)!important;border-color:var(--kt65-border)!important;
+}
+body.kt-simple-v32 #overlay .cloud-modal:has(.kt62-more-sheet),
+body.kt-simple-v32 .kt62-more-links,
+body.kt-simple-v32 .kt62-more-item{
+ background:var(--kt65-surface)!important;color:var(--kt65-text)!important;
+ border-color:var(--kt65-border)!important;
+}
+body.kt-simple-v32 .kt62-more-item :is(strong,small){
+ color:inherit!important;-webkit-text-fill-color:inherit!important;
+}
+body.kt-simple-v32 #app>.mobile-bottom{
+ background:var(--kt65-surface)!important;border-color:var(--kt65-border)!important;
+}
+body.kt-simple-v32 #app>.mobile-bottom button{
+ color:var(--kt65-secondary)!important;
+ -webkit-text-fill-color:var(--kt65-secondary)!important;
+}
+body.kt-simple-v32 #app>.mobile-bottom button.active{
+ background:var(--kt65-hover)!important;color:var(--kt65-text)!important;
+ -webkit-text-fill-color:var(--kt65-text)!important;
+}
+body.kt-simple-v32 #app>.kt-integrated-shell .topbar-actions :is(#kt-v4-sound-toggle,.kt33-settings>summary){
+ background:var(--kt65-surface)!important;color:var(--kt65-text)!important;
+ border-color:var(--kt65-border)!important;
+}
+/* Do not force the navigation touch gesture on keyboard/mouse users.
+   The More sheet has an explicit menu-opening button for accessibility. */
+@media(min-width:1024px){
+ body.kt-simple-v32 #app>.kt-integrated-shell .kt65-back-btn{display:inline-flex!important}
+}
+@media(max-width:1023px){
+ body.kt-simple-v32 .kt65-back-btn span{display:none!important}
+ body.kt-simple-v32 .kt65-back-btn{width:44px!important;padding:0!important}
+}
+@media(prefers-reduced-motion:reduce){
+ body.kt-simple-v32 .kt65-back-btn{transition:none!important}
+}
+
+/* A selected service is visually distinct; old rules used .selected, not .active. */
+body.kt-simple-v32 #page-content .service-switch button.selected{
+ background:var(--kt65-primary)!important;
+ color:#fff!important;-webkit-text-fill-color:#fff!important;
+ border:1px solid var(--kt65-primary)!important;
+ box-shadow:none!important;opacity:1!important;
+}
+body.kt-simple-v32 #page-content .service-switch button:not(.selected):not(:disabled){
+ background:var(--kt65-elevated)!important;
+ color:var(--kt65-text)!important;-webkit-text-fill-color:var(--kt65-text)!important;
+ border:1px solid var(--kt65-border)!important;
+}
+
+/* Dark analytics and secondary tools use semantic foregrounds, never text
+   inherited from the former light-only cards. */
+body.kt-simple-v32[data-kt-theme="dark"]{
+ --kt65-link:#95e3bd;
+}
+body.kt-simple-v32 #app>.kt-integrated-shell #kt-business-sidebar .nav-item:not(.active){
+ background:transparent!important;background-image:none!important;
+ box-shadow:none!important;
+}
+body.kt-simple-v32[data-kt-theme="dark"] #page-content :is(
+ .kt58-op-card,.kt58-compare-card,.kt58-contribution,.kt58-cost-stats>div,
+ .kt58-no-cost,.kt58-empty,.kt56-chart-panel,.kt56-compare-card,
+ .kt56-metrics-card,.kt56-empty,.kt56-chart-summary,.kt56-chart-legend,
+ .cloud-pending,.cash-shift-banner,.kt53-outbox-item,.kt53-outbox-status,
+ .cloud-queue,.cloud-card,.cloud-card-list,.cloud-order-card){
+ background:var(--kt65-surface)!important;background-image:none!important;
+ color:var(--kt65-text)!important;
+ border-color:var(--kt65-border)!important;box-shadow:none!important;
+}
+body.kt-simple-v32[data-kt-theme="dark"] #page-content :is(
+ .kt58-compare-card strong,.kt58-op-card strong,.kt58-cost-stats strong,
+ .kt58-contribution strong,.kt58-week-row strong,.kt58-dashboard h2,
+ .kt56-chart-panel strong,.kt56-chart-summary strong,
+ .cloud-card strong,.kt53-outbox-item strong,.kt53-outbox-item b,
+ .quick-order .product strong,.product-price){
+ color:var(--kt65-text)!important;-webkit-text-fill-color:var(--kt65-text)!important;
+}
+body.kt-simple-v32[data-kt-theme="dark"] #page-content :is(
+ .kt58-compare-card span,.kt58-compare-card small,.kt58-compare-card em,
+ .kt58-week-row,.kt58-contribution span,.kt58-contribution small,
+ .kt58-hour-row,.kt58-dashboard p,.kt58-op-card p,.kt58-no-cost,
+ .kt58-empty,.kt58-disclaimer,.kt58-cost-stats span,
+ .kt56-chart-summary span,.kt56-chart-head p,.cloud-card-meta,
+ .kt53-outbox-item p,.kt53-outbox-status){
+ color:var(--kt65-secondary)!important;
+ -webkit-text-fill-color:var(--kt65-secondary)!important;
+}
+body.kt-simple-v32[data-kt-theme="dark"] #page-content :is(
+ .kt58-hour-track,.kt58-week-track,.kt58-coverage-track,.kt56-chart-grid,
+ .kt56-range-group,.kt58-compare-card .progress-track){
+ background:var(--kt65-elevated)!important;
+ border-color:var(--kt65-border)!important;
+}
+body.kt-simple-v32[data-kt-theme="dark"] #page-content :is(.kt58-cost-stats>div,.kt58-contribution,.kt58-no-cost){
+ background:var(--kt65-elevated)!important;
+}
+body.kt-simple-v32 #page-content :is(.kt62-section-head button,.kt33-list-link){
+ color:var(--kt65-link,var(--kt65-primary))!important;
+ -webkit-text-fill-color:var(--kt65-link,var(--kt65-primary))!important;
+}
+body.kt-simple-v32 #page-content .service-switch button.selected:disabled{
+ background:var(--kt65-disabled)!important;
+ color:var(--kt65-secondary)!important;
+ -webkit-text-fill-color:var(--kt65-secondary)!important;
+ border-color:var(--kt65-border)!important;
+}
+body.kt-simple-v32[data-kt-theme="dark"] #overlay .cloud-modal:has(.kt62-more-sheet){
+ background:var(--kt65-surface)!important;
+}
+body.kt-simple-v32[data-kt-theme="dark"] .kt62-more-sheet h2,
+body.kt-simple-v32[data-kt-theme="dark"] .kt62-more-item strong,
+body.kt-simple-v32[data-kt-theme="dark"] .kt62-more-sheet header button{
+ color:var(--kt65-text)!important;-webkit-text-fill-color:var(--kt65-text)!important;
+}
+body.kt-simple-v32[data-kt-theme="dark"] .kt62-more-item small{
+ color:var(--kt65-secondary)!important;-webkit-text-fill-color:var(--kt65-secondary)!important;
+}

@@ -20,10 +20,10 @@ def test_apple_operator_files_and_role_safety():
     css=(WEB/'kiostap_apple_operator_v62.css').read_text(encoding='utf-8')
 
     assert 'kiostap_apple_operator_v62.css?v=62' in template
-    assert 'premium_online.js?v=64-unified-icons' in template
+    assert 'premium_online.js?v=65-gesture-dark' in template
     assert 'body.kt-simple-v32' in css
     assert 'kiostap_apple_operator_v63.css?v=63' in template
-    assert "Interfaz V64" in source
+    assert "Interfaz V65" in source
     assert 'kt62-home' in css and 'kt62-quick' in css
     assert '#app>.mobile-bottom' in css  # the dock is a sibling of .app
     assert 'env(safe-area-inset-bottom)' in css
@@ -87,7 +87,7 @@ with TestClient(app) as client:
     page=client.get('/simple')
     assert page.status_code==200
     assert '/kiostap_apple_operator_v62.css?v=62' in page.text
-    assert 'premium_online.js?v=64-unified-icons' in page.text
+    assert 'premium_online.js?v=65-gesture-dark' in page.text
     classic=client.get('/classic')
     assert classic.status_code==200
 print('KIOSTAP_V62_SHELL_OK')
@@ -115,6 +115,6 @@ def test_v63_cross_screen_parity_smoke():
              "MESA_PRODUCTION":"0", "MESA_ENABLE_DAILY_BACKUPS":"0"}
         env.pop("RENDER_SERVICE_ID",None)
         result=subprocess.run(
-            [sys.executable,"-m","pytest","-q","tests/test_apple_operator_v63.py","tests/test_ui_icons_v64.py"],
+            [sys.executable,"-m","pytest","-q","tests/test_apple_operator_v63.py","tests/test_ui_icons_v64.py","tests/test_navigation_visual_v65.py"],
             cwd=ROOT,env=env,capture_output=True,text=True,timeout=95)
         assert result.returncode==0,result.stdout+"\n"+result.stderr

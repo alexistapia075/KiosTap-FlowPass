@@ -1749,6 +1749,21 @@ def classic_workspace():
     # Uses the same API, data and permissions; never creates another tenant.
     return FileResponse(WEB/'premium_online.html',headers={'Cache-Control':'no-store, max-age=0, must-revalidate'})
 
+@app.get('/kiostap_operator_v65.css')
+def kiostap_operator_v65_css():
+    return FileResponse(WEB/'kiostap_operator_v65.css',media_type='text/css',
+                        headers={'Cache-Control':'public, max-age=300'})
+
+@app.get('/kiostap_public_board_v65.css')
+def kiostap_public_board_v65_css():
+    return FileResponse(WEB/'kiostap_public_board_v65.css',media_type='text/css',
+                        headers={'Cache-Control':'public, max-age=300'})
+
+@app.get('/kiostap_public_board_v65.js')
+def kiostap_public_board_v65_js():
+    return FileResponse(WEB/'kiostap_public_board_v65.js',media_type='application/javascript',
+                        headers={'Cache-Control':'no-cache, must-revalidate'})
+
 @app.get('/kiostap_icons_v64.css')
 def kiostap_icons_v64_css():
     return FileResponse(WEB/'kiostap_icons_v64.css',media_type='text/css',
