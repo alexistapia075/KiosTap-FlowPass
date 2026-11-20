@@ -230,3 +230,16 @@ body.kt-simple-v32 #app>.kt-integrated-shell .topbar-actions :is(#kt-v4-sound-to
 @media(prefers-reduced-motion:reduce){
  body.kt-simple-v32 .kt65-back-btn{transition:none!important}
 }
+
+/* A selected service is visually distinct; old rules used .selected, not .active. */
+body.kt-simple-v32 #page-content .service-switch button.selected{
+ background:var(--kt65-primary)!important;
+ color:#fff!important;-webkit-text-fill-color:#fff!important;
+ border:1px solid var(--kt65-primary)!important;
+ box-shadow:none!important;opacity:1!important;
+}
+body.kt-simple-v32 #page-content .service-switch button:not(.selected):not(:disabled){
+ background:var(--kt65-elevated)!important;
+ color:var(--kt65-text)!important;-webkit-text-fill-color:var(--kt65-text)!important;
+ border:1px solid var(--kt65-border)!important;
+}
