@@ -16,11 +16,11 @@ def test_v64_inline_svg_contract():
     js=(WEB/'premium_online.js').read_text(encoding='utf-8')
     sound=(WEB/'visual_feedback_v4.js').read_text(encoding='utf-8')
     js_url='/kiostap_icons_v64.js?v=64'
-    main_url='/premium_online.js?v=65-gesture-dark'
+    main_url='/premium_online.js?v=66-reliable'
     sound_url='/visual_feedback_v4.js?v=65-board'
     assert html.index(js_url)<html.index(main_url)<html.index(sound_url)
     assert html.index('/kiostap_apple_operator_v63.css?v=63')<html.index('/kiostap_icons_v64.css?v=64')
-    assert 'data-ui-revision="65"' in html
+    assert 'data-ui-revision="66"' in html
     for name in ('settings','volume-2','volume-x','home','plus','chef-hat',
                  'credit-card','shopping-cart','users','store','utensils',
                  'calendar-days','moon','sun','search','camera','lock-keyhole',
@@ -61,7 +61,7 @@ with TestClient(app) as client:
     assert page.status_code==200
     assert '/kiostap_icons_v64.js?v=64' in page.text
     assert '/kiostap_icons_v64.css?v=64' in page.text
-    assert '/premium_online.js?v=65-gesture-dark' in page.text
+    assert '/premium_online.js?v=66-reliable' in page.text
     assert '/visual_feedback_v4.js?v=65-board' in page.text
 print('KIOSTAP_V64_ICONS_LOADED')
 '''

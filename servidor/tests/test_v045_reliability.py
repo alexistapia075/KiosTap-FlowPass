@@ -101,6 +101,7 @@ with TestClient(server.app) as c:
     ok(req('PUT',f'/platform/businesses/{bid}',admin['token'],{'active':True,'subscription':'flowpass_only'}))
     base=f'/flowpass/businesses/{bid}'
     ok(req('PUT',base+'/settings',token,{'enabled':True,'business_type':'barbershop','service_minutes':30,'stations':1,'services':['Corte']}))
+    ok(req('POST',base+'/finance/services',token,{'name':'Corte','minutes':30,'price_cents':30000}),201)
     service=ok(req('GET',base+'/finance',token))['services'][0]
     ok(req('PUT',base+'/finance/services/'+service['id'],token,{'name':'Corte','minutes':30,'price_cents':30000}))
     pro=ok(req('POST',base+'/appointments/professionals',token,{

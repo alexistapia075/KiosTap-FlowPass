@@ -26,7 +26,7 @@ const readContext=()=>{
  return null;
 };
 function blockedReason(){
- if(!ctx)return 'No hay una preparación válida en esta instalación. Entra con internet, abre Inicio → Preparar este dispositivo y comprueba que diga LISTO.';
+ if(!ctx)return 'No hay una preparación válida en esta instalación. Entra con internet, abre Configuración → Pedidos sin conexión y comprueba que diga LISTO.';
  if(!valid())return 'La autorización local caducó o se cerró. Conecta internet y vuelve a preparar este dispositivo. Los pedidos guardados no se borraron.';
  return 'El catálogo local no se pudo abrir. Con internet, revisa el diagnóstico y vuelve a preparar el dispositivo.';
 }
@@ -34,6 +34,7 @@ async function diagnoseOffline(){
  const output=$('#offline-status');
  if(!output)return;
  const status=[];
+ status.push('Versión: KiosTap V66');
  status.push('Conexión: '+(navigator.onLine?'conectado o intentando conectar':'sin internet'));
  const standalone=window.matchMedia?.('(display-mode: standalone)')?.matches||navigator.standalone===true;
  status.push('Entorno: '+(standalone?'aplicación instalada':'navegador Safari/Chrome'));
@@ -52,7 +53,7 @@ async function diagnoseOffline(){
   }catch(e){status.push('Almacenamiento local: ERROR '+(e?.message||'sin acceso'))}
  }else status.push('Pedidos locales: requieren autenticación y preparación previa');
  try{
-  const cache=await caches.open('kiostap-static-v060-auto');
+  const cache=await caches.open('kiostap-static-v066-reliable');
   const paths=['/sin-conexion','/offline.js','/offline_store_v53.js','/manifest.webmanifest'];
   const found=await Promise.all(paths.map(p=>cache.match(p)));
   status.push('Archivos offline: '+(found.every(Boolean)?'completos':'incompletos; prepara el dispositivo con internet'));
@@ -147,7 +148,8 @@ async function refreshList(){
  list.replaceChildren();
  if(!records.length){const p=document.createElement('p');p.className='muted';p.textContent='Todavía no has guardado pedidos para sincronizar.';list.append(p);return}
  const statusText={pending_review:'Guardado solo en este dispositivo',uncertain:'Envío incierto: verificar antes de repetir',needs_review:'Requiere revisión manual',confirmed:'Confirmado en el servidor',discarded:'Descartado tras revisar en línea'};
- for(const record of records.slice(-40).reverse()){
+ const visible=[...awaiting.slice().reverse(),...records.filter(x=>['confirmed','discarded'].includes(x.status)).slice(-40).reverse()];
+ for(const record of visible){
   const item=document.createElement('div');item.className='queue-item';
   const summary=record.summary.map(x=>x.quantity+' × '+x.name).join(' · ');
   const title=document.createElement('strong');title.textContent='Pedido local · '+new Date(record.createdAt).toLocaleString('es-MX');
@@ -171,7 +173,7 @@ function draw(){
  $('#table').disabled=pending||busy||draft.mode==='takeout';
  $('#catalog').replaceChildren();
  for(const p of catalog.products.filter(p=>p.available)){
-  const row=document.createElement('div');row.className='row',label=document.createElement('span');
+  const row=document.createElement('div');row.className='row';const label=document.createElement('span');
   label.textContent=p.name+' · '+money(p.price_cents);
   const add=document.createElement('button');add.type='button';add.textContent='Añadir';add.setAttribute('aria-label','Añadir '+p.name);
   add.disabled=pending||busy||draft.cart.length>=30;

@@ -29,30 +29,44 @@
  function updateClock(){
   clock.textContent=new Intl.DateTimeFormat('es-MX',{hour:'2-digit',minute:'2-digit'}).format(new Date());
  }
- let busy=false;
+ let busy=false,lastSuccess=null;
+ const REQUEST_TIMEOUT=8000;
+ function freshness(){
+  if(lastSuccess===null)return 'Sin datos confirmados todavía';
+  return 'Última actualización: '+new Intl.DateTimeFormat('es-MX',{hour:'2-digit',minute:'2-digit',second:'2-digit'}).format(new Date(lastSuccess));
+ }
+ async function requestJSON(url){
+  const controller=new AbortController();
+  let timer;
+  try{
+   return await Promise.race([
+    (async()=>{const response=await fetch(url,{cache:'no-store',signal:controller.signal});
+     if(!response.ok)throw Error('El servidor no respondió.');
+     return response.json();})(),
+    new Promise((_,reject)=>{timer=setTimeout(()=>{controller.abort();reject(Error('Tiempo de espera agotado'));},REQUEST_TIMEOUT);})
+   ]);
+  }finally{clearTimeout(timer)}
+ }
  async function refresh(){
   if(busy)return;busy=true;
   try{
-   const resp=await fetch('/api/public/'+encodeURIComponent(slug)+'/board',{cache:'no-store'});
-   if(!resp.ok)throw Error('El servidor no respondió.');
-   const data=await resp.json();
+   const data=await requestJSON('/api/public/'+encodeURIComponent(slug)+'/board');
    name.textContent=String(data.business||'KiosTap');
    const nr=fill(ready,data.ready,'Sin pedidos listos por ahora.');
    const np=fill(preparing,data.preparing,'No hay pedidos en preparación.');
    simple('kt65-ready-count').textContent=nr+' '+(nr===1?'pedido':'pedidos');
    simple('kt65-preparing-count').textContent=np+' '+(np===1?'pedido':'pedidos');
-   connection.textContent='Actualizado · pedidos en tiempo real';
+   lastSuccess=Date.now();
+   connection.textContent=freshness();
    dot.classList.remove('offline');
   }catch{
-   connection.textContent='Sin conexión · conservando los últimos datos mostrados';
+   connection.textContent='Sin conexión · '+freshness();
    dot.classList.add('offline');
   }finally{busy=false;updateClock();}
  }
  async function checkDemoNotice(){
   try{
-   const result=await fetch('/api/health',{cache:'no-store'});
-   if(!result.ok)return;
-   const status=await result.json();
+   const status=await requestJSON('/api/health');
    simple('kt65-board-demo').hidden=status.mode==='production';
   }catch{simple('kt65-board-demo').hidden=true;}
  }

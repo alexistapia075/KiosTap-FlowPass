@@ -106,7 +106,7 @@ function offlineScope(){
 /* V59: offline readiness belongs to THIS browser/app storage partition.
  * Never infer readiness solely from online status or a service worker install. */
 const OFFLINE_ASSETS_V59=['/sin-conexion','/offline.js','/offline_store_v53.js','/manifest.webmanifest'];
-const OFFLINE_CACHE_V59='kiostap-static-v060-auto';
+const OFFLINE_CACHE_V59='kiostap-static-v066-reliable';
 function localOfflineContext(){
  try{
   const raw=localStorage.getItem('kt-offline-context-v53');
@@ -136,7 +136,7 @@ async function verifyOfflineReady(){
    const timer=setTimeout(()=>resolve(false),1800);
    channel.port1.onmessage=event=>{
     clearTimeout(timer);
-    resolve(event.data?.version===60&&event.data?.cache===OFFLINE_CACHE_V59);
+    resolve(event.data?.version===66&&event.data?.cache===OFFLINE_CACHE_V59);
     channel.port1.close();
    };
    try{controlled.postMessage({type:'KIOS_TAP_OFFLINE_STATUS'},[channel.port2])}
@@ -287,13 +287,30 @@ function scheduleOfflineAuto(reason='session'){
  // Yield to first paint. Never keep authentication blocked by SW / IDB.
  setTimeout(()=>{ensureOfflineAutomatically(reason).catch(()=>{})},200);
 }
+async function showOfflineDeviceStatus(){
+ const scope=offlineScopeStamp(),ctx=offlineScope();
+ const [ready,rows]=await Promise.all([verifyOfflineReady(),offlineStore().list(ctx)]);
+ if(scope!==offlineScopeStamp())return;
+ state.offlineReady=ready;
+ const context=localOfflineContext();
+ const pending=rows.filter(x=>!['confirmed','discarded'].includes(x.status)).length;
+ const stamp=value=>esc(new Date(value).toLocaleString('es-MX'));
+ state.modal='offline-status';
+ showModal('<header><h3>Pedidos sin conexión</h3><button class="icon-btn" data-op="close-modal" aria-label="Cerrar">✕</button></header><div class="modal-body">'+
+  '<p><strong>'+ (ready?'Dispositivo preparado':'Preparación pendiente o caducada')+'</strong></p>'+
+  (context?'<p>Última preparación: '+stamp(context.savedAt)+'<br>Válido hasta: '+stamp(context.savedAt+86400000)+'</p>':'<p>Abre KiosTap con internet para preparar esta instalación.</p>')+
+  '<p>Pedidos pendientes: <strong>'+pending+'</strong></p><p>Los pedidos locales no están cobrados ni enviados a cocina. Al recuperar internet, revisa y sincroniza cada pedido.</p>'+
+  '<p>La autorización local dura 24 horas y se renueva al usar KiosTap con internet. Safari y la aplicación instalada tienen almacenamiento separado.</p>'+
+  '<div class="cloud-actionbar"><button class="btn" data-op="offline-prepare" '+(!navigator.onLine?'disabled':'')+'>Preparar este dispositivo</button><button class="btn btn-light" data-op="offline-review">Revisar pedidos locales</button><button class="btn btn-light" data-op="offline-open">Abrir pedidos locales</button></div><small>KiosTap V66</small></div>');
+}
 async function showOfflineOutbox(){
  const ctx=offlineScope(),rows=await offlineStore().list(ctx);
  const pending=rows.filter(x=>!['confirmed','discarded'].includes(x.status)).length;
  state.modal='offline-outbox';
  const labels={pending_review:'Pendiente de revisión',uncertain:'Envío incierto · verificar antes de repetir',
   needs_review:'Requiere revisión',confirmed:'Confirmado en KiosTap',discarded:'Descartado tras revisión'};
- const cards=rows.slice(-80).reverse().map(x=>{
+ const visible=[...rows.filter(x=>!['confirmed','discarded'].includes(x.status)).reverse(),...rows.filter(x=>['confirmed','discarded'].includes(x.status)).slice(-80).reverse()];
+ const cards=visible.map(x=>{
   const total=mxn(x.payload.expected_total_cents),summary=x.summary.map(z=>esc(z.quantity+' × '+z.name)).join(' · ');
   const stamp=new Date(x.createdAt).toLocaleString('es-MX');
   return '<article class="kt53-outbox-item"><strong>Pedido local · '+esc(stamp)+'</strong>'+
@@ -401,10 +418,10 @@ function displayAuth(){document.body.dataset.role='locked';state.page='login';$(
       ${state.registration?'':`<label>Código de autenticación (solo administradores)<input class="auth-input" name="otp" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" placeholder="6 dígitos"></label>`}
       ${state.registration?`<label class="legal-check"><input type="checkbox" name="accept_terms" value="true" required> Acepto los <a href="/terminos" target="_blank" rel="noopener">Términos del servicio</a></label><label class="legal-check"><input type="checkbox" name="acknowledge_privacy" value="true" required> Confirmo que leí el <a href="/privacidad" target="_blank" rel="noopener">Aviso de privacidad</a></label>`:''}
       <button type="submit" class="btn kt38-submit">${state.registration?'Crear negocio de prueba':'Entrar a mi espacio →'}</button></form>
-    <div class="cloud-login-extra">${state.production?'':`<button class="btn btn-light" data-op="auth-toggle">${state.registration?'Ya tengo una cuenta':'Registrar negocio de prueba'}</button>`}<button class="btn btn-light" data-op="auth-guest">Soy cliente · pedir por QR</button><a class="btn btn-light" href="/platform/console">Centro administrativo</a><a class="btn btn-light" href="https://flowpass-clinicas.onrender.com/" target="_blank" rel="noopener noreferrer">FlowPass Clínicas · Piloto ↗</a></div>
+    <div class="cloud-login-extra">${state.production?'':`<button class="btn btn-light" data-op="auth-toggle">${state.registration?'Ya tengo una cuenta':'Registrar negocio de prueba'}</button>`}<button class="btn btn-light" data-op="auth-guest">Soy cliente · pedir por QR</button><a class="btn btn-light" href="/platform/console">Centro administrativo</a></div>
 
 <p class="kt38-auth-footer"><a href="/privacidad" target="_blank" rel="noopener">Aviso de privacidad</a><span aria-hidden="true">·</span><a href="/terminos" target="_blank" rel="noopener">Términos y condiciones</a></p>
-<p class="kt38-auth-help">El acceso de empleados lo administra cada negocio. Para pruebas públicas, utiliza datos ficticios.</p>
+<p class="kt38-auth-help">El acceso de empleados lo administra cada negocio.${state.production?'':' Para pruebas públicas, utiliza datos ficticios.'}</p>
 </div></section>
 <aside class="kt38-security-panel" aria-label="KiosTap y FlowPass: acceso seguro">
 <div class="kt38-security-art" aria-hidden="true"><svg viewBox="0 0 300 290" xmlns="http://www.w3.org/2000/svg" role="presentation">
@@ -920,7 +937,7 @@ function servicesPage(){if(SIMPLE_MODE){
  <div class="module-section-title"><h2>Tu espacio de trabajo</h2><p>Selecciona la herramienta que necesitas.</p></div><div class="module-grid">
  ${serviceCard(orders.enabled&&(owner||allowedPages().some(k=>staffModuleChoices.includes(k))),'▦','KiosTap Pedidos','Menú QR, comandas, cocina, caja y reportes.',orders.enabled?'open-orders':'','Entrar a pedidos',orders.subscription==='trial'?'Acceso de prueba del sistema original':'')}
  ${serviceCard(flow.enabled,'◉','FlowPass','Turnos por QR, filas virtuales y control de atención.',flow.enabled?'flowpass-open':'','Abrir FlowPass',flow.enabled?'Vigente hasta '+date:flow.status==='expired'?'Tu licencia venció':'Requiere código de activación')}
- <article class="module-card is-active"><div class="module-icon">${uiIcon("plus",22)}</div><div class="module-meta"><span>APP INDEPENDIENTE · PILOTO</span></div><h3>FlowPass Clínicas</h3><p>Agenda, recepción, profesionales y caja. Servicio independiente con acceso propio; utiliza solo datos ficticios durante la prueba.</p><a class="btn" href="https://flowpass-clinicas.onrender.com/" target="_blank" rel="noopener noreferrer">Abrir Clínicas ↗</a></article>
+
  </div>${owner?`<section class="module-redeem"><div><span class="eyebrow">LICENCIAS Y RENOVACIONES</span><h2>¿Tienes un código de activación?</h2><p>Introduce el código que te entregó KiosTap para activar o renovar el plan completo de tu empresa. El código indica si contrataste FlowPass, KiosTap o ambos.</p></div><form id="module-redeem-form" class="module-redeem-form"><label for="module-license-code">Código de licencia</label><input id="module-license-code" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="100" placeholder="KT-PLAN-XXXXXX-XXXXXX-XXXXXX-XXXXXX" required><button class="btn" type="submit">Activar licencia →</button></form><small>Los códigos son de un solo uso, están vinculados a esta empresa y se verifican online.</small></section>`:`<div class="module-redeem module-for-staff"><strong>¿Necesitas activar FlowPass?</strong><p>Solicita al propietario de tu empresa que introduzca el código de licencia.</p></div>`}`;
 }
 
@@ -984,10 +1001,10 @@ function render(){document.body.classList.toggle('kt-simple-v32',SIMPLE_MODE);if
     <div class="sb-cap">${can('platform')?'CONTROL GLOBAL':'ESTABLECIMIENTO'}</div>
     <button class="business-select" data-op="business-picker"><span class="biz-avatar">${uiIcon('store',22)}</span><span style="min-width:0;flex:1"><strong>${esc(b.name)}</strong><small>${esc(can('platform')?'Todos tus establecimientos':'Espacio seguro')}</small></span>${state.businesses.length>1?'⌄':''}</button>
     <div class="sb-cap" style="margin-top:24px">Tu espacio</div><nav class="nav">${ns.map(([id,icon,name])=>`<button class="nav-item ${state.page===id?'active':''}" data-op="nav" data-page="${id}"><span class="ico">${simpleIcon(id)}</span><span>${esc(name)}</span>${id==='cashier'&&state.orders.filter(x=>x.status==='pending').length?`<span class="nav-count">${state.orders.filter(x=>x.status==='pending').length}</span>`:''}</button>`).join('')}</nav>
-    ${!SIMPLE_MODE&&state.modules?.orders?.enabled&&(can('owner','platform')||allowedPages().includes('orders')||allowedPages().includes('cashier'))?`<a class="nav-item" href="/mesas?business=${encodeURIComponent(state.bid)}" style="margin:10px 8px;display:flex;gap:9px;text-decoration:none"><span class="ico">▦</span><span>Mesas y cuentas ↗</span></a><a class="nav-item" href="/instalar">Instalar aplicación ↗</a>${state.role==='owner'?`<button class="nav-item" data-op="offline-prepare">Preparar borrador sin conexión</button>`:''}`:''}
+    ${!SIMPLE_MODE&&state.modules?.orders?.enabled&&(can('owner','platform')||allowedPages().includes('orders')||allowedPages().includes('cashier'))?`<a class="nav-item" href="/mesas?business=${encodeURIComponent(state.bid)}" style="margin:10px 8px;display:flex;gap:9px;text-decoration:none"><span class="ico">▦</span><span>Mesas y cuentas ↗</span></a><a class="nav-item" href="/instalar">Instalar aplicación ↗</a>${state.role==='owner'?`<button class="nav-item" data-op="offline-prepare">Preparar este dispositivo</button>`:''}`:''}
     ${!SIMPLE_MODE&&state.modules?.orders?.enabled&&canWatchOrders()?`<a class="nav-item" href="/servicio?business=${encodeURIComponent(state.bid)}" style="margin:10px 8px;display:flex;text-decoration:none">Servicio y cobros ↗</a>`:''}
     ${!SIMPLE_MODE&&state.modules?.orders?.enabled&&can('owner','platform')?`<a class="nav-item" href="/inventario?business=${encodeURIComponent(state.bid)}" style="margin:10px 8px;display:flex;align-items:center;gap:9px;text-decoration:none"><span class="ico">▤</span><span>Inventario y costos ↗</span></a>`:''}
-    ${SIMPLE_MODE&&allowedPages().includes('settings')?`<button type="button" class="nav-item kt44-settings-side" data-op="nav" data-page="settings"><span class="ico">${uiIcon("settings")}</span><span>Configuración</span></button>`:''}${!SIMPLE_MODE&&state.modules?.flowpass?.enabled&&can('owner','cashier','platform')?`<button class="nav-item" data-op="flowpass-open" style="margin:16px 8px 0;border:1px solid #b8e4c64d;border-radius:12px"><span class="ico">${uiIcon("calendar-days")}</span><span>FlowPass · Turnos</span><span style="font-size:9px;opacity:.7">↗</span></button>`:''}<a class="nav-item kt62-clinic-side" href="https://flowpass-clinicas.onrender.com/" target="_blank" rel="noopener noreferrer" style="margin:10px 8px;display:flex;align-items:center;gap:9px;text-decoration:none"><span class="ico">${uiIcon("plus")}</span><span>FlowPass Clínicas · Piloto ↗</span></a><button type="button" class="nav-item kt-v23-mobile-alerts" data-op="enable-alerts" ${state.alertsEnabled?'disabled':''}><span class="ico">${uiIcon("bell-ring")}</span><span>${state.alertsEnabled?'Avisos activos':'Activar avisos de pedidos'}</span></button><button type="button" class="nav-item kt-v23-mobile-logout" data-op="logout"><span class="ico">${uiIcon("log-out")}</span><span>Salir de mi cuenta</span></button><div class="sb-bottom"><div class="local-badge ${state.offline?'offline':''}"><span class="dot"></span>${state.offline?'Sin conexión':state.connected?'Conectado':'Actualizando…'}</div><p>La sesión y los permisos se verifican en el servidor, no en este navegador. Guarda tus contraseñas en un lugar seguro.</p></div>
+    ${SIMPLE_MODE&&allowedPages().includes('settings')?`<button type="button" class="nav-item kt44-settings-side" data-op="nav" data-page="settings"><span class="ico">${uiIcon("settings")}</span><span>Configuración</span></button>`:''}${!SIMPLE_MODE&&state.modules?.flowpass?.enabled&&can('owner','cashier','platform')?`<button class="nav-item" data-op="flowpass-open" style="margin:16px 8px 0;border:1px solid #b8e4c64d;border-radius:12px"><span class="ico">${uiIcon("calendar-days")}</span><span>FlowPass · Turnos</span><span style="font-size:9px;opacity:.7">↗</span></button>`:''}<button type="button" class="nav-item kt-v23-mobile-alerts" data-op="enable-alerts" ${state.alertsEnabled?'disabled':''}><span class="ico">${uiIcon("bell-ring")}</span><span>${state.alertsEnabled?'Avisos activos':'Activar avisos de pedidos'}</span></button><button type="button" class="nav-item kt-v23-mobile-logout" data-op="logout"><span class="ico">${uiIcon("log-out")}</span><span>Salir de mi cuenta</span></button><div class="sb-bottom"><div class="local-badge ${state.offline?'offline':''}"><span class="dot"></span>${state.offline?'Sin conexión':state.connected?'Conectado':'Actualizando…'}</div><p>La sesión y los permisos se verifican en el servidor, no en este navegador. Guarda tus contraseñas en un lugar seguro.</p></div>
     </aside><div class="main"><header class="topbar"><div style="display:flex;align-items:center;gap:12px">${SIMPLE_MODE?operatorHeaderNav():''}<button class="icon-btn mobile-toggle" data-op="show-menu" aria-label="${state.mobile?'Cerrar menú':'Abrir menú'}" aria-expanded="${state.mobile}" aria-controls="kt-business-sidebar">${uiIcon("menu")}</button><div><span class="crumb">${SIMPLE_MODE?esc(b.name):'KiosTap Clásico / '+esc(b.name)}</span><div class="topbar-title">${esc(SIMPLE_MODE&&state.page==='services'?'Inicio':titles[state.page])}</div></div></div>
     <div class="topbar-actions">${SIMPLE_MODE?`<div class="kt39-sound-slot" aria-label="Sonidos de la interfaz"></div><details class="kt33-settings"><summary aria-label="Ajustes, avisos y sesión" title="Ajustes rápidos">${uiIcon("settings")}</summary><div class="kt33-settings-panel"><strong>Ajustes rápidos</strong><span id="connection" class="cloud-status">● Conectando…</span><button type="button" class="kt33-setting-row" data-op="enable-alerts" ${state.alertsEnabled?'disabled':''}>${state.alertsEnabled?'✓ Avisos de pedidos activos':'♫ Activar avisos de pedidos'}</button><p class="kt39-sound-help">Activa o silencia los sonidos desde el botón de bocina del encabezado.</p><button type="button" class="kt33-setting-row kt33-logout" data-op="logout">Cerrar sesión</button></div></details>`:`<span id="connection" class="cloud-status">● Conectando…</span><span id="online-peers" class="cloud-peers" title="Sesiones conectadas a este establecimiento">—</span><button class="btn btn-light btn-small cloud-alert-toggle" data-op="enable-alerts" ${state.alertsEnabled?'disabled':''} title="Activar notificaciones sonoras en esta pantalla">${state.alertsEnabled?'♫ Avisos activos':'♫ Activar avisos'}</button><span class="premium-role" title="${esc(roles[state.role])}">${esc(state.me?.user?.display_name||'Usuario')} · ${esc(roles[state.role])}</span><button class="btn btn-light btn-small" data-op="logout">Salir</button>`}</div></header>
     <main class="container" id="page-content">${state.offline?'<div class="cloud-alert" role="alert">${uiIcon("alert-triangle",18)} Se perdió la conexión con el servidor. Puedes consultar los últimos datos visibles, pero los cambios no se enviarán. Conserva esta pestaña abierta.</div>':''}${location.protocol==='http:'&&!['localhost','127.0.0.1'].includes(location.hostname)?'<div class="cloud-alert" role="alert">${uiIcon("alert-triangle",18)} Modo LAN de pruebas sin cifrar: usa cuentas y datos ficticios. No introduzcas contraseñas reales. Para uso comercial necesitas HTTPS.</div>':''}${!state.draftPersisted?'<div class="cloud-alert" role="alert">${uiIcon("alert-triangle",18)} El navegador no pudo guardar el borrador en este dispositivo. No cierres esta pestaña con pedidos pendientes.</div>':''}${content()}</main></div></div>
@@ -1324,7 +1341,7 @@ function operatorMoreSheet(){
    '<button type="button" data-op="logout" class="kt62-more-item"><span><strong>Cerrar sesión</strong><small>Salir de KiosTap</small></span><span aria-hidden="true">›</span></button>';
  state.modal='operator-more';
  showModal('<div class="kt62-more-sheet"><header><h2 id="kt62-more-heading">Más</h2><button type="button" data-op="close-modal" aria-label="Cerrar Más">✕</button></header><div class="kt62-more-links">'+
-  (gestureAccess+links+external+account)+
+  (gestureAccess+links+external+(offlineCanTakeOrders()?'<button type="button" class="kt62-more-item" data-op="offline-status"><span><strong>Pedidos sin conexión</strong><small>Preparación y pedidos de este dispositivo</small></span><span aria-hidden="true">›</span></button>':'')+account)+
   '</div></div>');
  const dialog=document.querySelector('#overlay .cloud-modal');
  dialog?.setAttribute('aria-labelledby','kt62-more-heading');
@@ -1339,9 +1356,9 @@ function simpleAppearanceSettings(){
  '<p class="kt62-effect-label">Efectos de navegación</p><div class="kt62-theme-options" role="group" aria-label="Intensidad de los efectos visuales">'+
  '<button type="button" data-op="set-effects" data-quality="light" aria-pressed="'+(document.documentElement.dataset.glassQuality!=='full')+'">Reducidos</button>'+
  '<button type="button" data-op="set-effects" data-quality="full" aria-pressed="'+(document.documentElement.dataset.glassQuality==='full')+'">Altos</button></div>'+
- '<small>Interfaz V65 · Configuración de este dispositivo.</small></section>';
+ '<small>Interfaz V66 · Configuración de este dispositivo.</small></section>';
 }
-function settingsPage(){const b=business();const edit=can('owner','platform');return pageHeader('IDENTIDAD DEL NEGOCIO','Configuración','Identidad del negocio, apariencia y menú QR.')+ (SIMPLE_MODE?simpleAppearanceSettings()+licenseSettingsSection():'')+
+function settingsPage(){const b=business();const edit=can('owner','platform');return pageHeader('IDENTIDAD DEL NEGOCIO','Configuración','Identidad del negocio, apariencia y menú QR.')+ (SIMPLE_MODE?simpleAppearanceSettings()+licenseSettingsSection():'')+ (offlineCanTakeOrders()?'<section class="card panel"><h2 class="section-title">Pedidos sin conexión</h2><p>Consulta la preparación y los pedidos guardados en este dispositivo.</p><button class="btn btn-light" data-op="offline-status">Ver estado del dispositivo</button></section>':'')+
  `<div class="settings-grid"><div class="card panel"><h2 class="section-title">${esc(b.name)}</h2>${edit?`<form id="brand-form" class="cloud-form"><label>Nombre del negocio<input name="name" class="field" maxlength="100" minlength="2" required value="${esc(b.name)}"></label><label>Color principal<input type="color" name="color" value="${esc(b.color||'#177b62')}"></label><button class="btn" type="submit">Guardar cambios</button></form>`:'<p class="cloud-head-note">Consulta de la configuración sin permisos de edición.</p>'}
  <div class="cloud-actionbar"><button class="btn btn-light" data-op="change-password">${uiIcon("lock-keyhole",19)} Cambiar mi contraseña</button></div></div>${brandingAssetSettings()}${state.modules?.orders?.enabled?`<div class="card panel"><h2 class="section-title">Menú público por QR</h2><img class="cloud-qr" alt="QR del negocio" src="/api/public/${encodeURIComponent(b.slug)}/qr.png"><p class="cloud-head-note">Comparte el enlace para que el cliente haga su pedido sin registrarse.</p><p><a href="/pedido/${encodeURIComponent(b.slug)}" target="_blank" rel="noopener">Abrir menú del cliente ↗</a></p><p><a href="/espera/${encodeURIComponent(b.slug)}" target="_blank" rel="noopener">Abrir pantalla de espera ↗</a></p></div>`:`<div class="card panel"><h2 class="section-title">Turnos FlowPass</h2><p class="cloud-head-note">El negocio usa FlowPass de forma independiente. Sus clientes se registran desde el QR de FlowPass, no desde el menú de pedidos.</p><p><a href="/flowpass-panel?business=${encodeURIComponent(state.bid)}">Abrir FlowPass ↗</a></p></div>`}</div>`}
 function auditPage(){if(!can('owner','platform'))return blank('lock-keyhole','Acceso restringido','No tienes acceso al registro.');return pageHeader('SEGURIDAD INTERNA','Registro de movimientos','Historial de cambios de precios, cobros, empleados y cancelaciones.')+
@@ -1897,6 +1914,7 @@ async function handler(node){const op=node.dataset.op,id=node.dataset.id;
   return;
  }
  if(op==='auth-guest'){notice('Solicita al restaurante su código QR para abrir el menú de clientes.');return}
+ if(op==='offline-status'){await showOfflineDeviceStatus();return;}
  if(op==='offline-review'){await showOfflineOutbox();return;}
  if(op==='offline-sync'){await syncOfflineOrder(id);return;}
  if(op==='offline-discard'){await discardOfflineOrder(id);return;}

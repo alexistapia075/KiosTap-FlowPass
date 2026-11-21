@@ -1729,7 +1729,7 @@ def health():
     try:
         with connection() as con:
             con.execute('SELECT 1').fetchone()
-        return {'status':'ok','mode': operating_mode()}
+        return {'status':'ok','mode': operating_mode(),'version':'66','build':os.getenv('RENDER_GIT_COMMIT','local')[:12]}
     except sqlite3.Error:
         return JSONResponse({'status':'unavailable'}, status_code=503)
 
