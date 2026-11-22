@@ -111,3 +111,63 @@
  }
  html[data-kt-theme="dark"] body.kt-simple-v32 .kt38-auth-form-column a:not(.btn) {color:var(--kt67-link)!important}
 }
+
+/* V67.1: remaining operator surfaces reported from the macOS installed app. */
+@media screen {
+ html[data-kt-theme="dark"] body.kt-simple-v32 #app button,
+ html[data-kt-theme="dark"] body.kt-simple-v32 #overlay button,
+ html[data-kt-theme="dark"] body.kt-simple-v32 .kt-mobile-cart-portal-v25 button {
+  -webkit-appearance:none!important;appearance:none!important;
+  background-image:none!important;box-shadow:none!important;text-shadow:none!important;
+ }
+ html[data-kt-theme="dark"] body.kt-simple-v32 #page-content :is(.cloud-stat strong,.cloud-empty strong) {
+  color:#f4f6f8!important;-webkit-text-fill-color:#f4f6f8!important;
+ }
+ html[data-kt-theme="dark"] body.kt-simple-v32 #page-content :is(.cloud-stat span,.cloud-stat small,.eyebrow,.kt62-appearance small,.kt58-hour-item small,.kt58-chart-empty,.kt58-highlight,.kt58-empty,.cart-title p) {
+  color:#b0b9c2!important;-webkit-text-fill-color:#b0b9c2!important;
+ }
+ html[data-kt-theme="dark"] body.kt-simple-v32 #page-content :is(.kt58-data-note,.kt58-empty,.kt42-license-summary,.kt42-license-body,.kt41-license,.kt44-settings-license) {
+  background:#202328!important;background-image:none!important;color:#f4f6f8!important;border-color:#42474f!important;
+ }
+ html[data-kt-theme="dark"] body.kt-simple-v32 #page-content :is(.kt58-data-note,.kt42-license-summary-copy,.kt42-license-body) :is(strong,label,h2) {
+  color:#f4f6f8!important;-webkit-text-fill-color:#f4f6f8!important;
+ }
+ html[data-kt-theme="dark"] body.kt-simple-v32 #page-content :is(.kt58-data-note,.kt42-license-summary-copy small,.kt42-license-body p) {
+  color:#b0b9c2!important;-webkit-text-fill-color:#b0b9c2!important;
+ }
+ html[data-kt-theme="dark"] body.kt-simple-v32 #page-content :is(.kt42-license-summary-action,.kt41-plan-link) {
+  color:#95e3bd!important;-webkit-text-fill-color:#95e3bd!important;
+ }
+ html[data-kt-theme="dark"] body.kt-simple-v32 #page-content :is(.kt42-license-glyph,.product-photo:not(:has(img)),.service-switch) {
+  background:#292e35!important;background-image:none!important;color:#b0b9c2!important;border-color:#42474f!important;
+ }
+ html[data-kt-theme="dark"] body.kt-simple-v32 #page-content .product-photo:not(:has(img)) .kt-ui-icon {color:#b0b9c2!important}
+ html[data-kt-theme="dark"] body.kt-simple-v32 #page-content :is(.quick-category-chip,.btn-light,.service-switch button,.quick-cart-close,.quick-cart-qty button,.kt62-theme-options>button) {
+  background:#292e35!important;background-image:none!important;color:#f4f6f8!important;-webkit-text-fill-color:#f4f6f8!important;border-color:#42474f!important;
+ }
+ html[data-kt-theme="dark"] body.kt-simple-v32 #page-content :is(.quick-category-chip.selected,.service-switch button.selected,.kt62-theme-options>button[aria-pressed="true"]) {
+  background:#284f40!important;color:#95e3bd!important;-webkit-text-fill-color:#95e3bd!important;border-color:#95e3bd!important;
+ }
+ html[data-kt-theme="dark"] body.kt-simple-v32 #app .sidebar .nav-item {
+  background:transparent!important;color:#f4f6f8!important;-webkit-text-fill-color:#f4f6f8!important;
+ }
+ html[data-kt-theme="dark"] body.kt-simple-v32 #app .sidebar .nav-item.active {
+  background:#284f40!important;color:#95e3bd!important;-webkit-text-fill-color:#95e3bd!important;
+ }
+ html[data-kt-theme="dark"] body.kt-simple-v32 #app .topbar :is(.icon-btn,.kt33-settings>summary,.mobile-toggle) {
+  -webkit-appearance:none!important;appearance:none!important;background:#292e35!important;background-image:none!important;box-shadow:none!important;border:1px solid #42474f!important;color:#f4f6f8!important;
+ }
+ html[data-kt-theme="dark"] body.kt-simple-v32 #app :is(.kt-glass,button,.kt-integrated-shell,.main,.topbar)::before,
+ html[data-kt-theme="dark"] body.kt-simple-v32 #app :is(.kt-glass,button,.kt-integrated-shell,.main,.topbar)::after {
+  background-image:none!important;box-shadow:none!important;animation:none!important;
+ }
+ html[data-kt-theme="dark"] body.kt-simple-v32 #page-content .kt58-hour-chart {border-color:#42474f!important}
+}
+
+@media screen {
+ html[data-kt-theme="dark"] body.kt-simple-v32 #app .kt-glass::before,
+ html[data-kt-theme="dark"] body.kt-simple-v32 #app .kt-glass::after,
+ html[data-kt-theme="dark"] body.kt-simple-v32 #app .app::before {content:none!important}
+ html[data-kt-theme="dark"] body.kt-simple-v32 #page-content .kt58-highlight strong {color:#95e3bd!important;-webkit-text-fill-color:#95e3bd!important}
+ html[data-kt-theme="dark"] body.kt-simple-v32 .kt-mobile-cart-portal-v25 .cloud-empty strong {color:#f4f6f8!important;-webkit-text-fill-color:#f4f6f8!important}
+}
