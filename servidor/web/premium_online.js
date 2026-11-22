@@ -664,7 +664,7 @@ function nav(){
  const names={services:'Inicio',orders:'Pedidos',cashier:'Caja',kitchen:'Cocina',finance:'Finanzas',history:'Historial'};
  return priority.filter(k=>granted.has(k)).map(k=>[k,symbols[k],names[k]]);
 }
-function readOperatorTheme(){try{return localStorage.getItem('kiostap-operator-theme')==='dark'?'dark':'light'}catch{return 'light'}}
+function readOperatorTheme(){if(window.KiosTapTheme)return window.KiosTapTheme.read();try{return localStorage.getItem('kiostap-operator-theme')==='dark'?'dark':'light'}catch{return 'light'}}
 function readableOperatorAccent(hex){
  // Preserve the business's accent but darken very light colors for white labels.
  let rgb=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));
@@ -1356,7 +1356,7 @@ function simpleAppearanceSettings(){
  '<p class="kt62-effect-label">Efectos de navegación</p><div class="kt62-theme-options" role="group" aria-label="Intensidad de los efectos visuales">'+
  '<button type="button" data-op="set-effects" data-quality="light" aria-pressed="'+(document.documentElement.dataset.glassQuality!=='full')+'">Reducidos</button>'+
  '<button type="button" data-op="set-effects" data-quality="full" aria-pressed="'+(document.documentElement.dataset.glassQuality==='full')+'">Altos</button></div>'+
- '<small>Interfaz V66 · Configuración de este dispositivo.</small></section>';
+ '<small>Interfaz V67 · Configuración de este dispositivo.</small></section>';
 }
 function settingsPage(){const b=business();const edit=can('owner','platform');return pageHeader('IDENTIDAD DEL NEGOCIO','Configuración','Identidad del negocio, apariencia y menú QR.')+ (SIMPLE_MODE?simpleAppearanceSettings()+licenseSettingsSection():'')+ (offlineCanTakeOrders()?'<section class="card panel"><h2 class="section-title">Pedidos sin conexión</h2><p>Consulta la preparación y los pedidos guardados en este dispositivo.</p><button class="btn btn-light" data-op="offline-status">Ver estado del dispositivo</button></section>':'')+
  `<div class="settings-grid"><div class="card panel"><h2 class="section-title">${esc(b.name)}</h2>${edit?`<form id="brand-form" class="cloud-form"><label>Nombre del negocio<input name="name" class="field" maxlength="100" minlength="2" required value="${esc(b.name)}"></label><label>Color principal<input type="color" name="color" value="${esc(b.color||'#177b62')}"></label><button class="btn" type="submit">Guardar cambios</button></form>`:'<p class="cloud-head-note">Consulta de la configuración sin permisos de edición.</p>'}
@@ -1961,7 +1961,7 @@ if(op==='offline-open'){window.location.assign('/sin-conexion');return;}
   line.quantity=next;line.subtotal=unit*next;state.orderKey=null;draftSave();refreshCartUI();return;
  }
  if(op==='remove-hero'){await removeBusinessHero();return}
- if(op==='set-theme'&&SIMPLE_MODE){const theme=node.dataset.theme;if(!['light','dark'].includes(theme))return;try{localStorage.setItem('kiostap-operator-theme',theme)}catch{}if(state.modal==='operator-more')closeModal();render();return}
+ if(op==='set-theme'&&SIMPLE_MODE){const theme=node.dataset.theme;if(!['light','dark'].includes(theme))return;if(window.KiosTapTheme)window.KiosTapTheme.set(theme);else{try{localStorage.setItem('kiostap-operator-theme',theme)}catch{}}if(state.modal==='operator-more')closeModal();render();return}
   if(op==='set-effects'&&SIMPLE_MODE){const quality=node.dataset.quality;if(!['light','full'].includes(quality))return;document.documentElement.dataset.glassQuality=quality;try{localStorage.setItem('kt_prismatic_quality_operator_v62',quality)}catch{}render();return}
   if(op==='operator-more'&&SIMPLE_MODE){operatorMoreSheet();return}
   if(op==='logout'){if(state.modal==='operator-more')closeModal();await logout();return}

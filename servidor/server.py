@@ -1729,7 +1729,7 @@ def health():
     try:
         with connection() as con:
             con.execute('SELECT 1').fetchone()
-        return {'status':'ok','mode': operating_mode(),'version':'66','build':os.getenv('RENDER_GIT_COMMIT','local')[:12]}
+        return {'status':'ok','mode': operating_mode(),'version':'67','build':os.getenv('RENDER_GIT_COMMIT','local')[:12]}
     except sqlite3.Error:
         return JSONResponse({'status':'unavailable'}, status_code=503)
 
@@ -1748,6 +1748,16 @@ def classic_workspace():
     # Emergency compatibility view only. Not linked from the daily workflow.
     # Uses the same API, data and permissions; never creates another tenant.
     return FileResponse(WEB/'premium_online.html',headers={'Cache-Control':'no-store, max-age=0, must-revalidate'})
+
+@app.get('/operator_theme_v67.js')
+def operator_theme_v67_js():
+    return FileResponse(WEB/'operator_theme_v67.js',media_type='application/javascript',
+                        headers={'Cache-Control':'no-cache, must-revalidate'})
+
+@app.get('/operator_dark_v67.css')
+def operator_dark_v67_css():
+    return FileResponse(WEB/'operator_dark_v67.css',media_type='text/css',
+                        headers={'Cache-Control':'no-cache, must-revalidate'})
 
 @app.get('/kiostap_operator_v65.css')
 def kiostap_operator_v65_css():

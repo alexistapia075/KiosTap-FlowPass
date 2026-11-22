@@ -24,7 +24,7 @@ def test_consistent_operator_and_tables_css_contract():
     assert '/kiostap_apple_operator_v62.css?v=62' in html
     assert '/kiostap_apple_operator_v63.css?v=63' in html
     assert html.index('/kiostap_apple_operator_v62.css?v=62') < html.index('/kiostap_apple_operator_v63.css?v=63')
-    assert '/premium_online.js?v=66-reliable' in html
+    assert '/premium_online.js?v=67-dark' in html
     assert 'kiostap_apple_tables_v63.css?v=63' in mesas
     assert 'href="/simple"' in mesas
     assert 'kt63-qr-help' in mesas
@@ -36,7 +36,7 @@ def test_consistent_operator_and_tables_css_contract():
     assert 'href="/simple"' in inventory_html
     assert 'body[data-kt-surface="operator"]>main .card' in inventory
     assert 'overflow-wrap:anywhere' in inventory
-    assert 'Interfaz V66' in js
+    assert 'Interfaz V67' in js
     assert 'async function checkout' in js
     assert 'async function prepareOfflineDevice' in js
     assert 'async function reconcilePending' in js

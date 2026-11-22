@@ -33,6 +33,7 @@ jobs:
           NODE_PATH: /tmp/kiostap-idb/node_modules
           INDEXEDDB_MODULE: /tmp/kiostap-idb/node_modules/fake-indexeddb
         run: |
+          node servidor/tests/operator_theme_v67.cjs
           node --test servidor/tests/offline_runtime_v66.cjs
           node servidor/tests/offline_outbox_v53.cjs
           node servidor/tests/customer_qr_v49.cjs

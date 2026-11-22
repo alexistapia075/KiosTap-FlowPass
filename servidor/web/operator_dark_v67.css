@@ -1,0 +1,113 @@
+/* V67: only screen colors change. Layout and printed QR posters stay intact. */
+@media screen {
+ html[data-kt-theme="dark"] {
+  color-scheme:dark!important;background:#121417!important;
+  --kt67-bg:#121417;--kt67-card:#202328;--kt67-raised:#292e35;
+  --kt67-text:#f4f6f8;--kt67-muted:#b0b9c2;--kt67-line:#42474f;
+  --kt67-link:#95e3bd;--kt67-primary:#205d48;
+ }
+ html[data-kt-theme="dark"] body {
+  color-scheme:dark!important;background:var(--kt67-bg)!important;color:var(--kt67-text)!important;
+  --ink:var(--kt67-text);--sub:var(--kt67-muted);--line:var(--kt67-line);
+  --kt-tables-bg:var(--kt67-bg);--kt-tables-surface:var(--kt67-card);
+  --kt-tables-text:var(--kt67-text);--kt-tables-muted:var(--kt67-muted);
+  --kt-tables-border:var(--kt67-line);
+ }
+ /* Dialogs and the mobile cart are mounted outside #page-content. */
+ html[data-kt-theme="dark"] body.kt-simple-v32 :is(#overlay .cloud-modal,#overlay .modal-body,#overlay .modal-foot,.kt-mobile-cart-portal-v25 .quick-order-cart,.kt-mobile-cart-portal-v25 .quick-order-bar) {
+  background:var(--kt67-card)!important;background-image:none!important;
+  color:var(--kt67-text)!important;border-color:var(--kt67-line)!important;
+ }
+ html[data-kt-theme="dark"] body.kt-simple-v32 :is(#overlay,.kt-mobile-cart-portal-v25) :is(h2,h3,h4,label,strong,.cart-line-body,.cloud-cart-line,.cart-total) {
+  color:var(--kt67-text)!important;-webkit-text-fill-color:var(--kt67-text)!important;border-color:var(--kt67-line)!important;
+ }
+ html[data-kt-theme="dark"] body.kt-simple-v32 :is(#overlay,.kt-mobile-cart-portal-v25) :is(p,small,.muted,.sub,.hint) {
+  color:var(--kt67-muted)!important;-webkit-text-fill-color:var(--kt67-muted)!important;
+ }
+ html[data-kt-theme="dark"] body.kt-simple-v32 :is(#overlay,.kt-mobile-cart-portal-v25) :is(.card,.cloud-biz-item,.cloud-form,.cloud-alert,.cart-line,.cloud-cart-line,.quick-order-summary) {
+  background:var(--kt67-raised)!important;background-image:none!important;
+  color:var(--kt67-text)!important;border-color:var(--kt67-line)!important;
+ }
+ html[data-kt-theme="dark"] body.kt-simple-v32 :is(#overlay,.kt-mobile-cart-portal-v25) :is(input,select,textarea,.btn-light,.qty-btn,.icon-btn) {
+  background:var(--kt67-raised)!important;background-image:none!important;
+  color:var(--kt67-text)!important;-webkit-text-fill-color:var(--kt67-text)!important;
+  border-color:var(--kt67-line)!important;
+ }
+ html[data-kt-theme="dark"] body.kt-simple-v32 :is(#overlay,.kt-mobile-cart-portal-v25) :is(.btn:not(.btn-light):not(.btn-danger),.checkout-btn) {
+  background:var(--kt65-primary,#205d48)!important;color:#fff!important;-webkit-text-fill-color:#fff!important;
+ }
+ html[data-kt-theme="dark"] body.kt-simple-v32 :is(#overlay,.kt-mobile-cart-portal-v25) .btn-danger {
+  background:#672b30!important;color:#ffc5c5!important;-webkit-text-fill-color:#ffc5c5!important;
+ }
+ html[data-kt-theme="dark"] body.kt-simple-v32 #overlay .cloud-modal>header {
+  background:var(--kt67-card)!important;color:var(--kt67-text)!important;border-color:var(--kt67-line)!important;
+ }
+ html[data-kt-theme="dark"] body.kt-simple-v32 #overlay .cloud-modal>header button {
+  background:var(--kt67-raised)!important;color:var(--kt67-text)!important;-webkit-text-fill-color:var(--kt67-text)!important;
+ }
+ /* Standalone inventory keeps the same visual hierarchy as the main app. */
+ html[data-kt-theme="dark"] body[data-kt-page="inventory"]>header,
+ html[data-kt-theme="dark"] body[data-kt-page="inventory"]>main {
+  background:var(--kt67-bg)!important;color:var(--kt67-text)!important;
+ }
+ html[data-kt-theme="dark"] body[data-kt-page="inventory"]>main .card {
+  background:var(--kt67-card)!important;color:var(--kt67-text)!important;border-color:var(--kt67-line)!important;
+ }
+ html[data-kt-theme="dark"] body[data-kt-page="inventory"] :is(h1,h2,label,td) {
+  color:var(--kt67-text)!important;-webkit-text-fill-color:var(--kt67-text)!important;
+ }
+ html[data-kt-theme="dark"] body[data-kt-page="inventory"] :is(th,small,.hint,.muted,header>span) {
+  color:var(--kt67-muted)!important;-webkit-text-fill-color:var(--kt67-muted)!important;
+ }
+ html[data-kt-theme="dark"] body[data-kt-page="inventory"]>main :is(input,select,textarea),
+ html[data-kt-theme="dark"] body[data-kt-page="inventory"]>header>a {
+  background:var(--kt67-raised)!important;color:var(--kt67-text)!important;
+  -webkit-text-fill-color:var(--kt67-text)!important;border-color:var(--kt67-line)!important;
+ }
+ html[data-kt-theme="dark"] body[data-kt-page="inventory"]>main button#clear-recipe {
+  background:var(--kt67-raised)!important;color:#ffb4b4!important;-webkit-text-fill-color:#ffb4b4!important;border-color:var(--kt67-line)!important;
+ }
+ html[data-kt-theme="dark"] body[data-kt-page="inventory"]>main :is(th,td) {border-color:var(--kt67-line)!important}
+ html[data-kt-theme="dark"] body[data-kt-page="inventory"]>main .banner,
+ html[data-kt-theme="dark"] body[data-kt-surface="tables"] .workspace .notice {
+  background:#3d3220!important;color:#ffdb96!important;-webkit-text-fill-color:#ffdb96!important;border-color:#786342!important;
+ }
+ html[data-kt-theme="dark"] body[data-kt-page="inventory"] #status.error {color:#ffb4b4!important}
+ html[data-kt-theme="dark"] body[data-kt-page="inventory"] #status.ok {color:#95e3bd!important}
+ /* Tables, including detached native dialogs and their controls. */
+ html[data-kt-theme="dark"] body[data-kt-surface="tables"] .workspace :is(button,.link),
+ html[data-kt-theme="dark"] body[data-kt-surface="tables"] dialog :is(button,input,select,textarea) {
+  background:var(--kt67-card)!important;color:var(--kt67-text)!important;-webkit-text-fill-color:var(--kt67-text)!important;border-color:var(--kt67-line)!important;
+ }
+ html[data-kt-theme="dark"] body[data-kt-surface="tables"] :is(.workspace button.primary,.workspace #save-qr-mode,.workspace #new-table,dialog button.primary) {
+  background:var(--kt67-primary)!important;color:#fff!important;-webkit-text-fill-color:#fff!important;
+ }
+ html[data-kt-theme="dark"] body[data-kt-surface="tables"] .workspace :is(header>a,.kt63-qr-help summary) {color:var(--kt67-link)!important}
+ html[data-kt-theme="dark"] body[data-kt-surface="tables"] .workspace .pill {
+  background:#284f40!important;color:#95e3bd!important;-webkit-text-fill-color:#95e3bd!important;
+ }
+ html[data-kt-theme="dark"] body[data-kt-surface="tables"] .workspace .notice.error {
+  background:#48282c!important;color:#ffb4b4!important;-webkit-text-fill-color:#ffb4b4!important;border-color:#885057!important;
+ }
+ html[data-kt-theme="dark"] body[data-kt-surface="tables"] :is(th,td) {border-color:var(--kt67-line)!important}
+ html[data-kt-theme="dark"] body :is(input,textarea)::placeholder {color:#b0b9c2!important;-webkit-text-fill-color:#b0b9c2!important;opacity:1}
+ html[data-kt-theme="dark"] body :is(button,a,input,select,textarea,summary):focus-visible {outline:2px solid #95e3bd!important;outline-offset:3px}
+ html[data-kt-theme="dark"] body :is(button,input,select,textarea):disabled {opacity:.6!important;cursor:not-allowed!important}
+
+ html[data-kt-theme="dark"] body.kt-simple-v32 :is(#overlay,.kt-mobile-cart-portal-v25) :is(.quick-cart-qty button,.quick-cart-close,.service-switch button) {
+  background:var(--kt67-raised)!important;color:var(--kt67-text)!important;-webkit-text-fill-color:var(--kt67-text)!important;border-color:var(--kt67-line)!important;
+ }
+ html[data-kt-theme="dark"] body.kt-simple-v32 :is(#overlay,.kt-mobile-cart-portal-v25) .service-switch button.selected {
+  background:#284f40!important;color:#95e3bd!important;-webkit-text-fill-color:#95e3bd!important;border-color:#95e3bd!important;
+ }
+ html[data-kt-theme="dark"] body.kt-simple-v32 :is(#overlay,.kt-mobile-cart-portal-v25) .link-btn.red {color:#ffb4b4!important;-webkit-text-fill-color:#ffb4b4!important}
+ html[data-kt-theme="dark"] body.kt-simple-v32 :is(.kt38-auth-page,.kt38-auth-shell,.kt38-auth-form-column,.kt38-form-box) {
+  background:var(--kt67-bg)!important;color:var(--kt67-text)!important;
+ }
+ html[data-kt-theme="dark"] body.kt-simple-v32 .kt38-auth-form-column :is(h1,label,strong) {color:var(--kt67-text)!important;-webkit-text-fill-color:var(--kt67-text)!important}
+ html[data-kt-theme="dark"] body.kt-simple-v32 .kt38-auth-form-column :is(p,small) {color:var(--kt67-muted)!important}
+ html[data-kt-theme="dark"] body.kt-simple-v32 .kt38-auth-form-column :is(input,.btn-light,.kt38-show-password) {
+  background:var(--kt67-raised)!important;color:var(--kt67-text)!important;-webkit-text-fill-color:var(--kt67-text)!important;border-color:var(--kt67-line)!important;
+ }
+ html[data-kt-theme="dark"] body.kt-simple-v32 .kt38-auth-form-column a:not(.btn) {color:var(--kt67-link)!important}
+}
