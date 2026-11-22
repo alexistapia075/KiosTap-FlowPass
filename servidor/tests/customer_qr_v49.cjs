@@ -8,7 +8,7 @@ const match=html.match(/<script>\s*('use strict';[\s\S]*?)<\/script>/);
 assert(match,'QR app inline script missing');
 const js=match[1];
 new Function(js);
-assert(html.includes('/customer_qr_v20.css?v=51'),'QR style cache version must be V49');
+assert(html.includes('/customer_qr_v20.css?v=67.2'),'QR style cache version must be V49');
 assert(html.includes('/visual_experience_v3.js?v=51'),'QR enhancement script version must be updated');
 assert(css.includes('.kt49-menu-tools')&&css.includes('.kt49-category-btn'),'Search/category UI must be styled');
 assert(css.includes('.kt-guest-product[hidden]'),'Hidden filter items must not occupy space');

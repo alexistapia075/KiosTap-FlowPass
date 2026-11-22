@@ -171,3 +171,23 @@
  html[data-kt-theme="dark"] body.kt-simple-v32 #page-content .kt58-highlight strong {color:#95e3bd!important;-webkit-text-fill-color:#95e3bd!important}
  html[data-kt-theme="dark"] body.kt-simple-v32 .kt-mobile-cart-portal-v25 .cloud-empty strong {color:#f4f6f8!important;-webkit-text-fill-color:#f4f6f8!important}
 }
+
+/* V67.2: override legacy shell rules using their actual DOM context. */
+@media screen {
+ html[data-kt-theme="dark"] body.kt-simple-v32 #app #page-content :is(.quick-category-chip[data-op="order-category"],.quick-order .btn-light) {
+  background:#292e35!important;background-image:none!important;color:#f4f6f8!important;
+  -webkit-text-fill-color:#f4f6f8!important;border-color:#42474f!important;box-shadow:none!important;
+ }
+ html[data-kt-theme="dark"] body.kt-simple-v32 #app #page-content .quick-category-chip[data-op="order-category"][aria-pressed="true"] {
+  background:#284f40!important;color:#95e3bd!important;-webkit-text-fill-color:#95e3bd!important;border-color:#95e3bd!important;
+ }
+ html[data-kt-theme="dark"] body.kt-simple-v32 #app #kt-business-sidebar .nav-item.active,
+ html[data-kt-theme="dark"] body.kt-simple-v32 #app #kt-business-sidebar .nav-item.active :is(.ico,span) {
+  background-color:#284f40!important;color:#95e3bd!important;-webkit-text-fill-color:#95e3bd!important;
+ }
+ html[data-kt-theme="dark"] body.kt-simple-v32 #app .topbar .kt33-settings>summary {
+  border-radius:50%!important;overflow:hidden!important;
+ }
+ html[data-kt-theme="dark"] body.kt-simple-v32 #app .topbar .kt33-settings>summary::before,
+ html[data-kt-theme="dark"] body.kt-simple-v32 #app .topbar .kt33-settings>summary::after {content:none!important}
+}
