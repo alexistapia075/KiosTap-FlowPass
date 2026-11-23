@@ -825,3 +825,10 @@ body[data-kt-surface="customer-order"] .kt-guest-hero .kt51-hero-cta {
  max-width:100%;margin:0;white-space:normal;text-align:center;line-height:1.4;
 }
 body[data-kt-surface="customer-order"] .kt-guest-hero .kt51-hero-cta>span {flex-shrink:0}
+
+/* These two actions have a fixed dark-green fill, independent of tenant color. */
+body[data-kt-surface="customer-order"] .kt-guest-shell button.btn:not(.ghost):not(.danger).kt51-add-button,
+body[data-kt-surface="customer-order"] .kt-guest-shell button.btn:not(.ghost):not(.danger).kt51-confirm-button,
+body[data-kt-surface="customer-order"] .kt-guest-shell button.btn:not(.ghost):not(.danger).kt51-add-button span {
+ color:#fff!important;-webkit-text-fill-color:#fff!important;
+}

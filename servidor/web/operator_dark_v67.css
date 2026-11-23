@@ -191,3 +191,34 @@
  html[data-kt-theme="dark"] body.kt-simple-v32 #app .topbar .kt33-settings>summary::before,
  html[data-kt-theme="dark"] body.kt-simple-v32 #app .topbar .kt33-settings>summary::after {content:none!important}
 }
+
+/* V67.3: login has its own high-specificity stylesheet and no business shell. */
+@media screen {
+ html[data-kt-theme="dark"] body #app .kt38-auth-page .kt38-form-box h1,
+ html[data-kt-theme="dark"] body #app .kt38-auth-page #login-form>label {
+  color:#f4f6f8!important;-webkit-text-fill-color:#f4f6f8!important;
+ }
+ html[data-kt-theme="dark"] body #app .kt38-auth-page :is(.kt38-subtitle,.kt38-auth-help,.kt38-security-message span) {
+  color:#b0b9c2!important;-webkit-text-fill-color:#b0b9c2!important;
+ }
+ html[data-kt-theme="dark"] body #app .kt38-auth-page #login-form .auth-input,
+ html[data-kt-theme="dark"] body #app .kt38-auth-page #login-form .auth-input:focus {
+  background:#292e35!important;color:#f4f6f8!important;-webkit-text-fill-color:#f4f6f8!important;
+  border-color:#58616c!important;box-shadow:none!important;
+ }
+ html[data-kt-theme="dark"] body #app .kt38-auth-page #login-form .auth-input::placeholder {
+  color:#b0b9c2!important;-webkit-text-fill-color:#b0b9c2!important;opacity:1;
+ }
+ html[data-kt-theme="dark"] body #app .kt38-auth-page :is(.kt38-security-panel,.kt38-auth-shell) {
+  background:#202328!important;border-color:#42474f!important;box-shadow:none!important;
+ }
+ html[data-kt-theme="dark"] body #app .kt38-auth-page :is(.kt38-security-message strong,.kt38-security-footer,.kt38-auth-footer a,.kt38-show-password) {
+  color:#95e3bd!important;-webkit-text-fill-color:#95e3bd!important;
+ }
+ html[data-kt-theme="dark"] body #app .kt38-auth-page .cloud-login-extra .btn-light {
+  background:#292e35!important;border-color:#42474f!important;color:#f4f6f8!important;-webkit-text-fill-color:#f4f6f8!important;
+ }
+ html[data-kt-theme="dark"] body #app .kt38-auth-page #login-form .auth-input:focus-visible {
+  outline:2px solid #95e3bd!important;outline-offset:2px;
+ }
+}

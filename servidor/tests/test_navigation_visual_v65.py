@@ -50,7 +50,7 @@ def test_v65_navigation_and_visual_contract():
     assert 'display:none!important' in css  # hamburger removed from Simple
     assert 'body.kt-simple-v32' in css
     assert 'kiostap_operator_v65.css?v=65' in html
-    assert 'premium_online.js?v=67-dark' in html
+    assert 'premium_online.js?v=67.3-dark' in html
     assert 'data-ui-revision="67"' in html
     assert css.count('{')==css.count('}')
 

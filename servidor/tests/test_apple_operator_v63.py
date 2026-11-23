@@ -24,7 +24,7 @@ def test_consistent_operator_and_tables_css_contract():
     assert '/kiostap_apple_operator_v62.css?v=62' in html
     assert '/kiostap_apple_operator_v63.css?v=63' in html
     assert html.index('/kiostap_apple_operator_v62.css?v=62') < html.index('/kiostap_apple_operator_v63.css?v=63')
-    assert '/premium_online.js?v=67-dark' in html
+    assert '/premium_online.js?v=67.3-dark' in html
     assert 'kiostap_apple_tables_v63.css?v=63' in mesas
     assert 'href="/simple"' in mesas
     assert 'kt63-qr-help' in mesas

@@ -10,7 +10,7 @@ const server=fs.readFileSync(path.join(__dirname,'..','server.py'),'utf8');
 const js=page.match(/<script>\s*('use strict';[\s\S]*?)<\/script>/)?.[1];
 assert(js,'Client controller must exist');
 new Function(js);new Function(enhancer);new Function(audio);
-assert(page.includes('/customer_qr_v20.css?v=67.2'),'Customer styles cache version');
+assert(page.includes('/customer_qr_v20.css?v=67.3'),'Customer styles cache version');
 assert(page.includes('/visual_experience_v3.js?v=51'),'Glass JS cache version');
 assert(page.includes('/visual_feedback_v4.js?v=51'),'Sound JS cache version');
 assert(server.includes("@app.get('/customer_qr_v20.css')"),'Customer stylesheet route must exist');
