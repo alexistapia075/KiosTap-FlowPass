@@ -1,7 +1,22 @@
-<!doctype html><html lang="es"><head><script src="/operator_theme_v67.js"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!doctype html><html lang="es"><head><script src="/operator_theme_v67.js"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1, maximum-scale=1, user-scalable=no,viewport-fit=cover">
 <title>KiosTap · Inventario y rentabilidad</title><style>
 :root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,sans-serif;background:#f4f8f6;color:#1d392c}*{box-sizing:border-box}body{margin:0}header{background:#173d30;color:#fff;padding:24px max(20px,calc((100vw - 1120px)/2))}header h1{margin:8px 0;font-size:26px}header a{color:#d5f5df}main{max-width:1120px;margin:auto;padding:22px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px}.card{padding:20px;background:white;border-radius:18px;border:1px solid #d9e8df;box-shadow:0 5px 18px #204b3020;margin:0 0 17px}h2{font-size:17px;margin:0 0 12px}label{display:block;font-weight:700;font-size:12px;margin:10px 0}input,select{width:100%;padding:11px;border-radius:10px;border:1px solid #cdded2;background:white;color:#183a26;font:inherit}button{background:#196344;color:white;border:0;border-radius:10px;padding:12px 15px;font-weight:750;cursor:pointer}button:disabled{opacity:.5}a{text-decoration:none}small,.hint{color:#637c6a;font-size:12px}table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:10px 6px;border-bottom:1px solid #e8eee8;text-align:left}th{color:#58705e}td:last-child{text-align:right}.scroll{overflow:auto}#status{padding:9px 0;font-size:13px}#status.error{color:#b31c34}#status.ok{color:#147447}.muted{color:#5c7868}.banner{padding:13px;background:#fff5db;border:1px solid #dfbf69;border-radius:12px;margin-bottom:17px;font-size:13px}p{line-height:1.5}
-</style><script src="/cookie_auth_v044.js"></script><link rel="stylesheet" href="/visual_experience_v1.css?v=1"><link rel="stylesheet" href="/visual_experience_v3.css?v=3"><link rel="stylesheet" href="/visual_feedback_v4.css?v=4"><link rel="stylesheet" href="/kiostap_apple_inventory_v63.css?v=63"><link rel="stylesheet" href="/operator_dark_v67.css"></head><body data-kt-surface="operator" data-kt-page="inventory">
+</style><script src="/cookie_auth_v044.js"></script><link rel="stylesheet" href="/visual_experience_v1.css?v=1"><link rel="stylesheet" href="/visual_experience_v3.css?v=3"><link rel="stylesheet" href="/visual_feedback_v4.css?v=4"><link rel="stylesheet" href="/kiostap_apple_inventory_v63.css?v=63"><link rel="stylesheet" href="/operator_dark_v67.css"><!-- KiosTap: fixed app scale, requested for touch and trackpad operation. -->
+<style>
+html,body{touch-action:pan-x pan-y}
+@media(pointer:coarse){input:not([type="checkbox"]):not([type="radio"]),select,textarea{font-size:16px!important}}
+</style>
+<script>
+(()=>{
+ const stop=e=>{if(e.cancelable)e.preventDefault()};
+ for(const type of ['gesturestart','gesturechange','gestureend'])document.addEventListener(type,stop,{passive:false});
+ document.addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey)stop(e)},{passive:false});
+ document.addEventListener('touchmove',e=>{if(e.touches.length>1)stop(e)},{passive:false});
+ document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&['+','-','=','_','Add','Subtract'].includes(e.key))stop(e)});
+ document.addEventListener('dblclick',e=>{if(!e.target.closest('input,textarea,[contenteditable="true"]'))stop(e)});
+})();
+</script>
+</head><body data-kt-surface="operator" data-kt-page="inventory">
 <header><a href="/simple">‹ Volver a KiosTap</a><h1>Inventario y rentabilidad</h1><span>Administración por negocio · Acceso exclusivo del propietario</span></header>
 <main><div class="banner">Los costos son estimados y se congelan al enviar a cocina o registrar el primer abono. Los pedidos antiguos sin costos completos se muestran como desconocidos. La devolución no repone ingredientes automáticamente: registra una entrada solo si el producto vuelve físicamente al inventario.</div>
 <section class="card"><label>Negocio<select id="business"></select></label><div id="status" role="status">Verificando sesión…</div></section>
