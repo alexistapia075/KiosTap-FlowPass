@@ -21,7 +21,7 @@ with TestClient(server.app) as c:
  assert req('PUT','/api/platform/plans/flowpass_negocio',own,{'price_mxn':350,'included_employees':3,'extra_price_mxn':50,'features':['Prueba'],'available':True,'revision':0,'reason':'Intento inválido'}).status_code==403
  before=good(req('GET','/api/platform/plans',adm))['plans']['flowpass_negocio'];assert before['revision']==0
  original=good(req('POST','/api/platform/businesses/'+bid+'/plan-codes',adm,{'plan':'flowpass_negocio','days':30,'extra_employees':2,'reference':'SIMULADO-v030'}),201)
- assert original['monthly_price_mxn']==450
+ assert original['monthly_price_mxn']==547
  change={'price_mxn':450,'included_employees':4,'extra_price_mxn':75,'features':['Reservas y caja','Comisiones de personal'], 'available':True,'revision':0,'reason':'Actualizar los precios de prueba'}
  good(req('PUT','/api/platform/plans/flowpass_negocio',adm,change))
  assert req('PUT','/api/platform/plans/flowpass_negocio',adm,change).status_code==409
@@ -30,12 +30,12 @@ with TestClient(server.app) as c:
  assert req('POST','/api/platform/businesses/'+bid+'/plan-codes',adm,{'plan':'flowpass_negocio','reference':'SUSPENDIDO-TEST'}).status_code==409
  # previously issued code still works, unchanged terms
  lic=good(req('POST','/api/businesses/'+bid+'/activate-plan',own,{'code':original['code']}))
- assert lic['total_mxn']==450 and lic['employee_limit']==5
+ assert lic['total_mxn']==547 and lic['employee_limit']==5
  change['revision']=2;change['available']=True
  good(req('PUT','/api/platform/plans/flowpass_negocio',adm,change))
  new=good(req('POST','/api/platform/businesses/'+bid+'/plan-codes',adm,{'plan':'flowpass_negocio','extra_employees':2,'reference':'NUEVO-PAGO'}),201)
  assert new['monthly_price_mxn']==600
- assert good(req('GET','/api/businesses/'+bid+'/plan',own))['total_mxn']==450
+ assert good(req('GET','/api/businesses/'+bid+'/plan',own))['total_mxn']==547
  after=good(req('POST','/api/businesses/'+bid+'/activate-plan',own,{'code':new['code']}))
  assert after['employee_limit']==6 and after['total_mxn']==600
  assert req('GET','/api/platform/plans/history',other).status_code==403

@@ -23,12 +23,12 @@ async function load(){try{const me=await call('me');if(!me.user?.is_platform_adm
     <b style="display:block;margin-bottom:10px">Planes comerciales v0.26</b>
     <label style="font-size:12px">Plan a contratar</label>
     <select class="field" data-plan-id="${esc(b.id)}" style="margin:4px 0 7px">
-    <option value="flowpass_solo">FlowPass Solo · $250</option>
-    <option value="flowpass_negocio">FlowPass Negocio · $350</option>
-    <option value="kiostap_esencial">KiosTap Esencial · $299</option>
-    <option value="kiostap_pro">KiosTap Pro · $499</option>
-    <option value="combo_pro_negocio">Paquete Pro + Negocio · $699</option></select>
-    <label style="font-size:12px">Empleados adicionales (solo Negocio) · +$50 MXN/mes por cada uno</label>
+    <option value="flowpass_solo">FlowPass Essential · $249/mes · $2,690/año</option>
+    <option value="flowpass_negocio">FlowPass Pro · $449/mes · $4,850/año</option>
+    <option value="kiostap_esencial">KiosTap Essential · $249/mes · $2,690/año</option>
+    <option value="kiostap_pro">KiosTap Pro · $449/mes · $4,850/año</option>
+    <option value="combo_pro_negocio">KiosTap Business · $649/mes · $6,990/año</option></select>
+    <label style="font-size:12px">Empleados adicionales (FlowPass Pro y Business) · +$49 MXN/mes por cada uno</label>
     <input class="field" data-plan-extra="${esc(b.id)}" type="number" min="0" step="1" value="0" style="max-width:160px;margin:4px 0 7px">
     <label style="font-size:12px">Duración</label><select class="field" data-plan-days="${esc(b.id)}" style="max-width:160px;margin:4px 0 7px"><option value="30">30 días</option><option value="90">90 días</option><option value="365">365 días</option></select>
     <input class="field" data-plan-ref="${esc(b.id)}" placeholder="Referencia de pago verificado" maxlength="120" style="margin:5px 0">
@@ -88,7 +88,7 @@ document.addEventListener('click',async e=>{
    const reference=document.querySelector('[data-plan-ref="'+id+'"]')?.value.trim()||'';
    if(!Number.isSafeInteger(extra_employees)||extra_employees<0)throw Error('Número de empleados incorrecto');
    if(reference.length<4)throw Error('Primero registra una referencia de pago verificada');
-   if(extra_employees && !['flowpass_negocio','combo_pro_negocio'].includes(plan))throw Error('Solo Negocio permite empleados adicionales');
+   if(extra_employees && !['flowpass_negocio','combo_pro_negocio'].includes(plan))throw Error('FlowPass Pro y Business permiten empleados adicionales');
    const d=await call('platform/businesses/'+encodeURIComponent(id)+'/plan-codes',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({plan,days,extra_employees,reference})});
    output.innerHTML='<div class="notice"><b>Licencia '+esc(plan)+' · '+days+' días</b><div style="user-select:all;word-break:break-word;font:750 15px/1.8 monospace">'+esc(d.code)+'</div><button class="ghost small" type="button" data-copy-code="'+esc(d.code)+'">Copiar</button><p class="hint">Se muestra una sola vez y solo funciona en esta empresa.</p></div>';
   }else{
