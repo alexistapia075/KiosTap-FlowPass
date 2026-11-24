@@ -121,7 +121,7 @@ def attach_commercial_console(app, connection, platform_auth):
             if not b:raise HTTPException(404,'Empresa no encontrada')
             owner=c.execute('''SELECT u.display_name,u.email FROM memberships m JOIN users u ON u.id=m.user_id
                        WHERE m.business_id=? AND m.role='owner' LIMIT 1''',(bid,)).fetchone()
-            codes=c.execute('''SELECT id,plan,days,extra_employees,reference,issued_at,redeemed_at,revoked_at
+            codes=c.execute('''SELECT id,plan,days,period_total_mxn,extra_employees,reference,issued_at,redeemed_at,revoked_at
                    FROM commercial_codes WHERE business_id=? ORDER BY issued_at DESC LIMIT 80''',(bid,)).fetchall()
             audit=c.execute('''SELECT action,created_at,details FROM audit WHERE business_id=?
                    AND action IN ('plan_code_issued','plan_code_revoked','commercial_plan_activated','commercial_plan_revoked','platform_business_created')

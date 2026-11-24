@@ -34,7 +34,7 @@ with TestClient(server.app) as c:
  assert overview['active_monthly_reference_mxn']==0
  assert len(overview['businesses'])==3
  issued=ok(request('POST','/platform/businesses/'+bid+'/plan-codes',admin,{'plan':'flowpass_negocio','days':30,'extra_employees':2,'reference':'PAGO-VERIFICADO-002'}),201)
- assert issued['monthly_price_mxn']==450
+ assert issued['monthly_price_mxn']==547
  v=ok(request('GET','/platform/console/overview',admin))
  bx=next(x for x in v['businesses'] if x['id']==bid)
  assert bx['pending_codes']==1 and bx['status']=='unlicensed'
@@ -54,9 +54,9 @@ with TestClient(server.app) as c:
  ok(request('POST','/businesses/'+bid+'/activate-plan',owner,{'code':issued['code']}))
  v=ok(request('GET','/platform/console/overview',admin))
  bx=next(x for x in v['businesses'] if x['id']==bid)
- assert bx['status']=='active' and bx['price_mxn']==450
+ assert bx['status']=='active' and bx['price_mxn']==547
  assert bx['employee_limit']==5 and bx['pending_codes']==0
- assert v['active_monthly_reference_mxn']==450
+ assert v['active_monthly_reference_mxn']==547
  assert any(a['action']=='commercial_plan_activated' for a in v['activity'])
  with server.connection() as db:
   db.execute("UPDATE commercial_licenses SET paid_until=? WHERE business_id=?",((datetime.now(timezone.utc)+timedelta(days=3)).isoformat(),bid))

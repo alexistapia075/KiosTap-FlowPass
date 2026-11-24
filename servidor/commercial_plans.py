@@ -13,11 +13,11 @@ from pydantic import BaseModel, Field
 from feature_access import utc_now, paid_until_utc
 
 PLANS = {
- 'flowpass_solo': {'name':'FlowPass Solo','price_mxn':250,'flowpass':'solo','orders':False,'included_employees':1,'extra_price_mxn':None,'features':['Agenda y reservas','Cobros y caja','Clientes y servicios','Estadísticas básicas']},
- 'flowpass_negocio': {'name':'FlowPass Negocio','price_mxn':350,'flowpass':'negocio','orders':False,'included_employees':3,'extra_price_mxn':50,'features':['Todo Solo','Comisiones','Roles y permisos','Estadísticas avanzadas','Reportes por empleado']},
- 'kiostap_esencial': {'kiosk_staff_limit':2,'name':'KiosTap Esencial','price_mxn':299,'flowpass':None,'orders':True,'included_employees':None,'extra_price_mxn':None,'features':['Menú QR','Pedidos y cocina','Caja','Catálogo e historial']},
- 'kiostap_pro': {'kiosk_staff_limit':6,'name':'KiosTap Pro','price_mxn':499,'flowpass':None,'orders':True,'included_employees':None,'extra_price_mxn':None,'features':['Todo Esencial','Exportación y reportes ampliados']},
- 'combo_pro_negocio': {'kiosk_staff_limit':6,'name':'KiosTap Pro + FlowPass Negocio','price_mxn':699,'flowpass':'negocio','orders':True,'included_employees':3,'extra_price_mxn':50,'features':['KiosTap Pro','FlowPass Negocio','Resumen conjunto de ventas']},
+ 'flowpass_solo': {'name':'FlowPass Essential','price_mxn':249,'annual_price_mxn':2690,'flowpass':'solo','orders':False,'included_employees':1,'extra_price_mxn':None,'features':['Agenda y reservas','Cobros y caja','Clientes y servicios','Estadísticas básicas']},
+ 'flowpass_negocio': {'name':'FlowPass Pro','price_mxn':449,'annual_price_mxn':4850,'flowpass':'negocio','orders':False,'included_employees':3,'extra_price_mxn':49,'features':['Todo Essential','Comisiones','Roles y permisos','Estadísticas avanzadas','Reportes por empleado']},
+ 'kiostap_esencial': {'kiosk_staff_limit':2,'name':'KiosTap Essential','price_mxn':249,'annual_price_mxn':2690,'flowpass':None,'orders':True,'included_employees':None,'extra_price_mxn':None,'features':['Menú QR','Pedidos y cocina','Caja','Catálogo e historial']},
+ 'kiostap_pro': {'kiosk_staff_limit':5,'name':'KiosTap Pro','price_mxn':449,'annual_price_mxn':4850,'flowpass':None,'orders':True,'included_employees':None,'extra_price_mxn':None,'features':['Todo Essential','Exportación y reportes ampliados']},
+ 'combo_pro_negocio': {'kiosk_staff_limit':10,'name':'KiosTap Business','price_mxn':649,'annual_price_mxn':6990,'flowpass':'negocio','orders':True,'included_employees':3,'extra_price_mxn':49,'features':['KiosTap Pro','FlowPass Pro','Resumen conjunto de ventas']},
 }
 # KiosTap seat caps are provisional for the pilot; the platform owner can edit them.
 PREMIUM_KIOS = {'kiostap_pro','combo_pro_negocio'}
@@ -85,12 +85,20 @@ def attach_commercial_plans(app, connection, require_business, platform_auth, au
             cols={r['name'] for r in c.execute(f'PRAGMA table_info({table})')}
             for col,typ in spec:
                 if col not in cols: c.execute(f'ALTER TABLE {table} ADD COLUMN {col} {typ}')
+            # Restore missing snapshots using the prices in force before annual billing.
+            historical = {'flowpass_solo': (250,None,None), 'flowpass_negocio': (350,50,None),
+                          'kiostap_esencial': (299,None,2), 'kiostap_pro': (499,None,6),
+                          'combo_pro_negocio': (699,50,6)}
             for key,plan in PLANS.items():
-                c.execute(f"UPDATE {table} SET base_price_snapshot=? WHERE plan=? AND base_price_snapshot IS NULL",(plan['price_mxn'],key))
+                price, extra, cap = historical[key]
+                c.execute(f"UPDATE {table} SET base_price_snapshot=? WHERE plan=? AND base_price_snapshot IS NULL",(price,key))
                 c.execute(f"UPDATE {table} SET included_snapshot=? WHERE plan=? AND included_snapshot IS NULL",(plan['included_employees'],key))
-                c.execute(f"UPDATE {table} SET extra_price_snapshot=? WHERE plan=? AND extra_price_snapshot IS NULL",(plan['extra_price_mxn'],key))
+                c.execute(f"UPDATE {table} SET extra_price_snapshot=? WHERE plan=? AND extra_price_snapshot IS NULL",(extra,key))
                 # Historical KiosTap licences retain their seat cap after catalog edits.
-                c.execute(f"UPDATE {table} SET kiosk_staff_snapshot=? WHERE plan=? AND kiosk_staff_snapshot IS NULL",(plan.get('kiosk_staff_limit'),key))
+                c.execute(f"UPDATE {table} SET kiosk_staff_snapshot=? WHERE plan=? AND kiosk_staff_snapshot IS NULL",(cap,key))
+        code_columns={r['name'] for r in c.execute('PRAGMA table_info(commercial_codes)')}
+        if 'period_total_mxn' not in code_columns:
+            c.execute('ALTER TABLE commercial_codes ADD COLUMN period_total_mxn INTEGER')
     def license_row(c,bid):
         return c.execute('SELECT * FROM commercial_licenses WHERE business_id=?',(bid,)).fetchone()
     def active(row):
@@ -185,6 +193,7 @@ def attach_commercial_plans(app, connection, require_business, platform_auth, au
             if not r:
                 return {'business_id':bid,'plan':None,'status':'legacy_unconfigured','enabled':False,
                         'orders':None,'flowpass':None,'price_mxn':None,'included_employees':None,'extra_employees':0,'total_mxn':None,'paid_until':None}
+            terms=c.execute('SELECT days,period_total_mxn FROM commercial_codes WHERE id=?',(r['code_id'],)).fetchone()
             p=PLANS[r['plan']]
             enabled=bool(business['active']) and active(r)
             kiosk_used=c.execute('''SELECT COUNT(*) FROM kiosk_staff_seats s JOIN memberships m
@@ -193,6 +202,7 @@ def attach_commercial_plans(app, connection, require_business, platform_auth, au
             used=c.execute('''SELECT COUNT(*) FROM flowpass_staff_seats s JOIN memberships m
                 ON m.business_id=s.business_id AND m.user_id=s.user_id WHERE s.business_id=? AND s.enabled=1 AND m.active=1''',(bid,)).fetchone()[0]
             return {'business_id':bid,'plan':r['plan'],'name':p['name'],'status':('active' if enabled else ('suspended' if not business['active'] else 'revoked' if r['status']=='revoked' else 'expired')),
+                'period_days':terms['days'] if terms else None, 'period_total_mxn':terms['period_total_mxn'] if terms else None,
                 'enabled':enabled,'orders':enabled and p['orders'],'flowpass':enabled and bool(p['flowpass']),
                 'flowpass_tier':p['flowpass'],'price_mxn':r['base_price_snapshot'] if r['base_price_snapshot'] is not None else p['price_mxn'],'included_employees':r['included_snapshot'] if r['included_snapshot'] is not None else p['included_employees'],
                 'extra_employees':r['extra_employees'],'employee_limit':seats_cap(r),'active_employees':used,'kiosk_employee_limit':kiosk_cap(r),'kiosk_active_employees':kiosk_used,
@@ -217,19 +227,19 @@ def attach_commercial_plans(app, connection, require_business, platform_auth, au
         s=read(bid)
         if s['plan'] is None:return # legacy license migration compatibility, not new subscriptions
         if not s['enabled'] or s['flowpass_tier']!='negocio':
-            raise HTTPException(403,'Esta herramienta requiere FlowPass Negocio')
+            raise HTTPException(403,'Esta herramienta requiere FlowPass Pro')
     def verify_staff_add(c,bid,role):
         row=license_row(c,bid)
         if not row or not PLANS[row['plan']]['flowpass']:return
         if not active(row):raise HTTPException(403,'Renueva FlowPass antes de asignar empleados')
         cap=seats_cap(row)
         if role!='cashier' and PLANS[row['plan']]['flowpass']=='solo':
-            raise HTTPException(403,'Los roles avanzados requieren FlowPass Negocio')
+            raise HTTPException(403,'Los roles avanzados requieren FlowPass Pro y KiosTap Business')
         used=c.execute('''SELECT COUNT(*) FROM flowpass_staff_seats s JOIN memberships m
                      ON s.user_id=m.user_id AND s.business_id=m.business_id
                      WHERE s.business_id=? AND s.enabled=1 AND m.active=1''',(bid,)).fetchone()[0]
         if used>=cap:
-            raise HTTPException(409,'Límite de empleados FlowPass alcanzado. Contrata Negocio o amplía lugares.')
+            raise HTTPException(409,'Límite de empleados FlowPass alcanzado. Amplía los lugares de tu licencia.')
     def assign_new(c,bid,uid):
         row=license_row(c,bid)
         if row and PLANS[row['plan']]['flowpass']:
@@ -244,7 +254,7 @@ def attach_commercial_plans(app, connection, require_business, platform_auth, au
     def catalog():
         from plan_catalog_admin import get_catalog
         plans=get_catalog(connection)
-        return {'currency':'MXN','period':'30 días de licencia','plans':{k:{**v,'id':k,'unlimited_additional_employees':v['extra_price_mxn'] is not None} for k,v in plans.items()},'billing':'Activación manual por código; no se cargan tarjetas ni se comprueba un pago automáticamente'}
+        return {'currency':'MXN','period':'30, 90 o 365 días','plans':{k:{**v,'id':k,'unlimited_additional_employees':v['extra_price_mxn'] is not None} for k,v in plans.items()},'billing':'Activación manual por código; no se cargan tarjetas ni se comprueba un pago automáticamente'}
     @app.get('/api/businesses/{bid}/plan')
     def current_plan(bid:str,request:Request):
         require_business(request,bid)
@@ -252,29 +262,32 @@ def attach_commercial_plans(app, connection, require_business, platform_auth, au
     @app.post('/api/platform/businesses/{bid}/plan-codes',status_code=201)
     def issue(bid:str,body:Issue,request:Request):
         admin=platform_auth(request)
-        from plan_catalog_admin import get_catalog
-        current=get_catalog(connection)
-        if body.plan not in current or body.days not in DAYS:raise HTTPException(422,'Plan o duración inválidos')
-        if not current[body.plan]['available']:raise HTTPException(409,'Este plan está pausado para nuevas licencias')
-        if body.extra_employees and current[body.plan]['extra_price_mxn'] is None:
-            raise HTTPException(422,'Los empleados adicionales solo están disponibles en FlowPass Negocio')
         if len(body.reference.strip())<4:raise HTTPException(422,'Referencia de pago insuficiente')
         value=code_new();cid=str(uuid4())
         with connection() as c:
             c.execute('BEGIN IMMEDIATE')
+            from plan_catalog_admin import catalog_in_transaction
+            current=catalog_in_transaction(c)
+            if body.plan not in current or body.days not in DAYS:raise HTTPException(422,'Plan o duración inválidos')
+            if not current[body.plan]['available']:raise HTTPException(409,'Este plan está pausado para nuevas licencias')
+            if body.extra_employees and current[body.plan]['extra_price_mxn'] is None:
+                raise HTTPException(422,'Los empleados adicionales solo están disponibles en FlowPass Pro y KiosTap Business')
             if not c.execute('SELECT 1 FROM businesses WHERE id=?',(bid,)).fetchone():raise HTTPException(404,'Negocio no encontrado')
             v=current[body.plan]
-            c.execute('''INSERT INTO commercial_codes(id,business_id,code_hash,plan,extra_employees,days,reference,issued_by,issued_at,base_price_snapshot,included_snapshot,extra_price_snapshot,kiosk_staff_snapshot) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)''',
-                (cid,bid,stamp(value),body.plan,body.extra_employees,body.days,body.reference.strip(),admin['id'],now(),v['price_mxn'],v['included_employees'],v['extra_price_mxn'],v.get('kiosk_staff_limit')))
+            months={30:1,90:3,365:12}[body.days]
+            base=v['annual_price_mxn'] if body.days==365 else v['price_mxn']*months
+            total=base+months*body.extra_employees*(v['extra_price_mxn'] or 0)
+            c.execute('''INSERT INTO commercial_codes(id,business_id,code_hash,plan,extra_employees,days,reference,issued_by,issued_at,base_price_snapshot,included_snapshot,extra_price_snapshot,kiosk_staff_snapshot,period_total_mxn) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)''',
+                (cid,bid,stamp(value),body.plan,body.extra_employees,body.days,body.reference.strip(),admin['id'],now(),v['price_mxn'],v['included_employees'],v['extra_price_mxn'],v.get('kiosk_staff_limit'),total))
             audit(c,bid,admin['id'],'plan_code_issued',{'code_id':cid,'plan':body.plan,'days':body.days,'extra_employees':body.extra_employees})
         return {'id':cid,'code':value,'plan':body.plan,'days':body.days,'extra_employees':body.extra_employees,
-                'monthly_price_mxn':current[body.plan]['price_mxn']+body.extra_employees*(current[body.plan]['extra_price_mxn'] or 0),
+                'period_total_mxn':total,'monthly_price_mxn':current[body.plan]['price_mxn']+body.extra_employees*(current[body.plan]['extra_price_mxn'] or 0),
                 'notice':'Copia el código ahora; solo se muestra una vez. Su emisión presupone un pago verificado.'}
     @app.get('/api/platform/businesses/{bid}/plan-codes')
     def code_list(bid:str,request:Request):
         platform_auth(request)
         with connection() as c:
-            rows=c.execute('SELECT id,plan,days,extra_employees,reference,issued_at,redeemed_at,revoked_at FROM commercial_codes WHERE business_id=? ORDER BY issued_at DESC LIMIT 100',(bid,)).fetchall()
+            rows=c.execute('SELECT id,plan,days,period_total_mxn,extra_employees,reference,issued_at,redeemed_at,revoked_at FROM commercial_codes WHERE business_id=? ORDER BY issued_at DESC LIMIT 100',(bid,)).fetchall()
         return {'codes':[dict(r)|{'status':'redeemed' if r['redeemed_at'] else 'revoked' if r['revoked_at'] else 'available'} for r in rows]}
     @app.post('/api/platform/businesses/{bid}/plan-codes/{cid}/revoke')
     def code_revoke(bid:str,cid:str,request:Request):

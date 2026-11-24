@@ -41,7 +41,7 @@ with TestClient(server.app) as c:
  assert req('GET',f'/businesses/{bid}/reports',owner).status_code==200
  assert req('GET',f'/businesses/{bid}/orders',kitchen).status_code==200
  pro=activate('kiostap_pro')
- assert pro['kiosk_employee_limit']==6,pro
+ assert pro['kiosk_employee_limit']==5,pro
  third=ok(staff('tercero39@example.invalid'))
  third_token=login('tercero39@example.invalid')
  assert req('GET',f'/businesses/{bid}/products',third_token).status_code==200

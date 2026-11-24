@@ -46,7 +46,7 @@ with TestClient(server.app) as alice_device, TestClient(server.app) as staff_dev
   n_before=db.execute('SELECT COUNT(*) FROM memberships WHERE business_id=?',(bid,)).fetchone()[0]
   paid_before=db.execute('SELECT paid_until FROM commercial_licenses WHERE business_id=?',(bid,)).fetchone()[0]
  upgrade=issue(bid,'flowpass_negocio',2,30);up=activate(bid,owner,upgrade)
- assert up['employee_limit']==5 and up['total_mxn']==450
+ assert up['employee_limit']==5 and up['total_mxn']==547
  assert datetime.fromisoformat(up['paid_until'])>datetime.fromisoformat(paid_before)
  # additional team with no deletion on downgrade
  for i in range(2,5):

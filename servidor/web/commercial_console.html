@@ -226,15 +226,15 @@ const $=s=>document.querySelector(s);const esc=s=>String(s??'').replace(/[&<>"']
 const mx=n=>new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN',maximumFractionDigits:0}).format(n||0);
 const dte=s=>s?new Date(s).toLocaleDateString('es-MX',{year:'numeric',month:'short',day:'numeric'}):'Sin fecha';
 const labels={active:'Vigente',expiring:'Por vencer',expired:'Vencida',revoked:'Revocada',unlicensed:'Sin plan',suspended:'Suspendida'};
-const plans={flowpass_solo:['FlowPass Solo',250],flowpass_negocio:['FlowPass Negocio',350],kiostap_esencial:['KiosTap Esencial',299],kiostap_pro:['KiosTap Pro',499],combo_pro_negocio:['KiosTap Pro + FlowPass Negocio',699]};
+const plans={flowpass_solo:['FlowPass Essential',249,0,true,2690],flowpass_negocio:['FlowPass Pro',449,49,true,4850],kiostap_esencial:['KiosTap Essential',249,0,true,2690],kiostap_pro:['KiosTap Pro',449,0,true,4850],combo_pro_negocio:['KiosTap Business',649,49,true,6990]};
 let token=(()=>{try{return sessionStorage.getItem('kt-platform-token')||sessionStorage.getItem('ml-cloud-token')||''}catch{return ''}})(),demo=location.protocol==='file:',selected='',overview=null,detail=null,quickFilter='all',detailRequestId=0;
 const fake={total_businesses:5,counts:{active:2,expiring:1,expired:1,revoked:0,unlicensed:1,suspended:0},pending_codes:2,active_monthly_reference_mxn:1648,businesses:[
-{id:'demo-1',name:'Barbería Aurora',slug:'barberia-aurora',status:'active',plan_id:'flowpass_negocio',plan_name:'FlowPass Negocio',paid_until:'2026-12-10T00:00:00Z',price_mxn:450,flowpass_seats_used:4,employee_limit:5,pending_codes:1,membership_count:5,extra_employees:2},
-{id:'demo-2',name:'Café Central',slug:'cafe-central',status:'expiring',plan_id:'kiostap_pro',plan_name:'KiosTap Pro',paid_until:'2026-11-03T00:00:00Z',price_mxn:499,pending_codes:0,membership_count:3},
-{id:'demo-3',name:'Studio Nube',slug:'studio-nube',status:'active',plan_id:'combo_pro_negocio',plan_name:'Paquete Pro + Negocio',paid_until:'2026-12-02T00:00:00Z',price_mxn:699,pending_codes:0,employee_limit:3,flowpass_seats_used:2,membership_count:4},
-{id:'demo-4',name:'Restaurante Luna',slug:'restaurante-luna',status:'expired',plan_id:'kiostap_esencial',plan_name:'KiosTap Esencial',paid_until:'2026-10-15T00:00:00Z',price_mxn:299,pending_codes:1},
+{id:'demo-1',name:'Barbería Aurora',slug:'barberia-aurora',status:'active',plan_id:'flowpass_negocio',plan_name:'FlowPass Pro',paid_until:'2026-12-10T00:00:00Z',price_mxn:450,flowpass_seats_used:4,employee_limit:5,pending_codes:1,membership_count:5,extra_employees:2},
+{id:'demo-2',name:'Café Central',slug:'cafe-central',status:'expiring',plan_id:'kiostap_pro',plan_name:'KiosTap Pro',paid_until:'2026-11-03T00:00:00Z',price_mxn:449,annual_price_mxn:4850,pending_codes:0,membership_count:3},
+{id:'demo-3',name:'Studio Nube',slug:'studio-nube',status:'active',plan_id:'combo_pro_negocio',plan_name:'KiosTap Business',paid_until:'2026-12-02T00:00:00Z',price_mxn:649,annual_price_mxn:6990,pending_codes:0,employee_limit:3,flowpass_seats_used:2,membership_count:4},
+{id:'demo-4',name:'Restaurante Luna',slug:'restaurante-luna',status:'expired',plan_id:'kiostap_esencial',plan_name:'KiosTap Essential',paid_until:'2026-10-15T00:00:00Z',price_mxn:249,annual_price_mxn:2690,pending_codes:1},
 {id:'demo-5',name:'Estética Valle',slug:'estetica-valle',status:'unlicensed',plan_name:null,price_mxn:null,pending_codes:0}],activity:[{business_name:'Barbería Aurora',action:'commercial_plan_activated',created_at:'2026-10-25T11:00:00Z'},{business_name:'Café Central',action:'plan_code_issued',created_at:'2026-10-24T10:00:00Z'}]};
-async function refreshCatalog(){try{const v=await api('platform/plans');for(const [id,p] of Object.entries(v.plans||{}))if(plans[id])plans[id]=[p.name,p.price_mxn,p.extra_price_mxn,p.available];}catch{}}
+async function refreshCatalog(){try{const v=await api('platform/plans');for(const [id,p] of Object.entries(v.plans||{}))if(plans[id])plans[id]=[p.name,p.price_mxn,p.extra_price_mxn,p.available,p.annual_price_mxn];}catch{}}
 function showMessage(message,error=false){const n=$('#notice');n.textContent=message;n.classList.remove('hidden');n.classList.toggle('error',error)}
 async function api(path,opts={}){if(demo)throw Error('Vista de demostración: conecta al servidor para operar.');const r=await fetch('/api/'+path,{...opts,headers:{...(opts.body?{'Content-Type':'application/json'}:{}),Authorization:'Bearer '+token,...(opts.headers||{})}});let v;try{v=await r.json()}catch{v={detail:'El servidor no devolvió una respuesta válida'}}if(!r.ok){
   let message=typeof v.detail==='string'?v.detail:'Error '+r.status;
@@ -370,7 +370,7 @@ function renderCodeRows(codes){
    const st=codeStatus(c),cls=st==='pending'?'code-pending':st==='used'?'code-used':'code-revoked';
    const marker=String(c.id||'').slice(0,8).toUpperCase();
    const dates=[`Emitido: ${dte(c.issued_at)}`,c.redeemed_at?`Canjeado: ${dte(c.redeemed_at)}`:'',c.revoked_at?`Anulado: ${dte(c.revoked_at)}`:''].filter(Boolean).join(' · ');
-   return `<article class="license-row ${cls}"><div class="license-row-title"><strong>${esc(plans[c.plan]?.[0]||c.plan)}</strong><span class="license-status">${codeLabel[st]||'Desconocido'}</span></div><div class="license-id">Folio de emisión: ${esc(marker)} · No es un código de activación</div><div class="license-meta">${c.days} días${Number(c.extra_employees)>0?' · +'+Number(c.extra_employees)+' empleados':''} · Ref. de pago: ${esc(c.reference||'Sin referencia')}</div><div class="license-meta">${esc(dates)}</div>${st==='pending'&&!demo?`<button type="button" class="btn small danger" data-revoke-code="${esc(c.id)}">Anular código pendiente</button>`:''}</article>`;
+   return `<article class="license-row ${cls}"><div class="license-row-title"><strong>${esc(plans[c.plan]?.[0]||c.plan)}</strong><span class="license-status">${codeLabel[st]||'Desconocido'}</span></div><div class="license-id">Folio de emisión: ${esc(marker)} · No es un código de activación</div><div class="license-meta">${c.days} días${c.period_total_mxn!=null?' · '+mx(c.period_total_mxn):''}${Number(c.extra_employees)>0?' · +'+Number(c.extra_employees)+' empleados':''} · Ref. de pago: ${esc(c.reference||'Sin referencia')}</div><div class="license-meta">${esc(dates)}</div>${st==='pending'&&!demo?`<button type="button" class="btn small danger" data-revoke-code="${esc(c.id)}">Anular código pendiente</button>`:''}</article>`;
  }).join('');
  return summary+hint+`<div class="license-list">${rows||'<p class="muted">Esta empresa todavía no tiene emisiones registradas.</p>'}</div>`;
 }
@@ -436,6 +436,7 @@ function renderDetail(panels={}){
   '<div class="bc45-danger-zone"><small>La revocación impide seguir usando la licencia. No elimina ventas ni datos del negocio.</small>'+
    '<button id="stop-plan" class="btn danger small"'+(demo||!b.plan_id?' disabled':'')+'>Revocar licencia</button></div>'+
  '</div>';
+ $('#issue-days').addEventListener('change',updatePrice);
  $('#issue-plan').addEventListener('change',updatePrice);
  $('#issue-extra').addEventListener('input',updatePrice);
  updatePrice();
@@ -443,7 +444,7 @@ function renderDetail(panels={}){
  $('#stop-plan').addEventListener('click',revokePlan);
  document.querySelectorAll('[data-revoke-code]').forEach(button=>button.onclick=()=>revokeCode(button.dataset.revokeCode));
 }
-function updatePrice(){const plan=$('#issue-plan').value,base=plans[plan]?.[1]||0,extra=Number($('#issue-extra').value)||0,eligible=['flowpass_negocio','combo_pro_negocio'].includes(plan);$('#issue-extra').disabled=!eligible;if(!eligible)$('#issue-extra').value='0';$('#issue-price').textContent='Precio de referencia: '+mx(base+(eligible?(plans[plan][2]||0)*extra:0))+' por 30 días (se paga fuera de la aplicación).'}
+function updatePrice(){const plan=$('#issue-plan').value,base=plans[plan]?.[1]||0,extra=Number($('#issue-extra').value)||0,eligible=['flowpass_negocio','combo_pro_negocio'].includes(plan);$('#issue-extra').disabled=!eligible;if(!eligible)$('#issue-extra').value='0';const days=Number($('#issue-days').value),months=days===365?12:days/30;$('#issue-price').textContent='Precio del periodo: '+mx((days===365?plans[plan][4]:base*months)+(eligible?(plans[plan][2]||0)*extra*months:0))+' por '+days+' días (se paga fuera de la aplicación).'}
 let lastIssued=null,lastIssuedId=null;
 function deliverCode(value, business, id){lastIssued=value;lastIssuedId=id||null;$('#delivery-code').textContent=value;$('#delivery-business').textContent=business;$('#delivery-confirm').checked=false;$('#delivery-close').disabled=true;$('#delivery-modal').classList.remove('hidden');$('#delivery-reopen').classList.remove('hidden');$('#delivery-copy').focus()}
 $('#delivery-confirm').onchange=()=>$('#delivery-close').disabled=!$('#delivery-confirm').checked;

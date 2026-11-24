@@ -20,7 +20,7 @@ with TestClient(server.app) as c:
  with server.connection() as db:db.execute("UPDATE users SET is_platform_admin=1 WHERE email='admin@example.invalid'")
  bid=a['business_id'];owner=a['token'];admin=adm['token'];other=b['token']
  catalog=ok(r('GET','/plans/catalog'))['plans']
- assert [catalog[k]['price_mxn'] for k in ('flowpass_solo','flowpass_negocio','kiostap_esencial','kiostap_pro','combo_pro_negocio')]==[250,350,299,499,699]
+ assert [catalog[k]['price_mxn'] for k in ('flowpass_solo','flowpass_negocio','kiostap_esencial','kiostap_pro','combo_pro_negocio')]==[249,449,249,449,649]
  assert catalog['flowpass_solo']['included_employees']==1 and catalog['flowpass_negocio']['included_employees']==3
  assert r('POST','/platform/businesses/'+bid+'/plan-codes',owner,{'plan':'flowpass_solo','reference':'PAY-1234'}).status_code==403
  assert r('POST','/platform/businesses/'+bid+'/plan-codes',admin,{'plan':'flowpass_solo','extra_employees':1,'reference':'PAY-1234'}).status_code==422
@@ -29,7 +29,7 @@ with TestClient(server.app) as c:
   return ok(r('POST','/platform/businesses/'+bid+'/plan-codes',admin,{'plan':plan,'extra_employees':extra,'days':days,'reference':'COBRO-VERIFICADO-1001'}),201)
  def activate(issued):return ok(r('POST','/businesses/'+bid+'/activate-plan',owner,{'code':issued['code']}))
  solo=issue('flowpass_solo')
- assert solo['monthly_price_mxn']==250
+ assert solo['monthly_price_mxn']==249
  assert r('POST','/businesses/'+b['business_id']+'/activate-plan',other,{'code':solo['code']}).status_code==400
  status=activate(solo);assert status['flowpass'] and not status['orders'] and status['employee_limit']==1
  assert r('POST','/businesses/'+bid+'/activate-plan',owner,{'code':solo['code']}).status_code==400
@@ -48,8 +48,10 @@ with TestClient(server.app) as c:
   db.execute("INSERT INTO memberships VALUES(?,?,'cashier',1)",(bid,'extra-test-id'))
  u=ok(r('POST','/login',body={'email':'extra@example.invalid','password':'PersonalPassword1234!'}))['token']
  assert r('GET','/flowpass/businesses/'+bid+'/finance',u).status_code==403
- n=issue('flowpass_negocio',2)
- status=activate(n);assert status['employee_limit']==5 and status['total_mxn']==450
+ n=issue('flowpass_negocio',2,365)
+ assert n['period_total_mxn']==4850+12*2*49
+ status=activate(n);assert status['employee_limit']==5 and status['total_mxn']==547
+ assert status['period_total_mxn']==6026 and status['period_days']==365
  assert status['active_employees']==1
  assert r('GET','/flowpass/businesses/'+bid+'/finance',u).status_code==403
  assert ok(r('POST','/businesses/'+bid+'/flowpass-seats/extra-test-id/enable',owner))['ok']
@@ -72,7 +74,7 @@ with TestClient(server.app) as c:
  assert r('GET','/flowpass/businesses/'+bid+'/finance',u).status_code==403
  assert r('GET','/flowpass/businesses/'+bid+'/finance',owner).status_code==200
  new=issue('combo_pro_negocio'); combo=activate(new)
- assert combo['orders'] and combo['flowpass'] and combo['employee_limit']==3 and combo['total_mxn']==699
+ assert combo['orders'] and combo['flowpass'] and combo['employee_limit']==3 and combo['total_mxn']==649
  assert r('GET','/businesses/'+bid+'/products',owner).status_code==200
  assert r('GET','/businesses/'+bid+'/reports.xlsx',owner).status_code==200
  assert r('GET','/flowpass/businesses/'+bid+'/finance',u).status_code==200
