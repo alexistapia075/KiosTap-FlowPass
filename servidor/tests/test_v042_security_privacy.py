@@ -38,6 +38,14 @@ with TestClient(server.app) as c:
     assert 'frame-ancestors' in loginpage.headers.get('Content-Security-Policy','')
     assert loginpage.headers.get('Cache-Control')=='no-store, private'
     assert loginpage.headers.get('X-Content-Type-Options')=='nosniff'
+    for path in ('/platform/licenses', '/platform/plans', '/platform'):
+        embedded = c.get(path, params={'embed':'1'})
+        assert embedded.status_code == 200
+        assert embedded.headers['X-Frame-Options'] == 'SAMEORIGIN'
+        assert "frame-ancestors 'self';" in embedded.headers['Content-Security-Policy']
+        assert c.get(path).headers['X-Frame-Options'] == 'DENY'
+    assert c.get('/platform/control?embed=1').headers['X-Frame-Options'] == 'DENY'
+    assert c.get('/api/platform/plans?embed=1').status_code in (401, 403)
     assert c.get('/privacidad').status_code==200
     assert 'NO PUBLICAR' in c.get('/privacidad').text
     assert c.get('/terminos').status_code==200

@@ -7,7 +7,8 @@ from __future__ import annotations
 from fastapi import Request
 from fastapi.responses import JSONResponse
 
-FRAME_POLICY = "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'"
+EMBEDDED_ADMIN_PATHS = {"/platform/licenses", "/platform/plans", "/platform"}
+CONTENT_RESTRICTIONS = "object-src 'none'; base-uri 'self'; form-action 'self'"
 
 def requires_private_response(path: str) -> bool:
     return (path.startswith('/api/') or path.startswith('/platform') or path in ('/', '/cloud', '/premium_online.js', '/sw.js'))
@@ -21,11 +22,13 @@ async def apply_security_policy(request: Request, call_next, production: bool):
     response = await call_next(request)
     response.headers['X-Content-Type-Options'] = 'nosniff'
     response.headers['Referrer-Policy'] = 'strict-origin-when-cross-origin'
-    response.headers['X-Frame-Options'] = 'DENY'
+    embedded_admin = request.url.path in EMBEDDED_ADMIN_PATHS and request.query_params.get('embed') == '1'
+    ancestor = "'self'" if embedded_admin else "'none'"
+    response.headers['X-Frame-Options'] = 'SAMEORIGIN' if embedded_admin else 'DENY'
     response.headers['Permissions-Policy'] = 'camera=(), microphone=(), geolocation=(), payment=()'
     # Minimal enforceable CSP; inline styles and scripts require a separate future migration
     # to nonce/hash CSP. Do NOT claim strict XSS prevention from this directive alone.
-    response.headers['Content-Security-Policy'] = FRAME_POLICY
+    response.headers['Content-Security-Policy'] = f'frame-ancestors {ancestor}; {CONTENT_RESTRICTIONS}'
     if request.url.scheme == 'https':
         response.headers['Strict-Transport-Security'] = 'max-age=31536000' if production else 'max-age=300'
     if requires_private_response(request.url.path):
