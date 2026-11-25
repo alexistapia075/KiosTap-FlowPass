@@ -412,7 +412,7 @@ function renderDetail(panels={}){
  '<div class="info-row"><span>Cupos FlowPass</span><b>'+(b.employee_limit!=null?usedFlow+' / '+b.employee_limit:'No contratado')+'</b></div>'+
  '<div class="info-row"><span>Empleados adicionales FlowPass</span><b>'+extra+'</b></div>'+
  '<p class="bc45-detail-hint">Las cifras de referencia no son ingresos cobrados. Cada empresa tiene sus propios permisos y licencias.</p>'+
- '<div class="bc45-detail-actions">'+
+ '<div class="bc45-detail-actions"><a class="btn" href="/nfc?admin=1">Gestionar solicitudes NFC</a>'+
   '<details class="bc45-action-details" id="bc45-issue-details"'+(panels.issue?' open':'')+'>'+
    '<summary>＋ Emitir una licencia <span>Generar código único ⌄</span></summary>'+
    '<div class="bc45-action-body"><p class="bc45-detail-hint">Verifica primero el pago recibido fuera de KiosTap. El código solo se mostrará una vez.</p>'+
