@@ -10,7 +10,7 @@ from datetime import timedelta
 from uuid import uuid4
 from fastapi import HTTPException, Request
 from pydantic import BaseModel, Field
-from feature_access import utc_now, paid_until_utc
+from feature_access import utc_now, paid_until_utc, license_phase
 
 PLANS = {
  'flowpass_solo': {'name':'FlowPass Essential','price_mxn':249,'annual_price_mxn':2690,'flowpass':'solo','orders':False,'included_employees':1,'extra_price_mxn':49,'features':['Agenda y reservas','Cobros y caja','Clientes y servicios','Estadísticas básicas']},
@@ -104,8 +104,7 @@ def attach_commercial_plans(app, connection, require_business, platform_auth, au
     def license_row(c,bid):
         return c.execute('SELECT * FROM commercial_licenses WHERE business_id=?',(bid,)).fetchone()
     def active(row):
-        expiry=paid_until_utc(row['paid_until']) if row else None
-        return bool(row and row['status']=='active' and expiry and expiry>utc_now())
+        return bool(row and license_phase(row['status'],row['paid_until']) in ('active','grace'))
     def is_shared(row):
         return bool(row and row['policy_version']>=1 and row['plan']=='combo_pro_negocio')
     def seats_cap(row):
@@ -124,7 +123,9 @@ def attach_commercial_plans(app, connection, require_business, platform_auth, au
           OR EXISTS(SELECT 1 FROM flowpass_staff_seats f WHERE f.business_id=m.business_id AND f.user_id=m.user_id AND f.enabled=1))''',(bid,))}
     def verify_shared(c,bid,row,uid=None):
         used=shared_users(c,bid)
-        if uid not in used and len(used)>=kiosk_cap(row):
+        cap=kiosk_cap(row)
+        if cap is None:raise HTTPException(409,'Cupo compartido Business sin configurar')
+        if uid not in used and len(used)>=cap:
             raise HTTPException(409,'Cupo compartido Business alcanzado')
     def sync_shared(c,bid,row,grant_unassigned):
         # Preserve manual disabling (suspended_plan=0); restore only plan-suspended seats.
@@ -245,7 +246,7 @@ def attach_commercial_plans(app, connection, require_business, platform_auth, au
             used=c.execute('''SELECT COUNT(*) FROM flowpass_staff_seats s JOIN memberships m
                 ON m.business_id=s.business_id AND m.user_id=s.user_id WHERE s.business_id=? AND s.enabled=1 AND m.active=1''',(bid,)).fetchone()[0]
             shared=is_shared(r)
-            return {'policy_version':r['policy_version'],'shared_employee_limit':kiosk_cap(r) if shared else None,'shared_active_employees':len(shared_users(c,bid)) if shared else None,'business_id':bid,'plan':r['plan'],'name':p['name'],'status':('active' if enabled else ('suspended' if not business['active'] else 'revoked' if r['status']=='revoked' else 'expired')),
+            return {'policy_version':r['policy_version'],'shared_employee_limit':kiosk_cap(r) if shared else None,'shared_active_employees':len(shared_users(c,bid)) if shared else None,'business_id':bid,'plan':r['plan'],'name':p['name'],'status':license_phase(r['status'],r['paid_until'],bool(business['active'])),
                 'period_days':terms['days'] if terms else None, 'period_total_mxn':terms['period_total_mxn'] if terms else None,
                 'enabled':enabled,'orders':enabled and p['orders'],'flowpass':enabled and bool(p['flowpass']),
                 'flowpass_tier':p['flowpass'],'price_mxn':r['base_price_snapshot'] if r['base_price_snapshot'] is not None else p['price_mxn'],'included_employees':r['included_snapshot'] if r['included_snapshot'] is not None else p['included_employees'],
@@ -267,10 +268,10 @@ def attach_commercial_plans(app, connection, require_business, platform_auth, au
                     if seat['flowpass_role']=='cashier' and scope.endswith('/finance/reports'):
                         raise HTTPException(403,'Los reportes avanzados requieren rol Supervisor o ser propietario')
         return user,member
-    def require_tier(bid,tier):
+    def require_tier(bid,tier,*,read_only=False):
         s=read(bid)
         if s['plan'] is None:return # legacy license migration compatibility, not new subscriptions
-        if not s['enabled'] or s['flowpass_tier']!='negocio':
+        if (not s['enabled'] and not (read_only and s['status']=='readonly')) or s['flowpass_tier']!='negocio':
             raise HTTPException(403,'Esta herramienta requiere FlowPass Pro')
     def verify_staff_add(c,bid,role,uid=None):
         row=license_row(c,bid)
