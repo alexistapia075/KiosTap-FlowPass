@@ -785,7 +785,7 @@ function licenseOnboardingPage(){
  function businessLicenseSummary(compact=false){
   if(!can('owner','platform'))return '';
   const mod=state.modules,p=mod?.plan,flow=mod?.flowpass;
-  const statuses={active:'Vigente',expired:'Vencida',revoked:'Revocada',suspended:'Suspendida'};
+  const statuses={active:'Vigente',grace:'Periodo de tolerancia',readonly:'Solo consulta',expired:'Vencida',revoked:'Revocada',suspended:'Suspendida'};
   const active=!!(p?.plan?p.enabled:mod?.orders?.enabled||flow?.enabled);
   const name=p?.name||(mod?(flow?.enabled?'FlowPass · licencia anterior':mod?.orders?.enabled?'KiosTap · acceso anterior':'Sin plan contratado'):'Consultando licencia…');
   const status=p?.plan?(statuses[p.status]||'Sin confirmar'):!mod?'Sin confirmar':active?'Acceso vigente':statuses[flow?.status]||'Sin activar';
@@ -794,13 +794,14 @@ function licenseOnboardingPage(){
   const date=timestamp&&Number.isFinite(timestamp.getTime())?timestamp.toLocaleDateString('es-MX',{day:'numeric',month:'long',year:'numeric'}):'Sin fecha registrada';
   const money=v=>Number.isFinite(v)?new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN'}).format(v):'No registrado';
   const seats=(used,cap)=>Number.isFinite(cap)?(Number.isFinite(used)?used+' de ':'')+cap:'No aplica';
-  const period={30:'Mensual · 30 días',90:'Trimestral · 90 días',365:'Anual · 365 días'}[p?.period_days]||'No registrado';
+  const period={15:'Prueba gratuita · 15 días',30:'Mensual · 30 días',90:'Trimestral · 90 días',365:'Anual · 365 días'}[p?.period_days]||'No registrado';
+  const nfc='<a class="btn btn-light" href="/nfc?business='+encodeURIComponent(state.bid)+'">Tarjetas NFC · 50% para suscriptores</a>';
   const website='<a class="btn btn-light" href="/planes?business='+encodeURIComponent(state.bid)+'" target="_blank" rel="noopener noreferrer">Sitio web · Planes y precios '+uiIcon('external-link',18)+'</a>';
   const detail=(label,value)=>'<div class="kt-license-field"><span>'+esc(label)+'</span><strong>'+esc(value)+'</strong></div>';
   return '<section class="card panel kt-business-license" aria-label="Mis licencias"><div class="kt-license-head"><div><p class="eyebrow">TU SUSCRIPCIÓN</p><h2 class="section-title">'+esc(name)+'</h2><p>'+esc(business().name)+'</p></div><span class="kt-license-state" data-active="'+active+'">'+esc(status)+'</span></div>'+
    '<div class="kt-license-grid">'+detail('Vencimiento',date)+(compact?'':detail('Periodo contratado',period)+detail('Importe contratado',money(p?.period_total_mxn))+detail('Referencia mensual',money(p?.total_mxn))+detail('Empleados KiosTap',seats(p?.kiosk_active_employees,p?.kiosk_employee_limit))+detail('Empleados FlowPass',seats(p?.active_employees,p?.employee_limit))+detail('KiosTap',mod?.orders?.enabled?'Disponible':'No disponible')+detail('FlowPass',flow?.enabled?'Disponible':'No disponible'))+'</div>'+
    (state.offline?'<p class="cloud-head-note">Sin conexión. Los datos visibles pueden no estar actualizados.</p>':'')+
-   '<div class="cloud-actionbar">'+(compact?'<button type="button" class="btn" data-op="nav" data-page="licenses">Ver mi licencia</button>':'<button type="button" class="btn btn-light" data-op="license-refresh">Actualizar licencia</button>')+website+'</div></section>';
+   '<div class="cloud-actionbar">'+(compact?'<button type="button" class="btn" data-op="nav" data-page="licenses">Ver mi licencia</button>':'<button type="button" class="btn btn-light" data-op="license-refresh">Actualizar licencia</button>')+website+nfc+'</div></section>';
  }
  function businessLicensePage(){
   if(!can('owner','platform'))return blank('lock-keyhole','Acceso restringido','Solo el propietario puede consultar las condiciones comerciales.');
