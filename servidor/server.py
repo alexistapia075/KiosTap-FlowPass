@@ -824,9 +824,8 @@ def websocket_authorized(token,bid):
             return False
         if row:
             from commercial_plans import PLANS
-            from feature_access import paid_until_utc,utc_now
-            expire=paid_until_utc(row['paid_until'])
-            return bool(row['status']=='active' and expire and expire>utc_now() and PLANS[row['plan']]['orders'])
+            from feature_access import license_phase
+            return bool(license_phase(row['status'],row['paid_until']) in ('active','grace') and PLANS[row['plan']]['orders'])
     return bool(member)
 
 async def send_live(bid,event,payload=None):
