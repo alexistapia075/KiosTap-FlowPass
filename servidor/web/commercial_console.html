@@ -226,7 +226,7 @@ const $=s=>document.querySelector(s);const esc=s=>String(s??'').replace(/[&<>"']
 const mx=n=>new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN',maximumFractionDigits:0}).format(n||0);
 const dte=s=>s?new Date(s).toLocaleDateString('es-MX',{year:'numeric',month:'short',day:'numeric'}):'Sin fecha';
 const labels={active:'Vigente',expiring:'Por vencer',expired:'Vencida',revoked:'Revocada',unlicensed:'Sin plan',suspended:'Suspendida'};
-const plans={flowpass_solo:['FlowPass Essential',249,0,true,2690],flowpass_negocio:['FlowPass Pro',449,49,true,4850],kiostap_esencial:['KiosTap Essential',249,0,true,2690],kiostap_pro:['KiosTap Pro',449,0,true,4850],combo_pro_negocio:['KiosTap Business',649,49,true,6990]};
+const plans={flowpass_solo:['FlowPass Essential',249,49,true,2690],flowpass_negocio:['FlowPass Pro',449,49,true,4850],kiostap_esencial:['KiosTap Essential',249,49,true,2690],kiostap_pro:['KiosTap Pro',449,49,true,4850],combo_pro_negocio:['KiosTap Business',649,49,true,6990]};
 let token=(()=>{try{return sessionStorage.getItem('kt-platform-token')||sessionStorage.getItem('ml-cloud-token')||''}catch{return ''}})(),demo=location.protocol==='file:',selected='',overview=null,detail=null,quickFilter='all',detailRequestId=0;
 const fake={total_businesses:5,counts:{active:2,expiring:1,expired:1,revoked:0,unlicensed:1,suspended:0},pending_codes:2,active_monthly_reference_mxn:1648,businesses:[
 {id:'demo-1',name:'Barbería Aurora',slug:'barberia-aurora',status:'active',plan_id:'flowpass_negocio',plan_name:'FlowPass Pro',paid_until:'2026-12-10T00:00:00Z',price_mxn:450,flowpass_seats_used:4,employee_limit:5,pending_codes:1,membership_count:5,extra_employees:2},
@@ -418,7 +418,7 @@ function renderDetail(panels={}){
    '<div class="bc45-action-body"><p class="bc45-detail-hint">Verifica primero el pago recibido fuera de KiosTap. El código solo se mostrará una vez.</p>'+
    '<form id="issue-form"><div class="form-grid">'+
     '<label class="span2">Plan<select class="field" id="issue-plan">'+planOptions+'</select></label>'+
-    '<label>Duración<select class="field" id="issue-days"><option value="30">30 días</option><option value="90">90 días</option><option value="365">365 días</option></select></label>'+
+    '<label>Duración<select class="field" id="issue-days"><option value="15">15 días (prueba gratuita)</option><option value="30">30 días</option><option value="90">90 días</option><option value="365">365 días</option></select></label>'+
     '<label>Empleados extra<input class="field" type="number" min="0" step="1" id="issue-extra" value="'+extra+'"></label>'+
     '<label class="span2">Referencia de pago comprobado<input class="field" id="issue-ref" maxlength="120" placeholder="Ej. transferencia-2026-001" required minlength="4"></label>'+
    '</div><p id="issue-price" class="muted" style="margin:11px 0"></p>'+
@@ -444,7 +444,7 @@ function renderDetail(panels={}){
  $('#stop-plan').addEventListener('click',revokePlan);
  document.querySelectorAll('[data-revoke-code]').forEach(button=>button.onclick=()=>revokeCode(button.dataset.revokeCode));
 }
-function updatePrice(){const plan=$('#issue-plan').value,base=plans[plan]?.[1]||0,extra=Number($('#issue-extra').value)||0,eligible=['flowpass_negocio','combo_pro_negocio'].includes(plan);$('#issue-extra').disabled=!eligible;if(!eligible)$('#issue-extra').value='0';const days=Number($('#issue-days').value),months=days===365?12:days/30;$('#issue-price').textContent='Precio del periodo: '+mx((days===365?plans[plan][4]:base*months)+(eligible?(plans[plan][2]||0)*extra*months:0))+' por '+days+' días (se paga fuera de la aplicación).'}
+function updatePrice(){const plan=$('#issue-plan').value,base=plans[plan]?.[1]||0,days=Number($('#issue-days').value),trial=days===15,eligible=!trial&&plans[plan]?.[2]!=null;$('#issue-extra').disabled=!eligible;if(!eligible)$('#issue-extra').value='0';$('#issue-ref').required=!trial;$('#issue-ref').disabled=trial;const extra=Number($('#issue-extra').value)||0,months=days===365?12:days/30;$('#issue-price').textContent=trial?'Prueba gratuita única por negocio. Sin pago.':'Precio del periodo: '+mx((days===365?plans[plan][4]:base*months)+(eligible?(plans[plan][2]||0)*extra*months:0))+' por '+days+' días (se paga fuera de la aplicación).'}
 let lastIssued=null,lastIssuedId=null;
 function deliverCode(value, business, id){lastIssued=value;lastIssuedId=id||null;$('#delivery-code').textContent=value;$('#delivery-business').textContent=business;$('#delivery-confirm').checked=false;$('#delivery-close').disabled=true;$('#delivery-modal').classList.remove('hidden');$('#delivery-reopen').classList.remove('hidden');$('#delivery-copy').focus()}
 $('#delivery-confirm').onchange=()=>$('#delivery-close').disabled=!$('#delivery-confirm').checked;
@@ -457,13 +457,14 @@ async function issueCode(e){
  const form=e.currentTarget;
  if(form.dataset.sending==='1')return;
  const plan=$('#issue-plan').value,extra=Number($('#issue-extra').value),days=Number($('#issue-days').value),reference=$('#issue-ref').value.trim();
- if(!Number.isSafeInteger(extra)||extra<0||reference.length<4)return showMessage('Revisa los empleados y la referencia.',true);
- if(!confirm('¿Ya verificaste el pago de esta empresa? Se emitirá un código único.'))return;
+ const trial=days===15;
+ if(!Number.isSafeInteger(extra)||extra<0||(!trial&&reference.length<4))return showMessage('Revisa los empleados y la referencia.',true);
+ if(!confirm(trial?'¿Emitir una prueba gratuita única de 15 días?':'¿Ya verificaste el pago de esta empresa? Se emitirá un código único.'))return;
  const bid=selected;
  const button=form.querySelector('[type="submit"]'),oldLabel=button.textContent;
  form.dataset.sending='1';button.disabled=true;button.textContent='Emitiendo licencia…';
  try{
-  const v=await api('platform/businesses/'+encodeURIComponent(bid)+'/plan-codes',{method:'POST',body:JSON.stringify({plan,extra_employees:extra,days,reference})});
+  const v=await api('platform/businesses/'+encodeURIComponent(bid)+'/plan-codes',{method:'POST',body:JSON.stringify({plan,extra_employees:extra,days,reference,trial})});
   deliverCode(v.code,detail?.business?.name||'Empresa seleccionada',v.id);
   showMessage('Código creado. Copia el valor antes de salir; no estará en el historial.');
   await refreshWithoutDetail();
