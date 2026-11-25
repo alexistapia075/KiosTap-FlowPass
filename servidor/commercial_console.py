@@ -74,7 +74,7 @@ def attach_commercial_console(app, connection, platform_auth):
         return res
 
     def details(c, b):
-        r=c.execute('SELECT plan,status,extra_employees,paid_until,base_price_snapshot,included_snapshot,extra_price_snapshot,kiosk_staff_snapshot FROM commercial_licenses WHERE business_id=?',(b['id'],)).fetchone()
+        r=c.execute('SELECT plan,status,extra_employees,paid_until,base_price_snapshot,included_snapshot,extra_price_snapshot,kiosk_staff_snapshot,policy_version,is_trial FROM commercial_licenses WHERE business_id=?',(b['id'],)).fetchone()
         p=PLANS.get(r['plan']) if r else None
         seats=c.execute('''SELECT COUNT(*) FROM flowpass_staff_seats s JOIN memberships m
                   ON m.business_id=s.business_id AND m.user_id=s.user_id
@@ -86,13 +86,13 @@ def attach_commercial_console(app, connection, platform_auth):
         price=(r['base_price_snapshot'] if r['base_price_snapshot'] is not None else p['price_mxn'])+(r['extra_price_snapshot'] if r['extra_price_snapshot'] is not None else (p['extra_price_mxn'] or 0))*extra if p else None
         limit=(r['included_snapshot'] if r['included_snapshot'] is not None else p['included_employees'])+extra if p and p['flowpass'] else None
         return {'id':b['id'],'name':b['name'],'slug':b['slug'],'created_at':b['created_at'],
-                'business_active':bool(b['active']),'status':status(b,r),
+                'business_active':bool(b['active']),'status':status(b,r),'is_trial':bool(r and r['is_trial']),
                 'plan_id':r['plan'] if r else None,'plan_name':p['name'] if p else None,
-                'paid_until':r['paid_until'] if r else None,'price_mxn':price,
+                'paid_until':r['paid_until'] if r else None,'price_mxn':0 if r and r['is_trial'] else price,
                 'flowpass_tier':p['flowpass'] if p else None,'employee_limit':limit,
                 'flowpass_seats_used':seats,'membership_count':staff['active_accounts'],
                 'team':staff,
-                'kiosk_employee_limit':r['kiosk_staff_snapshot'] if r and p and p['orders'] else None,
+                'kiosk_employee_limit':(r['kiosk_staff_snapshot']+extra if r['policy_version']>=1 and r['kiosk_staff_snapshot'] is not None else r['kiosk_staff_snapshot']) if r and p and p['orders'] else None,
                 'kiosk_seats_used':staff['kiosk_used'],
                 'pending_codes':pending,'extra_employees':extra}
 
@@ -110,7 +110,7 @@ def attach_commercial_console(app, connection, platform_auth):
         return {'team_totals':{k:sum(b['team'][k] for b in businesses) for k in ('total_accounts','active_accounts','retired_accounts','kiosk_used','flowpass_used')},
                 'generated_at':utc_now().isoformat(),'total_businesses':len(businesses),'counts':counts,
                 'pending_codes':sum(b['pending_codes'] for b in businesses),
-                'active_monthly_reference_mxn':sum(b['price_mxn'] or 0 for b in businesses if b['status'] in ('active','expiring')),
+                'active_monthly_reference_mxn':sum(b['price_mxn'] or 0 for b in businesses if b['status'] in ('active','expiring') and not b['is_trial']),
                 'businesses':businesses,'activity':[dict(a) for a in activity]}
 
     @app.get('/api/platform/console/businesses/{bid}')
@@ -121,7 +121,7 @@ def attach_commercial_console(app, connection, platform_auth):
             if not b:raise HTTPException(404,'Empresa no encontrada')
             owner=c.execute('''SELECT u.display_name,u.email FROM memberships m JOIN users u ON u.id=m.user_id
                        WHERE m.business_id=? AND m.role='owner' LIMIT 1''',(bid,)).fetchone()
-            codes=c.execute('''SELECT id,plan,days,period_total_mxn,extra_employees,reference,issued_at,redeemed_at,revoked_at
+            codes=c.execute('''SELECT id,plan,days,period_total_mxn,extra_employees,reference,is_trial,issued_at,redeemed_at,revoked_at
                    FROM commercial_codes WHERE business_id=? ORDER BY issued_at DESC LIMIT 80''',(bid,)).fetchall()
             audit=c.execute('''SELECT action,created_at,details FROM audit WHERE business_id=?
                    AND action IN ('plan_code_issued','plan_code_revoked','commercial_plan_activated','commercial_plan_revoked','platform_business_created')
