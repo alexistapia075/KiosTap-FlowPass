@@ -254,7 +254,7 @@ def attach_commercial_plans(app, connection, require_business, platform_auth, au
                 'enabled':enabled,'orders':enabled and p['orders'],'flowpass':enabled and bool(p['flowpass']),
                 'flowpass_tier':p['flowpass'],'price_mxn':r['base_price_snapshot'] if r['base_price_snapshot'] is not None else p['price_mxn'],'included_employees':r['included_snapshot'] if r['included_snapshot'] is not None else p['included_employees'],
                 'extra_employees':r['extra_employees'],'employee_limit':seats_cap(r),'active_employees':used,'kiosk_employee_limit':kiosk_cap(r),'kiosk_active_employees':kiosk_used,
-                'total_mxn':(r['base_price_snapshot'] if r['base_price_snapshot'] is not None else p['price_mxn'])+(r['extra_price_snapshot'] if r['extra_price_snapshot'] is not None else (p['extra_price_mxn'] or 0))*r['extra_employees'],'paid_until':r['paid_until']}
+                'total_mxn':0 if r['is_trial'] else (r['base_price_snapshot'] if r['base_price_snapshot'] is not None else p['price_mxn'])+(r['extra_price_snapshot'] if r['extra_price_snapshot'] is not None else (p['extra_price_mxn'] or 0))*r['extra_employees'],'paid_until':r['paid_until']}
     def require_seat(req,bid,roles=None):
         user,member=require_business(req,bid,roles)
         if member['role']=='owner' or user.get('is_platform_admin'):return user,member
