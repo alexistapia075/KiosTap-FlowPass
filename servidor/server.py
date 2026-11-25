@@ -100,14 +100,14 @@ async def restrict_orders_addon(req: Request, call_next):
         if row and row['subscription']=='flowpass_only':
             return JSONResponse({'detail':'Pedidos y caja no están contratados en este negocio'},status_code=403)
         with connection() as con:
-            plan=con.execute('SELECT plan,status,paid_until FROM commercial_licenses WHERE business_id=?',(parts[3],)).fetchone() if con.execute("SELECT name FROM sqlite_master WHERE name='commercial_licenses'").fetchone() else None
+            plan=con.execute('SELECT plan,status,paid_until,is_trial FROM commercial_licenses WHERE business_id=?',(parts[3],)).fetchone() if con.execute("SELECT name FROM sqlite_master WHERE name='commercial_licenses'").fetchone() else None
         if not plan and os.getenv('MESA_PRODUCTION','0')=='1' and os.getenv('MESA_ALLOW_LEGACY_ORDERS','0')!='1':
             return JSONResponse({'detail':'Activa una licencia KiosTap antes de operar en producción'},status_code=403)
         if plan:
             from commercial_plans import PLANS
             from feature_access import paid_until_utc,utc_now,license_phase
             end=paid_until_utc(plan['paid_until'])
-            phase=license_phase(plan['status'],plan['paid_until'])
+            phase=license_phase(plan['status'],plan['paid_until'],trial=bool(plan['is_trial']))
             # Only known non-mutating, authenticated historical endpoints may be read after grace.
             historical_read=(req.method=='GET' and len(parts)==5 and parts[4] in ('products','orders','shift','reports','reports.xlsx','inventory','profitability'))
             if not PLANS[plan['plan']]['orders'] or (phase not in ('active','grace') and not (phase=='readonly' and historical_read)):
@@ -121,7 +121,7 @@ async def restrict_orders_addon(req: Request, call_next):
         if row and row['subscription']=='flowpass_only':
             return JSONResponse({'detail':'Este negocio no tiene pedidos KiosTap habilitados'},status_code=403)
         with connection() as con:
-            plan=con.execute('''SELECT c.plan,c.status,c.paid_until FROM commercial_licenses c
+            plan=con.execute('''SELECT c.plan,c.status,c.paid_until,c.is_trial FROM commercial_licenses c
                   JOIN businesses b ON b.id=c.business_id WHERE b.slug=?''',(parts[3],)).fetchone() if con.execute("SELECT name FROM sqlite_master WHERE name='commercial_licenses'").fetchone() else None
         if not plan and os.getenv('MESA_PRODUCTION','0')=='1' and os.getenv('MESA_ALLOW_LEGACY_ORDERS','0')!='1':
             return JSONResponse({'detail':'Activa una licencia KiosTap antes de operar en producción'},status_code=403)
@@ -129,7 +129,7 @@ async def restrict_orders_addon(req: Request, call_next):
             from commercial_plans import PLANS
             from feature_access import paid_until_utc,utc_now,license_phase
             end=paid_until_utc(plan['paid_until'])
-            if license_phase(plan['status'],plan['paid_until']) not in ('active','grace') or not PLANS[plan['plan']]['orders']:
+            if license_phase(plan['status'],plan['paid_until'],trial=bool(plan['is_trial'])) not in ('active','grace') or not PLANS[plan['plan']]['orders']:
                 return JSONResponse({'detail':'El servicio KiosTap de este negocio no está activo'},status_code=403)
     return await call_next(req)
 
@@ -819,13 +819,13 @@ def websocket_authorized(token,bid):
                 has_mfa=con.execute('SELECT 1 FROM platform_mfa WHERE user_id=?',(admin['id'],)).fetchone()
                 if (has_mfa or operating_mode()=='production') and not admin['mfa_verified']:
                     return False
-            row=con.execute('SELECT plan,status,paid_until FROM commercial_licenses WHERE business_id=?',(bid,)).fetchone() if con.execute("SELECT name FROM sqlite_master WHERE name='commercial_licenses'").fetchone() else None
+            row=con.execute('SELECT plan,status,paid_until,is_trial FROM commercial_licenses WHERE business_id=?',(bid,)).fetchone() if con.execute("SELECT name FROM sqlite_master WHERE name='commercial_licenses'").fetchone() else None
         if not row and os.getenv('MESA_PRODUCTION','0')=='1' and os.getenv('MESA_ALLOW_LEGACY_ORDERS','0')!='1':
             return False
         if row:
             from commercial_plans import PLANS
             from feature_access import license_phase
-            return bool(license_phase(row['status'],row['paid_until']) in ('active','grace') and PLANS[row['plan']]['orders'])
+            return bool(license_phase(row['status'],row['paid_until'],trial=bool(row['is_trial'])) in ('active','grace') and PLANS[row['plan']]['orders'])
     return bool(member)
 
 async def send_live(bid,event,payload=None):
@@ -919,8 +919,8 @@ def get_orders(req:Request,bid:str):
     with connection() as con:
         con.execute('BEGIN IMMEDIATE')
         from feature_access import license_phase
-        entitlement=con.execute('SELECT status,paid_until FROM commercial_licenses WHERE business_id=?',(bid,)).fetchone()
-        if not entitlement or license_phase(entitlement['status'],entitlement['paid_until']) in ('active','grace'):
+        entitlement=con.execute('SELECT status,paid_until,is_trial FROM commercial_licenses WHERE business_id=?',(bid,)).fetchone()
+        if not entitlement or license_phase(entitlement['status'],entitlement['paid_until'],trial=bool(entitlement['is_trial'])) in ('active','grace'):
             expire_pending(con,bid)
         # Keep the recent history window AND every unfinished, non-refunded order.
         # Otherwise an older paid order disappears from kitchen after 250 new orders.
