@@ -40,7 +40,8 @@ class Issue(BaseModel):
     plan: str
     days: int = 30
     extra_employees: int = Field(default=0,ge=0)
-    reference: str = Field(min_length=4,max_length=120)
+    reference: str = Field(default='',max_length=120)
+    trial: bool = False
 
 class Redeem(BaseModel):
     code: str = Field(min_length=20,max_length=100)
@@ -87,6 +88,8 @@ def attach_commercial_plans(app, connection, require_business, platform_auth, au
                 if col not in cols: c.execute(f'ALTER TABLE {table} ADD COLUMN {col} {typ}')
             if 'policy_version' not in cols:
                 c.execute(f'ALTER TABLE {table} ADD COLUMN policy_version INTEGER NOT NULL DEFAULT 0')
+            if 'is_trial' not in cols:
+                c.execute(f'ALTER TABLE {table} ADD COLUMN is_trial INTEGER NOT NULL DEFAULT 0')
             # Restore missing snapshots using the prices in force before annual billing.
             historical = {'flowpass_solo': (250,None,None), 'flowpass_negocio': (350,50,None),
                           'kiostap_esencial': (299,None,2), 'kiostap_pro': (499,None,6),
@@ -104,7 +107,7 @@ def attach_commercial_plans(app, connection, require_business, platform_auth, au
     def license_row(c,bid):
         return c.execute('SELECT * FROM commercial_licenses WHERE business_id=?',(bid,)).fetchone()
     def active(row):
-        return bool(row and license_phase(row['status'],row['paid_until']) in ('active','grace'))
+        return bool(row and license_phase(row['status'],row['paid_until'],trial=bool(row['is_trial'])) in ('active','grace'))
     def is_shared(row):
         return bool(row and row['policy_version']>=1 and row['plan']=='combo_pro_negocio')
     def seats_cap(row):
@@ -246,7 +249,7 @@ def attach_commercial_plans(app, connection, require_business, platform_auth, au
             used=c.execute('''SELECT COUNT(*) FROM flowpass_staff_seats s JOIN memberships m
                 ON m.business_id=s.business_id AND m.user_id=s.user_id WHERE s.business_id=? AND s.enabled=1 AND m.active=1''',(bid,)).fetchone()[0]
             shared=is_shared(r)
-            return {'policy_version':r['policy_version'],'shared_employee_limit':kiosk_cap(r) if shared else None,'shared_active_employees':len(shared_users(c,bid)) if shared else None,'business_id':bid,'plan':r['plan'],'name':p['name'],'status':license_phase(r['status'],r['paid_until'],bool(business['active'])),
+            return {'policy_version':r['policy_version'],'is_trial':bool(r['is_trial']),'shared_employee_limit':kiosk_cap(r) if shared else None,'shared_active_employees':len(shared_users(c,bid)) if shared else None,'business_id':bid,'plan':r['plan'],'name':p['name'],'status':license_phase(r['status'],r['paid_until'],bool(business['active']),trial=bool(r['is_trial'])),
                 'period_days':terms['days'] if terms else None, 'period_total_mxn':terms['period_total_mxn'] if terms else None,
                 'enabled':enabled,'orders':enabled and p['orders'],'flowpass':enabled and bool(p['flowpass']),
                 'flowpass_tier':p['flowpass'],'price_mxn':r['base_price_snapshot'] if r['base_price_snapshot'] is not None else p['price_mxn'],'included_employees':r['included_snapshot'] if r['included_snapshot'] is not None else p['included_employees'],
@@ -308,32 +311,39 @@ def attach_commercial_plans(app, connection, require_business, platform_auth, au
     @app.post('/api/platform/businesses/{bid}/plan-codes',status_code=201)
     def issue(bid:str,body:Issue,request:Request):
         admin=platform_auth(request)
-        if len(body.reference.strip())<4:raise HTTPException(422,'Referencia de pago insuficiente')
+        if not body.trial and len(body.reference.strip())<4:raise HTTPException(422,'Referencia de pago insuficiente')
+        if body.trial and (body.days!=15 or body.extra_employees):raise HTTPException(422,'Prueba: 15 días, sin empleados extra')
+        if not body.trial and body.days==15:raise HTTPException(422,'El periodo de 15 días es exclusivamente de prueba')
         value=code_new();cid=str(uuid4())
         with connection() as c:
             c.execute('BEGIN IMMEDIATE')
             from plan_catalog_admin import catalog_in_transaction
             current=catalog_in_transaction(c)
-            if body.plan not in current or body.days not in DAYS:raise HTTPException(422,'Plan o duración inválidos')
+            if body.plan not in current or body.days not in (DAYS|{15} if body.trial else DAYS):raise HTTPException(422,'Plan o duración inválidos')
             if not current[body.plan]['available']:raise HTTPException(409,'Este plan está pausado para nuevas licencias')
             if body.extra_employees and current[body.plan]['extra_price_mxn'] is None:
                 raise HTTPException(422,'Este plan no admite empleados adicionales')
             if not c.execute('SELECT 1 FROM businesses WHERE id=?',(bid,)).fetchone():raise HTTPException(404,'Negocio no encontrado')
             v=current[body.plan]
-            months={30:1,90:3,365:12}[body.days]
-            base=v['annual_price_mxn'] if body.days==365 else v['price_mxn']*months
-            total=base+months*body.extra_employees*(v['extra_price_mxn'] or 0)
-            c.execute('''INSERT INTO commercial_codes(id,business_id,code_hash,plan,extra_employees,days,reference,issued_by,issued_at,base_price_snapshot,included_snapshot,extra_price_snapshot,kiosk_staff_snapshot,period_total_mxn,policy_version) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,1)''',
-                (cid,bid,stamp(value),body.plan,body.extra_employees,body.days,body.reference.strip(),admin['id'],now(),v['price_mxn'],v['included_employees'],v['extra_price_mxn'],v.get('kiosk_staff_limit'),total))
-            audit(c,bid,admin['id'],'plan_code_issued',{'code_id':cid,'plan':body.plan,'days':body.days,'extra_employees':body.extra_employees})
+            if body.trial:
+                if license_row(c,bid) or c.execute('SELECT 1 FROM commercial_codes WHERE business_id=? AND is_trial=1',(bid,)).fetchone():
+                    raise HTTPException(409,'Este negocio ya tiene licencia o recibió una prueba')
+                months=0;total=0
+            else:
+                months={30:1,90:3,365:12}[body.days]
+                base=v['annual_price_mxn'] if body.days==365 else v['price_mxn']*months
+                total=base+months*body.extra_employees*(v['extra_price_mxn'] or 0)
+            c.execute('''INSERT INTO commercial_codes(id,business_id,code_hash,plan,extra_employees,days,reference,issued_by,issued_at,base_price_snapshot,included_snapshot,extra_price_snapshot,kiosk_staff_snapshot,period_total_mxn,policy_version,is_trial) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,?)''',
+                (cid,bid,stamp(value),body.plan,body.extra_employees,body.days,'PRUEBA GRATUITA' if body.trial else body.reference.strip(),admin['id'],now(),v['price_mxn'],v['included_employees'],v['extra_price_mxn'],v.get('kiosk_staff_limit'),total,int(body.trial)))
+            audit(c,bid,admin['id'],'plan_code_issued',{'code_id':cid,'plan':body.plan,'days':body.days,'extra_employees':body.extra_employees,'is_trial':body.trial})
         return {'id':cid,'code':value,'plan':body.plan,'days':body.days,'extra_employees':body.extra_employees,
-                'period_total_mxn':total,'monthly_price_mxn':current[body.plan]['price_mxn']+body.extra_employees*(current[body.plan]['extra_price_mxn'] or 0),
-                'notice':'Copia el código ahora; solo se muestra una vez. Su emisión presupone un pago verificado.'}
+                'is_trial':body.trial,'period_total_mxn':total,'monthly_price_mxn':0 if body.trial else current[body.plan]['price_mxn']+body.extra_employees*(current[body.plan]['extra_price_mxn'] or 0),
+                'notice':'Prueba gratuita, sin cobro. Copia el código ahora.' if body.trial else 'Copia el código ahora; solo se muestra una vez. Su emisión presupone un pago verificado.'}
     @app.get('/api/platform/businesses/{bid}/plan-codes')
     def code_list(bid:str,request:Request):
         platform_auth(request)
         with connection() as c:
-            rows=c.execute('SELECT id,plan,days,period_total_mxn,extra_employees,reference,issued_at,redeemed_at,revoked_at FROM commercial_codes WHERE business_id=? ORDER BY issued_at DESC LIMIT 100',(bid,)).fetchall()
+            rows=c.execute('SELECT id,plan,days,period_total_mxn,extra_employees,reference,is_trial,issued_at,redeemed_at,revoked_at FROM commercial_codes WHERE business_id=? ORDER BY issued_at DESC LIMIT 100',(bid,)).fetchall()
         return {'codes':[dict(r)|{'status':'redeemed' if r['redeemed_at'] else 'revoked' if r['revoked_at'] else 'available'} for r in rows]}
     @app.post('/api/platform/businesses/{bid}/plan-codes/{cid}/revoke')
     def code_revoke(bid:str,cid:str,request:Request):
@@ -361,6 +371,7 @@ def attach_commercial_plans(app, connection, require_business, platform_auth, au
                 c.commit()
                 raise HTTPException(400,'Código no válido, ya utilizado o asignado a otra empresa')
             previous=license_row(c,bid)
+            if code['is_trial'] and previous:raise HTTPException(409,'La prueba no puede reemplazar una licencia existente')
             legacy_state=c.execute('''SELECT b.subscription,e.status,e.paid_until FROM businesses b
                 LEFT JOIN feature_entitlements e ON e.business_id=b.id AND e.feature='flowpass' WHERE b.id=?''',(bid,)).fetchone()
             # Import legacy FlowPass workers once. Existing KiosTap kitchen/cashier
@@ -368,16 +379,16 @@ def attach_commercial_plans(app, connection, require_business, platform_auth, au
             migrate_legacy=bool(not previous and legacy_state and legacy_state['subscription']=='flowpass_only' and
                   legacy_state['status']=='active' and paid_until_utc(legacy_state['paid_until']) and
                   paid_until_utc(legacy_state['paid_until'])>utc_now())
-            end=paid_until_utc(previous['paid_until']) if previous and previous['status']=='active' else None
+            end=paid_until_utc(previous['paid_until']) if previous and previous['status']=='active' and not previous['is_trial'] else None
             base=max(utc_now(),end) if end else utc_now()
             expiry=(base+timedelta(days=code['days'])).isoformat()
             c.execute('UPDATE commercial_codes SET redeemed_at=?,redeemed_by=? WHERE id=? AND redeemed_at IS NULL',(now(),user['id'],code['id']))
-            c.execute('''INSERT INTO commercial_licenses(business_id,plan,extra_employees,status,paid_until,code_id,updated_at,base_price_snapshot,included_snapshot,extra_price_snapshot,kiosk_staff_snapshot,policy_version)
-                  VALUES(?,?,?,'active',?,?,?,?,?,?,?,?) ON CONFLICT(business_id) DO UPDATE SET
+            c.execute('''INSERT INTO commercial_licenses(business_id,plan,extra_employees,status,paid_until,code_id,updated_at,base_price_snapshot,included_snapshot,extra_price_snapshot,kiosk_staff_snapshot,policy_version,is_trial)
+                  VALUES(?,?,?,'active',?,?,?,?,?,?,?,?,?) ON CONFLICT(business_id) DO UPDATE SET
                   plan=excluded.plan,extra_employees=excluded.extra_employees,status='active',
                   paid_until=excluded.paid_until,code_id=excluded.code_id,updated_at=excluded.updated_at,
-                  base_price_snapshot=excluded.base_price_snapshot,included_snapshot=excluded.included_snapshot,extra_price_snapshot=excluded.extra_price_snapshot,kiosk_staff_snapshot=excluded.kiosk_staff_snapshot,policy_version=excluded.policy_version''',
-                  (bid,code['plan'],code['extra_employees'],expiry,code['id'],now(),code['base_price_snapshot'],code['included_snapshot'],code['extra_price_snapshot'],code['kiosk_staff_snapshot'],code['policy_version']))
+                  base_price_snapshot=excluded.base_price_snapshot,included_snapshot=excluded.included_snapshot,extra_price_snapshot=excluded.extra_price_snapshot,kiosk_staff_snapshot=excluded.kiosk_staff_snapshot,policy_version=excluded.policy_version,is_trial=excluded.is_trial''',
+                  (bid,code['plan'],code['extra_employees'],expiry,code['id'],now(),code['base_price_snapshot'],code['included_snapshot'],code['extra_price_snapshot'],code['kiosk_staff_snapshot'],code['policy_version'],code['is_trial']))
             if PLANS[code['plan']]['flowpass']:
                 c.execute('''INSERT INTO feature_entitlements(business_id,feature,status,paid_until,payment_reference,source,updated_by,updated_at)
                   VALUES(?,'flowpass','active',?,?,'plan_code',?,?) ON CONFLICT(business_id,feature) DO UPDATE SET
