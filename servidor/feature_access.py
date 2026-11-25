@@ -31,14 +31,14 @@ def paid_until_utc(value):
     return parsed.astimezone(timezone.utc)
 
 
-def license_phase(state, end_date, business_active=True, *, at=None):
+def license_phase(state, end_date, business_active=True, *, at=None, trial=False):
     if not business_active:return 'suspended'
     if state!='active':return 'revoked' if state=='revoked' else 'inactive'
     expires=paid_until_utc(end_date)
     if not expires:return 'inactive'
     current=at if at is not None else utc_now()
     if current<expires:return 'active'
-    if current<expires+timedelta(days=3):return 'grace'
+    if not trial and current<expires+timedelta(days=3):return 'grace'
     if current<expires+timedelta(days=90):return 'readonly'
     return 'expired'
 
@@ -97,16 +97,16 @@ def attach_feature_access(app, connection, require_business, platform_auth, audi
             raise HTTPException(404, 'Negocio no encontrado')
         ok = licensed(row['status'], row['paid_until'], bool(row['business_active']))
         with connection() as con:
-            plan=con.execute('SELECT plan,status,paid_until FROM commercial_licenses WHERE business_id=?',(business_id,)).fetchone() if con.execute("SELECT name FROM sqlite_master WHERE name='commercial_licenses'").fetchone() else None
+            plan=con.execute('SELECT * FROM commercial_licenses WHERE business_id=?',(business_id,)).fetchone() if con.execute("SELECT name FROM sqlite_master WHERE name='commercial_licenses'").fetchone() else None
         if plan:
             from commercial_plans import PLANS
-            ok = bool(row['business_active'] and PLANS[plan['plan']]['flowpass'] and licensed(plan['status'],plan['paid_until'],True))
+            ok = bool(row['business_active'] and PLANS[plan['plan']]['flowpass'] and license_phase(plan['status'],plan['paid_until'],trial=bool(plan['is_trial']) if 'is_trial' in plan.keys() else False) in ('active','grace'))
         if plan:
             expiry = paid_until_utc(plan['paid_until'])
             reason = ('business_suspended' if not row['business_active'] else
                       'not_in_plan' if not PLANS[plan['plan']]['flowpass'] else
                       'revoked' if plan['status']=='revoked' else
-                      license_phase(plan['status'],plan['paid_until'],bool(row['business_active'])))
+                      license_phase(plan['status'],plan['paid_until'],bool(row['business_active']),trial=bool(plan['is_trial']) if 'is_trial' in plan.keys() else False))
             paid_until = plan['paid_until']
         else:
             reason = ('active' if ok else 'business_suspended' if not row['business_active'] else
