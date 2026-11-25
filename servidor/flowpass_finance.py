@@ -128,8 +128,12 @@ def attach_flowpass_finance(app, connection, require_business, require_license, 
         con.execute('UPDATE fp_sales SET subtotal_cents=amount_cents WHERE subtotal_cents=0 AND amount_cents>0 AND discount_cents=0 AND tip_cents=0')
 
     def auth(req, bid, owner=False):
-        user, _ = require_business(req,bid,('owner',) if owner else ('owner','cashier'))
-        require_license(bid)
+        user, member = require_business(req,bid,('owner',) if owner else ('owner','cashier'))
+        historical=(req.method=='GET' and req.url.path in (f'/api/flowpass/businesses/{bid}/finance',f'/api/flowpass/businesses/{bid}/finance/reports') and member['role']=='owner')
+        try:require_license(bid)
+        except HTTPException:
+            if not historical:raise
+            require_license(bid,read_only=True)
         return user
 
     def services(con,bid):
@@ -317,7 +321,9 @@ def attach_flowpass_finance(app, connection, require_business, require_license, 
                     d['net_cents']+=sale['amount_cents'];d['count']+=1;d['tips_cents']+=sale['tip_cents'];d['discounts_cents']+=sale['discount_cents'];d['commissions_cents']+=sale['commission_cents'];d[sale['method']+'_cents']+=sale['amount_cents']
                 else:d['refunded_cents']+=sale['amount_cents']
             try:
-                require_tier(bid,'negocio')
+                try:require_tier(bid,'negocio')
+                except HTTPException:
+                    require_tier(bid,'negocio',read_only=True)
                 advanced=True
             except HTTPException:
                 advanced=False

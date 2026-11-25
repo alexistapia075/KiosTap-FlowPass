@@ -105,9 +105,12 @@ def attach_business_control(app, connection, platform_auth, audit, now):
             if not expiry or expiry<=today:
                 out.append({'key':f'expired:{b["id"]}:{b["paid_until"]}', 'kind':'expired','business_id':b['id'],
                     'business_name':b['name'],'title':'Licencia vencida', 'detail':f'Venció: {b["paid_until"] or "sin fecha"}. Confirmar renovación.'})
-            elif expiry<=today+timedelta(days=14):
-                out.append({'key':f'expiring:{b["id"]}:{b["paid_until"]}', 'kind':'expiring','business_id':b['id'],
-                    'business_name':b['name'],'title':'Vencimiento próximo', 'detail':f'Vence el {expiry.date().isoformat()}.'})
+            elif expiry<=today+timedelta(days=7):
+                remaining=expiry-today
+                milestone=1 if remaining<=timedelta(days=1) else 3 if remaining<=timedelta(days=3) else 7
+                out.append({'key':f'expiring:{b["id"]}:{b["paid_until"]}:{milestone}', 'kind':'expiring','business_id':b['id'],
+                    'business_name':b['name'],'title':f'Renovación: quedan hasta {milestone} días',
+                    'detail':f'Vence el {expiry.date().isoformat()}. Contacta al titular si aún no renovó.'})
         pending=c.execute('''SELECT code.id,code.business_id,b.name,code.issued_at
           FROM commercial_codes code JOIN businesses b ON b.id=code.business_id
           WHERE code.redeemed_at IS NULL AND code.revoked_at IS NULL AND b.active=1''').fetchall()

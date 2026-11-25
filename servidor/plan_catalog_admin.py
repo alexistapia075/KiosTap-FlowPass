@@ -50,6 +50,11 @@ def catalog_in_transaction(c):
         values[r['plan_id']].update(annual_price_mxn=r['annual_price_mxn'] if r['annual_price_mxn'] is not None else PLANS[r['plan_id']]['annual_price_mxn'],price_mxn=r['price_mxn'],included_employees=r['included_employees'],
           extra_price_mxn=r['extra_price_mxn'],kiosk_staff_limit=(r['kiosk_staff_limit'] if r['kiosk_staff_limit'] is not None else PLANS[r['plan_id']].get('kiosk_staff_limit')),features=json.loads(r['features_json']),
           available=bool(r['available']),revision=r['revision'])
+    # Normalize the approved new-offer rules, never rewrite issued snapshots.
+    for p in values.values():
+        if p['extra_price_mxn'] is None:p['extra_price_mxn']=49
+    combo=values['combo_pro_negocio']
+    combo['included_employees']=combo['kiosk_staff_limit']
     return values
 
 def attach_plan_management(app,connection,platform_auth):
@@ -59,7 +64,7 @@ def attach_plan_management(app,connection,platform_auth):
         platform_auth(request)
         catalog=get_catalog(connection)
         with connection() as c:
-            rows=c.execute('SELECT plan,status,paid_until FROM commercial_licenses').fetchall()
+            rows=c.execute('SELECT plan,status,paid_until FROM commercial_licenses WHERE is_trial=0').fetchall()
             codes=c.execute('SELECT plan FROM commercial_codes WHERE redeemed_at IS NULL AND revoked_at IS NULL').fetchall()
         for key,p in catalog.items():
             p['id']=key
@@ -97,6 +102,8 @@ def attach_plan_management(app,connection,platform_auth):
             prior['annual_price_mxn']=r['annual_price_mxn'] if r and r['annual_price_mxn'] is not None else original['annual_price_mxn']
             if prior['revision']!=data.revision:raise HTTPException(409,'El plan cambió desde que lo abriste. Actualiza y vuelve a intentarlo')
             kiosk_cap=(data.kiosk_staff_limit if data.kiosk_staff_limit is not None else prior['kiosk_staff_limit'])
+            if plan_id=='combo_pro_negocio' and data.included_employees!=kiosk_cap:
+                raise HTTPException(422,'Business tiene un único cupo compartido: ambos límites deben coincidir')
             next_values={'kiosk_staff_limit':kiosk_cap,'price_mxn':data.price_mxn,'included_employees':data.included_employees,
               'extra_price_mxn':data.extra_price_mxn,'features':clean,'available':data.available,'revision':data.revision+1}
             next_values['annual_price_mxn']=prior['annual_price_mxn'] if data.annual_price_mxn is None else data.annual_price_mxn
