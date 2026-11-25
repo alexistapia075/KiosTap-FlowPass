@@ -7,7 +7,7 @@ Payment-gateway webhooks must perform server-side verification before calling
 an equivalent internal entitlement service.
 """
 from __future__ import annotations
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from typing import Optional
 from fastapi import HTTPException, Request
 from pydantic import BaseModel, Field, field_validator, model_validator
@@ -31,9 +31,20 @@ def paid_until_utc(value):
     return parsed.astimezone(timezone.utc)
 
 
+def license_phase(state, end_date, business_active=True, *, at=None):
+    if not business_active:return 'suspended'
+    if state!='active':return 'revoked' if state=='revoked' else 'inactive'
+    expires=paid_until_utc(end_date)
+    if not expires:return 'inactive'
+    current=at if at is not None else utc_now()
+    if current<expires:return 'active'
+    if current<expires+timedelta(days=3):return 'grace'
+    if current<expires+timedelta(days=90):return 'readonly'
+    return 'expired'
+
+
 def licensed(state, end_date, business_active=True):
-    expires = paid_until_utc(end_date)
-    return bool(business_active and state == 'active' and expires and expires > utc_now())
+    return license_phase(state,end_date,business_active) in ('active','grace')
 
 
 class ManualFlowPassLicense(BaseModel):
@@ -95,7 +106,7 @@ def attach_feature_access(app, connection, require_business, platform_auth, audi
             reason = ('business_suspended' if not row['business_active'] else
                       'not_in_plan' if not PLANS[plan['plan']]['flowpass'] else
                       'revoked' if plan['status']=='revoked' else
-                      'expired' if not expiry or expiry <= utc_now() else 'active')
+                      license_phase(plan['status'],plan['paid_until'],bool(row['business_active'])))
             paid_until = plan['paid_until']
         else:
             reason = ('active' if ok else 'business_suspended' if not row['business_active'] else
@@ -104,9 +115,9 @@ def attach_feature_access(app, connection, require_business, platform_auth, audi
             paid_until = row['paid_until']
         return {'feature': FEATURE, 'active': ok, 'status': reason, 'paid_until': paid_until}
 
-    def require_feature(business_id):
+    def require_feature(business_id, *, read_only=False):
         status = read_status(business_id)
-        if not status['active']:
+        if not status['active'] and not (read_only and status['status']=='readonly'):
             raise HTTPException(403, 'FlowPass no está contratado, está vencido o el negocio está suspendido')
         return status
 
