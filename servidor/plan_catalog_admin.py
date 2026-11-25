@@ -64,7 +64,7 @@ def attach_plan_management(app,connection,platform_auth):
         platform_auth(request)
         catalog=get_catalog(connection)
         with connection() as c:
-            rows=c.execute('SELECT plan,status,paid_until FROM commercial_licenses').fetchall()
+            rows=c.execute('SELECT plan,status,paid_until FROM commercial_licenses WHERE is_trial=0').fetchall()
             codes=c.execute('SELECT plan FROM commercial_codes WHERE redeemed_at IS NULL AND revoked_at IS NULL').fetchall()
         for key,p in catalog.items():
             p['id']=key
