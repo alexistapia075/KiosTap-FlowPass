@@ -105,11 +105,14 @@ async def restrict_orders_addon(req: Request, call_next):
             return JSONResponse({'detail':'Activa una licencia KiosTap antes de operar en producción'},status_code=403)
         if plan:
             from commercial_plans import PLANS
-            from feature_access import paid_until_utc,utc_now
+            from feature_access import paid_until_utc,utc_now,license_phase
             end=paid_until_utc(plan['paid_until'])
-            if plan['status']!='active' or not end or end<=utc_now() or not PLANS[plan['plan']]['orders']:
+            phase=license_phase(plan['status'],plan['paid_until'])
+            # Only known non-mutating, authenticated historical endpoints may be read after grace.
+            historical_read=(req.method=='GET' and len(parts)==5 and parts[4] in ('products','orders','shift','reports','reports.xlsx','inventory','profitability'))
+            if not PLANS[plan['plan']]['orders'] or (phase not in ('active','grace') and not (phase=='readonly' and historical_read)):
                 return JSONResponse({'detail':'Activa o renueva tu plan KiosTap para usar pedidos'},status_code=403)
-            if parts[4]=='reports.xlsx' and plan['plan'] not in ('kiostap_pro','combo_pro_negocio'):
+            if parts[4]=='reports.xlsx' and phase!='readonly' and plan['plan'] not in ('kiostap_pro','combo_pro_negocio'):
                 return JSONResponse({'detail':'Exportación avanzada disponible en KiosTap Pro'},status_code=403)
     # /api/public/{slug}/... is exclusively the public menu/order surface.
     if len(parts)>=4 and parts[1:3]==['api','public']:
@@ -124,9 +127,9 @@ async def restrict_orders_addon(req: Request, call_next):
             return JSONResponse({'detail':'Activa una licencia KiosTap antes de operar en producción'},status_code=403)
         if plan:
             from commercial_plans import PLANS
-            from feature_access import paid_until_utc,utc_now
+            from feature_access import paid_until_utc,utc_now,license_phase
             end=paid_until_utc(plan['paid_until'])
-            if plan['status']!='active' or not end or end<=utc_now() or not PLANS[plan['plan']]['orders']:
+            if license_phase(plan['status'],plan['paid_until']) not in ('active','grace') or not PLANS[plan['plan']]['orders']:
                 return JSONResponse({'detail':'El servicio KiosTap de este negocio no está activo'},status_code=403)
     return await call_next(req)
 
@@ -915,7 +918,11 @@ def connections(req:Request,bid:str):
 def get_orders(req:Request,bid:str):
     require_business(req,bid)
     with connection() as con:
-        con.execute('BEGIN IMMEDIATE');expire_pending(con,bid)
+        con.execute('BEGIN IMMEDIATE')
+        from feature_access import license_phase
+        entitlement=con.execute('SELECT status,paid_until FROM commercial_licenses WHERE business_id=?',(bid,)).fetchone()
+        if not entitlement or license_phase(entitlement['status'],entitlement['paid_until']) in ('active','grace'):
+            expire_pending(con,bid)
         # Keep the recent history window AND every unfinished, non-refunded order.
         # Otherwise an older paid order disappears from kitchen after 250 new orders.
         rows=con.execute('''SELECT * FROM orders WHERE business_id=? AND (
@@ -1189,7 +1196,7 @@ def enable_kiosk_seat(req:Request,bid:str,user_id:str):
             fail(400,'Activa primero la cuenta del empleado')
         assigned=con.execute('SELECT enabled FROM kiosk_staff_seats WHERE business_id=? AND user_id=?',(bid,user_id)).fetchone()
         if not assigned or not assigned['enabled']:
-            verify_kiosk_staff_add(con,bid)
+            verify_kiosk_staff_add(con,bid,user_id)
             assign_kiosk_staff(con,bid,user_id)
         audit(con,bid,actor['id'],'kiosk_seat_enabled',{'user_id':user_id})
     return {'ok':True}
@@ -1228,7 +1235,7 @@ def reactivate_staff(req:Request,bid:str,user_id:str):
         license=con.execute('SELECT plan FROM commercial_licenses WHERE business_id=?',(bid,)).fetchone()
         if license:
             from commercial_plans import PLANS
-            if PLANS[license['plan']]['orders']:verify_kiosk_staff_add(con,bid)
+            if PLANS[license['plan']]['orders'] and not m['active']:verify_kiosk_staff_add(con,bid,user_id)
         result=con.execute("UPDATE memberships SET active=1 WHERE business_id=? AND user_id=? AND role!='owner'",(bid,user_id))
         if not result.rowcount:fail(404,'Empleado no encontrado')
         if license and PLANS[license['plan']]['orders']:assign_kiosk_staff(con,bid,user_id)
@@ -1246,7 +1253,7 @@ def enable_flowpass_seat(bid:str,user_id:str,req:Request):
         if con.execute('SELECT 1 FROM restaurant_staff_roles WHERE business_id=? AND user_id=?',(bid,user_id)).fetchone():fail(422,'El perfil de mesero es exclusivo de KiosTap')
         assigned=con.execute('SELECT enabled FROM flowpass_staff_seats WHERE business_id=? AND user_id=?',(bid,user_id)).fetchone()
         if not assigned or not assigned['enabled']:
-            verify_flowpass_staff_add(con,bid,m['role'])
+            verify_flowpass_staff_add(con,bid,m['role'],user_id)
             assign_flowpass_staff(con,bid,user_id)
         audit(con,bid,actor['id'],'flowpass_seat_enabled',{'user_id':user_id})
     return {'ok':True}
