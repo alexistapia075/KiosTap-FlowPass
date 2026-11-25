@@ -88,8 +88,9 @@ def attach_flowpass_appointments(app,connection,require_business,require_license
         ''')
 
     def auth(req,bid,owner=False):
-        user,_=require_business(req,bid,('owner',) if owner else ('owner','cashier'))
-        require_license(bid)
+        user,member=require_business(req,bid,('owner',) if owner else ('owner','cashier'))
+        if req.method=='GET' and req.url.path==f'/api/flowpass/businesses/{bid}/appointments' and member['role']=='owner':require_license(bid,read_only=True)
+        else:require_license(bid)
         return user
 
     def schedule(body):
