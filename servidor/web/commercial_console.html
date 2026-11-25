@@ -370,7 +370,7 @@ function renderCodeRows(codes){
    const st=codeStatus(c),cls=st==='pending'?'code-pending':st==='used'?'code-used':'code-revoked';
    const marker=String(c.id||'').slice(0,8).toUpperCase();
    const dates=[`Emitido: ${dte(c.issued_at)}`,c.redeemed_at?`Canjeado: ${dte(c.redeemed_at)}`:'',c.revoked_at?`Anulado: ${dte(c.revoked_at)}`:''].filter(Boolean).join(' · ');
-   return `<article class="license-row ${cls}"><div class="license-row-title"><strong>${esc(plans[c.plan]?.[0]||c.plan)}</strong><span class="license-status">${codeLabel[st]||'Desconocido'}</span></div><div class="license-id">Folio de emisión: ${esc(marker)} · No es un código de activación</div><div class="license-meta">${c.days} días${c.period_total_mxn!=null?' · '+mx(c.period_total_mxn):''}${Number(c.extra_employees)>0?' · +'+Number(c.extra_employees)+' empleados':''} · Ref. de pago: ${esc(c.reference||'Sin referencia')}</div><div class="license-meta">${esc(dates)}</div>${st==='pending'&&!demo?`<button type="button" class="btn small danger" data-revoke-code="${esc(c.id)}">Anular código pendiente</button>`:''}</article>`;
+   return `<article class="license-row ${cls}"><div class="license-row-title"><strong>${esc(plans[c.plan]?.[0]||c.plan)}</strong><span class="license-status">${codeLabel[st]||'Desconocido'}</span></div><div class="license-id">Folio de emisión: ${esc(marker)} · No es un código de activación</div><div class="license-meta">${c.is_trial?'Prueba gratuita · ':''}${c.days} días${c.period_total_mxn!=null?' · '+mx(c.period_total_mxn):''}${Number(c.extra_employees)>0?' · +'+Number(c.extra_employees)+' empleados':''} · Ref. de pago: ${esc(c.reference||'Sin referencia')}</div><div class="license-meta">${esc(dates)}</div>${st==='pending'&&!demo?`<button type="button" class="btn small danger" data-revoke-code="${esc(c.id)}">Anular código pendiente</button>`:''}</article>`;
  }).join('');
  return summary+hint+`<div class="license-list">${rows||'<p class="muted">Esta empresa todavía no tiene emisiones registradas.</p>'}</div>`;
 }
@@ -418,7 +418,7 @@ function renderDetail(panels={}){
    '<div class="bc45-action-body"><p class="bc45-detail-hint">Verifica primero el pago recibido fuera de KiosTap. El código solo se mostrará una vez.</p>'+
    '<form id="issue-form"><div class="form-grid">'+
     '<label class="span2">Plan<select class="field" id="issue-plan">'+planOptions+'</select></label>'+
-    '<label>Duración<select class="field" id="issue-days"><option value="15">15 días (prueba gratuita)</option><option value="30">30 días</option><option value="90">90 días</option><option value="365">365 días</option></select></label>'+
+    '<label>Duración<select class="field" id="issue-days"><option value="30">30 días</option><option value="15">15 días (prueba gratuita)</option><option value="90">90 días</option><option value="365">365 días</option></select></label>'+
     '<label>Empleados extra<input class="field" type="number" min="0" step="1" id="issue-extra" value="'+extra+'"></label>'+
     '<label class="span2">Referencia de pago comprobado<input class="field" id="issue-ref" maxlength="120" placeholder="Ej. transferencia-2026-001" required minlength="4"></label>'+
    '</div><p id="issue-price" class="muted" style="margin:11px 0"></p>'+
