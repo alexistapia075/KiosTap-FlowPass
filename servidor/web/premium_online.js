@@ -12,7 +12,7 @@ let menuOCRAbortController=null;
 /* KiosTap Simple is the default operator experience. The former dashboard
    stays available only at /classic for emergency compatibility and review. */
 const SIMPLE_MODE=location.pathname!=='/classic';
-const titles={services:'Mis servicios',dashboard:'Vista general',orders:'Tomar pedidos',catalog:'Menú en consulta',cashier:'Control de caja',finance:'Finanzas y análisis',kitchen:'Pantalla de cocina',history:'Historial de órdenes',products:'Administración del catálogo',staff:'Usuarios y contraseñas',settings:'Configuración del negocio',audit:'Registro de movimientos',platform:'Panel general'};
+const titles={services:'Mis servicios',licenses:'Mis licencias',dashboard:'Vista general',orders:'Tomar pedidos',catalog:'Menú en consulta',cashier:'Control de caja',finance:'Finanzas y análisis',kitchen:'Pantalla de cocina',history:'Historial de órdenes',products:'Administración del catálogo',staff:'Usuarios y contraseñas',settings:'Configuración del negocio',audit:'Registro de movimientos',platform:'Panel general'};
 const roles={platform:'Administrador general',owner:'Dueño del negocio',cashier:'Cajero · consulta y cobro',kitchen:'Personal de cocina',waiter:'Mesero'};
 const pages={platform:['services','platform','dashboard','orders','catalog','cashier','kitchen','history','products','staff','settings','audit'],owner:['services','dashboard','orders','catalog','cashier','kitchen','history','products','staff','settings','audit'],cashier:['services','catalog','cashier','history'],kitchen:['services','kitchen'],waiter:['services','orders','catalog','history']};
 const symbols={services:'◈',dashboard:'◫',orders:'✚',catalog:'☷',cashier:'▣',finance:'◫',kitchen:'♨',history:'▤',products:'⚙',staff:'♙',settings:'◈',audit:'≡',platform:'⌘'};
@@ -440,7 +440,7 @@ if(state.role==='platform' && location.protocol!=='file:'){try{sessionStorage.se
 if(!state.businesses.length){throw Error('Tu cuenta no tiene negocios activos. Pide acceso al dueño.');}
 state.bid=state.businesses.some(b=>b.id===previousBid)?previousBid:state.businesses[0].id;
 state.role=me.user?.is_platform_admin?'platform':business().role;
-state.page=state.role==='platform'?'platform':'services';state.cart=[];draftLoad();await loadModules();await refresh(true);if(state.modules?.orders?.enabled&&canWatchOrders())connect();
+state.page=state.role==='platform'?'platform':can('owner')&&new URLSearchParams(location.search).get('view')==='licenses'?'licenses':'services';state.cart=[];draftLoad();await loadModules();await refresh(true);if(state.modules?.orders?.enabled&&canWatchOrders())connect();
  verifyOfflineReady().then(ready=>{if(state.me?.user?.id===me.user.id){state.offlineReady=ready;paintOfflineStatus();scheduleOfflineAuto('login')}}).catch(()=>scheduleOfflineAuto('login'));if(state.pendingSubmission)notice('Recuperamos un envío sin confirmar. Revísalo en Pedidos.',true);}
 async function logout(server=true){try{localStorage.removeItem('kt-offline-session');localStorage.removeItem('kt-offline-context-v53');sessionStorage.removeItem('kt-offline-context')}catch{};const old=state.token;stopLive();clearBusinessData();state.token=null;state.me=null;state.businesses=[];state.bid='';state.cart=[];state.role='';state.offlineReady=false;state.offlinePreparing=false;state.offlinePreparationError='';state.orderKey=null;state.pendingSubmission=null;state.shift=null;state.modules=null;try{sessionStorage.removeItem('mesa-v093-token');sessionStorage.removeItem('ml-cloud-token')}catch{}if(server&&old){try{await fetch('/api/logout',{method:'POST',headers:{Authorization:'Bearer '+old}})}catch{}}displayAuth()}
 function stopLive(){
@@ -610,10 +610,9 @@ async function navigate(page,{fromBack=false}={}){
  if(page==='finance'){
    try{await loadFinance();if(state.page===page&&state.bid===bid)render()}catch(e){notice(errText(e),true)}
   }
-  if(page==='services'){
-  await loadModules();
-  if(state.bid===bid&&state.page===page)render();
- }
+  if(page==='services'||page==='licenses'){
+   try{await loadModules();if(state.bid===bid&&state.page===page)render()}catch(e){notice('No se pudo actualizar la licencia: '+errText(e),true);}
+  }
  // Background fetch only redraws when data actually changed; forms and
  // open menus remain protected by shouldProtectView().
  await refresh(false);
@@ -641,14 +640,14 @@ function operatorHeaderNav(){
 function pageHeader(kicker,title,description,actions=''){return `<header class="page-head"><div><p class="eyebrow">${esc(kicker)}</p><h1 class="page-title">${esc(title)}</h1><p class="page-desc">${esc(description)}</p></div>${actions?`<div class="page-actions">${actions}</div>`:''}</header>`}
 function blank(icon,title,description){const map={'shopping-cart':'shopping-cart','🔒':'lock-keyhole','🍽️':'utensils','🧾':'receipt','🍳':'chef-hat','🍲':'chef-hat','🥡':'package','🏬':'store','✓':'circle-check','◌':'clipboard-list','lock-keyhole':'lock-keyhole','utensils':'utensils','receipt':'receipt','chef-hat':'chef-hat','package':'package','store':'store'};return `<div class="cloud-empty"><span class="emoji">${uiIcon(map[icon]||'clipboard-list',28)}</span><strong>${title}</strong><p>${description}</p></div>`}
 async function loadModules(){const bid=state.bid;if(!bid)return;const modules=await api('/businesses/'+encodeURIComponent(bid)+'/modules');if(state.bid===bid)state.modules=modules;}
-const sharedPages=new Set(['services','staff','settings','audit','platform']);
+const sharedPages=new Set(['services','licenses','staff','settings','audit','platform']);
 const staffModuleChoices=['dashboard','orders','catalog','cashier','kitchen','history','products','settings'];
 const staffModuleDefaults={cashier:['catalog','cashier','history'],kitchen:['kitchen'],waiter:['orders','catalog','history']};
 const staffOrderModules=['dashboard','orders','cashier','kitchen','history'];
 const staffProductModules=['dashboard','orders','catalog','cashier','kitchen','products'];
 function allowedPages(){
  const selected=Array.isArray(state.modules?.navigation)?state.modules.navigation:(pages[state.role]||[]);
- return [...new Set(['services',...selected,...(state.role==='owner'||state.role==='platform'?['finance']:[])])].filter(k=>
+ return [...new Set(['services',...selected,...(state.role==='owner'||state.role==='platform'?['finance','licenses']:[])])].filter(k=>
    (state.modules?.orders?.enabled||sharedPages.has(k)) &&
    (state.role==='owner'||state.role==='platform'||k==='services'||staffModuleChoices.includes(k))
  );
@@ -782,7 +781,32 @@ function licenseOnboardingPage(){
 }
 
 
-/* V44: licenses belong to business settings, not the operator dashboard. */
+/* Business subscriptions: read the current establishment's server-validated modules. */
+ function businessLicenseSummary(compact=false){
+  if(!can('owner','platform'))return '';
+  const mod=state.modules,p=mod?.plan,flow=mod?.flowpass;
+  const statuses={active:'Vigente',expired:'Vencida',revoked:'Revocada',suspended:'Suspendida'};
+  const active=!!(p?.plan?p.enabled:mod?.orders?.enabled||flow?.enabled);
+  const name=p?.name||(mod?(flow?.enabled?'FlowPass · licencia anterior':mod?.orders?.enabled?'KiosTap · acceso anterior':'Sin plan contratado'):'Consultando licencia…');
+  const status=p?.plan?(statuses[p.status]||'Sin confirmar'):!mod?'Sin confirmar':active?'Acceso vigente':statuses[flow?.status]||'Sin activar';
+  const until=p?.paid_until||(!p?.plan?flow?.paid_until:null);
+  const timestamp=until?new Date(until):null;
+  const date=timestamp&&Number.isFinite(timestamp.getTime())?timestamp.toLocaleDateString('es-MX',{day:'numeric',month:'long',year:'numeric'}):'Sin fecha registrada';
+  const money=v=>Number.isFinite(v)?new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN'}).format(v):'No registrado';
+  const seats=(used,cap)=>Number.isFinite(cap)?(Number.isFinite(used)?used+' de ':'')+cap:'No aplica';
+  const period={30:'Mensual · 30 días',90:'Trimestral · 90 días',365:'Anual · 365 días'}[p?.period_days]||'No registrado';
+  const website='<a class="btn btn-light" href="/planes?business='+encodeURIComponent(state.bid)+'" target="_blank" rel="noopener noreferrer">Sitio web · Planes y precios '+uiIcon('external-link',18)+'</a>';
+  const detail=(label,value)=>'<div class="kt-license-field"><span>'+esc(label)+'</span><strong>'+esc(value)+'</strong></div>';
+  return '<section class="card panel kt-business-license" aria-label="Mis licencias"><div class="kt-license-head"><div><p class="eyebrow">TU SUSCRIPCIÓN</p><h2 class="section-title">'+esc(name)+'</h2><p>'+esc(business().name)+'</p></div><span class="kt-license-state" data-active="'+active+'">'+esc(status)+'</span></div>'+
+   '<div class="kt-license-grid">'+detail('Vencimiento',date)+(compact?'':detail('Periodo contratado',period)+detail('Importe contratado',money(p?.period_total_mxn))+detail('Referencia mensual',money(p?.total_mxn))+detail('Empleados KiosTap',seats(p?.kiosk_active_employees,p?.kiosk_employee_limit))+detail('Empleados FlowPass',seats(p?.active_employees,p?.employee_limit))+detail('KiosTap',mod?.orders?.enabled?'Disponible':'No disponible')+detail('FlowPass',flow?.enabled?'Disponible':'No disponible'))+'</div>'+
+   (state.offline?'<p class="cloud-head-note">Sin conexión. Los datos visibles pueden no estar actualizados.</p>':'')+
+   '<div class="cloud-actionbar">'+(compact?'<button type="button" class="btn" data-op="nav" data-page="licenses">Ver mi licencia</button>':'<button type="button" class="btn btn-light" data-op="license-refresh">Actualizar licencia</button>')+website+'</div></section>';
+ }
+ function businessLicensePage(){
+  if(!can('owner','platform'))return blank('lock-keyhole','Acceso restringido','Solo el propietario puede consultar las condiciones comerciales.');
+  return pageHeader('SUSCRIPCIÓN','Mis licencias','Consulta el plan, vencimiento y cupos de este establecimiento.')+businessLicenseSummary()+licenseSettingsSection();
+ }
+ /* V44: renewal form remains available in settings. */
 function licenseSettingsSection(){
  if(!can('owner','platform'))return '';
  const mod=state.modules||{};
@@ -929,8 +953,8 @@ function simpleHomePage(){
 }
 function servicesPage(){if(SIMPLE_MODE){
   const mod=state.modules;
-  if(mod&&!mod.orders?.enabled&&!mod.flowpass?.enabled)return licenseOnboardingPage();
-  return simpleHomePage();
+  if(mod&&!mod.orders?.enabled&&!mod.flowpass?.enabled)return licenseOnboardingPage()+businessLicenseSummary(true);
+  return simpleHomePage()+businessLicenseSummary(true);
  }const mod=state.modules||{},flow=mod.flowpass||{},orders=mod.orders||{},owner=can('owner','platform');const date=flow.paid_until?new Date(flow.paid_until).toLocaleDateString('es-MX',{day:'2-digit',month:'long',year:'numeric'}):'';
  return `<section class="module-hero">${heroPhoto()}<div class="kt-hero-content">${heroLogo()}<p class="eyebrow">BIENVENIDO A KIOSTAP</p><h1>Tu negocio.<br><em>Tus herramientas.</em></h1><p>Hola, ${esc(state.me?.user?.display_name||'bienvenido')}. Activa y utiliza únicamente los servicios disponibles para ${esc(business().name)}.</p><div class="module-status-line"><span class="module-indicator"></span>${esc(business().name)} · Licencias validadas con el servidor</div></div></section>
  <section class="module-plan-strip"><div><span>PLAN CONTRATADO</span><strong>${esc(mod.plan?.name|| (mod.plan?.plan?'Pendiente de renovación':'Licencia anterior / prueba'))}</strong><small>${mod.plan?.paid_until?'Vence '+esc(new Date(mod.plan.paid_until).toLocaleDateString('es-MX')):''} ${mod.plan?.employee_limit!==null&&mod.plan?.employee_limit!==undefined?' · '+mod.plan.employee_limit+' lugares de FlowPass':''}</small></div><a href="/planes?business=${encodeURIComponent(state.bid)}" class="btn btn-light" target="_self">Ver planes y empleados ↗</a></section>
@@ -1004,7 +1028,7 @@ function render(){document.body.classList.toggle('kt-simple-v32',SIMPLE_MODE);if
     ${!SIMPLE_MODE&&state.modules?.orders?.enabled&&(can('owner','platform')||allowedPages().includes('orders')||allowedPages().includes('cashier'))?`<a class="nav-item" href="/mesas?business=${encodeURIComponent(state.bid)}" style="margin:10px 8px;display:flex;gap:9px;text-decoration:none"><span class="ico">▦</span><span>Mesas y cuentas ↗</span></a><a class="nav-item" href="/instalar">Instalar aplicación ↗</a>${state.role==='owner'?`<button class="nav-item" data-op="offline-prepare">Preparar este dispositivo</button>`:''}`:''}
     ${!SIMPLE_MODE&&state.modules?.orders?.enabled&&canWatchOrders()?`<a class="nav-item" href="/servicio?business=${encodeURIComponent(state.bid)}" style="margin:10px 8px;display:flex;text-decoration:none">Servicio y cobros ↗</a>`:''}
     ${!SIMPLE_MODE&&state.modules?.orders?.enabled&&can('owner','platform')?`<a class="nav-item" href="/inventario?business=${encodeURIComponent(state.bid)}" style="margin:10px 8px;display:flex;align-items:center;gap:9px;text-decoration:none"><span class="ico">▤</span><span>Inventario y costos ↗</span></a>`:''}
-    ${SIMPLE_MODE&&allowedPages().includes('settings')?`<button type="button" class="nav-item kt44-settings-side" data-op="nav" data-page="settings"><span class="ico">${uiIcon("settings")}</span><span>Configuración</span></button>`:''}${!SIMPLE_MODE&&state.modules?.flowpass?.enabled&&can('owner','cashier','platform')?`<button class="nav-item" data-op="flowpass-open" style="margin:16px 8px 0;border:1px solid #b8e4c64d;border-radius:12px"><span class="ico">${uiIcon("calendar-days")}</span><span>FlowPass · Turnos</span><span style="font-size:9px;opacity:.7">↗</span></button>`:''}<button type="button" class="nav-item kt-v23-mobile-alerts" data-op="enable-alerts" ${state.alertsEnabled?'disabled':''}><span class="ico">${uiIcon("bell-ring")}</span><span>${state.alertsEnabled?'Avisos activos':'Activar avisos de pedidos'}</span></button><button type="button" class="nav-item kt-v23-mobile-logout" data-op="logout"><span class="ico">${uiIcon("log-out")}</span><span>Salir de mi cuenta</span></button><div class="sb-bottom"><div class="local-badge ${state.offline?'offline':''}"><span class="dot"></span>${state.offline?'Sin conexión':state.connected?'Conectado':'Actualizando…'}</div><p>La sesión y los permisos se verifican en el servidor, no en este navegador. Guarda tus contraseñas en un lugar seguro.</p></div>
+    ${SIMPLE_MODE&&allowedPages().includes('licenses')?'<button type="button" class="nav-item '+(state.page==='licenses'?'active':'')+'" data-op="nav" data-page="licenses"><span class="ico">'+uiIcon('shield')+'</span><span>Mis licencias</span></button>':''}${SIMPLE_MODE&&allowedPages().includes('settings')?`<button type="button" class="nav-item kt44-settings-side" data-op="nav" data-page="settings"><span class="ico">${uiIcon("settings")}</span><span>Configuración</span></button>`:''}${!SIMPLE_MODE&&state.modules?.flowpass?.enabled&&can('owner','cashier','platform')?`<button class="nav-item" data-op="flowpass-open" style="margin:16px 8px 0;border:1px solid #b8e4c64d;border-radius:12px"><span class="ico">${uiIcon("calendar-days")}</span><span>FlowPass · Turnos</span><span style="font-size:9px;opacity:.7">↗</span></button>`:''}<button type="button" class="nav-item kt-v23-mobile-alerts" data-op="enable-alerts" ${state.alertsEnabled?'disabled':''}><span class="ico">${uiIcon("bell-ring")}</span><span>${state.alertsEnabled?'Avisos activos':'Activar avisos de pedidos'}</span></button><button type="button" class="nav-item kt-v23-mobile-logout" data-op="logout"><span class="ico">${uiIcon("log-out")}</span><span>Salir de mi cuenta</span></button><div class="sb-bottom"><div class="local-badge ${state.offline?'offline':''}"><span class="dot"></span>${state.offline?'Sin conexión':state.connected?'Conectado':'Actualizando…'}</div><p>La sesión y los permisos se verifican en el servidor, no en este navegador. Guarda tus contraseñas en un lugar seguro.</p></div>
     </aside><div class="main"><header class="topbar"><div style="display:flex;align-items:center;gap:12px">${SIMPLE_MODE?operatorHeaderNav():''}<button class="icon-btn mobile-toggle" data-op="show-menu" aria-label="${state.mobile?'Cerrar menú':'Abrir menú'}" aria-expanded="${state.mobile}" aria-controls="kt-business-sidebar">${uiIcon("menu")}</button><div><span class="crumb">${SIMPLE_MODE?esc(b.name):'KiosTap Clásico / '+esc(b.name)}</span><div class="topbar-title">${esc(SIMPLE_MODE&&state.page==='services'?'Inicio':titles[state.page])}</div></div></div>
     <div class="topbar-actions">${SIMPLE_MODE?`<div class="kt39-sound-slot" aria-label="Sonidos de la interfaz"></div><details class="kt33-settings"><summary aria-label="Ajustes, avisos y sesión" title="Ajustes rápidos">${uiIcon("settings")}</summary><div class="kt33-settings-panel"><strong>Ajustes rápidos</strong><span id="connection" class="cloud-status">● Conectando…</span><button type="button" class="kt33-setting-row" data-op="enable-alerts" ${state.alertsEnabled?'disabled':''}>${state.alertsEnabled?'✓ Avisos de pedidos activos':'♫ Activar avisos de pedidos'}</button><p class="kt39-sound-help">Activa o silencia los sonidos desde el botón de bocina del encabezado.</p><button type="button" class="kt33-setting-row kt33-logout" data-op="logout">Cerrar sesión</button></div></details>`:`<span id="connection" class="cloud-status">● Conectando…</span><span id="online-peers" class="cloud-peers" title="Sesiones conectadas a este establecimiento">—</span><button class="btn btn-light btn-small cloud-alert-toggle" data-op="enable-alerts" ${state.alertsEnabled?'disabled':''} title="Activar notificaciones sonoras en esta pantalla">${state.alertsEnabled?'♫ Avisos activos':'♫ Activar avisos'}</button><span class="premium-role" title="${esc(roles[state.role])}">${esc(state.me?.user?.display_name||'Usuario')} · ${esc(roles[state.role])}</span><button class="btn btn-light btn-small" data-op="logout">Salir</button>`}</div></header>
     <main class="container" id="page-content">${state.offline?'<div class="cloud-alert" role="alert">${uiIcon("alert-triangle",18)} Se perdió la conexión con el servidor. Puedes consultar los últimos datos visibles, pero los cambios no se enviarán. Conserva esta pestaña abierta.</div>':''}${location.protocol==='http:'&&!['localhost','127.0.0.1'].includes(location.hostname)?'<div class="cloud-alert" role="alert">${uiIcon("alert-triangle",18)} Modo LAN de pruebas sin cifrar: usa cuentas y datos ficticios. No introduzcas contraseñas reales. Para uso comercial necesitas HTTPS.</div>':''}${!state.draftPersisted?'<div class="cloud-alert" role="alert">${uiIcon("alert-triangle",18)} El navegador no pudo guardar el borrador en este dispositivo. No cierres esta pestaña con pedidos pendientes.</div>':''}${content()}</main></div></div>
@@ -1019,7 +1043,7 @@ function render(){document.body.classList.toggle('kt-simple-v32',SIMPLE_MODE);if
   if(orderScroll!==null)window.scrollTo(0,orderScroll);
   connectionIndicator();
 }
-function content(){switch(state.page){case 'services':return servicesPage();case 'platform':return platformPage();case 'dashboard':return dashboardPage();case 'orders':return ordersPage();case 'catalog':return catalogPage();case 'cashier':return cashierPage();case 'finance':return financePage();case 'kitchen':return kitchenPage();case 'history':return historyPage();case 'products':return productsPage();case 'staff':return staffPage();case 'settings':return settingsPage();case 'audit':return auditPage();default:return dashboardPage()}}
+function content(){switch(state.page){case 'services':return servicesPage();case 'licenses':return businessLicensePage();case 'platform':return platformPage();case 'dashboard':return dashboardPage();case 'orders':return ordersPage();case 'catalog':return catalogPage();case 'cashier':return cashierPage();case 'finance':return financePage();case 'kitchen':return kitchenPage();case 'history':return historyPage();case 'products':return productsPage();case 'staff':return staffPage();case 'settings':return settingsPage();case 'audit':return auditPage();default:return dashboardPage()}}
 function dashboardPage(){const day=new Date().toLocaleDateString('en-CA');const today=state.orders.filter(x=>x.business_day===day),sold=today.filter(x=>['paid','ready','delivered'].includes(x.status));
  const total=sold.reduce((s,o)=>s+o.total_cents,0),pending=today.filter(x=>x.status==='pending').length,ready=today.filter(x=>x.status==='ready').length;
  return dashboardHero()+pageHeader('OPERACIÓN EN VIVO','Tu negocio en un vistazo','Datos del establecimiento seleccionado, actualizados desde el servidor.',can('owner','platform')?'<button class="btn" data-op="nav" data-page="orders">＋ Nuevo pedido</button>':'')+
@@ -1326,7 +1350,8 @@ function operatorMoreSheet(){
   ['products','Editar menú','Productos y precios'],
   ['catalog','Consultar menú','Menú del negocio'],
   ['staff','Equipo','Empleados y permisos'],
-  ['settings','Configuración','Apariencia, marca y QR'],
+  ['licenses','Mis licencias','Plan, vencimiento y renovaciones'],
+   ['settings','Configuración','Apariencia, marca y QR'],
   ['audit','Auditoría','Cambios del negocio'],
   ['platform','Administración','Panel general']
  ].filter(([page])=>granted.has(page));
@@ -1968,7 +1993,11 @@ if(op==='offline-open'){window.location.assign('/sin-conexion');return;}
  if(op==='enable-alerts'){await activateAlerts();return}
  if(op==='nav'){if(state.modal==='operator-more')closeModal();await navigate(node.dataset.page);return}
  if(op==='operator-back'&&SIMPLE_MODE){await operatorBack();return}
- if(op==='license-open'){
+ if(op==='license-refresh'){
+   if(!can('owner','platform'))throw Error('Solo el propietario puede consultar la licencia');
+   await loadModules();render();notice('Licencia actualizada');return;
+  }
+  if(op==='license-open'){
   if(!can('owner','platform'))throw Error('Solo el propietario puede gestionar licencias');
   if(!allowedPages().includes('settings'))throw Error('Tu cuenta no puede abrir la configuración');
   if(state.page!=='settings'){state.page='settings';state.mobile=false;render()}
