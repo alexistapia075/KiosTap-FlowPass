@@ -2142,6 +2142,11 @@ attach_flowpass_reminders(app,connection,require_flowpass_member,require_flowpas
 # v0.30: admin-only plan management routes
 from plan_catalog_admin import attach_plan_management
 attach_plan_management(app,connection,platform_auth)
+from nfc_requests import attach_nfc_requests
+attach_nfc_requests(app,connection,require_business,platform_auth,audit,now)
+
+@app.get('/nfc')
+def nfc_page():return FileResponse(WEB/'nfc_requests.html',headers={'Cache-Control':'no-store, max-age=0, must-revalidate'})
 
 # v0.32 - administrator-only finances, dossiers and alerts.
 from business_control import attach_business_control
