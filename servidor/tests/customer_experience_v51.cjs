@@ -13,11 +13,14 @@ assert(page.includes('data-action="edit-note"'),'Cart-line note edit action miss
 assert(page.includes('data-action="save-note"'),'Save-note action missing');
 assert(page.includes("S.noteDraft=e.target.value"),'Cart note draft is not wired to input');
 assert(page.includes('data-action="quick-add"'),'Quick-add button missing');
-assert(page.includes('photoMarkup(p)'),'Products should use safe photos/fallbacks');
-assert(page.includes('bindPhotoFallbacks()'),'Image load failure fallback binding missing');
+assert(page.includes('photoMarkup(p)')&&!page.includes('kt-v2-photo-placeholder'),'Product photos are optional and must not use fake placeholders');
+assert(page.includes('renderMenuSections()')&&page.includes('data-kt49-menu-section'),'Menu must group products by category');
+assert(page.includes("S.opened=p.id;S.qty=1;S.extra=new Set();S.note='';render('#note');break"),'Choose action must open customization for every product');
+assert(page.includes('bindPhotoFallbacks()')&&page.includes('if(img.isConnected)img.remove()'),'Failed photos should disappear');
 assert(ops.includes('cloud-note'),'KiosTap order details should display cooking notes');
 assert(unified.includes('note'),'Order/kitchen controller must include note support');
 assert(server.includes("'note':line.note"),'Order snapshot must persist note');
 assert(server.includes("note:str=Field(default='',max_length=200)"),'Public order note field must be bounded');assert(unified.includes("note:String(line.note||'').slice(0,200)"),'Note must be bounded before client send');
 assert(css.includes('.kt-v2-note-edit-label')&&css.includes('.kt-v2-note-save'),'Note edit styles missing');
+assert(css.includes('.kt-v2-category-section')&&css.includes('.kt-v2-category-title'),'Grouped category styles missing');
 console.log('CUSTOMER_V2_NOTE_AND_ORDER_INTEGRATION_OK');
