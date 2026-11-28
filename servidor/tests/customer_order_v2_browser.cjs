@@ -31,8 +31,11 @@ async function run(browserType,name){
  assert.deepEqual(await page.locator('.kt-v2-category-title').allTextContents(),['Bebidas','Café'],'Category headings should be visible under Todo');
  await page.locator('[data-action="menu-category"][data-category="Bebidas"]').click();
  assert.equal(await page.locator('[data-kt49-menu-item]:visible').count(),1,'Category filter should show only matching products');
+ await page.locator('[data-action="cart-open"]').click();
+ await page.locator('.kt-guest-cart.is-open').waitFor();
+ await page.locator('.kt-cart-close').click();
  await page.locator('[data-action="menu-category"][data-category=""]').click();
- assert.equal(await page.locator('[data-kt49-menu-item]:visible').count(),3,'Todo should restore all products');
+ assert.equal(await page.locator('[data-kt49-menu-item]:visible').count(),3,'Todo should restore all products after a cart render');
  await page.locator('#kt49-menu-search').fill('cafe');
  assert.equal(await page.locator('[data-kt49-menu-item]:visible').count(),2,'Accent-insensitive search should match Café');
  await page.locator('#kt49-menu-search').fill('');
