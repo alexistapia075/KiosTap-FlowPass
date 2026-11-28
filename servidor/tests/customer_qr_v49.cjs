@@ -33,5 +33,8 @@ assert(h.safeAsset('/uploads/biz/11111111-1111-4111-8111-111111111111.jpg','prod
 assert(h.safeAsset('uploads/biz/legacy_product_2026.png','product'));
 assert(h.safeAsset('/uploads/biz/11111111-1111-4111-8111-111111111111.webp?v=42','product'));
 assert(!h.safeAsset('/uploads/biz/../../evil.webp','product'));
+assert(h.safeAsset('uploads/biz/legacy_product_2026.png','product'));
+assert(h.safeAsset('/uploads/biz/11111111-1111-4111-8111-111111111111.webp?v=42','product'));
+assert(!h.safeAsset('/uploads/biz/../../evil.webp','product'));
 assert(!h.safeAsset('https://external.invalid/image.webp','product'));
 console.log('CUSTOMER_V2_STATIC_AND_ASSET_CHECKS_OK');
