@@ -972,3 +972,11 @@ body[data-kt-surface="customer-order"] .kt-v2-photo-placeholder{display:none!imp
  body[data-kt-surface="customer-order"] .kt-v2-quick-add{min-width:70px;min-height:42px;margin-right:8px}
 }
 @media(max-width:360px){body[data-kt-surface="customer-order"] .kt-v2-product .product-image{width:58px;height:58px;flex-basis:58px}body[data-kt-surface="customer-order"] .kt-v2-product .product-bar{gap:7px}body[data-kt-surface="customer-order"] .kt-v2-quick-add{min-width:64px;padding:7px}}
+
+/* KiosTap customer menu — photo visibility and single-action cleanup */
+body[data-kt-surface="customer-order"] .kt-v2-product .product-bar{cursor:default!important}
+body[data-kt-surface="customer-order"] .kt-v2-product .product-bar:hover{background:#fff!important}
+body[data-kt-surface="customer-order"] .kt-v2-product .product-image{display:block!important;visibility:visible!important;opacity:1!important}
+body[data-kt-surface="customer-order"] .kt-v2-product .product-info{gap:3px!important}
+body[data-kt-surface="customer-order"] .kt-v2-product .product-info b{font-size:15px!important}
+body[data-kt-surface="customer-order"] .kt-v2-quick-add{min-width:78px;white-space:nowrap}
