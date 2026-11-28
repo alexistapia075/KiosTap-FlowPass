@@ -19,7 +19,7 @@ async function run(browserType,name){
   const u=new URL(route.request().url()),p=u.pathname;
   if(p==='/api/public/la-providencia'&&route.request().method()==='GET')return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(menu)});
   if(p==='/api/public/la-providencia/tables/t1')return route.fulfill({status:200,contentType:'application/json',body:'{"id":"t1","name":"Mesa 7"}'});
-  if(p==='/api/public/la-providencia/orders'&&route.request().method()==='POST'){sent.push(JSON.parse(route.request().postData()));return route.fulfill({status:201,contentType:'application/json',body:JSON.stringify({order:{id:'order-1',folio:41,status:'pending',total_cents:18500,qr_mode:'staff_approval'},tracking_token:'t'.repeat(40)})}}
+  if(p==='/api/public/la-providencia/orders'&&route.request().method()==='POST'){sent.push(JSON.parse(route.request().postData()));return route.fulfill({status:201,contentType:'application/json',body:JSON.stringify({order:{id:'order-1',folio:41,status:'pending',total_cents:18500,qr_mode:'staff_approval'},tracking_token:'t'.repeat(40)})});}
   if(p==='/api/public/la-providencia/track/order-1')return route.fulfill({status:200,contentType:'application/json',body:'{"folio":41,"status":"pending","total_cents":18500,"remaining_cents":18500,"qr_mode":"staff_approval","kitchen_stage":null}'});
   return route.fulfill({status:404,contentType:'application/json',body:'{"detail":"not found"}'});
  });
