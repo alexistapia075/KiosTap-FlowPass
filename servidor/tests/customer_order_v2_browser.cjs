@@ -1,0 +1,76 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const {chromium,webkit}=require('playwright');
+const html=fs.readFileSync(path.join(__dirname,'..','web','pedido.html'),'utf8');
+const photoGood='/uploads/business-demo/11111111-1111-4111-8111-111111111111.webp';
+const photoBroken='/uploads/business-demo/22222222-2222-4222-8222-222222222222.webp';
+const menu={business:{name:'La Providencia',slug:'la-providencia',color:'#2b7355',payment_mode:'flexible',qr_mode:'pay_first',logo:null,hero_image:null},products:[
+{id:'coffee',name:'Café Americano',category:'Café',description:'Caliente o frío',price_cents:4500,available:true,photo:photoGood,extras:[]},
+{id:'latte',name:'Latte',category:'Café',description:'Con leche',price_cents:6000,available:true,photo:photoBroken,extras:[{id:'extra-shot',name:'Shot extra',price_cents:1000}]},
+{id:'water',name:'Agua mineral',category:'Bebidas',description:'330 ml',price_cents:3000,available:true,photo:null,extras:[]}
+]};
+async function run(browserType,name){
+ const browser=await browserType.launch({headless:true});
+ const context=await browser.newContext({viewport:{width:390,height:844},isMobile:name==='webkit',hasTouch:name==='webkit',serviceWorkers:'block'});
+ const page=await context.newPage(),sent=[];
+ await page.route('**/pedido/la-providencia*',route=>route.fulfill({status:200,contentType:'text/html',body:html}));
+ await page.route('**/api/health',route=>route.fulfill({status:200,contentType:'application/json',body:'{"ok":true}'}));
+ await page.route('**/api/public/la-providencia**',async route=>{
+  const u=new URL(route.request().url()),p=u.pathname;
+  if(p==='/api/public/la-providencia'&&route.request().method()==='GET')return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(menu)});
+  if(p==='/api/public/la-providencia/tables/t1')return route.fulfill({status:200,contentType:'application/json',body:'{"id":"t1","name":"Mesa 7"}'});
+  if(p==='/api/public/la-providencia/orders'&&route.request().method()==='POST'){sent.push(JSON.parse(route.request().postData()));return route.fulfill({status:201,contentType:'application/json',body:JSON.stringify({order:{id:'order-1',folio:41,status:'pending',total_cents:18500,qr_mode:'staff_approval'},tracking_token:'t'.repeat(40)})}}
+  if(p==='/api/public/la-providencia/track/order-1')return route.fulfill({status:200,contentType:'application/json',body:'{"folio":41,"status":"pending","total_cents":18500,"remaining_cents":18500,"qr_mode":"staff_approval","kitchen_stage":null}'});
+  return route.fulfill({status:404,contentType:'application/json',body:'{"detail":"not found"}'});
+ });
+ await page.route('**/uploads/business-demo/**',route=>route.request().url().includes('22222222-2222-4222-8222-222222222222')?route.fulfill({status:404}):route.fulfill({status:200,contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><rect width="80" height="80" fill="#dcebe3"/></svg>'}));
+ await page.goto('http://127.0.0.1:8771/pedido/la-providencia?table=t1');
+ await page.getByText('Café Americano',{exact:true}).waitFor();
+ assert.equal(await page.locator('.kt-v2-product').count(),3,'All catalog products should load');
+ await page.locator('#kt49-menu-search').fill('cafe');
+ assert.equal(await page.locator('[data-kt49-menu-item]:visible').count(),2,'Accent-insensitive search should match Café');
+ await page.locator('#kt49-menu-search').fill('');
+ await page.locator('img[src="'+photoGood+'"]').waitFor();
+ await page.waitForFunction(()=>{const i=document.querySelector('img[src="'+photoGood+'"]');return i&&i.complete&&i.naturalWidth>0});
+ await page.waitForSelector('.kt-v2-photo-placeholder[role="img"]');
+ assert(await page.locator('.kt-v2-photo-placeholder').count()>=2,'Missing/broken photos should have fallback');
+ await page.locator('[data-action="quick-add"][data-id="coffee"]').click();
+ await page.locator('#kt-guest-fab').waitFor({state:'visible'});
+ await page.locator('#kt-guest-fab').click();
+ await page.locator('[data-action="edit-note"][data-index="0"]').click();
+ await page.locator('#cart-note').fill('Sin hielo');
+ await page.locator('[data-action="save-note"][data-index="0"]').click();
+ assert(await page.getByText('Indicaciones: Sin hielo').isVisible(),'Cart note should save and display');
+ await page.locator('.kt-cart-close').click();
+ await page.locator('[data-action="quick-add"][data-id="latte"]').click();
+ await page.locator('#note').fill('Sin azúcar');
+ await page.locator('[data-extra="extra-shot"]').check();
+ assert.equal(await page.locator('#note').inputValue(),'Sin azúcar','Note survives selecting extras');
+ await page.locator('[data-action="more"]').click();
+ assert.equal(await page.locator('#note').inputValue(),'Sin azúcar','Note survives quantity rerender');
+ await page.locator('[data-action="add"][data-id="latte"]').click();
+ await page.locator('#kt-guest-fab').click();
+ assert(await page.getByText('Indicaciones: Sin azúcar').isVisible(),'Latte note appears in cart');
+ await page.locator('input[name="payment-timing"][value="after"]').check();
+ await page.locator('#customer').fill('Prueba QR');
+ await page.reload();
+ await page.locator('#kt-guest-fab').waitFor({state:'visible'});
+ await page.locator('#kt-guest-fab').click();
+ assert(await page.getByText('Indicaciones: Sin hielo').isVisible(),'Cart and notes persist after reload');
+ assert(await page.getByText('Indicaciones: Sin azúcar').isVisible(),'Second note persists after reload');
+ await page.locator('#confirm').click();
+ await page.locator('h2').filter({hasText:'Tu orden #041'}).waitFor();
+ assert.equal(sent.length,1,'Checkout should submit once');
+ const payload=sent[0];
+ assert.equal(payload.mode,'here');assert.equal(payload.table_id,'t1');assert.equal(payload.payment_timing,'after');assert.equal(payload.customer,'Prueba QR');
+ assert.equal(payload.expected_total_cents,18500);
+ assert(payload.client_key&&payload.client_key.length>=12);
+ assert.equal(payload.lines.length,2);
+ const coffee=payload.lines.find(x=>x.product_id==='coffee'),latte=payload.lines.find(x=>x.product_id==='latte');
+ assert.equal(coffee.note,'Sin hielo');assert.equal(coffee.quantity,1);
+ assert.equal(latte.note,'Sin azúcar');assert.equal(latte.quantity,2);assert.deepEqual(latte.extra_ids,['extra-shot']);
+ assert(await page.getByText('Pedido registrado').isVisible());
+ await browser.close();
+ console.log('CUSTOMER_ORDER_V2_BROWSER_OK_'+name);
+}
+(async()=>{await run(chromium,'chromium');await run(webkit,'webkit')})().catch(e=>{console.error(e);process.exit(1)});

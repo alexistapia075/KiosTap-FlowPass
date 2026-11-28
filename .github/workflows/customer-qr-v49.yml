@@ -1,18 +1,18 @@
-name: KiosTap customer QR experience
+name: KiosTap customer QR V2
 on:
   pull_request:
     paths:
       - 'servidor/web/pedido.html'
       - 'servidor/web/customer_qr_v20.css'
-      - 'servidor/web/visual_experience_v3.js'
       - 'servidor/tests/customer_qr_v49.cjs'
       - 'servidor/tests/customer_experience_v51.cjs'
-      - 'servidor/tests/customer_experience_v51_browser.cjs'
-      - 'servidor/web/visual_feedback_v4.js'
+      - 'servidor/tests/customer_order_v2_browser.cjs'
+      - 'servidor/tests/test_v010_customer_order_v2.py'
       - 'servidor/server.py'
+      - 'servidor/restaurant_operations.py'
       - '.github/workflows/customer-qr-v49.yml'
 jobs:
-  customer-menu:
+  static:
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -21,11 +21,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Validate customer menu, category filters and order checkout invariants
-        run: |
+      - run: |
           node servidor/tests/customer_qr_v49.cjs
           node servidor/tests/customer_experience_v51.cjs
-  customer-browser:
+  browser:
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -37,11 +36,24 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install browser test runtime
+      - name: Install browser runtime
         run: |
           npm install --no-save --no-package-lock playwright@1.56.1
           npx playwright install --with-deps chromium webkit
-      - name: Verify customer journey on desktop and iPhone Safari
+      - name: Verify mobile customer menu and order flow
         run: |
           (cd servidor/web && python -m http.server 8771 --bind 127.0.0.1) &
-          node servidor/tests/customer_experience_v51_browser.cjs
+          node servidor/tests/customer_order_v2_browser.cjs
+  backend:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install isolated backend tests
+        run: python -m pip install -r servidor/requirements-test.txt
+      - name: Verify product photo upload, public order note and tracking
+        run: pytest -q servidor/tests/test_v010_customer_order_v2.py
