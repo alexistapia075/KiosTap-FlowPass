@@ -74,7 +74,7 @@ async function run(browserType,name){
  await page.locator('[data-action="quick-add"][data-id="water"]').click();
  await page.locator('#note').waitFor();
  assert(await page.getByText('Personaliza tu elección').isVisible(),'Choose opens personalization for products without extras');
- await page.locator('.product-bar[data-action="open"][data-id="water"]').click();
+ await page.locator('[data-action="quick-add"][data-id="water"]').click();
  await page.locator('#kt-guest-fab').click();
  assert(await page.getByText('Indicaciones: Sin azúcar').isVisible(),'Latte note appears in cart');
  await page.locator('input[name="payment-timing"][value="after"]').check();
