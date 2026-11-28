@@ -979,14 +979,6 @@ body[data-kt-surface="customer-order"] .kt-v2-product .product-image{display:blo
 body[data-kt-surface="customer-order"] .kt-v2-product .product-info{gap:3px!important}
 body[data-kt-surface="customer-order"] .kt-v2-product .product-info b{font-size:15px!important}
 body[data-kt-surface="customer-order"] .kt-v2-quick-add{min-width:78px;white-space:nowrap}
-
-/* KiosTap customer menu — photo visibility and single-action cleanup */
-body[data-kt-surface="customer-order"] .kt-v2-product .product-bar{cursor:default!important}
-body[data-kt-surface="customer-order"] .kt-v2-product .product-bar:hover{background:#fff!important}
-body[data-kt-surface="customer-order"] .kt-v2-product .product-image{display:block!important;visibility:visible!important;opacity:1!important}
-body[data-kt-surface="customer-order"] .kt-v2-product .product-info{gap:3px!important}
-body[data-kt-surface="customer-order"] .kt-v2-product .product-info b{font-size:15px!important}
-body[data-kt-surface="customer-order"] .kt-v2-quick-add{min-width:78px;white-space:nowrap}
 body[data-kt-surface="customer-order"] .kt-v2-photo-fallback{display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg,#e9edf1,#dfe4ea);border:1px solid #d5dbe2;position:relative}
 body[data-kt-surface="customer-order"] .kt-v2-photo-fallback:before{content:"";width:28px;height:22px;border:1.5px solid #8996a4;border-radius:5px;position:relative;background:linear-gradient(140deg,transparent 55%,#c3ccd6 56%);box-shadow:inset 0 0 0 1px #eef1f4}
 body[data-kt-surface="customer-order"] .kt-v2-photo-fallback:after{content:"";width:5px;height:5px;border-radius:50%;background:#8996a4;position:absolute;top:calc(50% - 7px);left:calc(50% - 6px)}
