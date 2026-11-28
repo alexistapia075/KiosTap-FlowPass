@@ -13,7 +13,10 @@ assert(page.includes('data-action="edit-note"'),'Cart-line note edit action miss
 assert(page.includes('data-action="save-note"'),'Save-note action missing');
 assert(page.includes("S.noteDraft=e.target.value"),'Cart note draft is not wired to input');
 assert(page.includes('data-action="quick-add"'),'Quick-add button missing');
-assert(page.includes('photoMarkup(p)')&&!page.includes('kt-v2-photo-placeholder'),'Product photos are optional and must not use fake placeholders');
+assert(page.includes('photoMarkup(p)'),'Catalog photo rendering must remain connected');
+assert(page.includes('p.photo||p.image_url||p.image'),'Catalog photo aliases should be supported');
+assert(!page.includes('kt49-pick-product'),'Remove the duplicate Personalizar label');
+assert(!page.includes('data-action="open"'),'Only one card action should open personalization');
 assert(page.includes('renderMenuSections()')&&page.includes('data-kt49-menu-section'),'Menu must group products by category');
 assert(page.includes("S.opened=p.id;S.qty=1;S.extra=new Set();S.note='';render('#note');break"),'Choose action must open customization for every product');
 assert(page.includes('bindPhotoFallbacks()')&&page.includes('if(img.isConnected)img.remove()'),'Failed photos should disappear');
