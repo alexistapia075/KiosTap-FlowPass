@@ -43,10 +43,16 @@ async function run(browserType,name){
  await page.waitForFunction(()=>{const i=document.querySelector('img[src="'+photoGood+'"]');return i&&i.complete&&i.naturalWidth>0});
  await page.waitForFunction(()=>!document.querySelector('img[src="'+photoBroken+'"]'));
  assert.equal(await page.locator('.kt-v2-photo-placeholder').count(),0,'Missing photos should not create placeholder gaps');
- assert.equal(await page.locator('.kt-v2-product[data-id="water"] img').count(),0,'Photo-less products should not leave empty image spaces');
+ assert.equal(await page.locator('.kt-v2-product[data-id="water"] img,.kt-v2-product[data-id="water"] .kt-v2-photo-fallback').count(),0,'Photo-less products should not leave empty image spaces');
  assert.equal(await page.locator('[data-action="quick-add"]').allTextContents().then(x=>x.every(t=>t.trim()==='Elegir')),true,'All products should have the same choose action');
+ assert.equal(await page.locator('.kt-v2-product .product-info .kt49-pick-product').count(),0,'No duplicate Personalizar label in product card');
+ assert.equal(await page.locator('.kt-v2-product .product-bar[data-action="open"]').count(),0,'Only Elegir button opens customization');
  assert.equal(await page.locator('.kt49-pick-product').count(),0,'Do not duplicate Personalizar in the card');
  assert.equal(await page.locator('.product-bar[data-action="open"]').count(),0,'Only the Elegir button opens customization');
+ await page.locator('[data-action="quick-add"][data-id="coffee"]').click();
+ await page.locator('#note').waitFor();
+ await page.locator('[data-action="quick-add"][data-id="coffee"]').click();
+ assert.equal(await page.locator('#note').count(),0,'Choose toggles customization closed without resetting');
  await page.locator('[data-action="quick-add"][data-id="coffee"]').click();
  await page.locator('#note').waitFor();
  await page.locator('[data-action="quick-add"][data-id="coffee"]').click();
