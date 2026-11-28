@@ -43,6 +43,7 @@ jobs:
       - name: Verify mobile customer menu and order flow
         run: |
           (cd servidor/web && python -m http.server 8771 --bind 127.0.0.1) &
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8771/ >/dev/null && break; sleep 1; done
           node servidor/tests/customer_order_v2_browser.cjs
   backend:
     runs-on: ubuntu-24.04
