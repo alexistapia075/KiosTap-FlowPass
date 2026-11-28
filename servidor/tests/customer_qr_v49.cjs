@@ -17,7 +17,7 @@ assert(page.includes('client_key:S.clientKey'),'Idempotency key missing');
 assert(page.includes("api('/track/'"),'Public tracking API missing');
 assert(css.includes('.kt-v2-product-row')&&css.includes('.kt-v2-photo-placeholder'),'V2 product styles missing');
 assert(css.includes('@media(max-width:800px)')&&css.includes('.kt-guest-cart.is-open'),'Responsive cart sheet missing');
-assert(server.includes("@app.get('/api/public/{slug}')")&&server.includes("@app.post('/api/public/{slug}/orders')"),'Public API routes missing');
+assert(server.includes("@app.get('/api/public/{slug}')")&&server.includes("@app.post('/api/public/{slug}/orders',status_code=201)"),'Public API routes missing');
 assert(server.includes("filename=tid()+'.webp'"),'Product photos should be UUID.webp');
 const helper=script.replace(/^<script>|<\/script>$/g,'').slice(script.indexOf('function normalizeSearch('),script.indexOf('function productEmoji('));
 const h=new Function(helper+'return {normalizeSearch,safeAsset};')();

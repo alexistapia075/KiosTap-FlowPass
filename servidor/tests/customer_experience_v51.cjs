@@ -18,6 +18,6 @@ assert(page.includes('bindPhotoFallbacks()'),'Image load failure fallback bindin
 assert(ops.includes('cloud-note'),'KiosTap order details should display cooking notes');
 assert(unified.includes('note'),'Order/kitchen controller must include note support');
 assert(server.includes("note:line.note"),'Order snapshot must persist note');
-assert(server.includes("note:String(line.note||'').slice(0,200)"),'Public order note field must be validated');
+assert(server.includes("note:str=Field(default='',max_length=200)"),'Public order note field must be bounded');assert(unified.includes("note:String(line.note||'').slice(0,200)"),'Note must be bounded before client send');
 assert(css.includes('.kt-v2-note-edit-label')&&css.includes('.kt-v2-note-save'),'Note edit styles missing');
 console.log('CUSTOMER_V2_NOTE_AND_ORDER_INTEGRATION_OK');
