@@ -843,7 +843,9 @@ def auto_product_photo(req:Request,bid:str,pid:str):
         if len(raw)>6*1024*1024: fail(413,'La imagen encontrada es demasiado grande')
         im=Image.open(io.BytesIO(raw));im.verify();im=Image.open(io.BytesIO(raw))
         im.thumbnail((900,900))
-        im=im.convert('RGB')
+        if im.mode in ('RGBA','LA'):
+            rgba=im.convert('RGBA');background=Image.new('RGB',rgba.size,(255,255,255));background.paste(rgba,mask=rgba.getchannel('A'));im=background
+        else: im=im.convert('RGB')
         dest=MEDIA/bid;dest.mkdir(parents=True,exist_ok=True)
         filename=tid()+'.webp';im.save(dest/filename,'WEBP',quality=82,method=5)
     except (urllib.error.URLError,urllib.error.HTTPError,TimeoutError,UnidentifiedImageError,OSError,ValueError,Image.DecompressionBombError):
