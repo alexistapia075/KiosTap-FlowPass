@@ -1329,17 +1329,19 @@ async function saveAutoPhotoSettings(enabled){const result=await api('/businesse
 async function autoFillMissingProductPhotos(confirmRun=true){
  if(!can('owner','platform'))throw Error('Solo el propietario puede agregar fotos automáticamente');
  if(!state.autoProductPhotosEnabled)throw Error('Activa las fotos automáticas primero');
- const missing=state.products.filter(p=>!p.photo);
+ const targetBid=state.bid,missing=state.products.filter(p=>!p.photo).slice(0,20);
  if(!missing.length){notice('Todos los productos ya tienen foto');return;}
  if(confirmRun&&!confirm('Buscar fotos para '+missing.length+' productos sin imagen? Solo se usarán imágenes CC0 o de dominio público.'))return;
- state.autoPhotoProgress={done:0,total:missing.length,added:0,notFound:0,errors:0};render();
+ const progress={done:0,total:missing.length,added:0,notFound:0,errors:0};if(state.bid===targetBid)state.autoPhotoProgress=progress;render();
  for(const product of missing){
-  try{const result=await api('/businesses/'+encodeURIComponent(state.bid)+'/products/'+encodeURIComponent(product.id)+'/auto-photo','POST');if(result.found&&!result.skipped)state.autoPhotoProgress.added++;else state.autoPhotoProgress.notFound++;}
-  catch{state.autoPhotoProgress.errors++;}
-  state.autoPhotoProgress.done++;render();
+  try{const result=await api('/businesses/'+encodeURIComponent(targetBid)+'/products/'+encodeURIComponent(product.id)+'/auto-photo','POST');if(result.found&&!result.skipped)progress.added++;else progress.notFound++;}
+  catch{progress.errors++;}
+  progress.done++;if(state.bid===targetBid){state.autoPhotoProgress=progress;render();}
  }
- const progress=state.autoPhotoProgress;state.autoPhotoProgress=null;await refresh(true);
- notice('Fotos añadidas: '+progress.added+'. Sin coincidencia: '+progress.notFound+'. Errores: '+progress.errors,progress.errors>0&&progress.added===0);
+ if(state.bid!==targetBid)return;
+ state.autoPhotoProgress=null;await refresh(true);
+ const remaining=state.products.filter(p=>!p.photo).length;
+ notice('Fotos añadidas: '+progress.added+'. Sin coincidencia: '+progress.notFound+'. Errores: '+progress.errors+(remaining>0?'. Pendientes: '+remaining:''),progress.errors>0&&progress.added===0);
 }
 async function toggleAutoProductPhotos(){
  const next=!state.autoProductPhotosEnabled;const missing=state.products.filter(p=>!p.photo).length;
@@ -1810,7 +1812,7 @@ async function saveForm(form){const f=Object.fromEntries(new FormData(form));con
  case 'platform-new':await api('/platform/businesses','POST',f);await authenticate();break;
  default:throw Error('Acción desconocida');
  }
- closeModal();await refresh(true);notice(productPhotoAuto?'Producto guardado y foto automática añadida':productPhotoAutoFailed?'Producto guardado, pero no encontramos una foto automática':'Cambios guardados correctamente');}
+ closeModal();await refresh(true);notice(productPhotoAuto?'Producto guardado y foto automática añadida':productPhotoAutoFailed?'Producto guardado, pero no encontramos una foto automática':productPhotoSaved?'Producto y foto guardados correctamente':'Cambios guardados correctamente');}
 async function staffActivate(id,activate){if(!can('owner','platform'))throw Error('No autorizado');await api('/businesses/'+encodeURIComponent(state.bid)+'/staff/'+encodeURIComponent(id)+(activate?'/reactivate':'/deactivate'),'POST');await loadModules();await refresh(true);notice(activate?'Empleado reactivado':'Empleado desactivado')}
 async function platformToggle(id,active,subscription){if(!can('platform'))throw Error('No autorizado');await api('/platform/businesses/'+encodeURIComponent(id),'PUT',{active,subscription});await authenticate();notice('Negocio '+(active?'activado':'suspendido'))}
 async function saveBrand(form){if(!can('owner','platform'))throw Error('No tienes permisos para editar el negocio');const data=Object.fromEntries(new FormData(form));await api('/businesses/'+encodeURIComponent(state.bid)+'/branding','PUT',{name:data.name,color:data.color});const b=business();b.name=data.name;b.color=data.color;render();notice('Cambios guardados')}
