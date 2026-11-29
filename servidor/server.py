@@ -769,8 +769,6 @@ def edit_product(req:Request,bid:str,pid:str,data:ProductData):
 
 @app.post('/api/businesses/{bid}/products/{pid}/photo')
 async def upload_photo(req:Request,bid:str,pid:str,file:UploadFile=File(...)):
-@app.post('/api/businesses/{bid}/products/{pid}/auto-photo')
-def auto_product_photo(req:Request,bid:str,pid:str):
     actor,_=require_business(req,bid,('owner',))
     with connection() as con:
         setting=con.execute('SELECT auto_enabled FROM menu_photo_settings WHERE business_id=?',(bid,)).fetchone()
@@ -855,6 +853,9 @@ def auto_product_photo(req:Request,bid:str,pid:str):
         con.execute('UPDATE products SET photo=?,photo_source_url=NULL,photo_license=NULL,photo_credit=NULL,updated_at=? WHERE business_id=? AND id=?',(uri,now(),bid,pid))
         audit(con,bid,actor['id'],'photo_updated',{'product_id':pid,'source':'manual'})
     return {'url':uri}
+
+@app.post('/api/businesses/{bid}/products/{pid}/auto-photo')
+def auto_product_photo(req:Request,bid:str,pid:str):
 
 def snapshot_lines(con,bid,lines):
     items=[];total=0
