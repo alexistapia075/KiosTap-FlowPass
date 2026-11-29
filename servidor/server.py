@@ -828,7 +828,8 @@ def auto_product_photo(req:Request,bid:str,pid:str):
             title=str(page.get('title') or '')
             description=str((meta.get('ImageDescription') or {}).get('value') or '')
             score=sum(2 if term in title.lower() else 1 if term in description.lower() else 0 for term in name_terms)
-                    source_url=page.get('canonicalurl') or info.get('descriptionurl') or ''
+            credit=re.sub(r'<[^>]+>','',str((meta.get('Artist') or {}).get('value') or '')).strip()
+            source_url=page.get('canonicalurl') or info.get('descriptionurl') or ''
             candidates.append((score,title,info,license_name or ('CC0' if is_cc0 else 'Public domain'),license_url,source_url,credit))
         if candidates: break
     if not candidates: return {'ok':True,'found':False,'reason':'No se encontró una foto CC0 o de dominio público para este producto'}
@@ -848,7 +849,6 @@ def auto_product_photo(req:Request,bid:str,pid:str):
     except (urllib.error.URLError,urllib.error.HTTPError,TimeoutError,UnidentifiedImageError,OSError,ValueError,Image.DecompressionBombError):
         fail(503,'No se pudo descargar la imagen encontrada')
     uri='/uploads/'+bid+'/'+filename
-    credit=re.sub(r'<[^>]+>','',str((meta.get('Artist') or {}).get('value') or '')).strip()
     with connection() as con:
         current=con.execute('SELECT photo FROM products WHERE business_id=? AND id=?',(bid,pid)).fetchone()
         if not current: fail(404,'Producto inexistente')
