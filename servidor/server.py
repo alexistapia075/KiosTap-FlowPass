@@ -808,7 +808,7 @@ def auto_product_photo(req:Request,bid:str,pid:str):
         request_url='https://commons.wikimedia.org/w/api.php?'+urlencode(params)
         request=urllib.request.Request(request_url,headers={'User-Agent':'KiosTap/1.0 (automatic menu image search)','Accept':'application/json'})
         try:
-            with urllib.request.urlopen(request,timeout=6) as response:
+            with urllib.request.urlopen(request,timeout=4) as response:
                 search=json.loads(response.read(1_500_000).decode('utf-8'))
         except (urllib.error.URLError,urllib.error.HTTPError,TimeoutError,ValueError):
             fail(503,'La búsqueda de imágenes no está disponible en este momento')
@@ -838,7 +838,7 @@ def auto_product_photo(req:Request,bid:str,pid:str):
     image_url=info.get('thumburl') or info.get('url')
     download_request=urllib.request.Request(image_url,headers={'User-Agent':'KiosTap/1.0 (automatic menu image search)'})
     try:
-        with urllib.request.urlopen(download_request,timeout=8) as response:
+        with urllib.request.urlopen(download_request,timeout=6) as response:
             raw=response.read(6*1024*1024+1)
         if len(raw)>6*1024*1024: fail(413,'La imagen encontrada es demasiado grande')
         im=Image.open(io.BytesIO(raw));im.verify();im=Image.open(io.BytesIO(raw))
