@@ -771,6 +771,30 @@ def edit_product(req:Request,bid:str,pid:str,data:ProductData):
 async def upload_photo(req:Request,bid:str,pid:str,file:UploadFile=File(...)):
     actor,_=require_business(req,bid,('owner',))
     with connection() as con:
+        if not con.execute('SELECT 1 FROM products WHERE business_id=? AND id=?',(bid,pid)).fetchone():fail(404,'Producto inexistente')
+    data=await file.read(3*1024*1024+1)
+    if len(data)>3*1024*1024:fail(413,'La imagen supera 3 MB')
+    try:
+        im=Image.open(io.BytesIO(data));im.verify()
+        im=Image.open(io.BytesIO(data));
+        if im.format not in ('PNG','JPEG','WEBP'):fail(400,'Imagen no permitida')
+        im.thumbnail((900,900))
+        if im.mode not in ('RGB','RGBA'):im=im.convert('RGB')
+        dest=MEDIA/bid;dest.mkdir(parents=True,exist_ok=True)
+        filename=tid()+'.webp'
+        im.save(dest/filename,'WEBP',quality=82,method=5)
+    except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError):fail(400,'Imagen inválida')
+    uri='/uploads/'+bid+'/'+filename
+    with connection() as con:
+        con.execute('UPDATE products SET photo=?,photo_source_url=NULL,photo_license=NULL,photo_credit=NULL,updated_at=? WHERE business_id=? AND id=?',(uri,now(),bid,pid))
+        audit(con,bid,actor['id'],'photo_updated',{'product_id':pid,'source':'manual'})
+    return {'url':uri}
+
+
+@app.post('/api/businesses/{bid}/products/{pid}/auto-photo')
+def auto_product_photo(req:Request,bid:str,pid:str):
+    actor,_=require_business(req,bid,('owner',))
+    with connection() as con:
         setting=con.execute('SELECT auto_enabled FROM menu_photo_settings WHERE business_id=?',(bid,)).fetchone()
         product=con.execute('SELECT id,name,category,photo FROM products WHERE business_id=? AND id=?',(bid,pid)).fetchone()
     if not product: fail(404,'Producto inexistente')
@@ -833,29 +857,6 @@ async def upload_photo(req:Request,bid:str,pid:str,file:UploadFile=File(...)):
     return {'ok':True,'found':True,'photo':uri,'source_url':source_url,'license':license_name,'commons_title':title}
 
 
-    actor,_=require_business(req,bid,('owner',))
-    with connection() as con:
-        if not con.execute('SELECT 1 FROM products WHERE business_id=? AND id=?',(bid,pid)).fetchone():fail(404,'Producto inexistente')
-    data=await file.read(3*1024*1024+1)
-    if len(data)>3*1024*1024:fail(413,'La imagen supera 3 MB')
-    try:
-        im=Image.open(io.BytesIO(data));im.verify()
-        im=Image.open(io.BytesIO(data));
-        if im.format not in ('PNG','JPEG','WEBP'):fail(400,'Imagen no permitida')
-        im.thumbnail((900,900))
-        if im.mode not in ('RGB','RGBA'):im=im.convert('RGB')
-        dest=MEDIA/bid;dest.mkdir(parents=True,exist_ok=True)
-        filename=tid()+'.webp'
-        im.save(dest/filename,'WEBP',quality=82,method=5)
-    except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError):fail(400,'Imagen inválida')
-    uri='/uploads/'+bid+'/'+filename
-    with connection() as con:
-        con.execute('UPDATE products SET photo=?,photo_source_url=NULL,photo_license=NULL,photo_credit=NULL,updated_at=? WHERE business_id=? AND id=?',(uri,now(),bid,pid))
-        audit(con,bid,actor['id'],'photo_updated',{'product_id':pid,'source':'manual'})
-    return {'url':uri}
-
-@app.post('/api/businesses/{bid}/products/{pid}/auto-photo')
-def auto_product_photo(req:Request,bid:str,pid:str):
 
 def snapshot_lines(con,bid,lines):
     items=[];total=0
