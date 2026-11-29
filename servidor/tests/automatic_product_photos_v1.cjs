@@ -42,7 +42,7 @@ assert.match(app, /autoProductPhotosEnabled&&state\.bid===bid/, 'imported produc
 assert.match(app, /Wikimedia Commons/);
 assert.match(html, /kt-auto-photo-panel/);
 assert.match(html, /kt-auto-photo-switch/);
-assert.match(html, /premium_online\.js\?v=68\.2-auto-photos/, 'cache-busted catalog JS is included');
+assert.match(html, /premium_online\.js\?v=68\.3-auto-photos-retry/, 'cache-busted catalog JS is included');
 
 
 assert.match(server, /def commons_fetch_bytes\(url,max_bytes,timeout=5/, 'Commons fetch helper exists');
