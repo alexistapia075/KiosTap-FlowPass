@@ -395,7 +395,7 @@ function completeCheckout(order){
 }
 function hdr(){return {'Content-Type':'application/json',...(state.token?{Authorization:'Bearer '+state.token}:{})}}
 async function api(path,method='GET',payload){
- const ctrl=new AbortController();const timeout=setTimeout(()=>ctrl.abort(),14000);
+ const ctrl=new AbortController();const timeout=setTimeout(()=>ctrl.abort(),path.endsWith('/auto-photo')?18000:14000);
  try{
   const res=await fetch('/api'+path,{method,headers:hdr(),body:payload===undefined?undefined:JSON.stringify(payload),signal:ctrl.signal,cache:'no-store'});
   const d=await res.json().catch(()=>({}));
