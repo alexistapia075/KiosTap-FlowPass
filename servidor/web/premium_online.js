@@ -395,7 +395,7 @@ function completeCheckout(order){
 }
 function hdr(){return {'Content-Type':'application/json',...(state.token?{Authorization:'Bearer '+state.token}:{})}}
 async function api(path,method='GET',payload){
- const ctrl=new AbortController();const timeout=setTimeout(()=>ctrl.abort(),path.endsWith('/auto-photo')?18000:14000);
+ const ctrl=new AbortController();const timeout=setTimeout(()=>ctrl.abort(),path.endsWith('/auto-photo')?60000:14000);
  try{
   const res=await fetch('/api'+path,{method,headers:hdr(),body:payload===undefined?undefined:JSON.stringify(payload),signal:ctrl.signal,cache:'no-store'});
   const d=await res.json().catch(()=>({}));
@@ -1332,16 +1332,28 @@ async function autoFillMissingProductPhotos(confirmRun=true){
  const targetBid=state.bid,missing=state.products.filter(p=>!p.photo).slice(0,20);
  if(!missing.length){notice('Todos los productos ya tienen foto');return;}
  if(confirmRun&&!confirm('Buscar fotos para '+missing.length+' productos sin imagen? Solo se usarán imágenes CC0 o de dominio público.'))return;
- const progress={done:0,total:missing.length,added:0,notFound:0,errors:0};if(state.bid===targetBid)state.autoPhotoProgress=progress;render();
- for(const product of missing){
-  try{const result=await api('/businesses/'+encodeURIComponent(targetBid)+'/products/'+encodeURIComponent(product.id)+'/auto-photo','POST');if(result.found&&!result.skipped)progress.added++;else progress.notFound++;}
-  catch{progress.errors++;}
+ const progress={done:0,total:missing.length,added:0,notFound:0,errors:0,stopped:false};if(state.bid===targetBid)state.autoPhotoProgress=progress;render();
+ let consecutiveErrors=0;
+ for(let index=0;index<missing.length;index++){
+  const product=missing[index];
+  // Commons applies upstream request limits; keep the batch deliberately gentle.
+  if(index>0)await new Promise(resolve=>setTimeout(resolve,1400));
+  try{
+   const result=await api('/businesses/'+encodeURIComponent(targetBid)+'/products/'+encodeURIComponent(product.id)+'/auto-photo','POST');
+   if(result.found&&!result.skipped)progress.added++;else progress.notFound++;
+   consecutiveErrors=0;
+  }catch(error){
+   progress.errors++;progress.lastError=errText(error);consecutiveErrors++;
+  }
   progress.done++;if(state.bid===targetBid){state.autoPhotoProgress=progress;render();}
+  // Stop rather than hammering Commons if the upstream service is repeatedly failing.
+  if(consecutiveErrors>=3){progress.stopped=true;break;}
  }
  if(state.bid!==targetBid)return;
  state.autoPhotoProgress=null;await refresh(true);
  const remaining=state.products.filter(p=>!p.photo).length;
- notice('Fotos añadidas: '+progress.added+'. Sin coincidencia: '+progress.notFound+'. Errores: '+progress.errors+(remaining>0?'. Pendientes: '+remaining:''),progress.errors>0&&progress.added===0);
+ const paused=progress.stopped?' Wikimedia no respondió tras varios intentos; pausé el lote para evitar más solicitudes. Puedes reintentarlo más tarde.':'';
+ notice('Fotos añadidas: '+progress.added+'. Sin coincidencia: '+progress.notFound+'. Errores: '+progress.errors+(remaining>0?'. Pendientes: '+remaining:'')+'.'+paused,progress.stopped||(progress.errors>0&&progress.added===0));
 }
 async function toggleAutoProductPhotos(){
  const next=!state.autoProductPhotosEnabled;const missing=state.products.filter(p=>!p.photo).length;

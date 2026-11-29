@@ -791,6 +791,38 @@ async def upload_photo(req:Request,bid:str,pid:str,file:UploadFile=File(...)):
     return {'url':uri}
 
 
+def commons_fetch_bytes(url,max_bytes,timeout=5,too_large_message='La respuesta de Wikimedia es demasiado grande'):
+    """Fetch Commons resources politely, retrying temporary throttling and upstream failures."""
+    retryable=(429,500,502,503,504)
+    user_agent='KiosTap/1.1 (https://kiostap-flowpass.onrender.com; contact: grupofata.intl@gmail.com)'
+    for attempt in range(3):
+        request=urllib.request.Request(url,headers={
+            'User-Agent':user_agent,
+            'Accept':'application/json, image/avif,image/webp,image/*,*/*;q=0.8'
+        })
+        try:
+            with urllib.request.urlopen(request,timeout=timeout) as response:
+                raw=response.read(max_bytes+1)
+            if len(raw)>max_bytes:fail(413,too_large_message)
+            return raw
+        except urllib.error.HTTPError as exc:
+            if exc.code in retryable and attempt<2:
+                retry_after=(exc.headers.get('Retry-After') if exc.headers else None)
+                try:delay=max(1.25*(attempt+1),float(retry_after or 0))
+                except (TypeError,ValueError):delay=1.25*(attempt+1)
+                time.sleep(min(delay,8.0))
+                continue
+            if exc.code==429:
+                fail(503,'Wikimedia está limitando temporalmente las búsquedas. Espera un momento y vuelve a intentarlo.')
+            fail(503,'Wikimedia no pudo completar la solicitud (HTTP '+str(exc.code)+').')
+        except (urllib.error.URLError,TimeoutError,OSError):
+            if attempt<2:
+                time.sleep(1.25*(attempt+1))
+                continue
+            fail(503,'No se pudo conectar con Wikimedia después de varios intentos.')
+    fail(503,'Wikimedia no respondió después de varios intentos.')
+
+
 @app.post('/api/businesses/{bid}/products/{pid}/auto-photo')
 def auto_product_photo(req:Request,bid:str,pid:str):
     actor,_=require_business(req,bid,('owner',))
@@ -806,12 +838,10 @@ def auto_product_photo(req:Request,bid:str,pid:str):
     for search_term in search_terms:
         params={'action':'query','generator':'search','gsrsearch':f'filetype:bitmap "{search_term}"','gsrnamespace':'6','gsrlimit':'8','prop':'imageinfo','iiprop':'url|extmetadata','iiurlwidth':'900','format':'json','origin':'*'}
         request_url='https://commons.wikimedia.org/w/api.php?'+urlencode(params)
-        request=urllib.request.Request(request_url,headers={'User-Agent':'KiosTap/1.0 (automatic menu image search)','Accept':'application/json'})
         try:
-            with urllib.request.urlopen(request,timeout=4) as response:
-                search=json.loads(response.read(1_500_000).decode('utf-8'))
-        except (urllib.error.URLError,urllib.error.HTTPError,TimeoutError,ValueError):
-            fail(503,'La búsqueda de imágenes no está disponible en este momento')
+            search=json.loads(commons_fetch_bytes(request_url,1_500_000,timeout=5).decode('utf-8'))
+        except (UnicodeDecodeError,json.JSONDecodeError):
+            fail(503,'Wikimedia devolvió una respuesta inválida. Inténtalo de nuevo.')
         pages=(search.get('query') or {}).get('pages') or {}
         for page in pages.values():
             info=(page.get('imageinfo') or [{}])[0]
@@ -836,11 +866,8 @@ def auto_product_photo(req:Request,bid:str,pid:str):
     candidates.sort(key=lambda x:x[0],reverse=True)
     score,title,info,license_name,license_url,source_url,credit=candidates[0]
     image_url=info.get('thumburl') or info.get('url')
-    download_request=urllib.request.Request(image_url,headers={'User-Agent':'KiosTap/1.0 (automatic menu image search)'})
     try:
-        with urllib.request.urlopen(download_request,timeout=6) as response:
-            raw=response.read(6*1024*1024+1)
-        if len(raw)>6*1024*1024: fail(413,'La imagen encontrada es demasiado grande')
+        raw=commons_fetch_bytes(image_url,6*1024*1024,timeout=6,too_large_message='La imagen encontrada es demasiado grande')
         im=Image.open(io.BytesIO(raw));im.verify();im=Image.open(io.BytesIO(raw))
         im.thumbnail((900,900))
         if im.mode in ('RGBA','LA'):

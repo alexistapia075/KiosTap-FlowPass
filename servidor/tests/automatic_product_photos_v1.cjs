@@ -42,6 +42,21 @@ assert.match(app, /autoProductPhotosEnabled&&state\.bid===bid/, 'imported produc
 assert.match(app, /Wikimedia Commons/);
 assert.match(html, /kt-auto-photo-panel/);
 assert.match(html, /kt-auto-photo-switch/);
-assert.match(html, /premium_online\.js\?v=68\.2-auto-photos/, 'cache-busted catalog JS is included');
+assert.match(html, /premium_online\.js\?v=68\.3-auto-photos-retry/, 'cache-busted catalog JS is included');
+
+
+assert.match(server, /def commons_fetch_bytes\(url,max_bytes,timeout=5/, 'Commons fetch helper exists');
+assert.match(server, /retryable=\(429,500,502,503,504\)/, 'temporary upstream failures are retried');
+assert.match(server, /Retry-After/, 'Commons Retry-After is respected');
+assert.match(server, /time\.sleep\(min\(delay,8\.0\)\)/, 'retry backoff is bounded');
+assert.match(server, /contact: grupofata\.intl@gmail\.com/, 'Commons requests use a descriptive contact User-Agent');
+assert.match(server, /commons_fetch_bytes\(request_url,1_500_000,timeout=5\)/, 'Commons API search uses retry helper');
+assert.match(server, /commons_fetch_bytes\(image_url,6\*1024\*1024,timeout=6/, 'image download uses retry helper');
+
+assert.match(app, /path\.endsWith\('\/auto-photo'\)\?60000:14000/, 'auto-photo timeout allows upstream retries');
+assert.match(app, /setTimeout\(resolve,1400\)/, 'bulk searches are spaced to respect Commons rate limits');
+assert.match(app, /let consecutiveErrors=0/, 'bulk fill tracks consecutive upstream failures');
+assert.match(app, /if\(consecutiveErrors>=3\)/, 'bulk fill pauses after repeated upstream failures');
+assert.match(app, /Wikimedia no respondió tras varios intentos/, 'bulk fill explains when it pauses');
 
 console.log('Automatic product photo regression checks passed.');
