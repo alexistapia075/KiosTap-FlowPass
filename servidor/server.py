@@ -800,40 +800,44 @@ def auto_product_photo(req:Request,bid:str,pid:str):
     if not product: fail(404,'Producto inexistente')
     if not setting or not setting['auto_enabled']: fail(409,'Activa las fotos automáticas para usar esta función')
     if product['photo']: return {'ok':True,'found':True,'skipped':True,'photo':product['photo']}
-    query=' '.join(x for x in (product['name'],product['category']) if x).strip()
-    params={'action':'query','generator':'search','gsrsearch':f'filetype:bitmap "{product["name"]}"','gsrnamespace':'6','gsrlimit':'8','prop':'imageinfo','iiprop':'url|extmetadata','iiurlwidth':'900','format':'json','origin':'*'}
-    request_url='https://commons.wikimedia.org/w/api.php?'+urlencode(params)
-    request=urllib.request.Request(request_url,headers={'User-Agent':'KiosTap/1.0 (automatic menu image search)','Accept':'application/json'})
-    try:
-        with urllib.request.urlopen(request,timeout=8) as response:
-            search=json.loads(response.read(1_500_000).decode('utf-8'))
-    except (urllib.error.URLError,urllib.error.HTTPError,TimeoutError,ValueError) as exc:
-        fail(503,'La búsqueda de imágenes no está disponible en este momento')
-    pages=(search.get('query') or {}).get('pages') or {}
+    search_terms=[product['name'],(product['name']+' '+product['category']).strip()]
     candidates=[]
     name_terms=[t for t in re.findall(r'[a-zA-Záéíóúüñ]{3,}',product['name'].lower()) if t not in ('con','del','por','una','unos','las','los','para')]
-    for page in pages.values():
-        info=(page.get('imageinfo') or [{}])[0]
-        meta=info.get('extmetadata') or {}
-        license_name=re.sub(r'<[^>]+>','',str((meta.get('LicenseShortName') or {}).get('value') or '')).strip()
-        license_url=str((meta.get('LicenseUrl') or {}).get('value') or '')
-        lic_low=license_name.lower();url_low=license_url.lower()
-        is_cc0=lic_low.startswith('cc0') or 'creativecommons.org/publicdomain/zero' in url_low
-        is_public_domain=('public domain' in lic_low or lic_low.startswith('pd') or 'creativecommons.org/publicdomain/mark' in url_low)
-        if not (is_cc0 or is_public_domain): continue
-        thumb=info.get('thumburl') or info.get('url') or ''
-        parsed=urlsplit(thumb)
-        if parsed.scheme!='https' or parsed.hostname not in ('upload.wikimedia.org','upload.wikimedia.org.'): continue
-        title=str(page.get('title') or '')
-        score=sum(2 if term in title.lower() else 1 if term in str((meta.get('ImageDescription') or {}).get('value') or '').lower() else 0 for term in name_terms)
-        candidates.append((score,title,info,license_name or ('CC0' if is_cc0 else 'Public domain'),license_url,page.get('canonicalurl') or info.get('descriptionurl') or ''))
+    for search_term in search_terms:
+        params={'action':'query','generator':'search','gsrsearch':f'filetype:bitmap "{search_term}"','gsrnamespace':'6','gsrlimit':'8','prop':'imageinfo','iiprop':'url|extmetadata','iiurlwidth':'900','format':'json','origin':'*'}
+        request_url='https://commons.wikimedia.org/w/api.php?'+urlencode(params)
+        request=urllib.request.Request(request_url,headers={'User-Agent':'KiosTap/1.0 (automatic menu image search)','Accept':'application/json'})
+        try:
+            with urllib.request.urlopen(request,timeout=6) as response:
+                search=json.loads(response.read(1_500_000).decode('utf-8'))
+        except (urllib.error.URLError,urllib.error.HTTPError,TimeoutError,ValueError):
+            fail(503,'La búsqueda de imágenes no está disponible en este momento')
+        pages=(search.get('query') or {}).get('pages') or {}
+        for page in pages.values():
+            info=(page.get('imageinfo') or [{}])[0]
+            meta=info.get('extmetadata') or {}
+            license_name=re.sub(r'<[^>]+>','',str((meta.get('LicenseShortName') or {}).get('value') or '')).strip()
+            license_url=str((meta.get('LicenseUrl') or {}).get('value') or '')
+            lic_low=license_name.lower();url_low=license_url.lower()
+            is_cc0=lic_low.startswith('cc0') or 'creativecommons.org/publicdomain/zero' in url_low
+            is_public_domain=('public domain' in lic_low or lic_low.startswith('pd') or 'creativecommons.org/publicdomain/mark' in url_low)
+            if not (is_cc0 or is_public_domain): continue
+            thumb=info.get('thumburl') or info.get('url') or ''
+            parsed=urlsplit(thumb)
+            if parsed.scheme!='https' or parsed.hostname!='upload.wikimedia.org': continue
+            title=str(page.get('title') or '')
+            description=str((meta.get('ImageDescription') or {}).get('value') or '')
+            score=sum(2 if term in title.lower() else 1 if term in description.lower() else 0 for term in name_terms)
+                    source_url=page.get('canonicalurl') or info.get('descriptionurl') or ''
+            candidates.append((score,title,info,license_name or ('CC0' if is_cc0 else 'Public domain'),license_url,source_url,credit))
+        if candidates: break
     if not candidates: return {'ok':True,'found':False,'reason':'No se encontró una foto CC0 o de dominio público para este producto'}
     candidates.sort(key=lambda x:x[0],reverse=True)
-    score,title,info,license_name,license_url,source_url=candidates[0]
+    score,title,info,license_name,license_url,source_url,credit=candidates[0]
     image_url=info.get('thumburl') or info.get('url')
     download_request=urllib.request.Request(image_url,headers={'User-Agent':'KiosTap/1.0 (automatic menu image search)'})
     try:
-        with urllib.request.urlopen(download_request,timeout=10) as response:
+        with urllib.request.urlopen(download_request,timeout=8) as response:
             raw=response.read(6*1024*1024+1)
         if len(raw)>6*1024*1024: fail(413,'La imagen encontrada es demasiado grande')
         im=Image.open(io.BytesIO(raw));im.verify();im=Image.open(io.BytesIO(raw))
