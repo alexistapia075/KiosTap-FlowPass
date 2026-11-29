@@ -58,6 +58,13 @@ for page,css in [('/pedido/guest-a','/customer_qr_v20.css'),('/platform/console'
 qr=pub.get('/pedido/guest-a').text
 assert 'kt-guest-hero' in qr and 'kt-cart-fab' in qr
 assert 'data-action="cart-close"' in qr
+assert 'kt-mode-dialog' in qr and 'data-action="mode-select"' in qr
+assert 'data-mode="here"' in qr and 'data-mode="takeout"' in qr
+assert 'modeChosen' in qr and 'kt49-category-indicator' in qr
+assert 'function animateCartFly' in qr
+guest_css=pub.get('/customer_qr_v20.css').text
+assert '.kt-mode-dialog' in guest_css and '.kt49-category-indicator' in guest_css
+assert '.kt-cart-flyer' in guest_css and 'prefers-reduced-motion:reduce' in guest_css
 assert "guest-pilot-warning" in qr and "d.mode==='production'" in qr
 control=pub.get('/platform/console').text
 assert 'id="kt-control-toggle"' in control
