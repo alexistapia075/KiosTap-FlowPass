@@ -866,7 +866,6 @@ def auto_product_photo(req:Request,bid:str,pid:str):
     candidates.sort(key=lambda x:x[0],reverse=True)
     score,title,info,license_name,license_url,source_url,credit=candidates[0]
     image_url=info.get('thumburl') or info.get('url')
-    download_request=urllib.request.Request(image_url,headers={'User-Agent':'KiosTap/1.0 (automatic menu image search)'})
     try:
         raw=commons_fetch_bytes(image_url,6*1024*1024,timeout=6,too_large_message='La imagen encontrada es demasiado grande')
         im=Image.open(io.BytesIO(raw));im.verify();im=Image.open(io.BytesIO(raw))
