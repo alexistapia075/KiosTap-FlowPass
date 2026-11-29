@@ -16,7 +16,7 @@ const titles={services:'Mis servicios',licenses:'Mis licencias',dashboard:'Vista
 const roles={platform:'Administrador general',owner:'Dueño del negocio',cashier:'Cajero · consulta y cobro',kitchen:'Personal de cocina',waiter:'Mesero'};
 const pages={platform:['services','platform','dashboard','orders','catalog','cashier','kitchen','history','products','staff','settings','audit'],owner:['services','dashboard','orders','catalog','cashier','kitchen','history','products','staff','settings','audit'],cashier:['services','catalog','cashier','history'],kitchen:['services','kitchen'],waiter:['services','orders','catalog','history']};
 const symbols={services:'◈',dashboard:'◫',orders:'✚',catalog:'☷',cashier:'▣',finance:'◫',kitchen:'♨',history:'▤',products:'⚙',staff:'♙',settings:'◈',audit:'≡',platform:'⌘'};
-const state={modules:null,token:null,me:null,businesses:[],bid:'',role:'',page:'dashboard',products:[],tables:[],tableId:'',orders:[],staff:[],audit:[],shift:null,platformBusinesses:[],backupStatus:null,financeSummary:null,financeSettings:null,offlineReady:false,offlinePreparationError:'',offlinePreparing:false,financeTrends:null,financeInsights:null,financeTrendDays:7,financeDate:'',expanded:'',quantity:1,note:'',extraIds:new Set(),cart:[],mode:'here',customer:'',orderKey:null,pendingSubmission:null,lastSync:null,draftPersisted:true,editing:null,productPhotoPreviewUrl:'',cashId:'',paidInput:'',modal:null,locked:false,connected:false,offline:!navigator.onLine,mobile:false,search:'',orderCategory:'',cartOpen:false,socket:null,poll:null,switching:false,registration:false,showArchivedStaff:false,showPassword:false,simpleFilter:null,tabHidden:false,onlineCount:0,alertsEnabled:false,audioContext:null,heartbeat:null,reconnectTimer:null,retries:0,refreshing:false,production:false};
+const state={modules:null,token:null,me:null,businesses:[],bid:'',role:'',page:'dashboard',products:[],tables:[],tableId:'',orders:[],staff:[],audit:[],shift:null,platformBusinesses:[],backupStatus:null,financeSummary:null,financeSettings:null,offlineReady:false,offlinePreparationError:'',offlinePreparing:false,financeTrends:null,financeInsights:null,financeTrendDays:7,financeDate:'',expanded:'',quantity:1,note:'',extraIds:new Set(),cart:[],mode:'here',customer:'',orderKey:null,pendingSubmission:null,lastSync:null,draftPersisted:true,editing:null,productPhotoPreviewUrl:'',autoProductPhotosEnabled:false,autoPhotoProgress:null,cashId:'',paidInput:'',modal:null,locked:false,connected:false,offline:!navigator.onLine,mobile:false,search:'',orderCategory:'',cartOpen:false,socket:null,poll:null,switching:false,registration:false,showArchivedStaff:false,showPassword:false,simpleFilter:null,tabHidden:false,onlineCount:0,alertsEnabled:false,audioContext:null,heartbeat:null,reconnectTimer:null,retries:0,refreshing:false,production:false};
 const can=(...r)=>r.includes(state.role), business=()=>state.businesses.find(x=>x.id===state.bid)||state.businesses[0]||{name:'Mesa Lista',slug:'',color:'#177b62'};
 function notice(msg,bad=false){const root=$('#toast-zone');if(!root)return;const e=document.createElement('div');e.className='toast'+(bad?' error':'');e.textContent=msg;root.append(e);setTimeout(()=>e.remove(),4500)}
 function errText(e){return e?.message||'Error inesperado'}
@@ -619,13 +619,13 @@ async function navigate(page,{fromBack=false}={}){
  // open menus remain protected by shouldProtectView().
  await refresh(false);
 }
-function clearBusinessData(){pageTrail.length=0;state.products=[];state.tables=[];state.tableId='';state.orders=[];state.staff=[];state.audit=[];state.shift=null;state.modules=null;state.financeSummary=null;state.financeSettings=null;state.offlineReady=false;state.offlinePreparing=false;state.offlinePreparationError='';state.financeTrends=null;state.financeInsights=null;state.financeTrendDays=7;state.financeDate='';state.cart=[];state.orderKey=null;state.pendingSubmission=null;state.customer='';state.mode='here';state.expanded='';state.cartOpen=false;state.orderCategory='';state.simpleFilter=null;}
+function clearBusinessData(){pageTrail.length=0;state.products=[];state.tables=[];state.tableId='';state.orders=[];state.staff=[];state.audit=[];state.shift=null;state.modules=null;state.financeSummary=null;state.financeSettings=null;state.offlineReady=false;state.offlinePreparing=false;state.offlinePreparationError='';state.financeTrends=null;state.financeInsights=null;state.financeTrendDays=7;state.financeDate='';state.cart=[];state.orderKey=null;state.pendingSubmission=null;state.customer='';state.mode='here';state.expanded='';state.cartOpen=false;state.orderCategory='';state.simpleFilter=null;state.autoProductPhotosEnabled=false;state.autoPhotoProgress=null;}
 async function setBusiness(id){
  if(!state.businesses.some(b=>b.id===id))return;
  // Re-selecting the SAME establishment must not erase its local offline grant.
  // Changing establishments invalidates the local grant to prevent cross-tenant use.
  if(id!==state.bid){try{sessionStorage.removeItem('kt-offline-context');localStorage.removeItem('kt-offline-context-v53')}catch{}}
- stopLive();clearBusinessData();state.bid=id;state.role=state.me?.user?.is_platform_admin?'platform':business().role;state.cart=[];draftLoad();state.page=state.role==='platform'?'platform':'services';state.simpleFilter=null;state.modules=null;render();await loadModules();if(state.modules?.orders?.enabled&&canWatchOrders())connect();await refresh(true);state.offlineReady=await verifyOfflineReady();if(state.page==='services')render();scheduleOfflineAuto('business-switch');}
+ stopLive();clearBusinessData();state.bid=id;state.role=state.me?.user?.is_platform_admin?'platform':business().role;state.cart=[];draftLoad();state.page=state.role==='platform'?'platform':'services';state.simpleFilter=null;state.modules=null;render();await loadModules();if(can('owner','platform'))await loadAutoPhotoSettings();if(state.modules?.orders?.enabled&&canWatchOrders())connect();await refresh(true);state.offlineReady=await verifyOfflineReady();if(state.page==='services')render();scheduleOfflineAuto('business-switch');}
 async function operatorBack(){
  if(!SIMPLE_MODE||state.page==='services')return;
  let dest;
@@ -1324,6 +1324,29 @@ function openRefund(id){
 }
 function historyPage(){const ord=state.orders.filter(o=>[o.folio,o.customer,...o.items.map(i=>i.name)].join(' ').toLowerCase().includes(state.search.toLowerCase()));return pageHeader('TRAZABILIDAD','Historial de pedidos','Consulta órdenes y ventas sin alterar su información.',can('owner','platform')?'<button class="btn btn-light" data-op="export">⇩ Exportar Excel</button>':'')+
  `<div class="cloud-actionbar"><div class="search"><span class="search-icon">${uiIcon("search",19)}</span><input id="order-search" type="search" placeholder="Buscar folio, cliente o producto…" value="${esc(state.search)}"></div></div><div class="table-wrap"><table class="cloud-table"><thead><tr><th>Orden</th><th>Hora</th><th>Artículos</th><th>Estado</th><th>Total</th></tr></thead><tbody>${ord.map(o=>`<tr><td><strong>#${String(o.folio).padStart(3,'0')}</strong></td><td>${stamp(o.created_at)}</td><td>${esc(o.items.map(x=>x.name).join(' · '))}</td><td>${status(o.status)}</td><td><strong>${mxn(o.total_cents)}</strong>${can('owner','platform')&&!o.settled_cents&&['paid','ready','delivered'].includes(o.status)?`<div style="margin-top:8px"><button class="btn btn-small btn-danger" data-op="refund" data-id="${esc(o.id)}" ${!state.shift||state.shift.closed_at?'disabled':''}>↩ Devolver efectivo</button></div>`:''}${printLinks(o)}</td></tr>`).join('')||'<tr><td colspan="5">No hay pedidos con esa búsqueda.</td></tr>'}</tbody></table></div>`}
+async function loadAutoPhotoSettings(){state.autoProductPhotosEnabled=false;if(!can('owner','platform')||!state.bid)return;try{const result=await api('/businesses/'+encodeURIComponent(state.bid)+'/menu-photo-settings');state.autoProductPhotosEnabled=!!result.auto_enabled;}catch{state.autoProductPhotosEnabled=false;}}
+async function saveAutoPhotoSettings(enabled){const result=await api('/businesses/'+encodeURIComponent(state.bid)+'/menu-photo-settings','PUT',{auto_enabled:!!enabled});state.autoProductPhotosEnabled=!!result.auto_enabled;render();notice(enabled?'Fotos automáticas activadas':'Fotos automáticas desactivadas');}
+async function autoFillMissingProductPhotos(confirmRun=true){
+ if(!can('owner','platform'))throw Error('Solo el propietario puede agregar fotos automáticamente');
+ if(!state.autoProductPhotosEnabled)throw Error('Activa las fotos automáticas primero');
+ const missing=state.products.filter(p=>!p.photo);
+ if(!missing.length){notice('Todos los productos ya tienen foto');return;}
+ if(confirmRun&&!confirm('Buscar fotos para '+missing.length+' productos sin imagen? Solo se usarán imágenes CC0 o de dominio público.'))return;
+ state.autoPhotoProgress={done:0,total:missing.length,added:0,notFound:0,errors:0};render();
+ for(const product of missing){
+  try{const result=await api('/businesses/'+encodeURIComponent(state.bid)+'/products/'+encodeURIComponent(product.id)+'/auto-photo','POST');if(result.found&&!result.skipped)state.autoPhotoProgress.added++;else state.autoPhotoProgress.notFound++;}
+  catch{state.autoPhotoProgress.errors++;}
+  state.autoPhotoProgress.done++;render();
+ }
+ const progress=state.autoPhotoProgress;state.autoPhotoProgress=null;await refresh(true);
+ notice('Fotos añadidas: '+progress.added+'. Sin coincidencia: '+progress.notFound+'. Errores: '+progress.errors,progress.errors>0&&progress.added===0);
+}
+async function toggleAutoProductPhotos(){
+ const next=!state.autoProductPhotosEnabled;const missing=state.products.filter(p=>!p.photo).length;
+ if(next&&missing>0&&!confirm('Activar fotos automáticas y buscar imágenes para '+missing+' productos sin foto? Solo se guardarán imágenes CC0 o de dominio público.'))return;
+ await saveAutoPhotoSettings(next);
+ if(next&&missing>0)await autoFillMissingProductPhotos(false);
+}
 function productsPage(){
  const editable=can('owner','platform');
  const mobileCards='<div class="kt-v23-catalog-cards">'+state.products.map(p=>
