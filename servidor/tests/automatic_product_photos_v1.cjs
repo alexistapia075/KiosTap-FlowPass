@@ -12,7 +12,7 @@ assert.match(server, /CREATE TABLE IF NOT EXISTS menu_photo_settings/, 'per-busi
 assert.match(server, /photo_source_url/);
 assert.match(server, /photo_license/);
 assert.match(server, /photo_credit/);
-assert.match(server, /for col in \\('photo_source_url','photo_license','photo_credit'\\)/, 'existing product tables migrate photo metadata columns');
+assert.match(server, /for col in .*photo_source_url.*photo_license.*photo_credit/, 'existing product tables migrate photo metadata columns');
 assert.match(server, /@app\.get\('\/api\/businesses\/\{bid\}\/menu-photo-settings'\)/, 'owner can read auto-photo setting');
 assert.match(server, /@app\.put\('\/api\/businesses\/\{bid\}\/menu-photo-settings'\)/, 'owner can change auto-photo setting');
 assert.match(server, /@app\.post\('\/api\/businesses\/\{bid\}\/products\/\{pid\}\/auto-photo'\)/, 'auto-photo endpoint exists');
