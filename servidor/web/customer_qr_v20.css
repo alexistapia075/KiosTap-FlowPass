@@ -982,3 +982,75 @@ body[data-kt-surface="customer-order"] .kt-v2-quick-add{min-width:78px;white-spa
 body[data-kt-surface="customer-order"] .kt-v2-photo-fallback{display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg,#e9edf1,#dfe4ea);border:1px solid #d5dbe2;position:relative}
 body[data-kt-surface="customer-order"] .kt-v2-photo-fallback:before{content:"";width:28px;height:22px;border:1.5px solid #8996a4;border-radius:5px;position:relative;background:linear-gradient(140deg,transparent 55%,#c3ccd6 56%);box-shadow:inset 0 0 0 1px #eef1f4}
 body[data-kt-surface="customer-order"] .kt-v2-photo-fallback:after{content:"";width:5px;height:5px;border-radius:50%;background:#8996a4;position:absolute;top:calc(50% - 7px);left:calc(50% - 6px)}
+
+
+/* Customer ordering experience v69 — choice, category motion and cart feedback. */
+body[data-kt-surface="customer-order"] .kt-mode-backdrop{
+ position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:20px;
+ background:rgba(16,30,23,.42);backdrop-filter:blur(13px);-webkit-backdrop-filter:blur(13px);
+ animation:kt-mode-fade-in .24s ease both;
+}
+body[data-kt-surface="customer-order"] .kt-mode-dialog{
+ width:min(100%,480px);padding:30px;border:1px solid rgba(255,255,255,.86);border-radius:28px;
+ background:rgba(255,255,255,.97);box-shadow:0 28px 90px rgba(14,37,26,.22);
+ color:#1d2922;text-align:center;animation:kt-mode-rise .32s cubic-bezier(.2,.8,.2,1) both;
+}
+body[data-kt-surface="customer-order"] .kt-mode-mark{
+ width:54px;height:54px;margin:0 auto 15px;display:grid;place-items:center;border-radius:18px;
+ color:#1b6b45;background:#eaf4ed;
+}
+body[data-kt-surface="customer-order"] .kt-mode-mark svg{width:29px;height:29px}
+body[data-kt-surface="customer-order"] .kt-mode-eyebrow{margin:0 0 7px;color:#1b6b45;font-size:10px;font-weight:800;letter-spacing:1.5px}
+body[data-kt-surface="customer-order"] .kt-mode-dialog h2{margin:0;color:#1d2922;font-size:clamp(23px,5vw,29px);letter-spacing:-.8px}
+body[data-kt-surface="customer-order"] .kt-mode-copy{max-width:340px;margin:9px auto 22px;color:#68736b;font-size:13px;line-height:1.55}
+body[data-kt-surface="customer-order"] .kt-mode-options{display:grid;grid-template-columns:1fr 1fr;gap:11px;text-align:left}
+body[data-kt-surface="customer-order"] .kt-mode-option{
+ position:relative;min-width:0;min-height:158px;padding:15px 13px;display:flex;flex-direction:column;align-items:flex-start;gap:7px;
+ border:1px solid #e3e9e4;border-radius:19px;background:#fff;color:#1d2922;text-align:left;
+ transition:border-color .2s ease,background .2s ease,transform .2s ease,box-shadow .2s ease;
+}
+body[data-kt-surface="customer-order"] .kt-mode-option:hover{border-color:#1b6b45;background:#f7fbf8;transform:translateY(-2px);box-shadow:0 8px 22px rgba(27,107,69,.10)}
+body[data-kt-surface="customer-order"] .kt-mode-option:active{transform:scale(.98)}
+body[data-kt-surface="customer-order"] .kt-mode-option-icon{width:36px;height:36px;display:grid;place-items:center;border-radius:12px;background:#edf5ef;color:#1b6b45}
+body[data-kt-surface="customer-order"] .kt-mode-option-icon svg{width:23px;height:23px}
+body[data-kt-surface="customer-order"] .kt-mode-option strong{font-size:15px;font-weight:760}
+body[data-kt-surface="customer-order"] .kt-mode-option small{max-width:145px;color:#78827a;font-size:11px;line-height:1.4}
+body[data-kt-surface="customer-order"] .kt-mode-arrow{position:absolute;right:13px;top:16px;color:#1b6b45;font-size:18px}
+body[data-kt-surface="customer-order"] .kt-mode-footnote{margin:17px 0 0;color:#929b94;font-size:10px}
+body[data-kt-surface="customer-order"] .kt-mode-backdrop.is-leaving{animation:kt-mode-fade-out .18s ease both}
+body[data-kt-surface="customer-order"] .kt-mode-backdrop.is-leaving .kt-mode-dialog{animation:kt-mode-shrink .18s ease both}
+@keyframes kt-mode-fade-in{from{opacity:0}to{opacity:1}}
+@keyframes kt-mode-fade-out{to{opacity:0}}
+@keyframes kt-mode-rise{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes kt-mode-shrink{to{opacity:0;transform:translateY(5px) scale(.98)}}
+
+body[data-kt-surface="customer-order"] .kt49-category-list{position:relative;isolation:isolate}
+body[data-kt-surface="customer-order"] .kt49-category-indicator{
+ position:absolute;z-index:0;left:0;top:4px;height:calc(100% - 8px);width:0;border-radius:999px;
+ background:#1b6b45;pointer-events:none;transform:translateX(0);
+ transition:transform .34s cubic-bezier(.2,.8,.2,1),width .34s cubic-bezier(.2,.8,.2,1);
+}
+body[data-kt-surface="customer-order"] .kt49-category-list .kt49-category-btn{position:relative;z-index:1;transition:color .22s ease,border-color .22s ease}
+body[data-kt-surface="customer-order"] .kt49-category-list .kt49-category-btn.is-active{background:transparent!important;border-color:transparent!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
+body[data-kt-surface="customer-order"] .kt-v2-category-section.kt-category-enter{animation:kt-category-reveal .24s ease both}
+@keyframes kt-category-reveal{from{opacity:.45;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+
+body[data-kt-surface="customer-order"] .kt-cart-flyer{
+ position:fixed;z-index:11000;display:grid;place-items:center;overflow:hidden;border-radius:17px;
+ background:#eaf3ec;color:#1b6b45;font-size:24px;font-weight:800;pointer-events:none;
+ box-shadow:0 12px 34px rgba(16,44,28,.24);will-change:transform,opacity;
+}
+body[data-kt-surface="customer-order"] .kt-cart-flyer img{width:100%;height:100%;object-fit:cover}
+body[data-kt-surface="customer-order"] #kt-guest-fab,.kt51-top-cart{transform-origin:center}
+@media(max-width:520px){
+ body[data-kt-surface="customer-order"] .kt-mode-dialog{padding:24px 17px;border-radius:24px}
+ body[data-kt-surface="customer-order"] .kt-mode-options{gap:8px}
+ body[data-kt-surface="customer-order"] .kt-mode-option{min-height:148px;padding:12px 10px}
+}
+@media(prefers-reduced-motion:reduce){
+ body[data-kt-surface="customer-order"] .kt-mode-backdrop,
+ body[data-kt-surface="customer-order"] .kt-mode-dialog,
+ body[data-kt-surface="customer-order"] .kt-mode-option,
+ body[data-kt-surface="customer-order"] .kt49-category-indicator,
+ body[data-kt-surface="customer-order"] .kt-v2-category-section.kt-category-enter{animation:none!important;transition:none!important}
+}
