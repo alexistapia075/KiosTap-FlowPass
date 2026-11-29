@@ -30,6 +30,7 @@ assert.match(server, /photo_source_url=NULL,photo_license=NULL,photo_credit=NULL
 assert.match(app, /async function loadAutoPhotoSettings\(\)/, 'setting loads per business');
 assert.match(app, /async function saveAutoPhotoSettings\(enabled\)/, 'setting persists to server');
 assert.match(app, /async function autoFillMissingProductPhotos\(confirmRun=true\)/, 'bulk fill function exists');
+assert.match(app, /path\.endsWith\('\/auto-photo'\)\?18000:14000/, 'auto-photo requests get a longer timeout');
 assert.match(app, /\.slice\(0,20\)/, 'bulk searches are limited to 20 images per batch');
 assert.match(app, /\/menu-photo-settings/);
 assert.match(app, /auto-photo-toggle/);
@@ -37,6 +38,7 @@ assert.match(app, /auto-photo-fill/);
 assert.match(app, /state\.autoProductPhotosEnabled&&!previousPhoto/, 'new products without an image auto-search only while enabled');
 assert.match(app, /previousPhoto=state\.products\.find/);
 assert.match(app, /autoPhotoProgress/);
+assert.match(app, /autoProductPhotosEnabled&&state\.bid===bid/, 'imported products get photos when auto mode is enabled');
 assert.match(app, /Wikimedia Commons/);
 assert.match(html, /kt-auto-photo-panel/);
 assert.match(html, /kt-auto-photo-switch/);
