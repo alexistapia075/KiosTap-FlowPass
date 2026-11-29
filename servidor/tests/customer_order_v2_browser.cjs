@@ -29,8 +29,11 @@ async function run(browserType,name){
  assert.equal(await page.locator('.kt-v2-product').count(),3,'All catalog products should load');
  assert.equal(await page.locator('[data-kt49-menu-section]').count(),2,'Todo should group products by category');
  assert.deepEqual(await page.locator('.kt-v2-category-title').allTextContents(),['Bebidas','Café'],'Category headings should be visible under Todo');
+ const indicator=page.locator('.kt49-category-indicator');
+ assert((await indicator.evaluate(el=>parseFloat(getComputedStyle(el).width)))>0,'Category indicator should have a measurable active width');
  await page.locator('[data-action="menu-category"][data-category="Bebidas"]').click();
  assert.equal(await page.locator('[data-kt49-menu-item]:visible').count(),1,'Category filter should show only matching products');
+ assert.notEqual(await indicator.evaluate(el=>el.style.transform),'translateX(0px)','Green category indicator should slide to the selected category');
  await page.locator('[data-action="cart-open"]').click();
  await page.locator('.kt-guest-cart.is-open').waitFor();
  await page.locator('.kt-cart-close').click();
@@ -56,6 +59,7 @@ async function run(browserType,name){
  assert(await page.getByText('Personaliza tu elección').isVisible(),'Choose opens personalization for products without extras');
  await page.locator('#note').fill('Sin hielo');
  await page.locator('[data-action="add"][data-id="coffee"]').click();
+ await page.locator('.kt-cart-flyer').waitFor({state:'attached'});
  await page.locator('#kt-guest-fab').waitFor({state:'visible'});
  await page.locator('#kt-guest-fab').click();
  await page.locator('[data-action="edit-note"][data-index="0"]').click();
@@ -99,4 +103,37 @@ async function run(browserType,name){
  await browser.close();
  console.log('CUSTOMER_ORDER_V2_BROWSER_OK_'+name);
 }
-(async()=>{await run(chromium,'chromium');await run(webkit,'webkit')})().catch(e=>{console.error(e);process.exit(1)});
+
+async function runModeChoice(browserType,name){
+ const browser=await browserType.launch({headless:true});
+ const context=await browser.newContext({viewport:{width:390,height:844},isMobile:name==='webkit',hasTouch:name==='webkit',serviceWorkers:'block'});
+ const page=await context.newPage(),sent=[];
+ await page.route('**/pedido/la-providencia*',route=>route.fulfill({status:200,contentType:'text/html',body:html}));
+ await page.route('**/api/health',route=>route.fulfill({status:200,contentType:'application/json',body:'{"ok":true}'}));
+ await page.route('**/api/public/la-providencia**',async route=>{
+  const u=new URL(route.request().url()),p=u.pathname;
+  if(p==='/api/public/la-providencia'&&route.request().method()==='GET')return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(menu)});
+  if(p==='/api/public/la-providencia/orders'&&route.request().method()==='POST'){sent.push(JSON.parse(route.request().postData()));return route.fulfill({status:201,contentType:'application/json',body:JSON.stringify({order:{id:'takeout-1',folio:42,status:'pending',total_cents:4500,qr_mode:'pay_first'},tracking_token:'u'.repeat(40)})});}
+  if(p==='/api/public/la-providencia/track/takeout-1')return route.fulfill({status:200,contentType:'application/json',body:'{"folio":42,"status":"pending","total_cents":4500,"remaining_cents":4500,"qr_mode":"pay_first","kitchen_stage":null}'});
+  return route.fulfill({status:404,contentType:'application/json',body:'{"detail":"not found"}'});
+ });
+ await page.route('**/uploads/business-demo/**',route=>route.fulfill({status:200,contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><rect width="80" height="80" fill="#dcebe3"/></svg>'}));
+ await page.goto('http://127.0.0.1:8771/pedido/la-providencia');
+ await page.locator('.kt-mode-dialog').waitFor();
+ await page.locator('[data-action="mode-select"][data-mode="takeout"]').click();
+ await page.locator('.kt-mode-dialog').waitFor({state:'detached'});
+ await page.reload();
+ await page.getByText('Café Americano',{exact:true}).waitFor();
+ assert.equal(await page.locator('.kt-mode-dialog').count(),0,'Selected order mode should persist after reload');
+ await page.locator('[data-action="quick-add"][data-id="coffee"]').click();
+ await page.locator('[data-action="add"][data-id="coffee"]').click();
+ await page.locator('#kt-guest-fab').click();
+ await page.locator('#confirm').click();
+ await page.locator('h2').filter({hasText:'Tu orden #042'}).waitFor();
+ assert.equal(sent.length,1,'Takeaway checkout should submit once');
+ assert.equal(sent[0].mode,'takeout','Takeaway choice should be included in the order payload');
+ assert.equal(sent[0].table_id,null,'Non-table takeaway order should not invent a table');
+ await browser.close();
+ console.log('CUSTOMER_MODE_CHOICE_BROWSER_OK_'+name);
+}
+(async()=>{await run(chromium,'chromium');await run(webkit,'webkit');await runModeChoice(chromium,'chromium');await runModeChoice(webkit,'webkit')})().catch(e=>{console.error(e);process.exit(1)});
