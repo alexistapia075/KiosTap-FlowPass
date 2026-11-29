@@ -1054,3 +1054,10 @@ body[data-kt-surface="customer-order"] #kt-guest-fab,.kt51-top-cart{transform-or
  body[data-kt-surface="customer-order"] .kt49-category-indicator,
  body[data-kt-surface="customer-order"] .kt-v2-category-section.kt-category-enter{animation:none!important;transition:none!important}
 }
+
+/* v69.1 fallback and reliable cart feedback */
+body[data-kt-surface="customer-order"] .kt-cart-flyer{position:fixed;z-index:11000;display:grid;place-items:center;overflow:hidden;border-radius:16px;background:#eaf3ec;color:#1b6b45;pointer-events:none;box-shadow:0 12px 34px rgba(16,44,28,.24);will-change:transform,opacity}
+body[data-kt-surface="customer-order"] .kt-cart-flyer img{width:100%;height:100%;object-fit:cover}
+body[data-kt-surface="customer-order"] .kt-cart-fab.kt-cart-receiving,
+body[data-kt-surface="customer-order"] #kt-guest-fab.kt-cart-receiving{animation:kt-cart-arrive .42s cubic-bezier(.2,.8,.2,1)}
+@keyframes kt-cart-arrive{0%,100%{transform:scale(1)}45%{transform:scale(1.08)}}
