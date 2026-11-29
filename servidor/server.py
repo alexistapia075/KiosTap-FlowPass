@@ -21,7 +21,7 @@ from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 from pathlib import Path
-from urllib.parse import quote, urlsplit
+from urllib.parse import quote, urlsplit, urlencode
 from uuid import uuid4
 from fastapi import FastAPI, Request, HTTPException, Depends, File, Form, UploadFile, WebSocket, WebSocketDisconnect
 from fastapi.responses import JSONResponse, FileResponse, Response, StreamingResponse
@@ -802,7 +802,7 @@ def auto_product_photo(req:Request,bid:str,pid:str):
     if product['photo']: return {'ok':True,'found':True,'skipped':True,'photo':product['photo']}
     query=' '.join(x for x in (product['name'],product['category']) if x).strip()
     params={'action':'query','generator':'search','gsrsearch':f'filetype:bitmap "{product["name"]}"','gsrnamespace':'6','gsrlimit':'8','prop':'imageinfo','iiprop':'url|extmetadata','iiurlwidth':'900','format':'json','origin':'*'}
-    request_url='https://commons.wikimedia.org/w/api.php?'+urllib.parse.urlencode(params)
+    request_url='https://commons.wikimedia.org/w/api.php?'+urlencode(params)
     request=urllib.request.Request(request_url,headers={'User-Agent':'KiosTap/1.0 (automatic menu image search)','Accept':'application/json'})
     try:
         with urllib.request.urlopen(request,timeout=8) as response:
