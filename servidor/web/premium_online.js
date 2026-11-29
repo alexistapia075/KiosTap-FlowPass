@@ -1540,6 +1540,7 @@ async function commitMenuImport(){
  closeModal();
  if(state.bid===bid)await refresh(true);
  notice('Menú importado: '+result.created+' productos nuevos'+(result.skipped_duplicate?' · '+result.skipped_duplicate+' repetidos omitidos':'')+'.');
+ if(state.autoProductPhotosEnabled&&state.bid===bid)await autoFillMissingProductPhotos(false);
 }
 function downloadMenuImportTemplate(){
  const csv='\uFEFFNombre,Categoría,Precio,Descripción,Disponible\r\nCafé americano,Bebidas,50.00,Café recién hecho,Sí\r\nTorta especial,Comidas,85.00,Con ingredientes de la casa,Sí\r\n';
@@ -1812,7 +1813,7 @@ async function saveForm(form){const f=Object.fromEntries(new FormData(form));con
  case 'platform-new':await api('/platform/businesses','POST',f);await authenticate();break;
  default:throw Error('Acción desconocida');
  }
- closeModal();await refresh(true);notice(productPhotoAuto?'Producto guardado y foto automática añadida':productPhotoAutoFailed?'Producto guardado, pero no encontramos una foto automática':productPhotoSaved?'Producto y foto guardados correctamente':'Cambios guardados correctamente');}
+ closeModal();await refresh(true);notice(productPhotoAuto?'Producto guardado y foto automática añadida':productPhotoAutoFailed?'Producto guardado, pero no se pudo agregar una foto automática':productPhotoSaved?'Producto y foto guardados correctamente':'Cambios guardados correctamente');}
 async function staffActivate(id,activate){if(!can('owner','platform'))throw Error('No autorizado');await api('/businesses/'+encodeURIComponent(state.bid)+'/staff/'+encodeURIComponent(id)+(activate?'/reactivate':'/deactivate'),'POST');await loadModules();await refresh(true);notice(activate?'Empleado reactivado':'Empleado desactivado')}
 async function platformToggle(id,active,subscription){if(!can('platform'))throw Error('No autorizado');await api('/platform/businesses/'+encodeURIComponent(id),'PUT',{active,subscription});await authenticate();notice('Negocio '+(active?'activado':'suspendido'))}
 async function saveBrand(form){if(!can('owner','platform'))throw Error('No tienes permisos para editar el negocio');const data=Object.fromEntries(new FormData(form));await api('/businesses/'+encodeURIComponent(state.bid)+'/branding','PUT',{name:data.name,color:data.color});const b=business();b.name=data.name;b.color=data.color;render();notice('Cambios guardados')}
