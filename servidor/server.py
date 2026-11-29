@@ -1,6 +1,6 @@
 """Mesa Lista v0.10: piloto y candidato comercial con datos persistentes."""
 from __future__ import annotations
-import io, os, re, json, time, hmac, hashlib, secrets, base64, sqlite3, threading, asyncio, zipfile
+import io, os, re, json, time, hmac, hashlib, secrets, base64, sqlite3, threading, asyncio, zipfile, urllib.request, urllib.error
 from collections import defaultdict, deque
 from backup_manager import create_backup, inspect_archive
 from menu_import_tools import parse_menu_import, MenuImportError, MAX_MENU_FILE_BYTES, key as menu_product_key
@@ -179,8 +179,9 @@ def setup():
           FOREIGN KEY(user_id) REFERENCES users(id));
         CREATE INDEX IF NOT EXISTS ix_legal_acceptance_user ON legal_acceptances(user_id,recorded_at);
         CREATE TABLE IF NOT EXISTS platform_mfa(user_id TEXT PRIMARY KEY,encrypted_secret TEXT NOT NULL,last_step INTEGER NOT NULL DEFAULT -1,created_at TEXT NOT NULL,FOREIGN KEY(user_id) REFERENCES users(id));
-        CREATE TABLE IF NOT EXISTS products(id TEXT PRIMARY KEY,business_id TEXT NOT NULL,name TEXT NOT NULL,category TEXT NOT NULL,description TEXT NOT NULL DEFAULT '',price_cents INTEGER NOT NULL,available INTEGER NOT NULL DEFAULT 1,extras TEXT NOT NULL DEFAULT '[]',photo TEXT,updated_at TEXT NOT NULL,FOREIGN KEY(business_id) REFERENCES businesses(id));
+        CREATE TABLE IF NOT EXISTS products(id TEXT PRIMARY KEY,business_id TEXT NOT NULL,name TEXT NOT NULL,category TEXT NOT NULL,description TEXT NOT NULL DEFAULT '',price_cents INTEGER NOT NULL,available INTEGER NOT NULL DEFAULT 1,extras TEXT NOT NULL DEFAULT '[]',photo TEXT,updated_at TEXT NOT NULL,photo_source_url TEXT,photo_license TEXT,photo_credit TEXT,FOREIGN KEY(business_id) REFERENCES businesses(id));
         CREATE INDEX IF NOT EXISTS ix_products_business ON products(business_id,category);
+        CREATE TABLE IF NOT EXISTS menu_photo_settings(business_id TEXT PRIMARY KEY,auto_enabled INTEGER NOT NULL DEFAULT 0,updated_at TEXT NOT NULL,FOREIGN KEY(business_id) REFERENCES businesses(id));
         CREATE TABLE IF NOT EXISTS orders(id TEXT PRIMARY KEY,business_id TEXT NOT NULL,folio INTEGER NOT NULL,business_day TEXT NOT NULL,status TEXT NOT NULL CHECK(status IN ('pending','paid','ready','delivered','cancelled')),items TEXT NOT NULL,total_cents INTEGER NOT NULL,mode TEXT NOT NULL DEFAULT 'here',customer TEXT NOT NULL DEFAULT '',public_order INTEGER NOT NULL DEFAULT 0,device_hash TEXT,ip_hash TEXT, tracking_hash TEXT,client_key TEXT,created_at TEXT NOT NULL,updated_at TEXT NOT NULL,paid_at TEXT,ready_at TEXT,delivered_at TEXT, UNIQUE(business_id,business_day,folio),UNIQUE(business_id,client_key),FOREIGN KEY(business_id) REFERENCES businesses(id));
         CREATE INDEX IF NOT EXISTS ix_orders_business ON orders(business_id,created_at);
         CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY AUTOINCREMENT,business_id TEXT NOT NULL,actor_id TEXT,order_id TEXT,action TEXT NOT NULL,details TEXT NOT NULL DEFAULT '{}',created_at TEXT NOT NULL);
@@ -195,6 +196,9 @@ def setup():
         # Imagen opcional por empresa. Migración aditiva: no toca ventas, usuarios o pedidos.
         if 'hero_image' not in {r['name'] for r in con.execute('PRAGMA table_info(businesses)')}:
             con.execute('ALTER TABLE businesses ADD COLUMN hero_image TEXT')
+        product_cols={r['name'] for r in con.execute('PRAGMA table_info(products)')}
+        for col in ('photo_source_url','photo_license','photo_credit'):
+            if col not in product_cols: con.execute(f'ALTER TABLE products ADD COLUMN {col} TEXT')
         # v0.40: retirar personal sin perder sus registros operativos.
         con.execute('''CREATE TABLE IF NOT EXISTS archived_staff(
           business_id TEXT NOT NULL,user_id TEXT NOT NULL,archived_at TEXT NOT NULL,
@@ -396,6 +400,8 @@ class ProductData(BaseModel):
     price_cents:int=Field(ge=0,le=10000000)
     available:bool=True
     extras:list[dict]=Field(default_factory=list,max_length=15)
+class MenuPhotoSettingsData(BaseModel):
+    auto_enabled:bool
 class BulkMenuItem(BaseModel):
     name:str=Field(min_length=1,max_length=100)
     category:str=Field(min_length=1,max_length=60)
@@ -705,6 +711,21 @@ def menu_import_commit(req:Request,bid:str,data:BulkMenuRequest):
               {'created':len(added),'skipped_duplicate':skipped,'submitted':len(data.products)})
     return {'created':len(added),'skipped_duplicate':skipped,'submitted':len(data.products)}
 
+@app.get('/api/businesses/{bid}/menu-photo-settings')
+def get_menu_photo_settings(req:Request,bid:str):
+    require_business(req,bid,('owner',))
+    with connection() as con:
+        row=con.execute('SELECT auto_enabled FROM menu_photo_settings WHERE business_id=?',(bid,)).fetchone()
+    return {'auto_enabled':bool(row['auto_enabled']) if row else False}
+
+@app.put('/api/businesses/{bid}/menu-photo-settings')
+def update_menu_photo_settings(req:Request,bid:str,data:MenuPhotoSettingsData):
+    actor,_=require_business(req,bid,('owner',))
+    with connection() as con:
+        con.execute('INSERT INTO menu_photo_settings(business_id,auto_enabled,updated_at) VALUES(?,?,?) ON CONFLICT(business_id) DO UPDATE SET auto_enabled=excluded.auto_enabled,updated_at=excluded.updated_at',(bid,int(data.auto_enabled),now()))
+        audit(con,bid,actor['id'],'menu_auto_photos_toggled',{'enabled':data.auto_enabled})
+    return {'auto_enabled':data.auto_enabled}
+
 @app.get('/api/businesses/{bid}/products')
 def products(req:Request,bid:str):
     require_business(req,bid)
@@ -748,6 +769,72 @@ def edit_product(req:Request,bid:str,pid:str,data:ProductData):
 
 @app.post('/api/businesses/{bid}/products/{pid}/photo')
 async def upload_photo(req:Request,bid:str,pid:str,file:UploadFile=File(...)):
+@app.post('/api/businesses/{bid}/products/{pid}/auto-photo')
+def auto_product_photo(req:Request,bid:str,pid:str):
+    actor,_=require_business(req,bid,('owner',))
+    with connection() as con:
+        setting=con.execute('SELECT auto_enabled FROM menu_photo_settings WHERE business_id=?',(bid,)).fetchone()
+        product=con.execute('SELECT id,name,category,photo FROM products WHERE business_id=? AND id=?',(bid,pid)).fetchone()
+    if not product: fail(404,'Producto inexistente')
+    if not setting or not setting['auto_enabled']: fail(409,'Activa las fotos automáticas para usar esta función')
+    if product['photo']: return {'ok':True,'found':True,'skipped':True,'photo':product['photo']}
+    query=' '.join(x for x in (product['name'],product['category']) if x).strip()
+    params={'action':'query','generator':'search','gsrsearch':f'filetype:bitmap "{product["name"]}"','gsrnamespace':'6','gsrlimit':'8','prop':'imageinfo','iiprop':'url|extmetadata','iiurlwidth':'900','format':'json','origin':'*'}
+    request_url='https://commons.wikimedia.org/w/api.php?'+urllib.parse.urlencode(params)
+    request=urllib.request.Request(request_url,headers={'User-Agent':'KiosTap/1.0 (automatic menu image search)','Accept':'application/json'})
+    try:
+        with urllib.request.urlopen(request,timeout=8) as response:
+            search=json.loads(response.read(1_500_000).decode('utf-8'))
+    except (urllib.error.URLError,urllib.error.HTTPError,TimeoutError,ValueError) as exc:
+        fail(503,'La búsqueda de imágenes no está disponible en este momento')
+    pages=(search.get('query') or {}).get('pages') or {}
+    candidates=[]
+    name_terms=[t for t in re.findall(r'[a-zA-Záéíóúüñ]{3,}',product['name'].lower()) if t not in ('con','del','por','una','unos','las','los','para')]
+    for page in pages.values():
+        info=(page.get('imageinfo') or [{}])[0]
+        meta=info.get('extmetadata') or {}
+        license_name=re.sub(r'<[^>]+>','',str((meta.get('LicenseShortName') or {}).get('value') or '')).strip()
+        license_url=str((meta.get('LicenseUrl') or {}).get('value') or '')
+        lic_low=license_name.lower();url_low=license_url.lower()
+        is_cc0=lic_low.startswith('cc0') or 'creativecommons.org/publicdomain/zero' in url_low
+        is_public_domain=('public domain' in lic_low or lic_low.startswith('pd') or 'creativecommons.org/publicdomain/mark' in url_low)
+        if not (is_cc0 or is_public_domain): continue
+        thumb=info.get('thumburl') or info.get('url') or ''
+        parsed=urlsplit(thumb)
+        if parsed.scheme!='https' or parsed.hostname not in ('upload.wikimedia.org','upload.wikimedia.org.'): continue
+        title=str(page.get('title') or '')
+        score=sum(2 if term in title.lower() else 1 if term in str((meta.get('ImageDescription') or {}).get('value') or '').lower() else 0 for term in name_terms)
+        candidates.append((score,title,info,license_name or ('CC0' if is_cc0 else 'Public domain'),license_url,page.get('canonicalurl') or info.get('descriptionurl') or ''))
+    if not candidates: return {'ok':True,'found':False,'reason':'No se encontró una foto CC0 o de dominio público para este producto'}
+    candidates.sort(key=lambda x:x[0],reverse=True)
+    score,title,info,license_name,license_url,source_url=candidates[0]
+    image_url=info.get('thumburl') or info.get('url')
+    download_request=urllib.request.Request(image_url,headers={'User-Agent':'KiosTap/1.0 (automatic menu image search)'})
+    try:
+        with urllib.request.urlopen(download_request,timeout=10) as response:
+            raw=response.read(6*1024*1024+1)
+        if len(raw)>6*1024*1024: fail(413,'La imagen encontrada es demasiado grande')
+        im=Image.open(io.BytesIO(raw));im.verify();im=Image.open(io.BytesIO(raw))
+        im.thumbnail((900,900))
+        im=im.convert('RGB')
+        dest=MEDIA/bid;dest.mkdir(parents=True,exist_ok=True)
+        filename=tid()+'.webp';im.save(dest/filename,'WEBP',quality=82,method=5)
+    except (urllib.error.URLError,urllib.error.HTTPError,TimeoutError,UnidentifiedImageError,OSError,ValueError,Image.DecompressionBombError):
+        fail(503,'No se pudo descargar la imagen encontrada')
+    uri='/uploads/'+bid+'/'+filename
+    credit=re.sub(r'<[^>]+>','',str((meta.get('Artist') or {}).get('value') or '')).strip()
+    with connection() as con:
+        current=con.execute('SELECT photo FROM products WHERE business_id=? AND id=?',(bid,pid)).fetchone()
+        if not current: fail(404,'Producto inexistente')
+        if current['photo']:
+            try:(dest/filename).unlink()
+            except OSError:pass
+            return {'ok':True,'found':True,'skipped':True,'photo':current['photo']}
+        con.execute('UPDATE products SET photo=?,photo_source_url=?,photo_license=?,photo_credit=?,updated_at=? WHERE business_id=? AND id=?',(uri,source_url,license_name,credit,now(),bid,pid))
+        audit(con,bid,actor['id'],'photo_auto_added',{'product_id':pid,'source_url':source_url,'license':license_name,'commons_title':title})
+    return {'ok':True,'found':True,'photo':uri,'source_url':source_url,'license':license_name,'commons_title':title}
+
+
     actor,_=require_business(req,bid,('owner',))
     with connection() as con:
         if not con.execute('SELECT 1 FROM products WHERE business_id=? AND id=?',(bid,pid)).fetchone():fail(404,'Producto inexistente')
@@ -765,8 +852,8 @@ async def upload_photo(req:Request,bid:str,pid:str,file:UploadFile=File(...)):
     except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError):fail(400,'Imagen inválida')
     uri='/uploads/'+bid+'/'+filename
     with connection() as con:
-        con.execute('UPDATE products SET photo=?,updated_at=? WHERE business_id=? AND id=?',(uri,now(),bid,pid))
-        audit(con,bid,actor['id'],'photo_updated',{'product_id':pid})
+        con.execute('UPDATE products SET photo=?,photo_source_url=NULL,photo_license=NULL,photo_credit=NULL,updated_at=? WHERE business_id=? AND id=?',(uri,now(),bid,pid))
+        audit(con,bid,actor['id'],'photo_updated',{'product_id':pid,'source':'manual'})
     return {'url':uri}
 
 def snapshot_lines(con,bid,lines):
