@@ -97,7 +97,20 @@
 .kt-product-photo-controls label{display:grid;gap:7px}
 .kt-product-photo-controls input[type=file]{max-width:100%;font-size:12px}
 .kt-product-photo-controls small{color:#6c8272;font-size:11px;line-height:1.45}
+.kt-product-photo-provenance{color:#597866;font-size:10px;line-height:1.4}.kt-product-photo-provenance a{color:#256a49;text-decoration:underline}
 @media(max-width:440px){.kt-product-photo-upload{grid-template-columns:82px minmax(0,1fr);gap:10px;padding:10px}.kt-product-photo-preview{width:82px;height:82px}}
+.kt-auto-photo-panel{display:grid;gap:10px;margin:0 0 17px;padding:15px 17px;border:1px solid #dbe8de;border-radius:18px;background:linear-gradient(110deg,#f4faf5,#fff);box-shadow:0 5px 18px #17432808}
+.kt-auto-photo-panel-main{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.kt-auto-photo-copy{display:grid;gap:5px;min-width:0}
+.kt-auto-photo-copy strong{font-size:14px;color:#244e35}
+.kt-auto-photo-copy small{font-size:11px;line-height:1.5;color:#6e8674;max-width:620px}
+.kt-auto-photo-switch{position:relative;flex:none;width:48px;height:28px;padding:0;border:0;border-radius:99px;background:#c8d2c9;cursor:pointer;transition:background .18s}
+.kt-auto-photo-switch.on{background:#1b6b45}
+.kt-auto-photo-switch span{position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 4px #0002;transition:transform .18s}
+.kt-auto-photo-switch.on span{transform:translateX(20px)}
+.kt-auto-photo-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;color:#6e8674;font-size:11px}
+.kt-auto-photo-actions button:disabled{opacity:.55;cursor:not-allowed}
+@media(max-width:560px){.kt-auto-photo-panel{padding:13px}.kt-auto-photo-actions{align-items:flex-start;flex-direction:column}.kt-auto-photo-actions button{width:100%;justify-content:center}}
 </style>
 <style id="kt56-analytics-styles">
 .kt56-home-insights{display:flex;align-items:center;gap:16px;margin:18px 0 22px;padding:20px 22px;background:linear-gradient(120deg,#e5f6ef,#f7faf8);border:1px solid #b7dbcd;border-radius:23px;color:#174b3c;box-shadow:0 8px 26px #115d4220}
@@ -276,7 +289,7 @@ body.kt-simple-v32 .kt57-offline-prep button:focus-visible{
 }
 @media(prefers-reduced-motion:reduce){.kt58-hour-track span,.kt58-week-track i{transition:none!important}}
 </style>
-<script src="/brand_contrast_v21.js?v=21" defer></script><script src="/menu_ocr_free_v28.js?v=31-1" defer></script><script src="/offline_store_v53.js?v=53" defer></script><script src="/kiostap_icons_v64.js?v=64" defer></script><script src="/premium_online.js?v=68.1-product-photo" defer></script>
+<script src="/brand_contrast_v21.js?v=21" defer></script><script src="/menu_ocr_free_v28.js?v=31-1" defer></script><script src="/offline_store_v53.js?v=53" defer></script><script src="/kiostap_icons_v64.js?v=64" defer></script><script src="/premium_online.js?v=68.2-auto-photos" defer></script>
 <link rel="stylesheet" href="/prismatic_glass.css?v=023"><link rel="stylesheet" href="/prismatic_ui_v24.css?v=024">
 <script src="/cookie_auth_v044.js"></script><link rel="stylesheet" href="/visual_experience_v1.css?v=1"><link rel="stylesheet" href="/visual_experience_v3.css?v=3"><link rel="stylesheet" href="/visual_feedback_v4.css?v=4"><link rel="stylesheet" href="/prismatic_motion_v1.css?v=1"><link rel="stylesheet" href="/kiostap_prismatic_phase1.css?v=1"><link rel="stylesheet" href="/kiostap_integrated_shell_v18.css?v=20"><link rel="stylesheet" href="/brand_contrast_v21.css?v=21"><link rel="stylesheet" href="/iphone_layout_v23.css?v=23"><link rel="stylesheet" href="/mobile_cart_v25.css?v=25"><link rel="stylesheet" href="/menu_import_v26.css?v=31"><link rel="stylesheet" href="/kiostap_simple_v32.css?v=44"><link rel="stylesheet" href="/kiostap_login_v38.css?v=40"><style>
 /* V53 local outbox: clear statuses on desktop and iPhone. */
