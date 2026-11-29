@@ -1754,7 +1754,9 @@ function addVisualMenuRow(){
 
 function productPhotoEditorMarkup(p){
  const photo=p?.photo||'';
- return '<section class="kt-product-photo-upload"><div class="kt-product-photo-preview" data-kt-product-photo-preview>'+(photo?'<img src="'+esc(photo)+'" alt="Foto actual del producto" loading="lazy">':'<span>Sin foto</span>')+'</div><div class="kt-product-photo-controls"><label>Foto del producto<input class="field" type="file" name="photo_file" accept="image/png,image/jpeg,image/webp"></label><small>Opcional · JPG, PNG o WebP. Se ajusta automáticamente. Si no eliges otra, conserva la actual.</small></div></section>';
+ const source=p?.photo_source_url||'';
+ const provenance=p?.photo_license&&source.startsWith('https://commons.wikimedia.org/')?'<small class="kt-product-photo-provenance">Foto automática · '+esc(p.photo_license)+' · <a href="'+esc(source)+'" target="_blank" rel="noopener noreferrer">Fuente</a></small>':'';
+ return '<section class="kt-product-photo-upload"><div class="kt-product-photo-preview" data-kt-product-photo-preview>'+(photo?'<img src="'+esc(photo)+'" alt="Foto actual del producto" loading="lazy">':'<span>Sin foto</span>')+'</div><div class="kt-product-photo-controls"><label>Foto del producto<input class="field" type="file" name="photo_file" accept="image/png,image/jpeg,image/webp"></label><small>Opcional · JPG, PNG o WebP. Se ajusta automáticamente. Si no eliges otra, conserva la actual.</small>'+provenance+'</div></section>';
 }
 function updateProductPhotoPreview(file){
  const preview=$('[data-kt-product-photo-preview]');if(!preview)return;
