@@ -210,7 +210,43 @@ function ordersPage(){return head('Nuevo pedido',demoMode?'Personaliza cada prod
 function orderCard(o,actions=''){return `<div class="order-card"><header><div><span class="queue-number">#${String(o.folio).padStart(3,'0')}</span> ${badge(o.status)}</div><b>${mxn(o.total_cents)}</b></header><small class="muted">${esc(o.customer||'Cliente')} · ${o.mode==='takeout'?'Para llevar':'Comer aquí'} · ${new Date(o.created_at).toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'})}</small>${lines(o)}<div class="buttons">${actions}</div></div>`}
 function cashier(){let pending=A.orders.filter(o=>o.status==='pending'),ready=A.orders.filter(o=>o.status==='ready');return head('Caja y cobros','Confirma el efectivo antes de enviar un pedido a la cocina.')+`<div class="grid cols3" style="margin-bottom:20px"><div class="card"><div class="muted">Pendientes</div><div class="stat">${pending.length}</div></div><div class="card"><div class="muted">Listos para entregar</div><div class="stat">${ready.length}</div></div><div class="card"><div class="muted">Importe por cobrar</div><div class="stat">${mxn(pending.reduce((s,i)=>s+i.total_cents,0))}</div></div></div><div class="split"><section>${pending.length?pending.map(o=>orderCard(o, A.cashid===o.id?`<div style="width:100%"><label class="label">Dinero recibido · Total ${mxn(o.total_cents)}</label><input class="field" type="number" min="0" step=".01" id="cash-received" value="${esc(A.received)}" placeholder="Ej. 200"><div class="space" style="margin:10px 0"><b>Te deben entregar ${mxn(o.total_cents)}</b><span id="change-label"></span></div><button class="btn" data-action="charge" data-id="${o.id}">Cobrar y enviar a cocina</button><button class="ghost" data-action="cash-close-panel">Cerrar</button></div>`:`<button class="btn" data-action="cash-open" data-id="${o.id}">Cobrar</button>${A.role==='cashier'?'':`<button class="danger" data-action="cancel" data-id="${o.id}">Cancelar</button>`}`)).join(''):'<div class="card muted">No hay órdenes por cobrar.</div>'}</section><section><div class="card"><h3>Listos para entregar</h3>${ready.map(o=>orderCard(o,`${A.role==='cashier'?'':`<button class="btn" data-action="deliver" data-id="${o.id}">✓ Entregada</button>`}`)).join('')||'<p class="muted">Sin órdenes listas.</p>'}</div><div class="card" style="margin-top:15px"><h3>Control de turno</h3><div id="shift-zone"><p class="muted">Consulta el turno abierto y registra entradas o salidas.</p><button class="ghost" data-action="shift">Abrir control de caja</button></div></div></section></div>`}
 function kitchen(){const inprogress=A.orders.filter(o=>o.status==='paid').sort((a,b)=>a.created_at.localeCompare(b.created_at)),ready=A.orders.filter(o=>o.status==='ready');return head('Pantalla de cocina','Aquí aparecen solo órdenes cobradas. Los nuevos pedidos llegan sin recargar.')+`<div class="grid cols3" style="margin-bottom:20px"><div class="card"><span class="muted">En preparación</span><div class="stat">${inprogress.length}</div></div><div class="card"><span class="muted">Listas</span><div class="stat">${ready.length}</div></div><div class="card"><span class="muted">Conexión</span><div class="stat" style="font-size:20px">${A.live?'● En vivo':'Actualizando'}</div></div></div><div class="grid cols2">${inprogress.map(o=>{const mins=Math.max(0,Math.floor((Date.now()-Date.parse(o.paid_at||o.created_at))/60000));return `<div class="queue-card" style="border-left:5px solid ${mins>15?'#c74444':mins>9?'#eda844':'#42966d'}">${orderCard(o,`${A.role==='cashier'?'':`<button class="btn" data-action="ready" data-id="${o.id}">✓ Marcar lista</button>`}`)}<small class="muted">⏱️ ${mins} minutos desde cobro</small></div>`}).join('')||'<div class="card muted">No hay pedidos pagados pendientes de preparar.</div>'}</div>${ready.length?`<h3 style="margin-top:26px">✅ Listas para entregar</h3><div class="grid cols2">${ready.map(o=>orderCard(o,`${A.role==='cashier'?'':`<button class="ghost" data-action="deliver" data-id="${o.id}">Marcar entregada</button>`}`)).join('')}</div>`:''}`}
-function dashboard(){const sold=A.orders.filter(o=>['paid','ready','delivered'].includes(o.status)),t=sold.reduce((n,o)=>n+o.total_cents,0);return head('Resumen y reportes','Ventas calculadas desde la base de datos del negocio.')+`<div class="grid cols3" style="margin-bottom:20px"><div class="card"><div class="muted">Ventas cargadas</div><div class="stat">${mxn(t)}</div></div><div class="card"><div class="muted">Órdenes cobradas</div><div class="stat">${sold.length}</div></div><div class="card"><div class="muted">Pendientes de cobrar</div><div class="stat">${A.orders.filter(o=>o.status==='pending').length}</div></div></div><div class="card"><div class="space"><h3>Reporte completo y Excel</h3><button class="btn" data-action="report">Actualizar reporte</button></div>${A.report?`<div class="grid cols2"><div><h3>Por día</h3>${Object.entries(A.report.by_day).slice(-10).map(([k,v])=>`<div class="space"><span>${k}</span><b>${mxn(v)}</b></div>`).join('')}</div><div><h3>Productos más vendidos</h3>${A.report.by_product.slice(0,10).map(p=>`<div class="space"><span>${esc(p.name)} · ${p.quantity} u.</span><b>${mxn(p.sales_cents)}</b></div>`).join('')}</div></div>`:'<p class="muted">Pulsa Actualizar para analizar el total histórico y descargar un reporte en Excel.</p>'}<p><button class="ghost" data-action="export-xlsx">⇩ Descargar Excel (.xlsx)</button></p></div>`}
+function dashboard(){
+ const pending=A.orders.filter(o=>o.status==='pending');
+ const preparing=A.orders.filter(o=>o.status==='paid');
+ const ready=A.orders.filter(o=>o.status==='ready');
+ const active=[...pending,...preparing,...ready].sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));
+ const sold=A.orders.filter(o=>['paid','ready','delivered'].includes(o.status));
+ const totalSales=sold.reduce((n,o)=>n+o.total_cents,0);
+ return head('Inicio','Vista general de la operación de tu negocio.')+
+ `<section style="margin-bottom:22px"><h3 style="margin:0 0 12px">Estado de pedidos</h3><div class="grid cols4">
+ <div class="card"><div class="muted">Por cobrar</div><div class="stat">${pending.length}</div></div>
+ <div class="card"><div class="muted">En preparación</div><div class="stat">${preparing.length}</div></div>
+ <div class="card"><div class="muted">Listos</div><div class="stat">${ready.length}</div></div>
+ <div class="card"><div class="muted">Ventas cobradas</div><div class="stat" style="font-size:23px">${mxn(totalSales)}</div></div>
+ </div></section>
+ <section style="margin-bottom:22px"><h3 style="margin:0 0 12px">Acciones rápidas</h3><div class="grid cols4">
+ <button class="btn" data-nav="orders">＋ Nuevo pedido</button>
+ <button class="ghost" data-nav="cashier">▣ Cobrar</button>
+ <button class="ghost" data-action="quick-sale">＋ Venta rápida</button>
+ <button class="ghost" data-action="quick-expense">− Gasto rápido</button>
+ </div></section>
+ <section style="margin-bottom:22px"><div class="space"><h3 style="margin:0 0 12px">Pedidos activos</h3><button class="ghost small" data-nav="cashier">Abrir caja</button></div>
+ ${active.length?'<div class="grid cols2">'+active.map(o=>orderCard(o,`<button class="ghost small" data-nav="cashier">Ver en caja</button>`)).join('')+'</div>':'<div class="card muted">No hay pedidos activos en este momento.</div>'}
+ </section>
+ <section><h3 style="margin:0 0 12px">Más herramientas</h3><div class="card">
+ <div class="grid cols3" style="margin-bottom:16px">
+ <button class="ghost" data-nav="dashboard">Reportes</button>
+ <button class="ghost" data-nav="products">Productos</button>
+ <button class="ghost" data-nav="kitchen">Cocina</button>
+ <button class="ghost" data-nav="staff">Empleados</button>
+ <button class="ghost" data-nav="audit">Movimientos</button>
+ <button class="ghost" data-nav="settings">Configuración</button>
+ </div>
+ <div class="space"><h3 style="margin:0">Reporte de ventas</h3><button class="btn" data-action="report">Actualizar reporte</button></div>
+ ${A.report?`<div class="grid cols2"><div><h3>Por día</h3>${Object.entries(A.report.by_day).slice(-10).map(([k,v])=>`<div class="space"><span>${k}</span><b>${mxn(v)}</b></div>`).join('')}</div><div><h3>Productos más vendidos</h3>${A.report.by_product.slice(0,10).map(p=>`<div class="space"><span>${esc(p.name)} · ${p.quantity} u.</span><b>${mxn(p.sales_cents)}</b></div>`).join('')}</div></div>`:'<p class="muted">Actualiza el reporte para consultar ventas históricas y productos más vendidos.</p>'}
+ <p><button class="ghost" data-action="export-xlsx">⇩ Descargar Excel (.xlsx)</button></p>
+ </div></section>`;
+}
 function productsPage(){const readonly=A.role==='cashier';return head('Productos y menú',demoMode?'En el modo en línea, las fotos se guardarán en el servidor.':'Fotos y precios guardados en el servidor.',(readonly?'':`<button class="btn" data-action="newproduct">＋ Agregar producto</button>`))+`<div class="card scroll"><table class="table"><thead><tr><th>Producto</th><th>Categoría</th><th>Precio</th><th>Disponibilidad</th><th>Foto</th><th>Editar</th></tr></thead><tbody>${A.products.map(p=>`<tr><td><b>${esc(p.name)}</b><small class="muted" style="display:block">${esc(p.description)}</small></td><td>${esc(p.category)}</td><td>${mxn(p.price_cents)}</td><td>${p.available?'✓ Activo':'Agotado'}</td><td>${readonly?'Solo lectura':`<label class="ghost small">📷 Subir<input type="file" accept="image/jpeg,image/png,image/webp" data-upload="${p.id}" hidden></label>`}</td><td>${readonly?'—':`<button class="ghost small" data-action="editproduct" data-id="${p.id}">Editar</button>`}</td></tr>`).join('')}</tbody></table></div>`}
 function staffPage(){const readonly=A.role==='cashier';return head('Empleados y permisos','El dueño define quién entra a Caja y quién puede ver Cocina.',(readonly?'':`<button class="btn" data-action="newstaff">＋ Nuevo empleado</button>`))+`<div class="card scroll"><table class="table"><thead><tr><th>Nombre</th><th>Correo</th><th>Rol</th><th>Acceso</th><th></th></tr></thead><tbody>${A.staff.map(s=>`<tr><td>${esc(s.display_name)}</td><td>${esc(s.email)}</td><td>${esc(s.role)}</td><td>${s.active?'Activo':'Desactivado'}</td><td>${!readonly&&s.role!=='owner'&&s.active?`<button class="danger small" data-action="deactivatestaff" data-id="${s.id}">Desactivar</button>`:'—'}</td></tr>`).join('')}</tbody></table></div>`}
 function auditPage(){return head('Historial de movimientos','Quién hizo cada cambio y cuándo. Los eventos no se eliminan desde el panel.')+`<div class="card scroll"><table class="table"><thead><tr><th>Fecha</th><th>Persona</th><th>Acción</th><th>Detalle</th></tr></thead><tbody>${A.audit.map(x=>`<tr><td>${new Date(x.created_at).toLocaleString('es-MX')}</td><td>${esc(x.actor||'Sistema / público')}</td><td>${esc(x.action)}</td><td class="pre">${esc(x.details)}</td></tr>`).join('')}</tbody></table></div>`}
@@ -249,6 +285,8 @@ async function handle(action,e){const el=e.target.closest('[data-action]');const
   const result=await request('POST','/businesses/'+A.bid+'/orders',{lines:A.cart.map(i=>({product_id:i.product_id,quantity:i.quantity,extra_ids:i.extra_ids,note:i.note})),customer:A.customer,mode:A.mode,client_key:key});
   A.lastCreated=result.order;A.cart=[];A.customer='';A.checkoutKey=null;savedraft();toast('Pedido #'+result.order.folio+' creado');render();break;}
  case 'cash-open':A.cashid=id;A.received='';render();break;
+ case 'quick-sale':await quickCashMovement('in');break;
+ case 'quick-expense':await quickCashMovement('out');break;
  case 'cash-close-panel':A.cashid='';render();break;
  case 'charge':{
  const o=A.orders.find(x=>x.id===id);const n=Math.round(Number($('#cash-received')?.value||0)*100);
@@ -287,6 +325,23 @@ async function submitCashMovement(bid,shiftId,kind,amount,note){
   if(error.status>=400&&error.status<500)sessionStorage.removeItem(key);
   throw error;
  }
+}
+async function quickCashMovement(kind){
+ const bid=A.bid;
+ if(!bid)throw Error('Selecciona un negocio');
+ const data=await call('/businesses/'+bid+'/shift');
+ const shift=data.shift;
+ if(!shift||shift.closed_at){toast('Primero abre un turno de caja para registrar este movimiento.',true);await shiftModal();return;}
+ const isSale=kind==='in';
+ modal(isSale?'Venta rápida':'Gasto rápido',`<label class="label">Importe (MXN)</label><input class="field" name="amount" type="number" min="0.01" step="0.01" required placeholder="0.00"><label class="label">${isSale?'Concepto de la venta':'Concepto del gasto'}</label><input class="field" name="note" maxlength="180" required value="${isSale?'Venta rápida':'Gasto rápido'}" placeholder="Describe el movimiento"><p class="hint">${isSale?'Se registrará como entrada de efectivo en el turno abierto.':'Se registrará como salida de efectivo en el turno abierto.'}</p>`,async form=>{
+  const amount=Math.round(Number(form.get('amount'))*100);
+  const note=String(form.get('note')||'').trim();
+  if(!Number.isSafeInteger(amount)||amount<=0)throw Error('Escribe un importe válido.');
+  if(!note)throw Error('Escribe el concepto del movimiento.');
+  await submitCashMovement(bid,shift.id,kind,amount,note);
+  toast(isSale?'Venta registrada en caja':'Gasto registrado en caja');
+  await refresh();
+ });
 }
 async function shiftModal(){const movementBid=A.bid;
  const pendingMove=JSON.parse(sessionStorage.getItem('kt-cash-movement:'+movementBid)||'null');
