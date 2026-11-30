@@ -40,10 +40,12 @@ def attach(app, connection, require_business, business_tz):
         def zero():
             return {'gross_cents':0,'refunded_cents':0,'expenses_cents':0,
                     'tips_cents':0,'refunded_tips_cents':0,'collection_count':0,
-                    'quick_sale_count':0,'net_sales_cents':0,
+                    'quick_sale_count':0,'paid_order_count':0,'order_value_cents':0,
+                    'average_order_ticket_cents':0,'net_sales_cents':0,
                     'cashflow_after_expenses_cents':0}
         cur=zero();prior=zero()
-        hourly=[{'hour':hour,'gross_cents':0,'collection_count':0} for hour in range(24)]
+        hourly=[{'hour':hour,'gross_cents':0,'collection_count':0,
+                 'paid_order_count':0,'order_value_cents':0} for hour in range(24)]
         weekday=[{'weekday':index,'gross_cents':0,'days':0} for index in range(7)]
         for n in range(days):
             weekday[(start_day+timedelta(days=n)).weekday()]['days']+=1
@@ -105,6 +107,20 @@ def attach(app, connection, require_business, business_tz):
                     amount(row['paid_at'],'gross_cents',row['total_cents'],collection=True)
                     amount(row['refunded_at'],'refunded_cents',row['total_cents'])
 
+            # Ticket metrics use distinct completed orders, not payment rows:
+            # one order may have several partial collections.
+            for row in con.execute("""SELECT id,total_cents,paid_at
+                  FROM orders WHERE business_id=? AND paid_at>=? AND paid_at<?
+                    AND status IN ('paid','ready','delivered')
+                    AND refunded_at IS NULL""",(bid,lower,upper)):
+                target,local=bucket(row['paid_at'])
+                if target is None:continue
+                target['paid_order_count']+=1
+                target['order_value_cents']+=int(row['total_cents'] or 0)
+                if target is cur:
+                    hourly[local.hour]['paid_order_count']+=1
+                    hourly[local.hour]['order_value_cents']+=int(row['total_cents'] or 0)
+
             # Activity means LOGGED ACTIONS, never attributed sales or
             # commissions. Public QR orders have no staff actor.
             marks=','.join('?' for _ in ACTIVITY_ACTIONS)
@@ -150,6 +166,9 @@ def attach(app, connection, require_business, business_tz):
 
         for item in (cur,prior):
             item['net_sales_cents']=item['gross_cents']-item['refunded_cents']
+            item['average_order_ticket_cents']=(
+                round(item['order_value_cents']/item['paid_order_count'])
+                if item['paid_order_count'] else 0)
             item['cashflow_after_expenses_cents']=item['net_sales_cents']-item['expenses_cents']
         for row in weekday:
             row['average_per_day_cents']=round(row['gross_cents']/row['days']) if row['days'] else 0
@@ -158,7 +177,8 @@ def attach(app, connection, require_business, business_tz):
             return round((after-before)/abs(before)*100,1) if before else None
         comparisons={k:change(k) for k in
                      ('gross_cents','refunded_cents','expenses_cents','net_sales_cents',
-                      'cashflow_after_expenses_cents','collection_count')}
+                      'cashflow_after_expenses_cents','collection_count','paid_order_count',
+                      'order_value_cents','average_order_ticket_cents')}
         people=[{'actor_id':uid,'display_name':names.get(uid,'Usuario sin nombre'),
                  **actions,'total_actions':sum(actions.values())}
                 for uid,actions in staff.items()]
