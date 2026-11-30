@@ -166,10 +166,10 @@ def test_ticket_average_counts_completed_orders_not_partial_payment_rows(tmp_pat
             ('biz','split-paid',3000,0,'2026-11-17T21:00:00+00:00')])
     d=c.get('/api/businesses/biz/finance/insights',
             params={'days':7,'until':'2026-11-18'}).json()
-    # Fixture already contains two paid orders; the split-payment order adds one.
-    assert d['current']['paid_order_count']==3
-    assert d['current']['order_value_cents']==14200
-    assert d['current']['average_order_ticket_cents']==4733
+    # Fully refunded legacy order is excluded; stable + split-payment order remain.
+    assert d['current']['paid_order_count']==2
+    assert d['current']['order_value_cents']==8200
+    assert d['current']['average_order_ticket_cents']==4100
     assert d['current']['collection_count']==6
     hours={x['hour']:x for x in d['hourly']}
     assert hours[15]['paid_order_count']==1
