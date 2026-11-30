@@ -1,0 +1,164 @@
+/* FlowPass 2.0 — KiosTap Prismatic Crystals design alignment.
+   Presentation-only layer. Existing API, permissions, forms and business data remain authoritative. */
+:root{
+ --fp2-ink:#173f35;--fp2-muted:#58786b;--fp2-line:rgba(62,130,98,.18);
+ --fp2-glass:rgba(255,255,255,.76);--fp2-shadow:0 14px 34px rgba(22,78,59,.075);
+ --fp2-green:#1c7959;--fp2-mint:#dff6e9;--fp2-radius:22px;
+}
+body[data-kt-surface="flowpass-operator"].fp2-experience{
+ background:
+  radial-gradient(ellipse 38% 28% at 8% 0%,rgba(167,231,199,.34),transparent 78%),
+  radial-gradient(ellipse 36% 34% at 96% 78%,rgba(197,216,246,.28),transparent 80%),
+  linear-gradient(135deg,#f1f7f3,#f8faf7 56%,#edf5f2)!important;
+ color:var(--fp2-ink)!important;
+}
+body.fp2-experience .fp22-main{max-width:1440px!important;padding-bottom:90px!important}
+body.fp2-experience .fp22-topbar{
+ border:1px solid rgba(255,255,255,.9)!important;
+ background:linear-gradient(125deg,rgba(255,255,255,.86),rgba(235,248,240,.76))!important;
+ box-shadow:0 12px 34px rgba(24,76,57,.08),inset 0 1px #fff!important;
+ -webkit-backdrop-filter:blur(24px) saturate(150%)!important;backdrop-filter:blur(24px) saturate(150%)!important;
+}
+body.fp2-experience .fp22-topbar-copy strong{color:#174b3a!important;font-weight:800!important}
+body.fp2-experience .fp22-topbar-copy small{color:#39846b!important}
+body.fp2-experience .fp22-topbar-actions #business{
+ background:rgba(250,255,251,.92)!important;color:#174b3a!important;border-color:#c6dfce!important;
+}
+body.fp2-experience .fp22-hero{
+ min-height:0!important;margin:20px 0 20px!important;padding:clamp(22px,3vw,34px)!important;
+ border:1px solid rgba(255,255,255,.94)!important;border-radius:26px!important;
+ background:
+  radial-gradient(ellipse 35% 110% at 96% 50%,rgba(166,226,202,.45),transparent 90%),
+  linear-gradient(112deg,rgba(255,255,255,.92),rgba(238,249,242,.84) 66%,rgba(234,244,250,.74))!important;
+ box-shadow:0 16px 40px rgba(24,78,59,.075),inset 0 1px #fff!important;
+}
+body.fp2-experience .fp22-hero h1{color:#173f35!important;font-size:clamp(29px,3.5vw,43px)!important;letter-spacing:-.055em!important}
+body.fp2-experience .fp22-hero .eyebrow,body.fp2-experience .fp22-hero-caption{color:#328268!important}
+body.fp2-experience .fp22-hero p.muted{color:#557568!important}
+body.fp2-experience .fp34-dashboard{max-width:1220px!important;gap:18px!important}
+body.fp2-experience .fp34-intro{padding:4px 3px 0!important}
+body.fp2-experience .fp34-intro>span{color:#378369!important;letter-spacing:.13em!important}
+body.fp2-experience .fp34-intro h2{color:#1b4838!important;font-size:clamp(23px,2.5vw,30px)!important}
+body.fp2-experience .fp34-intro p{color:#668174!important}
+body.fp2-experience .fp34-action-grid{
+ display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:12px!important;
+}
+body.fp2-experience .fp34-action{
+ min-height:104px!important;padding:18px!important;border-radius:19px!important;
+ border:1px solid rgba(70,139,102,.2)!important;
+ background:linear-gradient(145deg,rgba(255,255,255,.96),rgba(237,249,241,.88))!important;
+ color:#214d3b!important;box-shadow:0 10px 27px rgba(25,83,57,.055),inset 0 1px #fff!important;
+ transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease!important;
+}
+body.fp2-experience .fp34-action:hover{
+ transform:translateY(-2px)!important;border-color:rgba(52,139,96,.42)!important;
+ box-shadow:0 15px 32px rgba(25,83,57,.10),inset 0 1px #fff!important;
+}
+body.fp2-experience .fp34-action-primary{background:linear-gradient(135deg,#e4f8eb,#d5f0e1)!important;border-color:#b6dfc5!important}
+body.fp2-experience .fp34-action strong{color:#1c4b39!important;font-size:15px!important}
+body.fp2-experience .fp34-action small{color:#668174!important}
+body.fp2-experience .fp34-action-symbol{
+ width:42px!important;height:42px!important;display:grid!important;place-items:center!important;
+ border-radius:14px!important;background:linear-gradient(140deg,#fff,#e2f5e9)!important;
+ border:1px solid #d5eadb!important;color:#287a58!important;font-size:20px!important;
+}
+body.fp2-experience .fp34-metrics{order:2!important;gap:11px!important}
+body.fp2-experience button.fp34-metric{
+ min-height:88px!important;padding:15px 19px!important;border-radius:17px!important;
+ background:rgba(255,255,255,.78)!important;border:1px solid #deece2!important;
+ box-shadow:0 8px 23px rgba(25,83,57,.045),inset 0 1px #fff!important;
+}
+body.fp2-experience .fp34-metric strong{color:#1b6c50!important}
+body.fp2-experience .fp34-metric span{color:#648071!important}
+body.fp2-experience .fp34-more{
+ border:1px solid #dcebe1!important;border-radius:17px!important;background:rgba(255,255,255,.62)!important;
+ box-shadow:inset 0 1px #fff!important;overflow:hidden;
+}
+body.fp2-experience .fp34-more>summary{
+ padding:16px 19px!important;color:#285c45!important;font-weight:780!important;cursor:pointer;
+}
+body.fp2-experience .fp34-more-grid{padding:0 14px 14px!important;gap:8px!important}
+body.fp2-experience .fp34-more-grid button{
+ min-height:43px!important;border-radius:12px!important;background:#f7fbf8!important;
+ color:#315f4b!important;border:1px solid #deebe1!important;font-weight:700!important;
+}
+body.fp2-experience .fp34-note{color:#789084!important;font-size:12px!important}
+body.fp2-experience .panel,body.fp2-experience .metric,body.fp2-experience .fp-fin-panel{
+ border:1px solid rgba(205,229,215,.9)!important;border-radius:20px!important;
+ background:linear-gradient(145deg,rgba(255,255,255,.96),rgba(248,252,249,.91))!important;
+ box-shadow:0 11px 30px rgba(23,78,57,.055),inset 0 1px #fff!important;
+ color:#23483a!important;
+}
+body.fp2-experience .panel h2,body.fp2-experience .fp-fin-panel h2{color:#1d4a39!important}
+body.fp2-experience .panel p,body.fp2-experience .panel small,body.fp2-experience .fp-fin-panel p,body.fp2-experience .fp-fin-panel small{color:#6a8577!important}
+body.fp2-experience .field,body.fp2-experience .fp-fin-form label{color:#426b57!important}
+body.fp2-experience .field :is(input,select,textarea),body.fp2-experience .fp-fin-form :is(input,select){
+ background:#fbfefc!important;color:#244a3b!important;border:1px solid #d6e7dc!important;border-radius:12px!important;
+}
+body.fp2-experience button.primary,body.fp2-experience .fp-fin-form button,body.fp2-experience .fp-fin-button{
+ background:linear-gradient(120deg,#176847,#2a9168)!important;color:#fff!important;border:1px solid #247c57!important;
+ box-shadow:0 7px 17px rgba(28,111,75,.14)!important;
+}
+body.fp2-experience .fp-fin-tabs{border-color:#deebe2!important}
+body.fp2-experience .fp-fin-tabs button{background:#f6fbf7!important;color:#426b57!important;border-color:#dcebe1!important}
+body.fp2-experience .fp-fin-tabs button.on{background:linear-gradient(120deg,#d7f2e1,#e8f8ed)!important;color:#18583c!important;border-color:#b9dfc7!important}
+body.fp2-experience .fp22-sidebar{
+ background:linear-gradient(165deg,rgba(16,54,43,.97),rgba(13,39,42,.97))!important;
+ border-color:rgba(150,226,190,.22)!important;
+ box-shadow:12px 0 36px rgba(17,69,49,.13)!important;
+}
+body.fp2-experience .fp22-sidebar .brand{color:#f1fff7!important}
+body.fp2-experience .fp22-sidebar .brand i{color:#a9f0ce!important}
+body.fp2-experience .fp22-side-nav button{border-radius:13px!important}
+body.fp2-experience .fp22-side-nav button[aria-current="page"]{background:rgba(158,231,190,.18)!important;color:#c9ffe0!important;border-color:rgba(173,245,201,.36)!important}
+body.fp2-experience :is(button,a,input,select,textarea,summary):focus-visible{outline:3px solid #58ae83!important;outline-offset:3px!important}
+body.fp2-experience button,body.fp2-experience .fp34-action{min-height:44px}
+body.fp2-experience .fp34-new-appointment{
+ min-height:43px!important;padding:10px 16px!important;border-radius:13px!important;white-space:nowrap;
+ background:linear-gradient(120deg,#176847,#2a9168)!important;color:#fff!important;border:1px solid #247c57!important;
+ box-shadow:0 7px 17px rgba(28,111,75,.14)!important;font-weight:800!important;
+}
+body.fp2-experience .fp34-new-appointment:hover{filter:brightness(1.06)}
+@media(max-width:850px){body.fp2-experience .fp34-action-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media(max-width:540px){
+ body.fp2-experience .fp22-main{padding-left:12px!important;padding-right:12px!important}
+ body.fp2-experience .fp22-topbar{gap:8px!important;padding:9px!important}
+ body.fp2-experience .fp22-topbar-actions{gap:6px!important}
+ body.fp2-experience .fp34-action-grid{gap:8px!important}
+ body.fp2-experience .fp34-action{min-height:92px!important;padding:13px!important}
+ body.fp2-experience .fp34-action-symbol{width:36px!important;height:36px!important}
+ body.fp2-experience .fp34-metrics{gap:7px!important}
+ body.fp2-experience button.fp34-metric{min-height:77px!important;padding:12px!important}
+ body.fp2-experience .fp34-new-appointment{padding:9px 11px!important;font-size:11px!important}
+}
+@media(prefers-reduced-motion:reduce){body.fp2-experience *,body.fp2-experience *::before,body.fp2-experience *::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+/* Match KiosTap's shared dark theme without overriding the user's preference. */
+html[data-kt-theme="dark"] body.fp2-experience{
+ background:radial-gradient(ellipse at 90% 0%,rgba(37,104,78,.19),transparent 35%),#121719!important;color:#eef5f0!important;
+}
+html[data-kt-theme="dark"] body.fp2-experience .fp22-topbar,
+html[data-kt-theme="dark"] body.fp2-experience .fp22-hero,
+html[data-kt-theme="dark"] body.fp2-experience .panel,
+html[data-kt-theme="dark"] body.fp2-experience .metric,
+html[data-kt-theme="dark"] body.fp2-experience .fp-fin-panel,
+html[data-kt-theme="dark"] body.fp2-experience .fp34-more{
+ background:linear-gradient(145deg,rgba(35,43,43,.97),rgba(25,34,34,.96))!important;
+ border-color:#3e5048!important;color:#eef5f0!important;box-shadow:inset 0 1px rgba(255,255,255,.04),0 12px 28px #0003!important;
+}
+html[data-kt-theme="dark"] body.fp2-experience :is(.fp22-topbar-copy strong,.fp22-hero h1,.fp34-intro h2,.fp34-action strong,.panel h2,.fp-fin-panel h2){color:#eff8f1!important}
+html[data-kt-theme="dark"] body.fp2-experience :is(.fp22-hero p,.fp34-intro p,.fp34-action small,.panel p,.panel small,.fp-fin-panel p,.fp-fin-panel small){color:#b1c5b8!important}
+html[data-kt-theme="dark"] body.fp2-experience .fp34-action,
+html[data-kt-theme="dark"] body.fp2-experience button.fp34-metric,
+html[data-kt-theme="dark"] body.fp2-experience .fp34-more-grid button{
+ background:linear-gradient(145deg,#293b34,#202f2c)!important;border-color:#465d50!important;color:#eaf5ed!important;
+}
+html[data-kt-theme="dark"] body.fp2-experience .fp34-action-primary{background:linear-gradient(135deg,#254b39,#1e3c32)!important}
+html[data-kt-theme="dark"] body.fp2-experience .fp34-action-symbol{background:#31483a!important;color:#b8f2cf!important;border-color:#526d5a!important}
+html[data-kt-theme="dark"] body.fp2-experience .fp34-metric strong{color:#a9edc4!important}
+html[data-kt-theme="dark"] body.fp2-experience .fp34-metric span{color:#b6c9bc!important}
+html[data-kt-theme="dark"] body.fp2-experience .fp34-more>summary{color:#d4f2df!important}
+html[data-kt-theme="dark"] body.fp2-experience .field :is(input,select,textarea),
+html[data-kt-theme="dark"] body.fp2-experience .fp-fin-form :is(input,select){background:#202a29!important;color:#f1f7f2!important;border-color:#485b50!important}
+html[data-kt-theme="dark"] body.fp2-experience .fp-fin-tabs button{background:#26332e!important;color:#c1d6c8!important;border-color:#46584c!important}
+html[data-kt-theme="dark"] body.fp2-experience .fp-fin-tabs button.on{background:#28523d!important;color:#d5ffe2!important;border-color:#528468!important}
+html[data-kt-theme="dark"] body.fp2-experience .fp34-new-appointment{background:linear-gradient(120deg,#277c55,#32996a)!important;color:#fff!important}
