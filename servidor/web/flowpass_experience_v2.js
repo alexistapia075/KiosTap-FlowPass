@@ -17,7 +17,7 @@ function start(){
  const metrics=dashboard?.querySelector('.fp34-metrics');
  if(actionGrid&&metrics){
   // Quick actions first, live queue counters second. Move existing nodes; never clone.
-  metrics.after(actionGrid);
+  actionGrid.before(metrics);
  }
  if(actionGrid&&!actionGrid.querySelector('[data-fp2-clients]')){
   const clients=document.createElement('button');
