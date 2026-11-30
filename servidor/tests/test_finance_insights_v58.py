@@ -151,3 +151,25 @@ def test_insights_no_movements_and_bad_dates(tmp_path):
     for bad in ['18-11-2026','2026-13-01','today']:
         assert c.get('/api/businesses/biz/finance/insights',
             params={'until':bad}).status_code==422
+
+
+def test_ticket_average_counts_completed_orders_not_partial_payment_rows(tmp_path):
+    c=fixture(tmp_path)
+    db=tmp_path/'insights.sqlite'
+    with sqlite3.connect(db) as con:
+        con.execute("""INSERT INTO orders
+            (id,business_id,total_cents,paid_at,refunded_at,status,refund_total_cents)
+            VALUES(?,?,?,?,?,?,?)""",
+            ('split-paid','biz',5000,'2026-11-17T21:00:00+00:00',None,'paid',0))
+        con.executemany("INSERT INTO restaurant_payments VALUES(?,?,?,?,?)",[
+            ('biz','split-paid',2000,0,'2026-11-17T19:00:00+00:00'),
+            ('biz','split-paid',3000,0,'2026-11-17T21:00:00+00:00')])
+    d=c.get('/api/businesses/biz/finance/insights',
+            params={'days':7,'until':'2026-11-18'}).json()
+    assert d['current']['paid_order_count']==2
+    assert d['current']['order_value_cents']==8200
+    assert d['current']['average_order_ticket_cents']==4100
+    assert d['current']['collection_count']==6
+    hours={x['hour']:x for x in d['hourly']}
+    assert hours[15]['paid_order_count']==1
+    assert hours[15]['order_value_cents']==5000
