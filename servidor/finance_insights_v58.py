@@ -177,7 +177,8 @@ def attach(app, connection, require_business, business_tz):
             return round((after-before)/abs(before)*100,1) if before else None
         comparisons={k:change(k) for k in
                      ('gross_cents','refunded_cents','expenses_cents','net_sales_cents',
-                      'cashflow_after_expenses_cents','collection_count')}
+                      'cashflow_after_expenses_cents','collection_count','paid_order_count',
+                      'order_value_cents','average_order_ticket_cents')}
         people=[{'actor_id':uid,'display_name':names.get(uid,'Usuario sin nombre'),
                  **actions,'total_actions':sum(actions.values())}
                 for uid,actions in staff.items()]
