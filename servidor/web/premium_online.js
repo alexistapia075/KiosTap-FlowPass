@@ -889,19 +889,22 @@ function simpleHomePage(){
  const orderAllowed=granted.has('orders')&&can('owner','waiter','platform');
  const service='/servicio?business='+encodeURIComponent(state.bid)+'&from=simple';
  const action=(name,description,icon,op,target,primary=false)=>{
-  const glyph={'Nuevo pedido':'plus','Cobrar':'credit-card','Cocina':'chef-hat','Editar menú':'book-text','Historial':'clipboard-list','Consultar menú':'book-open','Equipo y permisos':'users','Configuración':'settings','Auditoría':'file-clock','Finanzas':'chart-column'}[name]||'plus';
+  const glyph={'Nuevo pedido':'plus','Cobrar':'credit-card','Cocina':'chef-hat','Venta rápida':'trending-up','Gasto rápido':'trending-down','Editar menú':'book-text','Historial':'clipboard-list','Consultar menú':'book-open','Equipo y permisos':'users','Configuración':'settings','Auditoría':'file-clock','Finanzas':'chart-column'}[name]||'plus';
   const href=op==='link';
-  const attr=href?'href="'+esc(target)+'"':'type="button" data-op="nav" data-page="'+esc(target)+'"';
+  const attr=href?'href="'+esc(target)+'"':op==='quick-finance'?'type="button" data-op="quick-finance" data-kind="'+esc(target)+'"':'type="button" data-op="nav" data-page="'+esc(target)+'"';
   const tag=href?'a':'button';
   return '<'+tag+' class="kt32-action'+(primary?' kt32-action-primary':'')+'" '+attr+'>'+
    '<span class="kt32-action-icon" aria-hidden="true">'+uiIcon(glyph)+'</span>'+
    '<span class="kt32-action-text"><strong>'+esc(name)+'</strong><small>'+esc(description)+'</small></span>'+
    '<span class="kt32-action-arrow" aria-hidden="true">›</span></'+tag+'>';
  };
+ const financeAllowed=granted.has('finance')&&can('owner','platform');
  const primary=[
   orderAllowed?action('Nuevo pedido','Productos, mesas y comandas','＋','page','orders',true):'',
   cashAllowed?action('Cobrar','Pagos y pendientes','▣','page','cashier'):'',
-  kitchenAllowed?action('Cocina','Preparación y entregas','♨','page','kitchen'):''
+  kitchenAllowed?action('Cocina','Preparación y entregas','♨','page','kitchen'):'',
+  financeAllowed?action('Venta rápida','Registrar un ingreso','＋','quick-finance','sale'):'',
+  financeAllowed?action('Gasto rápido','Registrar un gasto','−','quick-finance','expense'):''
  ].filter(Boolean).join('');
  const secondary=[
   granted.has('products')?action('Editar menú','Precios, productos y disponibilidad','☷','page','products'):'',
@@ -968,11 +971,11 @@ function simpleHomePage(){
  // Operation counters belong on Inicio; financial analytics belong only in Finanzas.
  return '<section class="kt32-home kt33-home kt62-home">'+
    '<header class="kt62-home-title"><p>'+esc(business().name)+'</p><h1>Inicio</h1></header>'+
-   '<section class="kt62-quick"><h2 class="kt62-section-label">Acciones rápidas</h2><div class="kt32-actions kt33-actions">'+
-      (primary||'<p class="kt62-empty">Este perfil no tiene acciones habilitadas.</p>')+'</div></section>'+
    (protectedOrders?'<section class="kt62-status"><h2 class="kt62-section-label">Estado de pedidos</h2>'+
       '<div class="kt32-stats kt33-stats'+(visibleMetrics.length===2?' kt33-stats-two':'')+
       '" aria-label="Toca una cifra para ver su lista">'+visibleMetrics.map(metric).join('')+'</div>'+selected+'</section>':'')+
+   '<section class="kt62-quick"><h2 class="kt62-section-label">Acciones rápidas</h2><div class="kt32-actions kt33-actions">'+
+      (primary||'<p class="kt62-empty">Este perfil no tiene acciones habilitadas.</p>')+'</div></section>'+
    activeList+offlineSetup+
    (secondary||granted.has('finance')?'<details class="kt32-more kt62-more"><summary>Más herramientas <span aria-hidden="true">⌄</span></summary><div class="kt32-more-grid">'+secondary+
       (granted.has('finance')?action('Finanzas','Gráficas y ventas','◫','page','finance'):'')+'</div></details>':'')+
@@ -2001,6 +2004,13 @@ document.addEventListener('keydown',event=>{
  }
 });
 async function handler(node){const op=node.dataset.op,id=node.dataset.id;
+ if(op==='quick-finance'){
+  if(!can('owner','platform')||!allowedPages().includes('finance'))throw Error('No tienes permiso para registrar movimientos financieros.');
+  await navigate('finance');
+  const form=document.getElementById('kt-finance-entry');
+  if(form){form.elements.kind.value=node.dataset.kind==='expense'?'expense':'sale';form.scrollIntoView({behavior:'smooth',block:'center'});form.elements.amount.focus({preventScroll:true});}
+  return;
+ }
  if(op==='finance-export'){downloadFinanceCsv();return;}
  if(op==='finance-refresh'){await loadFinance();render();return;}
  if(op==='finance-range'){const days=Number(node.dataset.days);if(![7,30,90].includes(days)||days===state.financeTrendDays)return;state.financeTrendDays=days;await loadFinance();render();return;}
