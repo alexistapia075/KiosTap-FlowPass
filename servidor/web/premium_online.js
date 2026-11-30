@@ -1193,6 +1193,7 @@ function financeAdvancedDashboard(){
  }).join('');
  const hours=ins.hourly||[],maxHour=Math.max(1,...hours.map(x=>Number(x.gross_cents)||0));
  const peak=hours.filter(x=>x.gross_cents>0).sort((a,b)=>b.gross_cents-a.gross_cents)[0];
+ const orderPeak=hours.filter(x=>Number(x.paid_order_count)>0).sort((a,b)=>Number(b.paid_order_count)-Number(a.paid_order_count))[0];
  const hourly=hours.map(x=>{
    const amount=Number(x.gross_cents)||0,high=Math.max(0,Math.round(amount/maxHour*100));
    const hour=String(x.hour).padStart(2,'0');
