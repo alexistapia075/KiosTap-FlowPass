@@ -1178,6 +1178,8 @@ function financeAdvancedDashboard(){
  const money=(x)=>mxn(Number(x)||0),number=x=>String(Number(x)||0);
  const metrics=[
   ['Ventas netas','net_sales_cents',true],
+  ['Pedidos cobrados','paid_order_count',false],
+  ['Ticket promedio','average_order_ticket_cents',true],
   ['Cobros realizados','collection_count',false],
   ['Gastos registrados','expenses_cents',true],
   ['Flujo tras gastos','cashflow_after_expenses_cents',true]
@@ -1221,11 +1223,11 @@ function financeAdvancedDashboard(){
   '<div class="kt58-dashboard-head"><div><span class="kt58-eyebrow">INTELIGENCIA DEL NEGOCIO</span><h2>Panorama de '+ins.days+' días</h2><p>Comparación con el periodo anterior ('+esc(ins.previous_from)+' al '+esc(ins.previous_until)+').</p></div>'+
   '<button type="button" class="kt58-export" data-op="finance-export">↧ Exportar CSV</button></div>'+
   '<div class="kt58-compare-grid">'+kpis+'</div>'+
-  '<div class="kt58-data-note">Cobro promedio por operación: <strong>'+esc(avg)+'</strong> · '+number(collections)+' movimientos registrados. Un pedido con varios abonos puede aparecer como varios cobros.</div>'+
+  '<div class="kt58-data-note">Se cuentan <strong>'+number(cur.paid_order_count)+' pedidos cobrados</strong> por '+esc(money(cur.order_value_cents))+' en valor de tickets. Ticket promedio: <strong>'+esc(money(cur.average_order_ticket_cents))+'</strong>. Los '+number(collections)+' cobros son movimientos de pago y pueden incluir varios abonos del mismo pedido.</div>'+
   '<div class="kt58-operations-grid">'+
-  '<section class="card cloud-pane kt58-op-card"><h3>Horas con más cobros</h3><p>Ventas brutas por hora local del negocio.</p>'+
+  '<section class="card cloud-pane kt58-op-card"><h3>Actividad por hora</h3><p>Ventas brutas y pedidos cobrados por hora local del negocio.</p>'+
   '<div class="kt58-hour-chart" role="img" aria-label="Gráfico de los cobros en las 24 horas del día">'+hourly+'</div>'+
-  '<div class="kt58-highlight">'+(peak?'Hora de mayor cobro: <strong>'+String(peak.hour).padStart(2,'0')+':00 · '+esc(money(peak.gross_cents))+'</strong>':'Aún no hay cobros registrados en este periodo.')+'</div></section>'+
+  '<div class="kt58-highlight">'+(peak?'Hora de mayor cobro: <strong>'+String(peak.hour).padStart(2,'0')+':00 · '+esc(money(peak.gross_cents))+'</strong>':'Aún no hay cobros registrados en este periodo.')+(orderPeak?'<br>Hora con más pedidos cobrados: <strong>'+String(orderPeak.hour).padStart(2,'0')+':00 · '+number(orderPeak.paid_order_count)+' pedidos</strong>':'')+'</div></section>'+
   '<section class="card cloud-pane kt58-op-card"><h3>Días más fuertes</h3><p>Promedio diario de cobros brutos por día de la semana.</p>'+
   '<div class="kt58-week-list">'+week+'</div></section></div>'+
   '<div class="kt58-operations-grid">'+
