@@ -3,11 +3,13 @@ on:
   pull_request:
     paths:
       - 'servidor/finance_admin.py'
+      - 'servidor/finance_insights_v58.py'
       - 'servidor/server.py'
       - 'servidor/reliability_core.py'
       - 'servidor/web/pedido.html'
       - 'servidor/web/premium_online.js'
       - 'servidor/tests/test_finance_admin.py'
+      - 'servidor/tests/test_finance_insights_v58.py'
       - 'servidor/tests/test_payment_timing_qr.py'
       - 'servidor/tests/test_payment_timing_fingerprint.py'
       - 'servidor/tests/test_finance_report_parity.py'
@@ -29,13 +31,19 @@ jobs:
       - name: Install test dependencies
         run: python -m pip install -r servidor/requirements-test.txt
       - name: Python syntax
-        run: python -m compileall -q servidor/finance_admin.py servidor/server.py servidor/reliability_core.py
+        run: python -m compileall -q servidor/finance_admin.py servidor/finance_insights_v58.py servidor/server.py servidor/reliability_core.py
       - name: Financial ledger and fingerprint tests
         working-directory: servidor
         env:
           MESA_PRODUCTION: '0'
           MESA_ENABLE_DAILY_BACKUPS: '0'
         run: python -m pytest -q tests/test_finance_admin.py tests/test_payment_timing_fingerprint.py
+      - name: Finance insights and ticket metrics
+        working-directory: servidor
+        env:
+          MESA_PRODUCTION: '0'
+          MESA_ENABLE_DAILY_BACKUPS: '0'
+        run: python -m pytest -q tests/test_finance_insights_v58.py
       - name: End-to-end QR payment modes in isolated database
         working-directory: servidor
         env:
