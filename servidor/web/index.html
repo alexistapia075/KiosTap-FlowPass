@@ -191,7 +191,7 @@ async function refresh(quiet=false){if(!A.bid||!A.token||A.loading)return;try{
  if(!quiet||(['cashier','kitchen','dashboard'].includes(A.tab) && !document.activeElement?.matches('input,textarea,select')))render();
  }catch(e){if(!quiet)toast(e.message,true)}}
 const roleTabs=()=>A.role==='platform'?['dashboard','orders','cashier','kitchen','products','staff','audit','settings','platform']:A.role==='owner'?['dashboard','orders','cashier','kitchen','products','staff','audit','settings']:A.role==='cashier'?['dashboard','cashier','kitchen','products','staff','audit','settings']:['kitchen'];
-const names={orders:['✚','Pedidos'],cashier:['▣','Caja'],kitchen:['♨','Cocina'],dashboard:['▦','Reportes'],products:['☷','Productos'],staff:['♙','Empleados'],audit:['◷','Movimientos'],settings:['⚙','Configuración'],platform:['⌘','Panel general']};
+const names={orders:['✚','Pedidos'],cashier:['▣','Caja'],kitchen:['♨','Cocina'],dashboard:['⌂','Inicio'],products:['☷','Productos'],staff:['♙','Empleados'],audit:['◷','Movimientos'],settings:['⚙','Configuración'],platform:['⌘','Panel general']};
 const stat=o=>({pending:['Pendiente de pago','s-pending'],paid:['En preparación','s-paid'],ready:['Lista','s-ready'],delivered:['Entregada','s-delivered'],cancelled:['Cancelada','s-cancelled']}[o]||[o,'']);
 const badge=o=>`<span class="status ${stat(o)[1]}">${stat(o)[0]}</span>`;
 function render(){if(!A.bid)return;updateNav();if(!roleTabs().includes(A.tab))A.tab=roleTabs()[0];const b=getbiz();
@@ -235,7 +235,7 @@ function dashboard(){
  </section>
  <section><h3 style="margin:0 0 12px">Más herramientas</h3><div class="card">
  <div class="grid cols3" style="margin-bottom:16px">
- <button class="ghost" data-nav="dashboard">Reportes</button>
+ <button class="ghost" data-action="report">Reportes</button>
  <button class="ghost" data-nav="products">Productos</button>
  <button class="ghost" data-nav="kitchen">Cocina</button>
  <button class="ghost" data-nav="staff">Empleados</button>
