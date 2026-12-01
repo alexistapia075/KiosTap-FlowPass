@@ -47,3 +47,21 @@
 .kt-nfc-preview-qr{flex:none}
 .kt-nfc-preview-url{max-width:100%;overflow-wrap:anywhere}
 @media(max-width:680px){.kt-nfc-card-fields{grid-template-columns:minmax(0,1fr)}.kt-nfc-card-editor>.kt-nfc-preview{min-height:180px}}
+
+/* V69 · Real physical card proportions; independent size per card. */
+.kt-nfc-card-editor{min-width:0;display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:12px}
+.kt-nfc-card-editor>.kt-nfc-preview,
+.kt-nfc-preview.kt-nfc-size-standard,
+.kt-nfc-preview.kt-nfc-size-display{
+ width:100%!important;max-width:100%!important;height:auto!important;min-height:0!important;
+ box-sizing:border-box;flex:none;align-self:start;overflow:hidden;
+}
+.kt-nfc-card-editor>.kt-nfc-preview.kt-nfc-size-standard,
+.kt-nfc-preview.kt-nfc-size-standard{aspect-ratio:8.6/5.4!important;padding:clamp(12px,2vw,18px)}
+.kt-nfc-card-editor>.kt-nfc-preview.kt-nfc-size-display,
+.kt-nfc-preview.kt-nfc-size-display{aspect-ratio:14/10!important;padding:clamp(14px,2.2vw,22px)}
+.kt-nfc-preview-qr{width:clamp(62px,22%,104px)!important;height:auto!important;aspect-ratio:1!important;object-fit:contain;flex:none;margin: auto 0 0 auto}
+.kt-nfc-size-display .kt-nfc-preview-qr{width:clamp(68px,22%,112px)!important;height:auto!important}
+.kt-nfc-card-inputs{min-width:0;width:100%;box-sizing:border-box}
+.kt-nfc-card-inputs label:first-of-type select{width:100%;min-height:40px;border:1px solid rgba(110,145,125,.25);border-radius:10px;padding:9px 11px;background:rgba(255,255,255,.8);color:var(--ink,#193b2b);font:inherit;font-size:13px}
+@media(max-width:680px){.kt-nfc-card-editor>.kt-nfc-preview.kt-nfc-size-standard,.kt-nfc-preview.kt-nfc-size-standard{min-height:0!important}.kt-nfc-card-editor>.kt-nfc-preview.kt-nfc-size-display,.kt-nfc-preview.kt-nfc-size-display{min-height:0!important}}
