@@ -30,6 +30,33 @@ function start(){
   clientShortcut.innerHTML='<span class="fp34-action-symbol" aria-hidden="true">◎</span><span><strong>Clientes</strong><small>Historial y seguimiento</small></span><span aria-hidden="true" class="fp34-chevron">›</span>';
   actionGrid.append(clientShortcut);
  }
+ // Group secondary modules by intent so the drawer is a short, understandable list.
+ if(moreGrid&&!moreGrid.dataset.fp2Grouped){
+  const definitions=[
+   {title:'Configuración del negocio',keys:['personal','servicios'],className:'fp2-tool-group-setup'},
+   {title:'Finanzas y análisis',keys:['caja','ventas','comisiones','gastos','reportes'],className:'fp2-tool-group-finance'}
+  ];
+  const buttons=[...moreGrid.querySelectorAll(':scope > button[data-fp34-tab]')];
+  for(const definition of definitions){
+   const group=document.createElement('section');group.className='fp2-tool-group '+definition.className;
+   const heading=document.createElement('h3');heading.className='fp2-tool-group-heading';heading.textContent=definition.title;group.append(heading);
+   for(const key of definition.keys){
+    const button=buttons.find(item=>item.dataset.fp34Tab===key);
+    if(button)group.append(button);
+   }
+   moreGrid.append(group);
+  }
+  moreGrid.dataset.fp2Grouped='1';
+  const summary=dashboard.querySelector('.fp34-more > summary');
+  if(summary?.firstChild)summary.firstChild.textContent='Gestión y análisis ';
+ }
+ function syncToolGroups(){
+  for(const group of moreGrid?.querySelectorAll('.fp2-tool-group')||[]){
+   group.hidden=!group.querySelector('button[data-fp34-tab]:not([hidden])');
+  }
+ }
+ syncToolGroups();
+ if(dashboard)new MutationObserver(syncToolGroups).observe(dashboard,{subtree:true,attributes:true,attributeFilter:['hidden']});
  function syncPermissionVisibility(){
   const agenda=originalNav?.querySelector('button[data-fin-tab="agenda"]');
   const clients=originalNav?.querySelector('button[data-fin-tab="clientes"]');
