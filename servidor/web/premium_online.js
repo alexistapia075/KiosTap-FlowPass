@@ -2268,12 +2268,22 @@ document.addEventListener('change',e=>{const input=e.target;
 document.addEventListener('input',e=>{const input=e.target;if(state.modal==='menu-import'&&input.matches('#menu-import-form textarea[name="text"]')){const upload=document.querySelector('#menu-import-form input[name="file"]');if(upload&&input.value.trim())upload.value='';menuImportPreview=null;const preview=document.getElementById('menu-import-preview');if(preview)preview.textContent='';return;}if(state.modal==='product'&&input.closest('#cloud-form'))saveProductDraft(input.closest('#cloud-form'));if(input.id==='cloud-note'){state.note=input.value;return}if(input.id==='order-customer'){if(state.pendingSubmission)return;state.customer=input.value.slice(0,70);state.orderKey=null;draftSave();return}if(input.id==='product-search'){state.search=input.value;refreshOrderCatalog();return}if(input.id==='order-search'){state.search=input.value;const start=input.selectionStart;render();const n=$('#'+input.id);n?.focus();try{n?.setSelectionRange(start,start)}catch{}return}if(input.matches('[data-cash-input]')){const o=state.orders.find(x=>x.id===input.dataset.cashInput);const label=$('#change-'+CSS.escape(input.dataset.cashInput));if(o&&label){const paid=pesos(input.value);label.textContent=Number.isFinite(paid)?'Cambio: '+mxn(Math.max(0,paid-o.total_cents)):'Importe no válido';}}});
 function updateNfcLivePreview(target){
  const form=target?.closest?.('#nfc-card-form');if(!form)return;
+ if(target.name==='card_size'){
+  form.querySelectorAll('[data-nfc-preview]').forEach(preview=>{
+   preview.classList.remove('kt-nfc-size-standard','kt-nfc-size-display');
+   preview.classList.add('kt-nfc-size-'+target.value);
+  });
+  return;
+ }
  const match=target.name?.match(/^card([12])_(title|subtitle|finish)$/);if(!match)return;
  const preview=form.querySelector('[data-nfc-preview="'+match[1]+'"]');if(!preview)return;
  const value=String(target.value||'');
  if(match[2]==='title')preview.querySelector('[data-preview-title]').textContent=value;
  else if(match[2]==='subtitle')preview.querySelector('[data-preview-subtitle]').textContent=value;
- else preview.className='kt-nfc-preview kt-nfc-'+value;
+ else {
+  preview.classList.remove('kt-nfc-verde','kt-nfc-negro','kt-nfc-crema','kt-nfc-prisma');
+  preview.classList.add('kt-nfc-'+value);
+ }
 }
 document.addEventListener('input',e=>updateNfcLivePreview(e.target));
 document.addEventListener('change',e=>updateNfcLivePreview(e.target));
