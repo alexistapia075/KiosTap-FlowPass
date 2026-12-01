@@ -277,3 +277,50 @@
  #nfc-card-form .kt-nfc-size-display>strong{font-size:clamp(23px,7vw,34px)!important}
  #nfc-card-form .kt-nfc-size-display>small[data-preview-subtitle]{font-size:clamp(13px,3.7vw,18px)!important}
 }
+
+
+/* V73 · Orientación física correcta y escala común px/cm. */
+#nfc-card-form .kt-nfc-card-editor>.kt-nfc-preview{
+ display:flex!important;position:relative!important;box-sizing:border-box!important;
+ flex:none!important;height:auto!important;min-height:0!important;
+ max-width:300px!important;margin:0 auto!important;overflow:hidden!important;
+}
+/* Card: 8.6 × 5.4 cm, horizontal. 30 px por cm a escala completa. */
+#nfc-card-form .kt-nfc-card-editor>.kt-nfc-preview.kt-nfc-size-standard{
+ width:min(86%,258px)!important;max-width:258px!important;
+ aspect-ratio:8.6 / 5.4!important;padding:15px!important;
+}
+/* Display: 10 × 15 cm, vertical; misma escala física que Card. */
+#nfc-card-form .kt-nfc-card-editor>.kt-nfc-preview.kt-nfc-size-display{
+ width:min(100%,300px)!important;max-width:300px!important;
+ aspect-ratio:10 / 15!important;padding:22px!important;
+}
+#nfc-card-form .kt-nfc-size-standard>span{font-size:10px!important;line-height:1.2!important}
+#nfc-card-form .kt-nfc-size-standard>strong{
+ max-width:calc(100% - 72px)!important;font-size:19px!important;line-height:1.08!important;
+}
+#nfc-card-form .kt-nfc-size-standard>small[data-preview-subtitle]{
+ max-width:calc(100% - 72px)!important;font-size:12px!important;line-height:1.2!important;
+}
+#nfc-card-form .kt-nfc-size-standard .kt-nfc-preview-qr{
+ width:62px!important;max-width:none!important;right:12px!important;bottom:12px!important;padding:4px!important;
+}
+#nfc-card-form .kt-nfc-size-standard .kt-nfc-preview-url{right:12px!important;bottom:3px!important;font-size:6px!important}
+#nfc-card-form .kt-nfc-size-display>span{font-size:13px!important;line-height:1.25!important}
+#nfc-card-form .kt-nfc-size-display>strong{
+ max-width:100%!important;font-size:25px!important;line-height:1.08!important;overflow-wrap:anywhere!important;
+}
+#nfc-card-form .kt-nfc-size-display>small[data-preview-subtitle]{
+ max-width:100%!important;font-size:15px!important;line-height:1.25!important;
+}
+#nfc-card-form .kt-nfc-size-display .kt-nfc-preview-qr{
+ width:88px!important;max-width:none!important;right:18px!important;bottom:18px!important;padding:5px!important;
+}
+#nfc-card-form .kt-nfc-size-display .kt-nfc-preview-url{right:18px!important;bottom:5px!important;font-size:7px!important}
+@media(max-width:520px){
+ #nfc-card-form .kt-nfc-card-editor>.kt-nfc-preview.kt-nfc-size-standard{width:min(86%,258px)!important;padding:13px!important}
+ #nfc-card-form .kt-nfc-card-editor>.kt-nfc-preview.kt-nfc-size-display{width:min(100%,300px)!important;padding:18px!important}
+ #nfc-card-form .kt-nfc-size-display>strong{font-size:clamp(21px,7vw,25px)!important}
+ #nfc-card-form .kt-nfc-size-display>small[data-preview-subtitle]{font-size:clamp(13px,4vw,15px)!important}
+ #nfc-card-form .kt-nfc-size-display .kt-nfc-preview-qr{width:78px!important;right:14px!important;bottom:14px!important}
+}
