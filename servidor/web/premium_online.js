@@ -1586,8 +1586,8 @@ function nfcCardsSection(){
       '</div></div>'+
       '<div class="kt-nfc-inspector-extra">'+
        '<label>Texto secundario<input name="card_subtitle" maxlength="70" value="'+esc(card.subtitle||'Consulta nuestro menú digital')+'" '+(disabled?'disabled':'')+'></label>'+
-       '<label>Mensaje del reverso<input name="back_title" maxlength="40" value="'+esc(card.back?.title||'Gracias por tu preferencia')+'" '+(disabled?'disabled':'')+'></label>'+
-       '<label>Frase del reverso<input name="back_subtitle" maxlength="70" value="'+esc(card.back?.subtitle||'Vuelve pronto · Escanea el QR del frente')+'" '+(disabled?'disabled':'')+'></label>'+
+       '<fieldset class="kt-nfc-back-fields" data-nfc-card-only><legend>Reverso · solo KiosTap Card</legend><label>Mensaje del reverso<input name="back_title" maxlength="40" value="'+esc(card.back?.title||'Gracias por tu preferencia')+'" '+(disabled?'disabled':'')+'></label>'+
+       '<label>Frase del reverso<input name="back_subtitle" maxlength="70" value="'+esc(card.back?.subtitle||'Vuelve pronto · Escanea el QR del frente')+'" '+(disabled?'disabled':'')+'></label></fieldset>'+
        '<label class="kt-nfc-upload-drop" data-nfc-drop><strong>Logo o imagen</strong><span>Arrastra tu archivo o selecciona una imagen</span><input type="file" name="card_image" accept="image/png,image/jpeg,image/webp" '+(disabled?'disabled':'')+'><small data-nfc-upload-name>PNG, JPG o WebP · máximo 1 MB</small></label>'+
        '<select name="card_finish" hidden>'+opts(card.finish||'negro')+'</select>'+
       '</div>'+
