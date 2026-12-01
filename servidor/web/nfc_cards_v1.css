@@ -336,3 +336,6 @@
 #nfc-card-form .kt-nfc-image-help{display:block;font-size:11px;line-height:1.5;color:var(--muted,#72867a)}
 #nfc-card-form .kt-nfc-image-remove{border:1px solid rgba(180,90,70,.35);border-radius:9px;padding:9px 12px;background:transparent;color:inherit;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
 #nfc-card-form input[type=file]{padding:8px!important}
+
+#nfc-card-form [data-nfc-element]{right:auto!important;bottom:auto!important}
+#nfc-card-form [data-nfc-element="qr"]{position:absolute!important;align-self:auto!important;margin:0!important}
