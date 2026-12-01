@@ -112,7 +112,9 @@ function start(){
    wrap(panels[2],'Personal y horarios','Gestiona profesionales y disponibilidad','fp2-team-settings');
   }
  }
- // Progressive disclosure preserves the original form elements and delegated handlers.
+ const financeWorkspace=document.getElementById('fp-fin-workspace');
+ if(financeWorkspace)new MutationObserver(enhanceFinanceViews).observe(financeWorkspace,{childList:true});
+ enhanceFinanceViews();
  function enhanceFinanceViews(){
   enhanceAgenda();
   const workspace=document.getElementById('fp-fin-workspace');
@@ -128,13 +130,11 @@ function start(){
    const caret=document.createElement('span');caret.textContent='⌄';caret.setAttribute('aria-hidden','true');
    summary.append(heading,note,caret);details.append(summary,node);node.before(details);
   };
-  // Customer creation is occasional; keep customer history as the main surface.
   const customerForm=page.querySelector('#fp-fin-new-customer');
   if(customerForm){
    const panel=customerForm.closest('aside.fp-fin-panel');
    disclosure(panel,'Registrar cliente','Crear una ficha para guardar visitas y compras','fp2-customer-create');
   }
-  // Keep the cash open/close action prominent; put manual movements and ledgers one level down.
   if(page.querySelector('#fp-fin-open,#fp-fin-close')){
    const grid=page.querySelector('.fp-fin-grid');
    const movementPanel=grid?.querySelector(':scope > aside.fp-fin-panel');
@@ -146,7 +146,6 @@ function start(){
     else if(heading==='Historial de cortes')disclosure(panel,'Historial de cortes','Consulta cierres anteriores y diferencias','fp2-cash-shifts');
    }
   }
-  // Service catalogue is easier to scan as name, price and duration; edit on demand.
   for(const form of page.querySelectorAll('form.fp37-service-item')){
    if(form.dataset.fp2Service==='1')continue;
    form.dataset.fp2Service='1';
@@ -156,35 +155,11 @@ function start(){
    const details=document.createElement('details');details.className='fp2-advanced-panel fp2-service-disclosure';
    const summary=document.createElement('summary');
    const heading=document.createElement('span');heading.textContent=name;
-   const note=document.createElement('small');note.textContent='
-  const source=document.querySelector('.fp-fin-tabs button[data-fin-tab="'+key+'"]');
-  if(!source||source.disabled||source.hidden)return false;
-  document.body.classList.remove('fp34-home-mode');document.body.classList.add('fp34-workspace-mode');
-  source.click();
-  window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
-  return true;
- }
- function openAgenda(focusForm){
-  if(!activate('agenda'))return;
-  if(!focusForm)return;
-  let tries=0;
-  const seek=()=>{
-   const form=document.getElementById('fp-agenda-new');
-   if(form){form.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'});const first=form.querySelector('input:not([type=hidden]),select,button');first?.focus({preventScroll:true});return;}
-   if(++tries<12)requestAnimationFrame(seek);
-  };
-  requestAnimationFrame(seek);
- }
-}
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
-})();+price+' MXN · '+duration+' min';
+   const note=document.createElement('small');note.textContent=price+' MXN · '+duration+' min';
    const caret=document.createElement('span');caret.textContent='⌄';caret.setAttribute('aria-hidden','true');
    summary.append(heading,note,caret);details.append(summary,form);form.before(details);
   }
  }
- const financeWorkspace=document.getElementById('fp-fin-workspace');
- if(financeWorkspace)new MutationObserver(enhanceFinanceViews).observe(financeWorkspace,{childList:true});
- enhanceFinanceViews();
  function activate(key){
   const source=document.querySelector('.fp-fin-tabs button[data-fin-tab="'+key+'"]');
   if(!source||source.disabled||source.hidden)return false;
