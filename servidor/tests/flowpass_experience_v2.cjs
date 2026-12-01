@@ -19,6 +19,10 @@ assert(js.includes("actionGrid.after(metrics)"),'Prioritizes daily actions above
 assert(js.includes("title:'Configuración del negocio'"),'Groups business setup tools');
 assert(js.includes("title:'Finanzas y análisis'"),'Groups financial and reporting tools');
 assert(js.includes('syncToolGroups'),'Hides empty tool groups when permissions filter their actions');
+assert(js.includes("page.querySelector('#fp-fin-new-customer')"),'Customer creation is progressively disclosed');
+assert(js.includes("page.querySelector('#fp-fin-open,#fp-fin-close')"),'Cash open/close remains the primary cash action');
+assert(js.includes("heading==='Últimos movimientos de caja'"),'Cash movement history is grouped');
+assert(js.includes("form.fp37-service-item"),'Service editing is progressively disclosed without replacing forms');
 assert(js.includes("source.click()"),'Existing server-backed agenda tab remains authoritative');
 assert(js.includes("document.getElementById('fp-agenda-new')"),'New appointment CTA focuses existing appointment form');
 assert(js.includes('fp2-appointment-extras'),'Optional appointment details are progressively disclosed');
