@@ -16,6 +16,9 @@ assert(server.includes("@app.get('/flowpass_experience_v2.js')"),'Script route i
 assert(js.includes("moreGrid?.querySelector('[data-fp34-tab=\"clientes\"]')"),'Promotes the existing Clients action instead of cloning it');
 assert(js.includes("actionGrid.append(clientShortcut)"),'Moves the existing Clients action into the primary action grid');
 assert(js.includes("actionGrid.after(metrics)"),'Prioritizes daily actions above live counters');
+assert(js.includes("title:'Configuración del negocio'"),'Groups business setup tools');
+assert(js.includes("title:'Finanzas y análisis'"),'Groups financial and reporting tools');
+assert(js.includes('syncToolGroups'),'Hides empty tool groups when permissions filter their actions');
 assert(js.includes("source.click()"),'Existing server-backed agenda tab remains authoritative');
 assert(js.includes("document.getElementById('fp-agenda-new')"),'New appointment CTA focuses existing appointment form');
 assert(js.includes('fp2-appointment-extras'),'Optional appointment details are progressively disclosed');
