@@ -970,3 +970,12 @@ html[data-kt-theme=dark] #nfc-card-form .kt-nfc-card-editor,html[data-kt-theme=d
 html[data-kt-theme=dark] #nfc-card-form .kt-nfc-review-heading h3,html[data-kt-theme=dark] #nfc-card-form .kt-nfc-review-row strong,html[data-kt-theme=dark] #nfc-card-form .kt-nfc-review-checks strong{color:#e1f1e5!important}
 html[data-kt-theme=dark] #nfc-card-form .kt-nfc-review-summary,html[data-kt-theme=dark] #nfc-card-form .kt-nfc-review-note{background:rgba(255,255,255,.045)!important;border-color:rgba(190,221,201,.13)!important}
 html[data-kt-theme=dark] #nfc-card-form .kt-nfc-review-row span,html[data-kt-theme=dark] #nfc-card-form .kt-nfc-review-heading p,html[data-kt-theme=dark] #nfc-card-form .kt-nfc-review-note p,html[data-kt-theme=dark] #nfc-card-form .kt-nfc-review-note small{color:#b5cdbd!important}
+
+
+/* NFC v85.1 · Layout grid correction for the approved editor structure. */
+#nfc-card-form .kt-nfc-card-fields{display:contents!important}
+#nfc-card-form{display:grid!important;grid-template-columns:minmax(0,1.28fr) minmax(300px,.82fr)!important;align-items:start!important;gap:20px!important}
+#nfc-card-form .kt-nfc-card-editor{grid-column:1!important;grid-row:1!important}
+#nfc-card-form .kt-nfc-card-inputs{grid-column:2!important;grid-row:1!important}
+#nfc-card-form>.kt-nfc-save{grid-column:2!important;grid-row:2!important}
+@media(max-width:1023px){#nfc-card-form{grid-template-columns:minmax(0,1fr)!important}#nfc-card-form .kt-nfc-card-editor,#nfc-card-form .kt-nfc-card-inputs{grid-column:1!important;grid-row:auto!important}#nfc-card-form>.kt-nfc-save{grid-column:1!important;grid-row:auto!important}}
