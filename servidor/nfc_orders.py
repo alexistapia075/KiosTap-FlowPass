@@ -21,6 +21,7 @@ class CardDesign(BaseModel):
 
 class NFCOrderInput(BaseModel):
     cards: list[CardDesign] = Field(min_length=2, max_length=2)
+    card_size: str = Field(default="standard", pattern="^(standard|display)$")
 
 
 class NFCShipmentInput(BaseModel):
@@ -52,6 +53,9 @@ def attach_nfc_orders(app, connection, require_business, platform_auth, audit, n
         );
         CREATE INDEX IF NOT EXISTS ix_nfc_orders_status ON nfc_card_orders(status, requested_at);
         """)
+        columns = {row["name"] for row in c.execute("PRAGMA table_info(nfc_card_orders)").fetchall()}
+        if "card_size" not in columns:
+            c.execute("ALTER TABLE nfc_card_orders ADD COLUMN card_size TEXT NOT NULL DEFAULT 'standard'")
 
     def has_active_kios_license(c, bid):
         row = c.execute("SELECT plan,status,paid_until FROM commercial_licenses WHERE business_id=?", (bid,)).fetchone()
@@ -80,7 +84,7 @@ def attach_nfc_orders(app, connection, require_business, platform_auth, audit, n
             return None
         return {
             "id": row["id"], "business_id": row["business_id"],
-            "cards": json.loads(row["cards_json"]), "menu_url": row["menu_url"],
+            "cards": json.loads(row["cards_json"]), "card_size": row["card_size"], "menu_url": row["menu_url"],
             "status": row["status"], "requested_at": row["requested_at"],
             "queued_at": row["queued_at"], "shipped_at": row["shipped_at"],
             "delivered_at": row["delivered_at"], "carrier": row["carrier"],
@@ -102,6 +106,7 @@ def attach_nfc_orders(app, connection, require_business, platform_auth, audit, n
     def save_order(bid: str, body: NFCOrderInput, request: Request):
         user, _ = require_business(request, bid, ("owner",))
         cards = [card.model_dump() for card in body.cards]
+        card_size = body.card_size
         with connection() as c:
             c.execute("BEGIN IMMEDIATE")
             business = c.execute("SELECT slug FROM businesses WHERE id=? AND active=1", (bid,)).fetchone()
@@ -117,12 +122,12 @@ def attach_nfc_orders(app, connection, require_business, platform_auth, audit, n
             queued_at = (existing["queued_at"] if existing and existing["queued_at"] else now()) if status == "queued" else None
             c.execute("""
               INSERT INTO nfc_card_orders
-                (id,business_id,cards_json,menu_url,status,requested_at,queued_at,updated_at)
-              VALUES(?,?,?,?,?,?,?,?)
+                (id,business_id,cards_json,card_size,menu_url,status,requested_at,queued_at,updated_at)
+              VALUES(?,?,?,?,?,?,?,?,?)
               ON CONFLICT(business_id) DO UPDATE SET
-                cards_json=excluded.cards_json,menu_url=excluded.menu_url,status=excluded.status,
+                cards_json=excluded.cards_json,card_size=excluded.card_size,menu_url=excluded.menu_url,status=excluded.status,
                 queued_at=COALESCE(nfc_card_orders.queued_at,excluded.queued_at),updated_at=excluded.updated_at
-            """, (order_id, bid, json.dumps(cards, ensure_ascii=False), menu_url, status, requested_at, queued_at, now()))
+            """, (order_id, bid, json.dumps(cards, ensure_ascii=False), card_size, menu_url, status, requested_at, queued_at, now()))
             audit(c, bid, user["id"], "nfc_order_saved", {"order_id": order_id, "status": status, "card_count": 2})
             row = c.execute("SELECT * FROM nfc_card_orders WHERE business_id=?", (bid,)).fetchone()
             return {"order": serialize(row), "menu_url": menu_url}
