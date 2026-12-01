@@ -112,6 +112,7 @@ function start(){
    wrap(panels[2],'Personal y horarios','Gestiona profesionales y disponibilidad','fp2-team-settings');
   }
  }
+ // Progressive disclosure preserves the original form elements and delegated handlers.
  function enhanceFinanceViews(){
   enhanceAgenda();
   const workspace=document.getElementById('fp-fin-workspace');
