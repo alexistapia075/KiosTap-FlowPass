@@ -106,5 +106,6 @@ function start(){
   };
   requestAnimationFrame(seek);
  }
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{start();enhanceAgenda();},{once:true});else{start();enhanceAgenda();}
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();
