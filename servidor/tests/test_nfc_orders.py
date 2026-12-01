@@ -44,7 +44,8 @@ with TestClient(server.app) as c:
  invalid={'cards':[design['cards'][0],{**design['cards'][1],'back':{'title':'No permitido'}}]}
  assert req('PUT',f'/businesses/{bid}/nfc-order',token,invalid).status_code==422
  loaded=ok(req('GET',f'/businesses/{bid}/nfc-order',token))['order']
- assert len(loaded['cards'])==2 and loaded['card_size']=='display'
+ assert len(loaded['cards'])==2 and loaded['card_size']=='standard'
+ assert [card['size'] for card in loaded['cards']]==['standard','display']
  # FlowPass-only license must not release a KiosTap gift-card shipment.
  fp=ok(req('POST',f'/platform/businesses/{bid}/plan-codes',admin_token,
            {'plan':'flowpass_solo','days':30,'reference':'NFC-FLOWPASS-01'}),201)
@@ -55,7 +56,8 @@ with TestClient(server.app) as c:
              {'plan':'kiostap_esencial','days':30,'reference':'NFC-KIOSTAP-01'}),201)
  ok(req('POST',f'/businesses/{bid}/activate-plan',token,{'code':plan['code']}))
  order=ok(req('GET',f'/businesses/{bid}/nfc-order',token))['order']
- assert order['status']=='queued' and order['queued_at'] and order['card_size']=='display'
+ assert order['status']=='queued' and order['queued_at'] and order['card_size']=='standard'
+ assert [card['size'] for card in order['cards']]==['standard','display']
  assert ok(req('GET','/platform/nfc-orders?status=queued',admin_token))['orders'][0]['id']==order['id']
  assert req('PUT',f'/platform/nfc-orders/{order["id"]}',admin_token,
             {'status':'shipped','carrier':'Paquetería','tracking_number':''}).status_code==422
