@@ -554,3 +554,13 @@
   border:1px solid rgba(170,215,185,.2)!important;
  }
 }
+
+/* El encabezado global debe ser una capa opaca sobre el contenido al desplazarse. */
+.topbar{
+ position:sticky!important;top:0!important;z-index:1200!important;
+ isolation:isolate!important;
+ background:var(--surface,#101b15)!important;
+ background-color:var(--surface,#101b15)!important;
+ box-shadow:0 8px 22px rgba(0,0,0,.18)!important;
+}
+.topbar::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--surface,#101b15);opacity:1}
