@@ -335,3 +335,31 @@
    min-height:47px!important;font-size:13px!important;
  }
 }
+
+
+/* V45: public customer registration is a primary, clearly named login action. */
+#app .kt38-auth-page .cloud-login-extra>.kt38-register-cta{
+ grid-column:1/-1;min-height:52px;padding:12px 15px;
+ border:1px solid rgba(29,145,104,.30)!important;
+ background:linear-gradient(135deg,rgba(255,255,255,.96),rgba(223,249,237,.91))!important;
+ color:#126b4d!important;-webkit-text-fill-color:#126b4d!important;
+ font-size:12px!important;font-weight:850!important;letter-spacing:.025em;
+ box-shadow:0 8px 20px rgba(18,111,78,.09),inset 0 1px 0 #fff!important;
+}
+#app .kt38-auth-page .cloud-login-extra>.kt38-register-cta:hover{
+ background:linear-gradient(135deg,#fff,#d9f6e8)!important;border-color:#72c8a2!important;
+}
+
+
+/* V45: public customer registration is a primary, clearly named login action. */
+#app .kt38-auth-page .cloud-login-extra>.kt38-register-cta{
+ grid-column:1/-1;min-height:52px;padding:12px 15px;
+ border:1px solid rgba(29,145,104,.30)!important;
+ background:linear-gradient(135deg,rgba(255,255,255,.96),rgba(223,249,237,.91))!important;
+ color:#126b4d!important;-webkit-text-fill-color:#126b4d!important;
+ font-size:12px!important;font-weight:850!important;letter-spacing:.025em;
+ box-shadow:0 8px 20px rgba(18,111,78,.09),inset 0 1px 0 #fff!important;
+}
+#app .kt38-auth-page .cloud-login-extra>.kt38-register-cta:hover{
+ background:linear-gradient(135deg,#fff,#d9f6e8)!important;border-color:#72c8a2!important;
+}

@@ -16,7 +16,7 @@ const titles={services:'Mis servicios',licenses:'Mis licencias',dashboard:'Vista
 const roles={platform:'Administrador general',owner:'Dueño del negocio',cashier:'Cajero · consulta y cobro',kitchen:'Personal de cocina',waiter:'Mesero'};
 const pages={platform:['services','platform','dashboard','orders','catalog','cashier','kitchen','history','products','staff','settings','audit'],owner:['services','dashboard','orders','catalog','cashier','kitchen','history','products','staff','settings','audit'],cashier:['services','catalog','cashier','history'],kitchen:['services','kitchen'],waiter:['services','orders','catalog','history']};
 const symbols={services:'◈',dashboard:'◫',orders:'✚',catalog:'☷',cashier:'▣',finance:'◫',kitchen:'♨',history:'▤',products:'⚙',staff:'♙',settings:'◈',audit:'≡',platform:'⌘'};
-const state={modules:null,token:null,me:null,businesses:[],bid:'',role:'',page:'dashboard',products:[],tables:[],tableId:'',orders:[],staff:[],audit:[],shift:null,platformBusinesses:[],backupStatus:null,financeSummary:null,financeSettings:null,offlineReady:false,offlinePreparationError:'',offlinePreparing:false,financeTrends:null,financeInsights:null,financeTrendDays:7,financeDate:'',expanded:'',quantity:1,note:'',extraIds:new Set(),cart:[],mode:'here',customer:'',orderKey:null,pendingSubmission:null,lastSync:null,draftPersisted:true,editing:null,productPhotoPreviewUrl:'',autoProductPhotosEnabled:false,autoPhotoProgress:null,cashId:'',paidInput:'',modal:null,locked:false,connected:false,offline:!navigator.onLine,mobile:false,search:'',orderCategory:'',cartOpen:false,socket:null,poll:null,switching:false,registration:false,showArchivedStaff:false,showPassword:false,simpleFilter:null,tabHidden:false,onlineCount:0,alertsEnabled:false,audioContext:null,heartbeat:null,reconnectTimer:null,retries:0,refreshing:false,production:false};
+const state={modules:null,token:null,me:null,businesses:[],bid:'',role:'',page:'dashboard',products:[],tables:[],tableId:'',orders:[],staff:[],audit:[],shift:null,platformBusinesses:[],backupStatus:null,financeSummary:null,financeSettings:null,offlineReady:false,offlinePreparationError:'',offlinePreparing:false,financeTrends:null,financeInsights:null,financeTrendDays:7,financeDate:'',expanded:'',quantity:1,note:'',extraIds:new Set(),cart:[],mode:'here',customer:'',orderKey:null,pendingSubmission:null,lastSync:null,draftPersisted:true,editing:null,productPhotoPreviewUrl:'',autoProductPhotosEnabled:false,autoPhotoProgress:null,cashId:'',paidInput:'',modal:null,locked:false,connected:false,offline:!navigator.onLine,mobile:false,search:'',orderCategory:'',cartOpen:false,socket:null,poll:null,switching:false,registration:false,nfcOrder:null,nfcMenuUrl:'',showArchivedStaff:false,showPassword:false,simpleFilter:null,tabHidden:false,onlineCount:0,alertsEnabled:false,audioContext:null,heartbeat:null,reconnectTimer:null,retries:0,refreshing:false,production:false};
 const can=(...r)=>r.includes(state.role), business=()=>state.businesses.find(x=>x.id===state.bid)||state.businesses[0]||{name:'Mesa Lista',slug:'',color:'#177b62'};
 function notice(msg,bad=false){const root=$('#toast-zone');if(!root)return;const e=document.createElement('div');e.className='toast'+(bad?' error':'');e.textContent=msg;root.append(e);setTimeout(()=>e.remove(),4500)}
 function errText(e){return e?.message||'Error inesperado'}
@@ -419,8 +419,8 @@ function displayAuth(){document.body.dataset.role='locked';state.page='login';$(
       <label>Contraseña<span class="kt38-password-wrap"><input id="kt38-password" class="auth-input" type="password" name="password" required minlength="${state.registration?12:1}" autocomplete="${state.registration?'new-password':'current-password'}" placeholder="${state.registration?'Mínimo 12 caracteres':'Tu contraseña personal'}"><button type="button" class="kt38-show-password" data-op="auth-password-toggle" aria-label="Mostrar contraseña" aria-pressed="false" title="Mostrar contraseña"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.8"/></svg></button></span></label>
       ${state.registration?'':`<label>Código de autenticación (solo administradores)<input class="auth-input" name="otp" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" placeholder="6 dígitos"></label>`}
       ${state.registration?`<label class="legal-check"><input type="checkbox" name="accept_terms" value="true" required> Acepto los <a href="/terminos" target="_blank" rel="noopener">Términos del servicio</a></label><label class="legal-check"><input type="checkbox" name="acknowledge_privacy" value="true" required> Confirmo que leí el <a href="/privacidad" target="_blank" rel="noopener">Aviso de privacidad</a></label>`:''}
-      <button type="submit" class="btn kt38-submit">${state.registration?'Crear negocio de prueba':'Entrar a mi espacio →'}</button></form>
-    <div class="cloud-login-extra">${state.production?'':`<button class="btn btn-light" data-op="auth-toggle">${state.registration?'Ya tengo una cuenta':'Registrar negocio de prueba'}</button>`}<button class="btn btn-light" data-op="auth-guest">Soy cliente · pedir por QR</button><a class="btn btn-light" href="/platform/console">Centro administrativo</a></div>
+      <button type="submit" class="btn kt38-submit">${state.registration?'Crear mi cuenta':'Iniciar sesión →'}</button></form>
+    <div class="cloud-login-extra"><button class="btn btn-light kt38-register-cta" data-op="auth-toggle">${state.registration?'Ya tengo una cuenta':'QUIERO HACERME CLIENTE DE KIOSTAP'}</button><button class="btn btn-light" data-op="auth-guest">Soy cliente · pedir por QR</button><a class="btn btn-light" href="/platform/console">Centro administrativo</a></div>
 
 <p class="kt38-auth-footer"><a href="/privacidad" target="_blank" rel="noopener">Aviso de privacidad</a><span aria-hidden="true">·</span><a href="/terminos" target="_blank" rel="noopener">Términos y condiciones</a></p>
 <p class="kt38-auth-help">El acceso de empleados lo administra cada negocio.${state.production?'':' Para pruebas públicas, utiliza datos ficticios.'}</p>
@@ -442,7 +442,7 @@ if(state.role==='platform' && location.protocol!=='file:'){try{sessionStorage.se
 if(!state.businesses.length){throw Error('Tu cuenta no tiene negocios activos. Pide acceso al dueño.');}
 state.bid=state.businesses.some(b=>b.id===previousBid)?previousBid:state.businesses[0].id;
 state.role=me.user?.is_platform_admin?'platform':business().role;
-state.page=state.role==='platform'?'platform':can('owner')&&new URLSearchParams(location.search).get('view')==='licenses'?'licenses':'services';state.cart=[];draftLoad();await loadModules();await refresh(true);if(state.modules?.orders?.enabled&&canWatchOrders())connect();
+state.page=state.role==='platform'?'platform':can('owner')&&new URLSearchParams(location.search).get('view')==='licenses'?'licenses':'services';state.cart=[];draftLoad();await loadModules();if(can('owner','platform'))await loadNfcOrder().catch(()=>{state.nfcOrder=null});await refresh(true);if(state.modules?.orders?.enabled&&canWatchOrders())connect();
  verifyOfflineReady().then(ready=>{if(state.me?.user?.id===me.user.id){state.offlineReady=ready;paintOfflineStatus();scheduleOfflineAuto('login')}}).catch(()=>scheduleOfflineAuto('login'));if(state.pendingSubmission)notice('Recuperamos un envío sin confirmar. Revísalo en Pedidos.',true);}
 async function logout(server=true){try{localStorage.removeItem('kt-offline-session');localStorage.removeItem('kt-offline-context-v53');sessionStorage.removeItem('kt-offline-context')}catch{};const old=state.token;stopLive();clearBusinessData();state.token=null;state.me=null;state.businesses=[];state.bid='';state.cart=[];state.role='';state.offlineReady=false;state.offlinePreparing=false;state.offlinePreparationError='';state.orderKey=null;state.pendingSubmission=null;state.shift=null;state.modules=null;try{sessionStorage.removeItem('mesa-v093-token');sessionStorage.removeItem('ml-cloud-token')}catch{}if(server&&old){try{await fetch('/api/logout',{method:'POST',headers:{Authorization:'Bearer '+old}})}catch{}}displayAuth()}
 function stopLive(){
@@ -767,6 +767,40 @@ async function removeBusinessHero(){
 }
 
 
+/* NFC gift cards: saved server-side, released to production after a KiosTap license. */
+async function loadNfcOrder(){
+ if(!state.bid||!can('owner','platform')){state.nfcOrder=null;return null;}
+ const result=await api('/businesses/'+encodeURIComponent(state.bid)+'/nfc-order');
+ state.nfcOrder=result.order||null;state.nfcMenuUrl=result.menu_url||'';
+ return state.nfcOrder;
+}
+function nfcOrderStatus(status){
+ return ({pending_subscription:'Pendiente de suscripción',queued:'Lista para producción',in_production:'En producción',shipped:'Enviada',delivered:'Entregada',cancelled:'Cancelada'})[status]||'Aún no configurada';
+}
+
+function nfcCardPanel(){
+  const order=state.nfcOrder||{},cards=Array.isArray(order.cards)?order.cards:[];
+  const one=cards[0]||{title:'Mi menú',subtitle:'Consulta nuestro menú digital',finish:'verde'};
+  const two=cards[1]||{title:'Conócenos',subtitle:'Descubre nuestro negocio',finish:'prisma'};
+  const status=order.status||'',statusText=nfcOrderStatus(status);
+  const statusDetail=status==='pending_subscription'?'Tu configuración quedó guardada. Al activar una suscripción KiosTap válida, el pedido pasará automáticamente a producción.':
+   status==='queued'?'Tu licencia está activa. El equipo de KiosTap ya puede preparar tus dos tarjetas.':
+   status==='in_production'?'Tus tarjetas están en preparación.':status==='shipped'?'Tus tarjetas fueron enviadas.':
+   status==='delivered'?'Tus tarjetas aparecen como entregadas.':'Configura tus dos tarjetas gratuitas. Ambas abrirán el menú digital de tu negocio.';
+  const finishes=[['verde','Verde'],['negro','Negro'],['crema','Crema'],['prisma','Prismático']];
+  const opts=selected=>finishes.map(([v,l])=>'<option value="'+v+'" '+(selected===v?'selected':'')+'>'+l+'</option>').join('');
+  const menuUrl=esc(state.nfcMenuUrl||order.menu_url||('/pedido/'+(business().slug||'')));
+  const disabled=['in_production','shipped','delivered'].includes(status);
+  const editor=(number,card)=>'<article class="kt-nfc-card-editor"><div class="kt-nfc-preview kt-nfc-'+esc(card.finish||'verde')+'"><span>KiosTap NFC</span><strong>'+esc(card.title)+'</strong><small>'+esc(card.subtitle||'')+'</small></div><div class="kt-nfc-card-inputs"><h3>Tarjeta '+number+'</h3><label>Texto principal<input name="card'+number+'_title" maxlength="40" required value="'+esc(card.title)+'" '+(disabled?'disabled':'')+'></label><label>Texto secundario<input name="card'+number+'_subtitle" maxlength="70" value="'+esc(card.subtitle||'')+'" '+(disabled?'disabled':'')+'></label><label>Acabado<select name="card'+number+'_finish" '+(disabled?'disabled':'')+'>'+opts(card.finish||'verde')+'</select></label></div></article>';
+  return '<section class="kt-nfc-card-panel" aria-labelledby="kt-nfc-title"><div class="kt-nfc-card-heading"><div><p class="kt43-overline">BENEFICIO DE BIENVENIDA</p><h2 id="kt-nfc-title">Tus 2 tarjetas NFC</h2><p>Personalízalas ahora. Las dos abrirán directamente el menú digital de tu negocio.</p></div><span class="kt-nfc-count">2 tarjetas</span></div>'+
+   '<div class="kt-nfc-menu-link"><span>Destino de ambas tarjetas</span><a href="'+menuUrl+'" target="_blank" rel="noopener">'+menuUrl+'</a></div>'+
+   '<form id="nfc-card-form" class="kt-nfc-form"><div class="kt-nfc-card-fields">'+editor(1,one)+editor(2,two)+'</div>'+
+   (!disabled?'<button type="submit" class="kt-nfc-save">'+(status?'Guardar cambios':'Guardar personalización')+'</button>':'')+
+   '</form><div class="kt-nfc-order-status" data-status="'+esc(status||'draft')+'"><strong>'+esc(statusText)+'</strong><p>'+esc(statusDetail)+'</p></div>'+
+   '<p class="kt-nfc-footnote">Las tarjetas se incluyen sin costo al contratar una suscripción KiosTap. Guardar la personalización no genera un envío ni un cobro.</p></section>';
+ 
+}
+
 /* V43: first-time onboarding for businesses with no usable license.
    The server-provided module entitlements control access; this is presentation only. */
 function licenseOnboardingPage(){
@@ -780,6 +814,7 @@ function licenseOnboardingPage(){
   'Tu espacio para '+name+' está preparado. Activa una licencia para comenzar a utilizar tus herramientas.';
  const pill=expired?'ACCESO PENDIENTE DE RENOVACIÓN':'TU NEGOCIO ESTÁ LISTO';
  const stateLabel=expired?'Acceso inactivo':'Sin activar';
+ const nfc=owner?nfcCardPanel():'';
  const redeem=owner?
   '<section class="kt43-activation" aria-labelledby="kt43-activation-title">'+
    '<div class="kt43-activation-head"><div><p class="kt43-overline">ACTIVACIÓN SEGURA</p><h2 id="kt43-activation-title">¿Ya tienes tu código?</h2><p>Activa KiosTap, FlowPass o ambos según el plan contratado.</p></div>'+
@@ -803,7 +838,7 @@ function licenseOnboardingPage(){
     '<h3>KiosTap</h3><p>Pedidos por QR, cocina, cobros, inventario y reportes.</p><span class="kt43-app-caption">Gestión de restaurantes</span></article>'+
    '<article class="kt43-app-card kt43-app-flow"><div class="kt43-app-top"><span class="kt43-app-icon kt43-app-icon-flow" aria-hidden="true">'+uiIcon("calendar-days",22)+'</span><span class="kt43-app-state"><span aria-hidden="true">○</span> '+stateLabel+'</span></div>'+
     '<h3>FlowPass</h3><p>Turnos, agenda, reservaciones, servicios y atención al cliente.</p><span class="kt43-app-caption">Gestión de servicios</span></article>'+
-  '</div>'+redeem+
+  '</div>'+nfc+redeem+
   '<p class="kt43-onboard-footnote">Tus herramientas aparecerán automáticamente cuando tu licencia esté activa.</p>'+
  '</section>';
 }
@@ -832,7 +867,7 @@ function licenseOnboardingPage(){
  }
  function businessLicensePage(){
   if(!can('owner','platform'))return blank('lock-keyhole','Acceso restringido','Solo el propietario puede consultar las condiciones comerciales.');
-  return pageHeader('LICENCIAS','Licencias y suscripción','Consulta tu plan, vigencia, cupos y opciones de activación o renovación.')+businessLicenseSummary()+licenseSettingsSection();
+  return pageHeader('LICENCIAS','Licencias y suscripción','Consulta tu plan, vigencia, cupos y opciones de activación o renovación.')+businessLicenseSummary()+licenseSettingsSection()+nfcCardPanel();
  }
  /* V44: renewal form remains available in settings. */
 function licenseSettingsSection(){
@@ -2209,7 +2244,7 @@ document.addEventListener('change',e=>{const input=e.target;
  }
  if(input.id==='order-table'){ensureNoPending();state.tableId=input.value;state.orderKey=null;draftSave();return;}if(input.hasAttribute('data-extra')){if(input.checked)state.extraIds.add(input.dataset.extra);else state.extraIds.delete(input.dataset.extra);state.note=$('#cloud-note')?.value||'';render();return}});
 document.addEventListener('input',e=>{const input=e.target;if(state.modal==='menu-import'&&input.matches('#menu-import-form textarea[name="text"]')){const upload=document.querySelector('#menu-import-form input[name="file"]');if(upload&&input.value.trim())upload.value='';menuImportPreview=null;const preview=document.getElementById('menu-import-preview');if(preview)preview.textContent='';return;}if(state.modal==='product'&&input.closest('#cloud-form'))saveProductDraft(input.closest('#cloud-form'));if(input.id==='cloud-note'){state.note=input.value;return}if(input.id==='order-customer'){if(state.pendingSubmission)return;state.customer=input.value.slice(0,70);state.orderKey=null;draftSave();return}if(input.id==='product-search'){state.search=input.value;refreshOrderCatalog();return}if(input.id==='order-search'){state.search=input.value;const start=input.selectionStart;render();const n=$('#'+input.id);n?.focus();try{n?.setSelectionRange(start,start)}catch{}return}if(input.matches('[data-cash-input]')){const o=state.orders.find(x=>x.id===input.dataset.cashInput);const label=$('#change-'+CSS.escape(input.dataset.cashInput));if(o&&label){const paid=pesos(input.value);label.textContent=Number.isFinite(paid)?'Cambio: '+mxn(Math.max(0,paid-o.total_cents)):'Importe no válido';}}});
-document.addEventListener('submit',async e=>{if(['kt-finance-entry','kt-finance-settings'].includes(e.target?.id))return;e.preventDefault();if(state.locked){notice('La operación anterior todavía se está procesando. No repitas el cobro.',true);return;}state.locked=true;const form=e.target;try{if(form.id==='login-form')await login(form);else if(form.id==='module-redeem-form'){if(!can('owner','platform'))throw Error('Solo el propietario puede activar licencias');const input=form.elements.code;const code=String(input.value).trim();const legacy=code.toUpperCase().startsWith('KT-FP-');const r=legacy?await api('/flowpass/businesses/'+encodeURIComponent(state.bid)+'/redeem-code','POST',{code}):await api('/businesses/'+encodeURIComponent(state.bid)+'/activate-plan','POST',{code});input.value='';await loadModules();state.page='services';render();await refresh(false);notice(legacy?'FlowPass renovado ('+r.days_added+' días).':'Plan '+r.name+' activado en esta empresa.');}else if(form.id==='menu-import-form')await previewMenuImport(form);else if(form.id==='menu-free-ocr-form')await analyzeFreeMenu(form);else if(form.id==='menu-visual-form')await analyzeVisualMenu(form);else if(form.id==='cloud-form')await saveForm(form);else if(form.id==='brand-form')await saveBrand(form);else if(form.id==='hero-upload-form')await uploadBrandAsset(form,'hero');else if(form.id==='logo-upload-form')await uploadBrandAsset(form,'logo')}catch(error){notice(errText(error),true)}finally{state.locked=false}});
+document.addEventListener('submit',async e=>{if(['kt-finance-entry','kt-finance-settings'].includes(e.target?.id))return;e.preventDefault();if(state.locked){notice('La operación anterior todavía se está procesando. No repitas el cobro.',true);return;}state.locked=true;const form=e.target;try{if(form.id==='login-form')await login(form);else if(form.id==='nfc-card-form'){const cards=[{title:form.elements.card1_title.value.trim(),subtitle:form.elements.card1_subtitle.value.trim(),finish:form.elements.card1_finish.value},{title:form.elements.card2_title.value.trim(),subtitle:form.elements.card2_subtitle.value.trim(),finish:form.elements.card2_finish.value}];await api('/businesses/'+encodeURIComponent(state.bid)+'/nfc-order','PUT',{cards});await loadNfcOrder();render();notice('Personalización de tus dos tarjetas guardada.');}else if(form.id==='module-redeem-form'){if(!can('owner','platform'))throw Error('Solo el propietario puede activar licencias');const input=form.elements.code;const code=String(input.value).trim();const legacy=code.toUpperCase().startsWith('KT-FP-');const r=legacy?await api('/flowpass/businesses/'+encodeURIComponent(state.bid)+'/redeem-code','POST',{code}):await api('/businesses/'+encodeURIComponent(state.bid)+'/activate-plan','POST',{code});input.value='';await loadModules();await loadNfcOrder().catch(()=>{});state.page='services';render();await refresh(false);notice(legacy?'FlowPass renovado ('+r.days_added+' días).':'Plan '+r.name+' activado en esta empresa.');}else if(form.id==='menu-import-form')await previewMenuImport(form);else if(form.id==='menu-free-ocr-form')await analyzeFreeMenu(form);else if(form.id==='menu-visual-form')await analyzeVisualMenu(form);else if(form.id==='cloud-form')await saveForm(form);else if(form.id==='brand-form')await saveBrand(form);else if(form.id==='hero-upload-form')await uploadBrandAsset(form,'hero');else if(form.id==='logo-upload-form')await uploadBrandAsset(form,'logo')}catch(error){notice(errText(error),true)}finally{state.locked=false}});
 window.addEventListener('visibilitychange',()=>{if(!document.hidden&&state.token){loadModules().then(()=>refresh(true)).catch(()=>refresh(true));if(!state.connected&&navigator.onLine&&state.modules?.orders?.enabled&&canWatchOrders())connect()}});
 window.addEventListener('beforeunload',()=>{if(state.token&&state.cart.length)draftSave();if(state.modal==='product')saveProductDraft(document.querySelector('#cloud-form'))});
 async function boot(){
