@@ -29,3 +29,25 @@
   /* Keep menu overlay from obscuring the hamburger when the drawer is closed. */
   body[data-kt-surface] .backdrop:not(.show){pointer-events:none!important}
 }
+
+/* KiosTap sidebar motion: smooth glass drawer and restrained item reveal. */
+@media (prefers-reduced-motion: no-preference) {
+  body[data-kt-surface="operator"] #app > .kt-integrated-shell > #kt-business-sidebar .logo,
+  body[data-kt-surface="operator"] #app > .kt-integrated-shell > #kt-business-sidebar .sb-cap,
+  body[data-kt-surface="operator"] #app > .kt-integrated-shell > #kt-business-sidebar .business-select,
+  body[data-kt-surface="operator"] #app > .kt-integrated-shell > #kt-business-sidebar .nav-item,
+  body[data-kt-surface="operator"] #app > .kt-integrated-shell > #kt-business-sidebar .sb-bottom {
+    animation: kt-sidebar-item-in 360ms cubic-bezier(.2,.8,.2,1) both;
+  }
+  body[data-kt-surface="operator"] #app > .kt-integrated-shell > #kt-business-sidebar .logo {animation-delay:35ms}
+  body[data-kt-surface="operator"] #app > .kt-integrated-shell > #kt-business-sidebar .business-select {animation-delay:65ms}
+  body[data-kt-surface="operator"] #app > .kt-integrated-shell > #kt-business-sidebar .nav-item:nth-child(1) {animation-delay:85ms}
+  body[data-kt-surface="operator"] #app > .kt-integrated-shell > #kt-business-sidebar .nav-item:nth-child(2) {animation-delay:110ms}
+  body[data-kt-surface="operator"] #app > .kt-integrated-shell > #kt-business-sidebar .nav-item:nth-child(3) {animation-delay:135ms}
+  body[data-kt-surface="operator"] #app > .kt-integrated-shell > #kt-business-sidebar .nav-item:nth-child(4) {animation-delay:160ms}
+  body[data-kt-surface="operator"] #app > .kt-integrated-shell > #kt-business-sidebar .nav-item:nth-child(n+5) {animation-delay:185ms}
+  @keyframes kt-sidebar-item-in {
+    from {opacity:0;translate:-8px 0}
+    to {opacity:1;translate:0 0}
+  }
+}
