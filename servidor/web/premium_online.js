@@ -1532,7 +1532,7 @@ function nfcCardsSection(){
    '<button type="button" data-nfc-step="customize"><span>2</span><b>Personaliza</b></button><i></i>'+
    '<button type="button" data-nfc-step="review"><span>3</span><b>Revisa y guarda</b></button>'+
   '</nav>'+
-  '<form id="nfc-card-form" class="kt-nfc-ref-form" data-nfc-step-current="style"><input type="hidden" name="card_title" value=" + '+esc(card.title||'Mi menú')+' + ">'+
+  '<form id="nfc-card-form" class="kt-nfc-ref-form" data-nfc-step-current="style"><input type="hidden" name="card_title" value="'+esc(card.title||'Mi menú')+'">'+
    '<div class="nfc-row">'+
     '<section class="nfc-left kt-nfc-ref-card" aria-label="Vista previa de la tarjeta">'+
      '<div class="kt-nfc-editor-toolbar" data-nfc-toolbar data-nfc-panel="customize">'+
@@ -2407,6 +2407,7 @@ function nfcRefSyncReview(){
  const frontWrap=form.querySelector('[data-nfc-review-front]'),backWrap=form.querySelector('[data-nfc-review-back]');
  const backContainer=form.querySelector('[data-nfc-review-back-container]');
  const selectedSize=form.querySelector('[data-nfc-size][aria-pressed="true"]')?.dataset.nfcSize||'standard';
+ const finishLabels={verde:'Botánica',negro:'Nocturna',crema:'Minimal',prisma:'Prismático'};const finishNode=form.querySelector('[data-nfc-review-finish]');if(finishNode)finishNode.textContent=finishLabels[form.elements.card_finish?.value||'negro']||'Nocturna';
  if(front&&frontWrap){
   const clone=front.cloneNode(true);clone.removeAttribute('data-card-canvas');clone.removeAttribute('data-nfc-preview');
   clone.classList.remove('is-selected','is-dragging');
