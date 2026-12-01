@@ -156,6 +156,10 @@ def attach_nfc_orders(app, connection, require_business, platform_auth, audit, n
                 raise HTTPException(404, "Pedido NFC no encontrado")
             if body.status in ("queued", "in_production", "shipped", "delivered") and not has_active_kios_license(c, row["business_id"]):
                 raise HTTPException(409, "No se puede procesar el pedido sin una licencia KiosTap vigente")
+            if body.status == "delivered" and row["status"] != "shipped":
+                raise HTTPException(409, "Registra primero el envío y su número de guía")
+            if body.status == "cancelled" and row["status"] in ("shipped", "delivered"):
+                raise HTTPException(409, "No se puede cancelar un pedido que ya fue enviado")
             if body.status == "shipped" and not body.tracking_number.strip():
                 raise HTTPException(422, "Registra el número de guía antes de marcar el pedido como enviado")
             timestamp = now()
