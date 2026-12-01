@@ -149,3 +149,62 @@
  #nfc-card-form .kt-nfc-preview-qr{width:clamp(68px,23%,104px)!important;max-width:25%!important;right:12px!important;bottom:12px!important}
  #nfc-card-form .kt-nfc-size-display .kt-nfc-preview-qr{width:clamp(72px,23%,112px)!important}
 }
+
+
+/* V71 · Vista compacta con jerarquía tipográfica proporcional al formato físico. */
+#nfc-card-form .kt-nfc-card-editor>.kt-nfc-preview{
+ width:min(100%,480px)!important;
+ max-width:480px!important;
+ margin-inline:auto!important;
+}
+#nfc-card-form .kt-nfc-card-editor>.kt-nfc-preview.kt-nfc-size-standard{
+ aspect-ratio:8.6 / 5.4!important;
+ padding:22px 24px!important;
+}
+#nfc-card-form .kt-nfc-card-editor>.kt-nfc-preview.kt-nfc-size-display{
+ aspect-ratio:15 / 10!important;
+ padding:24px 27px!important;
+}
+#nfc-card-form .kt-nfc-preview>span{
+ font-size:clamp(11px,2.4vw,14px)!important;
+ letter-spacing:.14em!important;
+ line-height:1.2!important;
+}
+#nfc-card-form .kt-nfc-preview>strong{
+ display:block!important;
+ max-width:calc(100% - 112px)!important;
+ font-size:clamp(23px,4.2vw,34px)!important;
+ line-height:1.08!important;
+ letter-spacing:-.035em!important;
+ font-weight:850!important;
+ overflow-wrap:anywhere!important;
+}
+#nfc-card-form .kt-nfc-preview>small[data-preview-subtitle]{
+ display:block!important;
+ max-width:calc(100% - 112px)!important;
+ font-size:clamp(14px,2.5vw,18px)!important;
+ line-height:1.25!important;
+ font-weight:600!important;
+}
+#nfc-card-form .kt-nfc-preview-qr{
+ width:clamp(76px,21%,100px)!important;
+ max-width:none!important;
+ right:18px!important;
+ bottom:18px!important;
+ padding:5px!important;
+}
+#nfc-card-form .kt-nfc-preview-url{
+ right:18px!important;
+ bottom:5px!important;
+ font-size:8px!important;
+ max-width:34%!important;
+}
+@media(max-width:680px){
+ #nfc-card-form .kt-nfc-card-editor>.kt-nfc-preview{width:100%!important;max-width:480px!important}
+ #nfc-card-form .kt-nfc-card-editor>.kt-nfc-preview.kt-nfc-size-standard{padding:15px!important}
+ #nfc-card-form .kt-nfc-card-editor>.kt-nfc-preview.kt-nfc-size-display{padding:17px!important}
+ #nfc-card-form .kt-nfc-preview>strong{font-size:clamp(20px,6vw,29px)!important;max-width:calc(100% - 88px)!important}
+ #nfc-card-form .kt-nfc-preview>small[data-preview-subtitle]{font-size:clamp(12px,3.7vw,16px)!important;max-width:calc(100% - 88px)!important}
+ #nfc-card-form .kt-nfc-preview-qr{width:clamp(64px,22%,88px)!important;right:12px!important;bottom:12px!important}
+ #nfc-card-form .kt-nfc-preview-url{right:12px!important;font-size:7px!important}
+}
