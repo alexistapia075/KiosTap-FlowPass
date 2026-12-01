@@ -41,6 +41,52 @@ function start(){
  }
  syncPermissionVisibility();
  if(originalNav)new MutationObserver(syncPermissionVisibility).observe(originalNav,{childList:true,subtree:true,attributes:true,attributeFilter:['disabled','hidden']});
+ function enhanceAgenda(){
+  const workspace=document.getElementById('fp-fin-workspace');
+  const form=workspace?.querySelector('#fp-agenda-new');
+  if(!workspace||!form||form.dataset.fp2Enhanced==='1')return;
+  form.dataset.fp2Enhanced='1';
+  // Keep the essential booking fields visible; optional note and reminder consent
+  // remain in the same form so the existing submit handler and validation are unchanged.
+  const optional=[...form.querySelectorAll('input[name="note"],input[name="contact_phone"],input[name="reminder_consent"]')]
+   .map(input=>input.closest('label')).filter(Boolean);
+  if(optional.length){
+   const details=document.createElement('details');details.className='fp2-appointment-extras';
+   const summary=document.createElement('summary');
+   summary.innerHTML='<span>Detalles opcionales</span><small>Nota y recordatorios por WhatsApp</small><span aria-hidden="true">⌄</span>';
+   details.append(summary);
+   const hasValues=optional.some(label=>{
+    const input=label.querySelector('input');
+    return input?.type==='checkbox'?input.checked:!!input?.value?.trim();
+   });
+   details.open=hasValues;
+   const anchor=form.querySelector('button[type="submit"],button:not([type])');
+   form.insertBefore(details,anchor||null);
+   optional.forEach(label=>details.append(label));
+  }
+  // Advanced schedule maintenance is available when needed, but no longer competes
+  // visually with the daily appointment list and new-booking form.
+  const grid=workspace.querySelector('.fp-fin-grid');
+  const aside=grid?.querySelector(':scope > aside');
+  if(aside){
+   const panels=[...aside.querySelectorAll(':scope > .fp-fin-panel')];
+   const wrap=(panel,title,description,kind)=>{
+    if(!panel||panel.dataset.fp2Collapsed==='1')return;
+    panel.dataset.fp2Collapsed='1';
+    const details=document.createElement('details');details.className='fp2-advanced-panel '+kind;
+    const summary=document.createElement('summary');
+    const heading=document.createElement('span');heading.textContent=title;
+    const note=document.createElement('small');note.textContent=description;
+    const caret=document.createElement('span');caret.textContent='⌄';caret.setAttribute('aria-hidden','true');
+    summary.append(heading,note,caret);details.append(summary,panel);aside.append(details);
+   };
+   wrap(panels[1],'Descansos y ausencias','Bloquea horarios, vacaciones y días libres','fp2-schedule-settings');
+   wrap(panels[2],'Personal y horarios','Gestiona profesionales y disponibilidad','fp2-team-settings');
+  }
+ }
+ const financeWorkspace=document.getElementById('fp-fin-workspace');
+ if(financeWorkspace)new MutationObserver(enhanceAgenda).observe(financeWorkspace,{childList:true});
+ enhanceAgenda();
  function activate(key){
   const source=document.querySelector('.fp-fin-tabs button[data-fin-tab="'+key+'"]');
   if(!source||source.disabled||source.hidden)return false;
@@ -60,5 +106,5 @@ function start(){
   };
   requestAnimationFrame(seek);
  }
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{start();enhanceAgenda();},{once:true});else{start();enhanceAgenda();}
 })();
