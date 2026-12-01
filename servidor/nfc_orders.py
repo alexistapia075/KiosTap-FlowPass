@@ -7,11 +7,10 @@ Physical shipment remains an operational step recorded by the platform team.
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
 from uuid import uuid4
 
 from fastapi import HTTPException, Request
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field
 
 
 class CardDesign(BaseModel):
