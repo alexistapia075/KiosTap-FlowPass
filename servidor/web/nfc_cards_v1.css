@@ -372,3 +372,10 @@
 #nfc-card-form [data-nfc-element].is-locked{cursor:not-allowed!important;opacity:.9}
 @media(prefers-color-scheme:dark){#nfc-card-form .kt-nfc-editor-toolbar{background:rgba(17,32,24,.7);border-color:rgba(180,210,190,.2)}#nfc-card-form .kt-nfc-toolbar-actions button{background:rgba(255,255,255,.05);border-color:rgba(180,210,190,.2);color:inherit}}
 @media(max-width:540px){#nfc-card-form .kt-nfc-toolbar-actions button{flex:1 1 calc(33.333% - 6px)}#nfc-card-form .kt-nfc-editor-toolbar{padding:10px}}
+
+/* V78 · Toolbar refinements: resize handles and alignment controls. */
+#nfc-card-form [data-nfc-resize]{position:absolute!important;right:-5px!important;bottom:-5px!important;width:12px!important;height:12px!important;border:2px solid #fff!important;border-radius:3px!important;background:#ff4fd8!important;box-shadow:0 0 0 1px rgba(40,20,40,.3)!important;cursor:nwse-resize!important;touch-action:none!important;z-index:35!important;}
+#nfc-card-form [data-nfc-element].is-selected{outline:2px solid #ff4fd8!important;outline-offset:2px!important;}
+#nfc-card-form [data-nfc-element][contenteditable=true]{cursor:text!important;user-select:text!important;}
+#nfc-card-form [data-nfc-resize]{user-select:none!important;}
+@media(max-width:540px){#nfc-card-form .kt-nfc-toolbar-actions button[data-nfc-action="center-x"],#nfc-card-form .kt-nfc-toolbar-actions button[data-nfc-action="center-y"],#nfc-card-form .kt-nfc-toolbar-actions button[data-nfc-action="add-text"]{flex:1 1 calc(50% - 6px)}}
