@@ -15,3 +15,13 @@
 .kt38-register-cta{font-size:11px!important;font-weight:850!important;letter-spacing:.015em}
 @media(max-width:620px){.kt-nfc-card-fields{grid-template-columns:1fr}.kt-nfc-card-heading{align-items:flex-start}.kt-nfc-preview{min-height:145px}.kt-nfc-card-panel{padding:16px;border-radius:19px}}
 @media(prefers-color-scheme:dark){.kt-nfc-card-panel{background:linear-gradient(145deg,rgba(24,39,32,.94),rgba(17,29,25,.9));border-color:rgba(180,210,190,.13);color:#edf6ef}.kt-nfc-card-editor,.kt-nfc-menu-link,.kt-nfc-order-status{background:rgba(255,255,255,.035);border-color:rgba(180,210,190,.13)}.kt-nfc-card-inputs input,.kt-nfc-card-inputs select{background:rgba(8,18,13,.6);color:#edf6ef;border-color:rgba(180,210,190,.2)}}
+
+
+/* NFC card preview: QR visible on each physical card and live-edit feedback. */
+.kt-nfc-preview{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:7px;min-height:245px;padding:18px 18px 14px;overflow:hidden}
+.kt-nfc-preview-qr{display:block;width:104px;height:104px;object-fit:contain;align-self:flex-end;margin:auto 2px 0 0;padding:5px;background:#fff;border-radius:9px}
+.kt-nfc-preview-url{align-self:flex-end;font-size:9px;letter-spacing:.04em;opacity:.82}
+.kt-nfc-menu-link{display:flex;flex-direction:column;gap:5px;overflow-wrap:anywhere}
+.kt-nfc-menu-link strong{font-size:13px;font-weight:600}
+.kt-nfc-menu-link small{opacity:.65;font-size:11px}
+@media(max-width:680px){.kt-nfc-preview{min-height:225px}.kt-nfc-preview-qr{width:92px;height:92px}}
