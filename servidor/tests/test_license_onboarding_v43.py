@@ -12,7 +12,7 @@ def test_first_use_license_onboarding_and_licensed_regressions():
     assert "function licenseOnboardingPage(){" in js
     assert "if(mod&&!mod.orders?.enabled&&!mod.flowpass?.enabled)return licenseOnboardingPage()" in js
     assert "id=\"module-redeem-form\"" in js
-    assert "await loadModules();state.page='services';render()" in js
+    assert "await loadModules();await loadNfcOrder().catch(()=>{});state.page='services';render();await refresh(false)" in js
     assert "KT-FP-" in js and "/activate-plan" in js
     assert 'src="/premium_online.js?' in html
     assert 'href="/kiostap_simple_v32.css?' in html
