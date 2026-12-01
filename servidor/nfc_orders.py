@@ -17,11 +17,13 @@ class CardDesign(BaseModel):
     title: str = Field(default="Mi menú", min_length=1, max_length=40)
     subtitle: str = Field(default="", max_length=70)
     finish: str = Field(default="verde", pattern="^(verde|negro|crema|prisma)$")
+    size: str | None = Field(default=None, pattern="^(standard|display)$")
 
 
 class NFCOrderInput(BaseModel):
     cards: list[CardDesign] = Field(min_length=2, max_length=2)
-    card_size: str = Field(default="standard", pattern="^(standard|display)$")
+    # Legacy field accepted for older clients; new clients set size per card.
+    card_size: str | None = Field(default=None, pattern="^(standard|display)$")
 
 
 class NFCShipmentInput(BaseModel):
@@ -84,7 +86,7 @@ def attach_nfc_orders(app, connection, require_business, platform_auth, audit, n
             return None
         return {
             "id": row["id"], "business_id": row["business_id"],
-            "cards": json.loads(row["cards_json"]), "card_size": row["card_size"], "menu_url": row["menu_url"],
+            "cards": [{**card, "size": card.get("size") or row["card_size"]} for card in json.loads(row["cards_json"])], "card_size": row["card_size"], "menu_url": row["menu_url"],
             "status": row["status"], "requested_at": row["requested_at"],
             "queued_at": row["queued_at"], "shipped_at": row["shipped_at"],
             "delivered_at": row["delivered_at"], "carrier": row["carrier"],
@@ -105,8 +107,11 @@ def attach_nfc_orders(app, connection, require_business, platform_auth, audit, n
     @app.put("/api/businesses/{bid}/nfc-order")
     def save_order(bid: str, body: NFCOrderInput, request: Request):
         user, _ = require_business(request, bid, ("owner",))
-        cards = [card.model_dump() for card in body.cards]
-        card_size = body.card_size
+        cards = [card.model_dump(exclude_none=True) for card in body.cards]
+        # Older clients submitted one size for both cards; preserve that behavior.
+        for card in cards:
+            card["size"] = card.get("size") or body.card_size or "standard"
+        card_size = body.card_size or cards[0]["size"]
         with connection() as c:
             c.execute("BEGIN IMMEDIATE")
             business = c.execute("SELECT slug FROM businesses WHERE id=? AND active=1", (bid,)).fetchone()
