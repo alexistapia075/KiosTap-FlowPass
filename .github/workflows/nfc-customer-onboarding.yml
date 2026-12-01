@@ -1,5 +1,10 @@
 name: KiosTap customer onboarding and NFC cards
 on:
+  push:
+    branches: ['feature/nfc-customer-onboarding']
+    paths:
+      - 'servidor/**'
+      - '.github/workflows/nfc-customer-onboarding.yml'
   pull_request:
     paths:
       - 'servidor/server.py'
