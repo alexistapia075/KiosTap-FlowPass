@@ -327,6 +327,8 @@
 
 
 /* NFC visual editor: movable layers, touch support and uploaded brand art. */
+#nfc-card-form .kt-nfc-preview:after{pointer-events:none!important}
+
 #nfc-card-form [data-card-canvas]{position:relative!important;touch-action:none!important;user-select:none}
 #nfc-card-form [data-nfc-element]{position:absolute!important;z-index:2!important;margin:0!important;box-sizing:border-box!important;cursor:grab!important;touch-action:none!important;overflow-wrap:anywhere!important}
 #nfc-card-form [data-nfc-element].is-dragging{cursor:grabbing!important;outline:1px dashed rgba(255,255,255,.9);outline-offset:3px;z-index:8!important}
