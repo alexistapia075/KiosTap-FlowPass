@@ -1,0 +1,40 @@
+name: KiosTap customer onboarding and NFC cards
+on:
+  push:
+    branches: ['feature/nfc-customer-onboarding']
+    paths:
+      - 'servidor/**'
+      - '.github/workflows/nfc-customer-onboarding.yml'
+  pull_request:
+    paths:
+      - 'servidor/server.py'
+      - 'servidor/commercial_plans.py'
+      - 'servidor/nfc_orders.py'
+      - 'servidor/web/premium_online.js'
+      - 'servidor/web/premium_online.html'
+      - 'servidor/web/nfc_cards_v1.css'
+      - 'servidor/web/business_control.html'
+      - 'servidor/tests/test_nfc_orders.py'
+      - 'servidor/tests/test_license_onboarding_v43.py'
+      - '.github/workflows/nfc-customer-onboarding.yml'
+jobs:
+  backend-and-ui:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install test dependencies
+        run: python -m pip install -r servidor/requirements-test.txt
+      - name: Test saved NFC orders, license gating, and shipment tracking
+        run: python -m pytest -q servidor/tests/test_nfc_orders.py
+      - name: Test locked onboarding and licensed regressions
+        run: python -m pytest -q servidor/tests/test_license_onboarding_v43.py
+      - name: Check JavaScript syntax
+        run: node --check servidor/web/premium_online.js

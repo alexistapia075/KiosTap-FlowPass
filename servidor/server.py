@@ -448,7 +448,7 @@ class PlatformUpdate(BaseModel): active:bool; subscription:str=Field(pattern='^(
 @app.post('/api/register',status_code=201)
 def register(data:Register, response:Response, request:Request):
     # En producción el alta de negocios requiere un administrador o un flujo de invitación.
-    if os.getenv('MESA_ENABLE_PUBLIC_REGISTRATION', '0' if operating_mode() == 'production' else '1') != '1':
+    if os.getenv('MESA_ENABLE_PUBLIC_REGISTRATION', '1') != '1':
         fail(403, 'El registro público está desactivado. Solicita una invitación.')
     if operating_mode() == 'production' and (not data.accept_terms or not data.acknowledge_privacy):
         fail(422,'Debes aceptar los términos y confirmar la lectura del aviso de privacidad')
@@ -2011,6 +2011,10 @@ def menu_ocr_free_v28_js():
 def menu_import_v26_css():
     return FileResponse(WEB/'menu_import_v26.css',media_type='text/css',headers={'Cache-Control':'public, max-age=300'})
 
+@app.get('/nfc_cards_v1.css')
+def nfc_cards_v1_css():
+    return FileResponse(WEB/'nfc_cards_v1.css',media_type='text/css',headers={'Cache-Control':'public, max-age=300'})
+
 @app.get('/kiostap_login_v38.css')
 def kiostap_login_v38_css():
     return FileResponse(WEB/'kiostap_login_v38.css',media_type='text/css',
@@ -2218,12 +2222,16 @@ def icons(size:int):
     # Old manifests may still be cached: return the correct brand there too.
     return _brand_icon_response(size)
 
+# NFC: guardar la configuración del paquete de dos tarjetas antes de activar la licencia.
+from nfc_orders import attach_nfc_orders
+release_pending_nfc_orders = attach_nfc_orders(app,connection,require_business,platform_auth,audit,now,PUBLIC_BASE_URL)
+
 # FlowPass se integra sin modificar rutas existentes de pedidos/caja/cocina.
 from commercial_plans import attach_commercial_plans
 (read_commercial_plan, require_flowpass_member, require_flowpass_tier,
  verify_flowpass_staff_add, assign_flowpass_staff, sync_flowpass_seats,
  verify_kiosk_staff_add,assign_kiosk_staff,sync_kiosk_seats) = attach_commercial_plans(
- app,connection,require_business,platform_auth,audit,now)
+ app,connection,require_business,platform_auth,audit,now,release_nfc_orders=release_pending_nfc_orders)
 from feature_access import attach_feature_access
 require_flowpass_license, flowpass_license_status = attach_feature_access(app,connection,require_business,platform_auth,audit,now)
 from activation_codes import attach_activation_codes

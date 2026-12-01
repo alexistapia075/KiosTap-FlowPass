@@ -49,7 +49,7 @@ class SeatRole(BaseModel):
     role: str = Field(pattern="^(reception|cashier|manager)$")
 
 
-def attach_commercial_plans(app, connection, require_business, platform_auth, audit, now):
+def attach_commercial_plans(app, connection, require_business, platform_auth, audit, now, release_nfc_orders=None):
     with connection() as c:
         c.executescript('''
         CREATE TABLE IF NOT EXISTS commercial_licenses(
@@ -346,6 +346,10 @@ def attach_commercial_plans(app, connection, require_business, platform_auth, au
             sync_kiosk_seats(c,bid,new,grant_unassigned=True)
             c.execute('DELETE FROM commercial_attempts WHERE business_id=?',(bid,))
             audit(c,bid,user['id'],'commercial_plan_activated',{'code_id':code['id'],'plan':code['plan'],'expires':expiry})
+            # Release the saved two-card NFC gift order in the same transaction.
+            # Only KiosTap-capable plans qualify; duplicate activation calls cannot duplicate the order.
+            if release_nfc_orders and PLANS[code['plan']]['orders']:
+                release_nfc_orders(c,bid)
         return read(bid)
     @app.post('/api/platform/businesses/{bid}/plan-license/revoke')
     def revoke_plan(bid:str,request:Request):

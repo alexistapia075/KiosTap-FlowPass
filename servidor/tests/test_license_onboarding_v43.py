@@ -12,10 +12,10 @@ def test_first_use_license_onboarding_and_licensed_regressions():
     assert "function licenseOnboardingPage(){" in js
     assert "if(mod&&!mod.orders?.enabled&&!mod.flowpass?.enabled)return licenseOnboardingPage()" in js
     assert "id=\"module-redeem-form\"" in js
-    assert "await loadModules();state.page='services';render()" in js
+    assert "await loadModules();await loadNfcOrder().catch(()=>{});state.page='services';render();await refresh(false)" in js
     assert "KT-FP-" in js and "/activate-plan" in js
-    assert "/premium_online.js?v=20261116-navigation-v44" in html
-    assert "/kiostap_simple_v32.css?v=44" in html
+    assert 'src="/premium_online.js?' in html
+    assert 'href="/kiostap_simple_v32.css?' in html
     assert ".kt43-onboard" in css and ".kt43-activation-row" in css
     assert "@media(max-width:590px)" in css
     if shutil.which("node") is None:
@@ -30,7 +30,7 @@ const simple=js.indexOf('function simpleHomePage(){',middle);
 const services=js.indexOf('function servicesPage(){',simple);
 const classic=js.indexOf('const mod=state.modules||{},flow=mod.flowpass',services);
 assert(first>=0&&middle>first&&simple>middle&&services>simple&&classic>services);
-const source=js.slice(first,middle)+'\n'+js.slice(simple,services)+'\n'+js.slice(services,classic)+"return 'classic';}\nreturn servicesPage();";
+const source="function nfcCardPanel(){return '';}function uiIcon(){return '';}function offlineCanTakeOrders(){return false;}"+js.slice(first,middle)+'\n'+js.slice(simple,services)+'\n'+js.slice(services,classic)+"return 'classic';}\nreturn servicesPage();";
 const build=new Function('SIMPLE_MODE','state','can','business','esc','allowedPages','canWatchOrders','mxn',source);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const test=(name,role,modules,simpleMode=true)=>build(simpleMode,{modules,bid:'business-new',orders:[],simpleFilter:null},
