@@ -590,3 +590,35 @@ html[data-kt-theme="dark"] body[data-kt-surface="flowpass-operator"].fp-ui-v34 .
  background:#1c2a22!important;border-color:#435b49!important;color:#b1c5b6!important;
 }
 html[data-kt-theme="dark"] body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp37-empty strong{color:#e2f2e6!important}
+
+
+/* Access states use the same readable glass panel, including first activation. */
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 #license{
+ border:1px solid #d5e6da!important;
+ background:linear-gradient(145deg,rgba(255,255,255,.96),rgba(241,249,243,.94))!important;
+ color:#244b38!important;
+ box-shadow:0 14px 34px rgba(29,76,50,.07),inset 0 1px #fff!important;
+}
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 #license .eyebrow{
+ color:#43836c!important;-webkit-text-fill-color:#43836c!important;
+}
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 #license h2{color:#234c39!important;-webkit-text-fill-color:#234c39!important}
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 #license #redeem-form{
+ border:1px solid #d8e7dd!important;border-radius:14px!important;
+ background:rgba(250,254,251,.92)!important;
+}
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 #license #redeem-form label,
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 #license #redeem-form small{color:#557362!important;-webkit-text-fill-color:#557362!important}
+html[data-kt-theme="dark"] body[data-kt-surface="flowpass-operator"].fp-ui-v34 #license{
+ background:linear-gradient(145deg,#202f25,#1a2921)!important;
+ border-color:#485f4b!important;color:#e3f1e6!important;
+}
+html[data-kt-theme="dark"] body[data-kt-surface="flowpass-operator"].fp-ui-v34 #license h2,
+html[data-kt-theme="dark"] body[data-kt-surface="flowpass-operator"].fp-ui-v34 #license .eyebrow{
+ color:#d9eee0!important;-webkit-text-fill-color:#d9eee0!important;
+}
+html[data-kt-theme="dark"] body[data-kt-surface="flowpass-operator"].fp-ui-v34 #license #redeem-form{
+ background:#19271e!important;border-color:#435946!important;
+}
+html[data-kt-theme="dark"] body[data-kt-surface="flowpass-operator"].fp-ui-v34 #license #redeem-form label,
+html[data-kt-theme="dark"] body[data-kt-surface="flowpass-operator"].fp-ui-v34 #license #redeem-form small{color:#c0d5c6!important;-webkit-text-fill-color:#c0d5c6!important}
