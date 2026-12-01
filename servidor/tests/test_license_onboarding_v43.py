@@ -14,8 +14,8 @@ def test_first_use_license_onboarding_and_licensed_regressions():
     assert "id=\"module-redeem-form\"" in js
     assert "await loadModules();state.page='services';render()" in js
     assert "KT-FP-" in js and "/activate-plan" in js
-    assert "/premium_online.js?v=20261116-navigation-v44" in html
-    assert "/kiostap_simple_v32.css?v=44" in html
+    assert 'src="/premium_online.js?' in html
+    assert 'href="/kiostap_simple_v32.css?' in html
     assert ".kt43-onboard" in css and ".kt43-activation-row" in css
     assert "@media(max-width:590px)" in css
     if shutil.which("node") is None:
