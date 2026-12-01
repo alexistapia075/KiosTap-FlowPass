@@ -96,7 +96,7 @@ def attach_nfc_orders(app, connection, require_business, platform_auth, audit, n
             row = c.execute("SELECT * FROM nfc_card_orders WHERE business_id=?", (bid,)).fetchone()
             business = c.execute("SELECT slug FROM businesses WHERE id=?", (bid,)).fetchone()
             if row is None:
-                return {"order": None, "menu_url": public_base_url.rstrip("/") + "/pedido/" + business["slug"]}
+                return {"order": None, "menu_url": (public_base_url or str(request.base_url).rstrip("/")) + "/pedido/" + business["slug"]}
             return {"order": serialize(row), "menu_url": row["menu_url"]}
 
     @app.put("/api/businesses/{bid}/nfc-order")
@@ -111,7 +111,7 @@ def attach_nfc_orders(app, connection, require_business, platform_auth, audit, n
             existing = c.execute("SELECT * FROM nfc_card_orders WHERE business_id=?", (bid,)).fetchone()
             if existing and existing["status"] in ("in_production", "shipped", "delivered"):
                 raise HTTPException(409, "La tarjeta ya está en producción o fue enviada; contacta a soporte para modificarla")
-            menu_url = public_base_url.rstrip("/") + "/pedido/" + business["slug"]
+            menu_url = (public_base_url or str(request.base_url).rstrip("/")) + "/pedido/" + business["slug"]
             status = "queued" if has_active_kios_license(c, bid) else "pending_subscription"
             order_id = existing["id"] if existing else str(uuid4())
             requested_at = existing["requested_at"] if existing else now()
