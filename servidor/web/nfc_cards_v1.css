@@ -568,7 +568,7 @@
 
 /* NFC v83 · Flujo guiado y correcciones de contraste solicitadas. */
 .kt-nfc-steps{display:flex;align-items:center;justify-content:center;gap:10px;max-width:900px;margin:0 auto 18px;padding:12px 16px;border:1px solid rgba(40,95,65,.13);border-radius:16px;background:#f6faf7;color:#385647}
-.kt-nfc-steps button{display:flex;align-items:center;gap:8px;padding:8px 10px;border:0;border-radius:10px;background:transparent;color:#64766b;font:650 12px/1.2 inherit;cursor:pointer}
+.kt-nfc-steps button{display:flex;align-items:center;gap:8px;padding:8px 10px;border:0;border-radius:10px;background:transparent;color:#64766b;font:inherit;font-size:12px;font-weight:650;line-height:1.2;cursor:pointer}
 .kt-nfc-steps button span{display:grid;place-items:center;width:23px;height:23px;border-radius:50%;background:#e5ece7;color:#52665a;font-size:11px}
 .kt-nfc-steps button[aria-current=step]{background:#e2f3e9;color:#145c3b}
 .kt-nfc-steps button[aria-current=step] span{background:#23845b;color:#fff}
