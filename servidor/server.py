@@ -2036,6 +2036,16 @@ def flowpass_simple_v34_js():
     return FileResponse(WEB/'flowpass_simple_v34.js',media_type='application/javascript',
                         headers={'Cache-Control':'public, max-age=300'})
 
+@app.get('/flowpass_experience_v2.css')
+def flowpass_experience_v2_css():
+    return FileResponse(WEB/'flowpass_experience_v2.css',media_type='text/css',
+                        headers={'Cache-Control':'public, max-age=300'})
+
+@app.get('/flowpass_experience_v2.js')
+def flowpass_experience_v2_js():
+    return FileResponse(WEB/'flowpass_experience_v2.js',media_type='application/javascript',
+                        headers={'Cache-Control':'public, max-age=300'})
+
 @app.get('/flowpass_unified_shell_v22.css')
 def flowpass_unified_shell_v22_css():
     return FileResponse(WEB/'flowpass_unified_shell_v22.css',media_type='text/css',headers={'Cache-Control':'public, max-age=300'})

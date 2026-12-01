@@ -1,0 +1,22 @@
+name: FlowPass 2.0 experience checks
+on:
+  pull_request:
+    paths:
+      - 'servidor/server.py'
+      - 'servidor/web/flowpass_panel.html'
+      - 'servidor/web/flowpass_experience_v2.css'
+      - 'servidor/web/flowpass_experience_v2.js'
+      - 'servidor/tests/flowpass_experience_v2.cjs'
+      - '.github/workflows/flowpass-experience-v2.yml'
+jobs:
+  flowpass-experience:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate FlowPass 2.0 assets and preserved navigation contracts
+        run: node servidor/tests/flowpass_experience_v2.cjs
