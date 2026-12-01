@@ -250,3 +250,18 @@ body.fp2-experience .fp2-tool-group-heading{
 body.fp2-experience .fp2-tool-group button{width:100%;justify-content:flex-start;text-align:left}
 html[data-kt-theme="dark"] body.fp2-experience .fp2-tool-group-heading{color:#a9c8b5}
 @media(max-width:540px){body.fp2-experience .fp2-tool-group{grid-template-columns:1fr}}
+
+/* Finance and catalogue screens: show the everyday task first, detail on demand. */
+body.fp2-experience .fp2-finance-disclosure>.fp-fin-panel{
+ margin:0 10px 8px!important;border-radius:13px!important;box-shadow:none!important;
+}
+body.fp2-experience .fp2-service-disclosure{margin:9px 0!important}
+body.fp2-experience .fp2-service-disclosure>.fp37-service-item{
+ padding:12px 12px 4px!important;border:0!important;background:transparent!important;box-shadow:none!important;
+}
+body.fp2-experience .fp2-service-disclosure>summary{min-height:58px}
+body.fp2-experience .fp2-service-disclosure>summary span:first-child{font-weight:800}
+body.fp2-experience .fp2-service-disclosure>summary small{font-variant-numeric:tabular-nums}
+html[data-kt-theme="dark"] body.fp2-experience .fp2-service-disclosure>.fp37-service-item{
+ background:transparent!important;color:#e8f4ec!important;
+}
