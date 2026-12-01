@@ -8,9 +8,16 @@ from __future__ import annotations
 
 import json
 from uuid import uuid4
+from typing import Any
 
 from fastapi import HTTPException, Request
 from pydantic import BaseModel, Field
+
+
+class CardBackDesign(BaseModel):
+    title: str = Field(default="Gracias por tu preferencia", min_length=1, max_length=40)
+    subtitle: str = Field(default="Vuelve pronto · Escanea el QR del frente", max_length=70)
+    finish: str | None = Field(default=None, pattern="^(verde|negro|crema|prisma)$")
 
 
 class CardDesign(BaseModel):
@@ -18,8 +25,11 @@ class CardDesign(BaseModel):
     subtitle: str = Field(default="", max_length=70)
     finish: str = Field(default="verde", pattern="^(verde|negro|crema|prisma)$")
     size: str | None = Field(default=None, pattern="^(standard|display)$")
-    layout: dict[str, dict[str, float]] = Field(default_factory=dict)
+    # Coordinates are numeric, while layout.items also carries text and other
+    # display metadata. Keep the JSON structure intact for round-trip editing.
+    layout: dict[str, Any] = Field(default_factory=dict)
     image_data: str | None = Field(default=None, max_length=1400000, pattern="^data:image/(png|jpeg|webp);base64,")
+    back: CardBackDesign | None = None
 
 
 class NFCOrderInput(BaseModel):
@@ -109,6 +119,8 @@ def attach_nfc_orders(app, connection, require_business, platform_auth, audit, n
     @app.put("/api/businesses/{bid}/nfc-order")
     def save_order(bid: str, body: NFCOrderInput, request: Request):
         user, _ = require_business(request, bid, ("owner",))
+        if body.cards[1].back is not None:
+            raise HTTPException(422, "El reverso solo está disponible para KiosTap Card")
         cards = [card.model_dump(exclude_none=True) for card in body.cards]
         # Older clients submitted one size for both cards; preserve that behavior.
         for card in cards:
