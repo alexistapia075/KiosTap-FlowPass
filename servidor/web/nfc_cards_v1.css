@@ -1082,3 +1082,20 @@ html[data-kt-theme=dark] .kt-nfc-ref-warning{background:#44371e;color:#f3ce83}
 #nfc-card-form[data-nfc-step-current=customize] .kt-nfc-editor-toolbar{display:flex!important}
 #nfc-card-form[data-nfc-step-current=customize] .kt-nfc-inspector-extra{display:grid!important}
 #nfc-card-form[data-nfc-step-current=style] .kt-nfc-inspector-extra{display:none!important}
+
+
+/* NFC v86.2 · Final reference refinements: app canvas, progress completion and Card-only reverse fields. */
+.kt-nfc-reference{padding:28px 34px 22px!important;background:linear-gradient(180deg,#e3eee8 0,#f2f2f7 260px)!important;border-radius:22px}
+#nfc-card-form[data-nfc-step-current=customize] .kt-nfc-ref-steps>button:first-child,
+#nfc-card-form[data-nfc-step-current=review] .kt-nfc-ref-steps>button:nth-of-type(1),
+#nfc-card-form[data-nfc-step-current=review] .kt-nfc-ref-steps>button:nth-of-type(2){color:#1f5c45}
+#nfc-card-form[data-nfc-step-current=customize] .kt-nfc-ref-steps>button:first-child>span,
+#nfc-card-form[data-nfc-step-current=review] .kt-nfc-ref-steps>button:nth-of-type(1)>span,
+#nfc-card-form[data-nfc-step-current=review] .kt-nfc-ref-steps>button:nth-of-type(2)>span{background:#1f5c45;color:#fff}
+#nfc-card-form[data-nfc-step-current=customize] .kt-nfc-ref-steps>i:first-of-type,
+#nfc-card-form[data-nfc-step-current=review] .kt-nfc-ref-steps>i{background:#1f5c45}
+#nfc-card-form .kt-nfc-back-fields{margin:0;padding:0;border:0;background:transparent}
+#nfc-card-form .kt-nfc-back-fields legend{margin:0 0 8px;color:#6c6c70;font-size:12px;font-weight:650;text-transform:uppercase;letter-spacing:.5px}
+html[data-kt-theme=dark] .kt-nfc-reference{background:linear-gradient(180deg,#1a2921 0,#121d17 260px)!important}
+@media(max-width:1023px){.kt-nfc-reference{padding:22px 20px 18px!important}}
+@media(max-width:640px){.kt-nfc-reference{padding:18px 12px 16px!important;border-radius:16px}}
