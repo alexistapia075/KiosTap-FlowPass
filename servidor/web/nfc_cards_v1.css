@@ -65,3 +65,87 @@
 .kt-nfc-card-inputs{min-width:0;width:100%;box-sizing:border-box}
 .kt-nfc-card-inputs label:first-of-type select{width:100%;min-height:40px;border:1px solid rgba(110,145,125,.25);border-radius:10px;padding:9px 11px;background:rgba(255,255,255,.8);color:var(--ink,#193b2b);font:inherit;font-size:13px}
 @media(max-width:680px){.kt-nfc-card-editor>.kt-nfc-preview.kt-nfc-size-standard,.kt-nfc-preview.kt-nfc-size-standard{min-height:0!important}.kt-nfc-card-editor>.kt-nfc-preview.kt-nfc-size-display,.kt-nfc-preview.kt-nfc-size-display{min-height:0!important}}
+
+
+/* V70 · Vista previa NFC legible en escritorio y proporciones físicas exactas. */
+#nfc-card-form .kt-nfc-card-fields{
+ display:grid!important;
+ grid-template-columns:minmax(0,1fr)!important;
+ gap:22px!important;
+ align-items:start!important;
+}
+#nfc-card-form .kt-nfc-card-editor{
+ display:grid!important;
+ grid-template-columns:minmax(0,1fr)!important;
+ gap:14px!important;
+ width:100%!important;
+ min-width:0!important;
+ overflow:visible!important;
+}
+#nfc-card-form .kt-nfc-card-editor>.kt-nfc-preview{
+ position:relative!important;
+ display:flex!important;
+ flex-direction:column!important;
+ align-items:flex-start!important;
+ justify-content:flex-start!important;
+ width:min(100%,760px)!important;
+ max-width:760px!important;
+ min-width:0!important;
+ min-height:0!important;
+ height:auto!important;
+ margin:0 auto!important;
+ box-sizing:border-box!important;
+ overflow:hidden!important;
+ flex:none!important;
+}
+#nfc-card-form .kt-nfc-card-editor>.kt-nfc-preview.kt-nfc-size-standard{
+ aspect-ratio:8.6 / 5.4!important;
+ padding:clamp(18px,3vw,30px)!important;
+}
+#nfc-card-form .kt-nfc-card-editor>.kt-nfc-preview.kt-nfc-size-display{
+ aspect-ratio:14 / 10!important;
+ padding:clamp(20px,3.4vw,36px)!important;
+}
+#nfc-card-form .kt-nfc-preview [data-preview-title],
+#nfc-card-form .kt-nfc-preview [data-preview-subtitle]{
+ display:block!important;
+ max-width:calc(100% - clamp(94px,24%,168px))!important;
+ overflow-wrap:anywhere!important;
+}
+#nfc-card-form .kt-nfc-preview-qr{
+ position:absolute!important;
+ right:clamp(14px,2.5vw,28px)!important;
+ bottom:clamp(14px,2.5vw,28px)!important;
+ display:block!important;
+ width:clamp(88px,22%,148px)!important;
+ max-width:24%!important;
+ height:auto!important;
+ aspect-ratio:1 / 1!important;
+ object-fit:contain!important;
+ box-sizing:border-box!important;
+ margin:0!important;
+ padding:6px!important;
+ background:#fff!important;
+ border-radius:10px!important;
+}
+#nfc-card-form .kt-nfc-size-display .kt-nfc-preview-qr{width:clamp(96px,23%,158px)!important}
+#nfc-card-form .kt-nfc-preview-url{
+ position:absolute!important;
+ right:clamp(14px,2.5vw,28px)!important;
+ bottom:5px!important;
+ max-width:32%!important;
+ text-align:right!important;
+ font-size:clamp(7px,.8vw,10px)!important;
+}
+#nfc-card-form .kt-nfc-card-inputs{
+ width:min(100%,760px)!important;
+ margin:0 auto!important;
+ min-width:0!important;
+}
+@media(max-width:680px){
+ #nfc-card-form .kt-nfc-card-editor>.kt-nfc-preview{width:100%!important;max-width:100%!important}
+ #nfc-card-form .kt-nfc-card-editor>.kt-nfc-preview.kt-nfc-size-standard{padding:14px!important}
+ #nfc-card-form .kt-nfc-card-editor>.kt-nfc-preview.kt-nfc-size-display{padding:16px!important}
+ #nfc-card-form .kt-nfc-preview-qr{width:clamp(68px,23%,104px)!important;max-width:25%!important;right:12px!important;bottom:12px!important}
+ #nfc-card-form .kt-nfc-size-display .kt-nfc-preview-qr{width:clamp(72px,23%,112px)!important}
+}
