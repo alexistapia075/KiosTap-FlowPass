@@ -235,3 +235,18 @@ html[data-kt-theme="dark"] body.fp2-experience .fp2-appointment-extras>summary,
 html[data-kt-theme="dark"] body.fp2-experience .fp2-advanced-panel>summary{color:#d9f6e4}
 html[data-kt-theme="dark"] body.fp2-experience .fp2-appointment-extras>summary small,
 html[data-kt-theme="dark"] body.fp2-experience .fp2-advanced-panel>summary small{color:#b0c9b8}
+
+/* Secondary tools: short, task-oriented groups rather than one long list. */
+body.fp2-experience .fp34-more-grid{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:14px!important}
+body.fp2-experience .fp2-tool-group{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;
+ padding:0 2px 4px;min-width:0;
+}
+body.fp2-experience .fp2-tool-group[hidden]{display:none!important}
+body.fp2-experience .fp2-tool-group-heading{
+ grid-column:1/-1;margin:0;padding:4px 4px 2px;
+ color:#6b897b;font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;
+}
+body.fp2-experience .fp2-tool-group button{width:100%;justify-content:flex-start;text-align:left}
+html[data-kt-theme="dark"] body.fp2-experience .fp2-tool-group-heading{color:#a9c8b5}
+@media(max-width:540px){body.fp2-experience .fp2-tool-group{grid-template-columns:1fr}}
