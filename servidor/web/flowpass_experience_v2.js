@@ -31,6 +31,7 @@ function start(){
   actionGrid.append(clientShortcut);
  }
  // Group secondary modules by intent so the drawer is a short, understandable list.
+ // These groups contain the original role-filtered buttons, never duplicate actions.
  if(moreGrid&&!moreGrid.dataset.fp2Grouped){
   const definitions=[
    {title:'Configuración del negocio',keys:['personal','servicios'],className:'fp2-tool-group-setup'},
