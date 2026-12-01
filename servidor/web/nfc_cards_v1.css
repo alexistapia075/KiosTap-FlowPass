@@ -603,3 +603,20 @@
 #nfc-card-form[data-nfc-step-current=customize] .kt-nfc-card-inputs .kt-nfc-templates{display:none!important}
 #nfc-card-form[data-nfc-step-current=review]>.kt-nfc-save{min-width:250px}
 @media(max-width:600px){.kt-nfc-steps{gap:3px;padding:8px 5px}.kt-nfc-steps button{gap:5px;padding:7px 5px;font-size:10px}.kt-nfc-steps i{width:10px}}
+
+
+/* NFC · Reverso exclusivo de KiosTap Card */
+#nfc-card-form .kt-nfc-face-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0 14px;color:var(--text-secondary,#63756a);font-size:12px}
+#nfc-card-form .kt-nfc-face-controls button{padding:7px 13px;border:1px solid #cbdcd0;border-radius:9px;background:#f3f8f4;color:#315b42;font-weight:650}
+#nfc-card-form .kt-nfc-face-controls button[aria-pressed=true]{background:#23845b;border-color:#23845b;color:#fff}
+#nfc-card-form .kt-nfc-back-face{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(8px,2.2%,16px);text-align:center;padding:8%;box-sizing:border-box}
+#nfc-card-form .kt-nfc-back-face[hidden]{display:none!important}
+#nfc-card-form .kt-nfc-back-brand{font-size:clamp(9px,2.2vw,13px);font-weight:750;letter-spacing:.16em;text-transform:uppercase}
+#nfc-card-form .kt-nfc-back-face strong{font-size:clamp(17px,3.2vw,25px);line-height:1.12;max-width:90%}
+#nfc-card-form .kt-nfc-back-face small{font-size:clamp(9px,1.8vw,13px);line-height:1.45;max-width:80%;opacity:.86}
+#nfc-card-form .kt-nfc-back-mark{font-size:clamp(18px,3vw,26px);opacity:.7}
+#nfc-card-form .kt-nfc-back-fields{margin:12px 0;padding:12px;border:1px solid #d8e5dc;border-radius:13px;background:#f8fbf9}
+#nfc-card-form .kt-nfc-back-fields legend{padding:0 5px;color:#245238;font-size:12px;font-weight:750}
+#nfc-card-form .kt-nfc-back-fields label{display:block;margin:8px 0;color:#315640;font-size:12px}
+#nfc-card-form .kt-nfc-back-fields input{width:100%;margin-top:5px;padding:9px;border:1px solid #d2dfd6;border-radius:9px;background:#fff;color:#193b2b}
+#nfc-card-form [data-nfc-card-only][hidden]{display:none!important}
