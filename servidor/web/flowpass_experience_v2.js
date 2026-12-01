@@ -16,17 +16,19 @@ function start(){
  const dashboard=document.getElementById('fp34-dashboard');
  const actionGrid=dashboard?.querySelector('.fp34-action-grid');
  const metrics=dashboard?.querySelector('.fp34-metrics');
+ const moreGrid=dashboard?.querySelector('.fp34-more-grid');
  if(actionGrid&&metrics){
-  // Quick actions first, live queue counters second. Move existing nodes; never clone.
-  actionGrid.before(metrics);
+  // The user's first choice is an action, not a KPI. Reorder existing live elements.
+  actionGrid.after(metrics);
  }
- let clientShortcut=null;
- if(actionGrid&&!actionGrid.querySelector('[data-fp2-clients]')){
-  const clients=document.createElement('button');
-  clients.type='button';clients.className='fp34-action fp34-action-clients';clients.dataset.fp34Tab='clientes';clients.dataset.fp2Clients='1';
-  clients.innerHTML='<span class="fp34-action-symbol" aria-hidden="true">◎</span><span><strong>Clientes</strong><small>Historial y seguimiento</small></span><span aria-hidden="true" class="fp34-chevron">›</span>';
-  actionGrid.append(clients);clientShortcut=clients;
- }else{clientShortcut=actionGrid?.querySelector('[data-fp2-clients]')||null;
+ // Promote the existing Clientes action; move it rather than cloning it so the
+ // original delegated navigation and role filtering remain intact.
+ const clientShortcut=moreGrid?.querySelector('[data-fp34-tab="clientes"]');
+ if(actionGrid&&clientShortcut&&!clientShortcut.dataset.fp2Clients){
+  clientShortcut.classList.add('fp34-action','fp34-action-clients');
+  clientShortcut.dataset.fp2Clients='1';
+  clientShortcut.innerHTML='<span class="fp34-action-symbol" aria-hidden="true">◎</span><span><strong>Clientes</strong><small>Historial y seguimiento</small></span><span aria-hidden="true" class="fp34-chevron">›</span>';
+  actionGrid.append(clientShortcut);
  }
  function syncPermissionVisibility(){
   const agenda=originalNav?.querySelector('button[data-fin-tab="agenda"]');
@@ -39,7 +41,6 @@ function start(){
  }
  syncPermissionVisibility();
  if(originalNav)new MutationObserver(syncPermissionVisibility).observe(originalNav,{childList:true,subtree:true,attributes:true,attributeFilter:['disabled','hidden']});
- }
  function activate(key){
   const source=document.querySelector('.fp-fin-tabs button[data-fin-tab="'+key+'"]');
   if(!source||source.disabled||source.hidden)return false;
