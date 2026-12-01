@@ -1062,7 +1062,7 @@ function render(){document.body.classList.toggle('kt-simple-v32',SIMPLE_MODE);if
     </aside><div class="main"><header class="topbar"><div style="display:flex;align-items:center;gap:12px">${SIMPLE_MODE?operatorHeaderNav():''}${desktopSidebar?'':'<button class="icon-btn mobile-toggle" data-op="show-menu" aria-label="Abrir menú" aria-expanded="'+state.mobile+'" aria-controls="kt-business-sidebar">'+uiIcon("menu")+'</button>'}<div><span class="crumb">${SIMPLE_MODE?esc(b.name):'KiosTap Clásico / '+esc(b.name)}</span><div class="topbar-title">${esc(SIMPLE_MODE&&state.page==='services'?'Inicio':titles[state.page])}</div></div></div>
     <div class="topbar-actions">${SIMPLE_MODE?`<div class="kt39-sound-slot" aria-label="Sonidos de la interfaz"></div><details class="kt33-settings"><summary aria-label="Ajustes, avisos y sesión" title="Ajustes rápidos">${uiIcon("settings")}</summary><div class="kt33-settings-panel"><strong>Ajustes rápidos</strong><span id="connection" class="cloud-status">● Conectando…</span><button type="button" class="kt33-setting-row" data-op="enable-alerts" ${state.alertsEnabled?'disabled':''}>${state.alertsEnabled?'✓ Avisos de pedidos activos':'♫ Activar avisos de pedidos'}</button><p class="kt39-sound-help">Activa o silencia los sonidos desde el botón de bocina del encabezado.</p><button type="button" class="kt33-setting-row kt33-logout" data-op="logout">Cerrar sesión</button></div></details>`:`<span id="connection" class="cloud-status">● Conectando…</span><span id="online-peers" class="cloud-peers" title="Sesiones conectadas a este establecimiento">—</span><button class="btn btn-light btn-small cloud-alert-toggle" data-op="enable-alerts" ${state.alertsEnabled?'disabled':''} title="Activar notificaciones sonoras en esta pantalla">${state.alertsEnabled?'♫ Avisos activos':'♫ Activar avisos'}</button><span class="premium-role" title="${esc(roles[state.role])}">${esc(state.me?.user?.display_name||'Usuario')} · ${esc(roles[state.role])}</span><button class="btn btn-light btn-small" data-op="logout">Salir</button>`}</div></header>
     <main class="container" id="page-content">${state.offline?'<div class="cloud-alert" role="alert">${uiIcon("alert-triangle",18)} Se perdió la conexión con el servidor. Puedes consultar los últimos datos visibles, pero los cambios no se enviarán. Conserva esta pestaña abierta.</div>':''}${location.protocol==='http:'&&!['localhost','127.0.0.1'].includes(location.hostname)?'<div class="cloud-alert" role="alert">${uiIcon("alert-triangle",18)} Modo LAN de pruebas sin cifrar: usa cuentas y datos ficticios. No introduzcas contraseñas reales. Para uso comercial necesitas HTTPS.</div>':''}${!state.draftPersisted?'<div class="cloud-alert" role="alert">${uiIcon("alert-triangle",18)} El navegador no pudo guardar el borrador en este dispositivo. No cierres esta pestaña con pedidos pendientes.</div>':''}${content()}</main></div></div>
-    <nav class="mobile-bottom ${state.mobile?'is-drawer-open':''}" aria-label="Navegación rápida" aria-hidden="${state.mobile}" ${state.mobile?'inert':''} style="--kt-dock-items:${SIMPLE_MODE?Math.min(5,ns.length+1):Math.max(1,Math.min(ns.length,5))}">${ns.slice(0,SIMPLE_MODE?4:5).map(([id,icon,name])=>`<button type="button" data-op="nav" data-page="${id}" class="${state.page===id?'active':''}" aria-label="${esc(name)}" ${state.page===id?'aria-current="page"':''}><span class="ico" aria-hidden="true">${simpleIcon(id)}</span><span class="kt-dock-label">${esc(name)}</span></button>`).join('')}${SIMPLE_MODE?`<button type="button" data-op="operator-more" class="${ns.slice(0,4).some(([id])=>id===state.page)?'':'active'}" aria-label="Más herramientas" aria-haspopup="dialog"><span class="ico" aria-hidden="true">${simpleIcon('more')}</span><span class="kt-dock-label">Más</span></button>`:''}</nav>`;
+
   // Rebuilding a desktop page must not jump the independent sidebar back to the top.
   const nextSidebar=$('#kt-business-sidebar');if(nextSidebar)nextSidebar.scrollTop=sidebarScroll;
   $('#app').dataset.page=state.page;
@@ -1920,10 +1920,6 @@ function setMenuOpen(open){
  if(SIMPLE_MODE&&window.matchMedia('(min-width:1024px)').matches)return;
  state.mobile=!!open;
  document.body.classList.toggle('kt-drawer-visible',state.mobile);
- const dock=document.querySelector('#app .mobile-bottom');
- dock?.classList.toggle('is-drawer-open',state.mobile);
- dock?.setAttribute('aria-hidden',String(state.mobile));
- if(dock)dock.inert=state.mobile;
  drawer?.classList.toggle('open',state.mobile);
  drawer?.setAttribute('aria-hidden',String(!state.mobile));
  if(drawer)drawer.inert=!state.mobile;
@@ -1931,7 +1927,7 @@ function setMenuOpen(open){
  toggle?.setAttribute('aria-expanded',String(state.mobile));
  toggle?.setAttribute('aria-label',state.mobile?'Cerrar menú':'Abrir menú');
  if(state.mobile)drawer?.querySelector('.kt-drawer-close,.nav-item')?.focus({preventScroll:true});
- else if(restoreFocus)(document.querySelector('#app .mobile-bottom [data-op="operator-more"]')||toggle)?.focus({preventScroll:true});
+ else if(restoreFocus)toggle?.focus({preventScroll:true});
 }
 
 /* V65: swipe from 32-96px inwards to avoid Safari native back gesture.
