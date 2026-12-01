@@ -341,3 +341,11 @@
 
 #nfc-card-form [data-nfc-element]{right:auto!important;bottom:auto!important}
 #nfc-card-form [data-nfc-element="qr"]{position:absolute!important;align-self:auto!important;margin:0!important}
+
+/* NFC alignment guides: center snapping indicators shown while dragging. */
+#nfc-card-form .kt-nfc-guide{position:absolute!important;z-index:9!important;display:block!important;pointer-events:none!important;opacity:0!important;transition:opacity .08s linear;background:rgba(111,220,255,.95);box-shadow:0 0 5px rgba(111,220,255,.75)}
+#nfc-card-form .kt-nfc-guide-v{top:0!important;bottom:0!important;left:50%!important;width:1px!important;height:100%!important}
+#nfc-card-form .kt-nfc-guide-h{left:0!important;right:0!important;top:50%!important;width:100%!important;height:1px!important}
+#nfc-card-form .kt-nfc-guide.is-visible{opacity:1!important}
+#nfc-card-form .kt-nfc-preview{outline:1px solid rgba(255,255,255,.13)}
+#nfc-card-form [data-nfc-element]{-webkit-user-drag:none}
