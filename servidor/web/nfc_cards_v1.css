@@ -620,3 +620,15 @@
 #nfc-card-form .kt-nfc-back-fields label{display:block;margin:8px 0;color:#315640;font-size:12px}
 #nfc-card-form .kt-nfc-back-fields input{width:100%;margin-top:5px;padding:9px;border:1px solid #d2dfd6;border-radius:9px;background:#fff;color:#193b2b}
 #nfc-card-form [data-nfc-card-only][hidden]{display:none!important}
+
+
+/* NFC · El guardado aparece únicamente en el paso de revisión. */
+#nfc-card-form[data-nfc-step-current=style]>.kt-nfc-save,
+#nfc-card-form[data-nfc-step-current=customize]>.kt-nfc-save{display:none!important}
+#nfc-card-form[data-nfc-step-current=review]>.kt-nfc-save{
+ display:inline-flex!important;align-items:center;justify-content:center;
+ min-height:46px;min-width:230px;margin:18px auto 0;padding:12px 24px;
+ border:0;border-radius:12px;background:#23845b;color:#fff;
+ font-weight:800;box-shadow:0 8px 22px rgba(35,132,91,.18);
+}
+#nfc-card-form [data-card-canvas][hidden]{display:none!important}
