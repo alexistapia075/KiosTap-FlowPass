@@ -2,6 +2,7 @@ name: FlowPass 2.0 experience checks
 on:
   pull_request:
     paths:
+      - 'servidor/server.py'
       - 'servidor/web/flowpass_panel.html'
       - 'servidor/web/flowpass_experience_v2.css'
       - 'servidor/web/flowpass_experience_v2.js'
