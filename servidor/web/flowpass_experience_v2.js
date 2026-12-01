@@ -12,6 +12,7 @@ function start(){
   add.addEventListener('click',()=>openAgenda(true));
   topActions.insertBefore(add,topActions.firstChild);
  }
+ const originalNav=document.querySelector('.fp-fin-tabs');
  const dashboard=document.getElementById('fp34-dashboard');
  const actionGrid=dashboard?.querySelector('.fp34-action-grid');
  const metrics=dashboard?.querySelector('.fp34-metrics');
@@ -19,11 +20,25 @@ function start(){
   // Quick actions first, live queue counters second. Move existing nodes; never clone.
   actionGrid.before(metrics);
  }
+ let clientShortcut=null;
  if(actionGrid&&!actionGrid.querySelector('[data-fp2-clients]')){
   const clients=document.createElement('button');
   clients.type='button';clients.className='fp34-action fp34-action-clients';clients.dataset.fp34Tab='clientes';clients.dataset.fp2Clients='1';
   clients.innerHTML='<span class="fp34-action-symbol" aria-hidden="true">◎</span><span><strong>Clientes</strong><small>Historial y seguimiento</small></span><span aria-hidden="true" class="fp34-chevron">›</span>';
-  actionGrid.append(clients);
+  actionGrid.append(clients);clientShortcut=clients;
+ }else{clientShortcut=actionGrid?.querySelector('[data-fp2-clients]')||null;
+ }
+ function syncPermissionVisibility(){
+  const agenda=originalNav?.querySelector('button[data-fin-tab="agenda"]');
+  const clients=originalNav?.querySelector('button[data-fin-tab="clientes"]');
+  const allowedAgenda=!!agenda&&!agenda.disabled&&!agenda.hidden;
+  const allowedClients=!!clients&&!clients.disabled&&!clients.hidden;
+  const cta=topActions?.querySelector('.fp34-new-appointment');
+  if(cta)cta.hidden=!allowedAgenda;
+  if(clientShortcut)clientShortcut.hidden=!allowedClients;
+ }
+ syncPermissionVisibility();
+ if(originalNav)new MutationObserver(syncPermissionVisibility).observe(originalNav,{childList:true,subtree:true,attributes:true,attributeFilter:['disabled','hidden']});
  }
  function activate(key){
   const source=document.querySelector('.fp-fin-tabs button[data-fin-tab="'+key+'"]');
