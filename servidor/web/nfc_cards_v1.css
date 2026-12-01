@@ -25,3 +25,14 @@
 .kt-nfc-menu-link strong{font-size:13px;font-weight:600}
 .kt-nfc-menu-link small{opacity:.65;font-size:11px}
 @media(max-width:680px){.kt-nfc-preview{min-height:225px}.kt-nfc-preview-qr{width:92px;height:92px}}
+
+/* Physical NFC formats selected by the business. */
+.kt-nfc-size-picker{display:grid;gap:7px;margin:4px 0 16px;padding:14px;border:1px solid rgba(110,145,125,.2);border-radius:14px;background:rgba(255,255,255,.38)}
+.kt-nfc-size-picker label{font-size:12px;font-weight:800}
+.kt-nfc-size-picker select{width:100%;max-width:460px;min-height:42px;border:1px solid rgba(110,145,125,.25);border-radius:10px;padding:9px 11px;background:rgba(255,255,255,.8);color:var(--ink,#193b2b);font:inherit}
+.kt-nfc-size-picker small{font-size:10px;color:var(--muted,#72867a)}
+.kt-nfc-preview.kt-nfc-size-standard{aspect-ratio:1.59/1;min-height:190px;max-width:100%}
+.kt-nfc-preview.kt-nfc-size-display{aspect-ratio:1.4/1;min-height:270px;padding:22px}
+.kt-nfc-size-display .kt-nfc-preview-qr{width:126px;height:126px}
+@media(max-width:680px){.kt-nfc-preview.kt-nfc-size-standard{min-height:180px}.kt-nfc-preview.kt-nfc-size-display{min-height:250px}.kt-nfc-size-display .kt-nfc-preview-qr{width:112px;height:112px}}
+@media(prefers-color-scheme:dark){.kt-nfc-size-picker{background:rgba(255,255,255,.035);border-color:rgba(180,210,190,.13)}.kt-nfc-size-picker select{background:rgba(8,18,13,.6);color:#edf6ef;border-color:rgba(180,210,190,.2)}}
