@@ -1532,7 +1532,7 @@ function nfcCardsSection(){
    '<button type="button" data-nfc-step="customize"><span>2</span><b>Personaliza</b></button><i></i>'+
    '<button type="button" data-nfc-step="review"><span>3</span><b>Revisa y guarda</b></button>'+
   '</nav>'+
-  '<form id="nfc-card-form" class="kt-nfc-ref-form" data-nfc-step-current="style">'+
+  '<form id="nfc-card-form" class="kt-nfc-ref-form" data-nfc-step-current="style"><input type="hidden" name="card_title" value=" + '+esc(card.title||'Mi menú')+' + ">'+
    '<div class="nfc-row">'+
     '<section class="nfc-left kt-nfc-ref-card" aria-label="Vista previa de la tarjeta">'+
      '<div class="kt-nfc-editor-toolbar" data-nfc-toolbar data-nfc-panel="customize">'+
@@ -1545,7 +1545,7 @@ function nfcCardsSection(){
       '<div class="kt-nfc-main-canvas">'+front+back+'</div>'+
      '</div>'+
      '<div class="kt-nfc-ref-canvas-note" data-nfc-panel="customize">Arrastra un elemento para moverlo · La vista previa conserva las medidas reales</div>'+
-     '<div class="kt-nfc-ref-canvas-controls" data-nfc-panel="style">'+
+     '<div class="kt-nfc-ref-canvas-controls">'+
       '<div class="kt-nfc-ref-segment" role="group" aria-label="Cara de la tarjeta" data-nfc-card-only><button type="button" data-nfc-side="front" aria-pressed="true">Frente</button><button type="button" data-nfc-side="back" aria-pressed="false">Reverso</button></div>'+
       '<div class="kt-nfc-ref-segment" role="group" aria-label="Formato físico"><button type="button" data-nfc-size="standard" aria-pressed="true">Tarjeta 8.6 × 5.4 cm</button><button type="button" data-nfc-size="display" aria-pressed="false">Display 10 × 15 cm</button></div>'+
      '</div>'+
@@ -1570,7 +1570,7 @@ function nfcCardsSection(){
      '</section>'+
      '<section class="kt-nfc-ref-panel kt-nfc-inspector" data-nfc-panel="customize" data-nfc-toolbar>'+
       '<h2>Título</h2><p class="kt-nfc-inspector-subtitle">Elemento seleccionado</p>'+
-      '<label class="kt-nfc-inspector-field">Texto<input type="text" maxlength="40" data-nfc-inspector-text value="'+esc(card.title||'Mi menú')+'" disabled></label>'+
+      '<label class="kt-nfc-inspector-field">Texto<input type="text" maxlength="70" data-nfc-inspector-text value="'+esc(card.title||'Mi menú')+'" disabled></label>'+
       '<div class="kt-nfc-inspector-field"><div class="kt-nfc-inspector-label"><span>Tamaño</span><output data-nfc-size-label>22%</output></div><input type="range" min="5" max="100" step="1" data-nfc-size-control value="22"></div>'+
       '<div class="kt-nfc-inspector-field"><span class="kt-nfc-inspector-label">Color</span><div class="kt-nfc-ref-color-row">'+
        '<button type="button" class="kt-nfc-color-dot is-active" data-nfc-color-pick="#ffffff" style="--swatch:#ffffff" aria-label="Blanco"></button>'+
@@ -2400,10 +2400,6 @@ async function boot(){
  if(t){state.token=t;try{sessionStorage.setItem('ml-cloud-token',t)}catch{}authenticate().catch(e=>{notice(errText(e),true);logout(false)})}else displayAuth()
 }
 boot();
-})();
-
-
-
 /* NFC reference workspace · contextual controls, preview and PDF output. */
 function nfcRefSyncReview(){
  const form=document.querySelector('#nfc-card-form');if(!form)return;
@@ -2440,7 +2436,7 @@ function nfcRefSyncInspectorText(value){
 }
 document.addEventListener('click',e=>{
  const step=e.target instanceof Element?e.target.closest('.kt-nfc-ref-steps [data-nfc-step]'):null;
- if(step){const form=document.querySelector('#nfc-card-form');if(!form)return;
+ if(step){const form=document.querySelector('#nfc-card-form');if(!form)return;form.dataset.nfcStepCurrent=step.dataset.nfcStep;form.querySelectorAll('.kt-nfc-ref-steps [data-nfc-step]').forEach(x=>{if(x===step)x.setAttribute('aria-current','step');else x.removeAttribute('aria-current');});
   if(step.dataset.nfcStep==='review')nfcRefSyncReview();
   const front=form.querySelector('[data-card-canvas="1"]'),back=form.querySelector('[data-nfc-face="back"]');
   if(front){front.hidden=false;}
@@ -2456,7 +2452,7 @@ document.addEventListener('click',e=>{
  if(align&&nfcSelected){nfcSelected.style.textAlign=align.dataset.nfcAlign;align.closest('.kt-nfc-ref-align')?.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===align)));const dirty=document.querySelector('#nfc-card-form [data-nfc-dirty]');if(dirty)dirty.textContent='Tienes cambios sin guardar';}
  const download=e.target instanceof Element?e.target.closest('#nfc-card-form [data-nfc-download-pdf]'):null;
  if(download){const form=download.closest('#nfc-card-form');nfcRefSyncReview();const front=form?.querySelector('[data-nfc-review-front]')?.innerHTML||'',back=form?.querySelector('[data-nfc-review-back]')?.innerHTML||'';
-  const win=window.open('','_blank','noopener');if(!win){notice('Permite la ventana emergente para preparar el PDF.',true);return;}
+  const win=window.open('','_blank');if(!win){notice('Permite la ventana emergente para preparar el PDF.',true);return;}win.opener=null;
   const title=esc(business().name+' · Tarjetas NFC');
   win.document.write('<!doctype html><html lang="es"><head><meta charset="utf-8"><title>'+title+'</title><style>@page{size:A4;margin:18mm}body{font-family:-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;color:#1c1c1e;margin:0}.sheet{display:grid;gap:18px}.item{page-break-inside:avoid;text-align:center}.item>div{margin:10px auto;max-width:430px}.item small{display:block;color:#666;margin-top:7px}.kt-nfc-preview{position:relative;display:block;overflow:hidden;aspect-ratio:8.6/5.4;border-radius:18px;padding:20px;box-sizing:border-box;color:#fff;background:linear-gradient(135deg,#2c5e63,#35466e 55%,#7c5fc2);box-shadow:0 8px 24px #0002}.kt-nfc-size-display{aspect-ratio:10/15;width:210px}.kt-nfc-preview [data-nfc-element]{position:absolute}.kt-nfc-preview-qr{width:82px;height:82px;object-fit:contain}.kt-nfc-back-face{display:grid;place-content:center;text-align:center}.kt-nfc-hand-mark svg{width:36px;height:36px}@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style></head><body><main class="sheet"><div class="item"><h2>'+title+'</h2><div>'+front+'</div><small>Frente · KiosTap Card</small></div><div class="item"><div>'+back+'</div><small>Reverso · KiosTap Card</small></div></main><script>window.onload=()=>window.print();<\/script></body></html>');
   win.document.close();
@@ -2473,3 +2469,8 @@ document.addEventListener('change',e=>{
  if(form&&e.target.matches('[name=card_finish]')){const preview=form.querySelector('[data-card-canvas="1"]'),back=form.querySelector('[data-nfc-face=back]');[preview,back].forEach(x=>{if(!x)return;x.classList.remove('kt-nfc-verde','kt-nfc-negro','kt-nfc-crema','kt-nfc-prisma');x.classList.add('kt-nfc-'+e.target.value);});}
  if(form)nfcRefSyncReview();
 },true);
+
+})();
+
+
+
