@@ -18,6 +18,8 @@ class CardDesign(BaseModel):
     subtitle: str = Field(default="", max_length=70)
     finish: str = Field(default="verde", pattern="^(verde|negro|crema|prisma)$")
     size: str | None = Field(default=None, pattern="^(standard|display)$")
+    layout: dict[str, dict[str, float]] = Field(default_factory=dict)
+    image_data: str | None = Field(default=None, max_length=1400000, pattern="^data:image/(png|jpeg|webp);base64,")
 
 
 class NFCOrderInput(BaseModel):
