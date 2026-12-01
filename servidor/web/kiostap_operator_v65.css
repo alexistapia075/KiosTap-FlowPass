@@ -311,3 +311,15 @@ body.kt-simple-v32[data-kt-theme="dark"] .kt62-more-sheet header button{
 body.kt-simple-v32[data-kt-theme="dark"] .kt62-more-item small{
  color:var(--kt65-secondary)!important;-webkit-text-fill-color:var(--kt65-secondary)!important;
 }
+
+
+/* V68 · En KiosTap Operator el menú lateral es la única navegación.
+   El dock inferior duplicaba Inicio/Pedidos/Cocina/Caja/Más en teléfonos. */
+@media(max-width:1023px){
+ body.kt-simple-v32 #app>.mobile-bottom,
+ body.kt-simple-v32 #app .mobile-bottom{
+  display:none!important;
+  visibility:hidden!important;
+  pointer-events:none!important;
+}
+}
