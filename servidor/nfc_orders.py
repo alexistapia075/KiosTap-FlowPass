@@ -267,6 +267,17 @@ def attach_nfc_orders(app, connection, require_business, platform_auth, audit, n
                            "business_slug": row["business_slug"]})
         return {"orders": orders, "has_more": len(rows) == 50}
 
+    @app.get("/api/platform/nfc-orders/{order_id}")
+    def get_platform_order(order_id: str, request: Request):
+        platform_auth(request)
+        with connection() as c:
+            row = c.execute("""SELECT o.*,b.name AS business_name,b.slug AS business_slug
+              FROM nfc_card_orders o JOIN businesses b ON b.id=o.business_id WHERE o.id=?""",
+              (order_id,)).fetchone()
+        if not row:
+            raise HTTPException(404, "Pedido NFC no encontrado")
+        return {**serialize(row), "business_name": row["business_name"], "business_slug": row["business_slug"]}
+
     @app.put("/api/platform/nfc-orders/{order_id}")
     def update_shipment(order_id: str, body: NFCShipmentInput, request: Request):
         actor = platform_auth(request)
