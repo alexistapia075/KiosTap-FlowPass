@@ -66,7 +66,7 @@ def attach_messages(app, connection, require_business, platform_auth, now):
         with connection() as c:
             c.execute("UPDATE platform_messages SET read_at=? WHERE sender_role='business' AND read_at IS NULL",(now(),))
             rows=c.execute("""SELECT m.*,b.name AS business_name FROM platform_messages m
-                JOIN businesses b ON b.id=m.business_id ORDER BY m.created_at DESC LIMIT 1000""").fetchall()
+                JOIN businesses b ON b.id=m.business_id ORDER BY m.created_at DESC LIMIT 100""").fetchall()
         return {"messages":[serialize(x) for x in rows]}
 
     @app.post("/api/platform/messages", status_code=201)
