@@ -2410,10 +2410,6 @@ document.addEventListener('click',e=>{
   const form=step.closest('#nfc-card-form'),next=step.dataset.nfcGoStep;
   if(!form||!['style','customize','review'].includes(next))return;
   form.dataset.nfcStepCurrent=next;
-  form.querySelectorAll('[data-nfc-panel]').forEach(panel=>{
-   const panelName=panel.dataset.nfcPanel;
-   panel.hidden=panelName!==next&&panelName!=='style'&&panelName!=='customize'&&panelName!=='review';
-  });
   const shell=form.closest('.kt-nfc-reference');
   shell?.querySelectorAll('.kt-nfc-ref-steps [data-nfc-step]').forEach((b,i)=>{
    const active=['style','customize','review'].indexOf(b.dataset.nfcStep);
