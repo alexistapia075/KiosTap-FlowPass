@@ -658,14 +658,14 @@ function operatorHeaderNav(){
 function pageHeader(kicker,title,description,actions=''){return `<header class="page-head"><div><p class="eyebrow">${esc(kicker)}</p><h1 class="page-title">${esc(title)}</h1><p class="page-desc">${esc(description)}</p></div>${actions?`<div class="page-actions">${actions}</div>`:''}</header>`}
 function blank(icon,title,description){const map={'shopping-cart':'shopping-cart','🔒':'lock-keyhole','🍽️':'utensils','🧾':'receipt','🍳':'chef-hat','🍲':'chef-hat','🥡':'package','🏬':'store','✓':'circle-check','◌':'clipboard-list','lock-keyhole':'lock-keyhole','utensils':'utensils','receipt':'receipt','chef-hat':'chef-hat','package':'package','store':'store'};return `<div class="cloud-empty"><span class="emoji">${uiIcon(map[icon]||'clipboard-list',28)}</span><strong>${title}</strong><p>${description}</p></div>`}
 async function loadModules(){const bid=state.bid;if(!bid)return;const modules=await api('/businesses/'+encodeURIComponent(bid)+'/modules');if(state.bid===bid)state.modules=modules;}
-const sharedPages=new Set(['services','licenses','staff','settings','audit','platform','nfc']);
+const sharedPages=new Set(['services','licenses','staff','settings','audit','platform','nfc','messages']);
 const staffModuleChoices=['dashboard','orders','catalog','cashier','kitchen','history','products','settings'];
 const staffModuleDefaults={cashier:['catalog','cashier','history'],kitchen:['kitchen'],waiter:['orders','catalog','history']};
 const staffOrderModules=['dashboard','orders','cashier','kitchen','history'];
 const staffProductModules=['dashboard','orders','catalog','cashier','kitchen','products'];
 function allowedPages(){
  const selected=Array.isArray(state.modules?.navigation)?state.modules.navigation:(pages[state.role]||[]);
- return [...new Set(['services',...selected,...(state.role==='owner'||state.role==='platform'?['finance','licenses','nfc']:[])])].filter(k=>
+ return [...new Set(['services',...(state.role==='platform'?[]:['messages']),...selected,...(state.role==='owner'||state.role==='platform'?['finance','licenses','nfc']:[])])].filter(k=>
    (state.modules?.orders?.enabled||sharedPages.has(k)) &&
    (state.role==='owner'||state.role==='platform'||k==='services'||staffModuleChoices.includes(k))
  );
@@ -674,11 +674,11 @@ function canWatchOrders(){return allowedPages().some(k=>staffOrderModules.includ
 function nav(){
  if(!SIMPLE_MODE)return allowedPages().map(k=>[k,symbols[k],titles[k]]);
  const granted=new Set(allowedPages());
- const priority=can('owner','platform')?['services','orders','kitchen','cashier','finance','nfc']:
-  can('waiter')?['services','orders','history']:
-  can('cashier')?['services','cashier','history']:
-  can('kitchen')?['services','kitchen']:['services'];
- const names={services:'Inicio',orders:'Pedidos',cashier:'Caja',kitchen:'Cocina',finance:'Finanzas',nfc:'NFC',history:'Historial'};
+ const priority=can('owner','platform')?['services','orders','kitchen','cashier','finance','nfc','messages']:
+  can('waiter')?['services','orders','history','messages']:
+  can('cashier')?['services','cashier','history','messages']:
+  can('kitchen')?['services','kitchen','messages']:['services','messages'];
+ const names={services:'Inicio',orders:'Pedidos',cashier:'Caja',kitchen:'Cocina',finance:'Finanzas',nfc:'NFC',history:'Historial',messages:'Mensajes'};
  return priority.filter(k=>granted.has(k)).map(k=>[k,symbols[k],names[k]]);
 }
 function readOperatorTheme(){if(window.KiosTapTheme)return window.KiosTapTheme.read();try{return localStorage.getItem('kiostap-operator-theme')==='dark'?'dark':'light'}catch{return 'light'}}
