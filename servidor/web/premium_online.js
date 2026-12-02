@@ -2491,7 +2491,7 @@ document.addEventListener('submit',async e=>{if(['kt-finance-entry','kt-finance-
  const preview=form.querySelector('[data-card-canvas="1"]');
  const backFace=form.querySelector('[data-nfc-face="back"]');
  if(!preview)throw Error('No se encontró la vista previa de la tarjeta. Recarga la sección NFC e inténtalo de nuevo.');
- const cleanText=(node,fallback,max)=>String(node?.textContent||fallback||'').replace(/\s+/g,' ').trim().slice(0,max);
+ const cleanText=(node,fallback,max)=>{const value=String(node?.textContent||'').replace(/\s+/g,' ').trim().slice(0,max);return value||fallback;};
  const title=cleanText(preview.querySelector('[data-preview-title]'),business().name||'Mi negocio',40);
  const subtitle=cleanText(preview.querySelector('[data-preview-subtitle]'),'Consulta nuestro menú digital',70);
  const backTitle=cleanText(backFace?.querySelector('[data-preview-back-title]'),'Gracias por tu preferencia',40);
