@@ -147,7 +147,8 @@ function renderNfcOrders(orders){
 }
 async function saveNfcAdminForm(form){const f=new FormData(form);const body={status:String(f.get('status')||''),carrier:String(f.get('carrier')||''),tracking_number:String(f.get('tracking_number')||''),note:String(f.get('note')||'')};await api('platform/nfc-orders/'+encodeURIComponent(form.dataset.nfcOrder),{method:'PUT',body:JSON.stringify(body)});await navigate('nfc');notify('Pedido NFC actualizado.')}
 async function refreshNfcAdmin(){const orders=await loadNfcAdmin();$('#screen').innerHTML=renderNfcOrders(orders)}
-\nasync function navigate(next){if(!(next in pages))return;const changed=page!==next;page=next;if(location.hash!=='#'+next)history.replaceState(null,'','#'+next);if(changed)window.scrollTo(0,0);hideMsg();$('#page-label').textContent=pages[page];document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===page));const el=$('#screen');
+
+async function navigate(next){if(!(next in pages))return;const changed=page!==next;page=next;if(location.hash!=='#'+next)history.replaceState(null,'','#'+next);if(changed)window.scrollTo(0,0);hideMsg();$('#page-label').textContent=pages[page];document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===page));const el=$('#screen');
 if(page==='licenses'||page==='plans'||page==='advanced'){
  const moduleUrl=page==='licenses'?'/platform/licenses?embed=1':page==='plans'?'/platform/plans?embed=1':'/platform?embed=1';
  const register=page==='licenses'&&new URLSearchParams(location.search).get('new')==='1';
