@@ -578,7 +578,7 @@ async function refresh(renderIt=false){if(!state.token||!state.bid||state.switch
     const productStamp=rows=>rows.map(x=>x.id+':'+x.updated_at+':'+x.available).join('|');
     const orderStamp=rows=>rows.map(x=>x.id+':'+x.status+':'+x.revision).join('|');
     const tableStamp=rows=>rows.map(x=>x.id+':'+x.updated_at+':'+x.status).join('|');
-    const changed=productStamp(nextProducts)!==productStamp(state.products)||
+    let changed=productStamp(nextProducts)!==productStamp(state.products)||
       orderStamp(nextOrders)!==orderStamp(state.orders)||
       tableStamp(nextTables)!==tableStamp(state.tables)||
       JSON.stringify(shift.shift||null)!==JSON.stringify(state.shift||null);
@@ -590,8 +590,10 @@ async function refresh(renderIt=false){if(!state.token||!state.bid||state.switch
     if(state.page==='staff'&&can('owner','platform')){try{state.staff=(await api('/businesses/'+bid+'/staff')).staff||[]}catch{state.staff=[]}}
     if(state.page==='audit'&&can('owner','platform')){try{state.audit=(await api('/businesses/'+bid+'/audit')).audit||[]}catch{state.audit=[]}}
     if(state.page==='platform'&&can('platform')){
+      const oldBusinesses=JSON.stringify(state.platformBusinesses),oldNfc=JSON.stringify(state.platformNfcOrders);
       try{state.platformBusinesses=(await api('/platform/businesses')).businesses||[]}catch{}
       try{state.platformNfcOrders=(await api('/platform/nfc-orders')).orders||[]}catch{state.platformNfcOrders=[]}
+      changed=changed||oldBusinesses!==JSON.stringify(state.platformBusinesses)||oldNfc!==JSON.stringify(state.platformNfcOrders);
       try{state.backupStatus=await api('/platform/backups/status')}catch{state.backupStatus={status:'Sin información'}}
     }
     // Background polling must never destroy an open drawer or an unsaved form.
