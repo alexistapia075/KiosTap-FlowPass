@@ -1362,3 +1362,47 @@ body #app .kt-nfc-ref-card .kt-nfc-preview .kt-nfc-symbol svg{display:block!impo
  body #app .kt-nfc-ref-card .kt-nfc-preview .kt-nfc-ref-title{font-size:clamp(16px,4vw,22px)!important}
  body #app .kt-nfc-ref-card .kt-nfc-preview .kt-nfc-ref-subtitle{font-size:12px!important}
 }
+
+
+/* NFC v91 · El fondo del grupo de herramientas debe ser transparente.
+   Los botones conservan únicamente su propia superficie gris. */
+body #app #nfc-card-form .kt-nfc-editor-toolbar,
+body #app #nfc-card-form .kt-nfc-editor-toolbar:hover,
+body #app #nfc-card-form .kt-nfc-editor-toolbar:focus-within{
+ background:transparent!important;
+ background-image:none!important;
+ border:0!important;
+ border-color:transparent!important;
+ border-radius:0!important;
+ box-shadow:none!important;
+ -webkit-backdrop-filter:none!important;
+ backdrop-filter:none!important;
+ color:#1f5c45!important;
+ padding:0!important;
+}
+body #app #nfc-card-form .kt-nfc-toolbar-actions{
+ background:transparent!important;
+ background-image:none!important;
+ border:0!important;
+ box-shadow:none!important;
+ padding:0!important;
+}
+body #app #nfc-card-form .kt-nfc-toolbar-actions button,
+body #app #nfc-card-form .kt-nfc-toolbar-actions button:hover,
+body #app #nfc-card-form .kt-nfc-toolbar-actions button:focus-visible{
+ background:#eef0ef!important;
+ background-image:none!important;
+ color:#1f5c45!important;
+ -webkit-text-fill-color:#1f5c45!important;
+ border:1px solid #e1e5e2!important;
+ box-shadow:none!important;
+}
+body #app #nfc-card-form .kt-nfc-toolbar-actions button[data-nfc-action="add-text"],
+body #app #nfc-card-form .kt-nfc-toolbar-actions button[data-nfc-action="delete"]{
+ background:#eef0ef!important;
+ color:#1f5c45!important;
+ -webkit-text-fill-color:#1f5c45!important;
+ border-color:#e1e5e2!important;
+}
+/* No mostrar el pictograma sustituto: se instalará el archivo exacto aprobado. */
+body #app #nfc-card-form .kt-nfc-symbol{display:none!important}
