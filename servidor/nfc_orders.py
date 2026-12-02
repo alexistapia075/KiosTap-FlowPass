@@ -45,6 +45,93 @@ class NFCShipmentInput(BaseModel):
     note: str = Field(default="", max_length=300)
 
 
+
+def _send_nfc_order_emails(order, business_name: str, customer_email: str, admin_email: str):
+    """Send order notification through Resend; never blocks saving the order."""
+    import base64
+    import os
+    import re
+    import urllib.request
+    from html import escape
+
+    api_key = os.getenv("RESEND_API_KEY", "").strip()
+    sender = os.getenv("RESEND_FROM_EMAIL", "").strip()
+    if not api_key or not sender:
+        return {"status": "not_configured", "admin_sent": False, "customer_sent": False}
+
+    cards = order.get("cards") or []
+    labels = ("KiosTap Card · 8.6 × 5.4 cm", "KiosTap Display · 10 × 15 cm")
+    rows = []
+    attachments = []
+    for index, card in enumerate(cards[:2]):
+        label = labels[index] if index < len(labels) else f"Tarjeta {index + 1}"
+        rows.append(
+            f"<h3>{escape(label)}</h3><p><b>{escape(str(card.get('title') or ''))}</b><br>"
+            f"{escape(str(card.get('subtitle') or ''))}<br>Acabado: "
+            f"{escape(str(card.get('finish') or ''))}</p>"
+        )
+        data_url = card.get("image_data") or ""
+        match = re.fullmatch(r"data:image/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)", data_url)
+        if match:
+            ext = "jpg" if match.group(1) == "jpeg" else match.group(1)
+            attachments.append({
+                "filename": f"kiostap-{index + 1}.{ext}",
+                "content": match.group(2),
+                "content_type": f"image/{match.group(1)}",
+            })
+
+    order_id = escape(str(order.get("id") or ""))
+    menu_url = escape(str(order.get("menu_url") or ""))
+    status = escape(str(order.get("status") or ""))
+    details = "".join(rows)
+    html_admin = (
+        f"<h2>Nuevo pedido de tarjetas NFC · KiosTap</h2>"
+        f"<p><b>Negocio:</b> {escape(business_name)}<br>"
+        f"<b>Folio:</b> {order_id}<br><b>Estado:</b> {status}<br>"
+        f"<b>Fecha:</b> {escape(str(order.get('requested_at') or ''))}<br>"
+        f"<b>Enlace QR:</b> <a href=\"{menu_url}\">{menu_url}</a></p>{details}"
+        "<p>Las imágenes adjuntas son los recursos cargados en la personalización; "
+        "el diseño completo y sus posiciones se conservan en el pedido de KiosTap.</p>"
+    )
+    html_customer = (
+        f"<h2>Recibimos tu personalización NFC</h2>"
+        f"<p>Hola, {escape(business_name)}. Tu configuración de tarjetas quedó registrada.</p>"
+        f"<p><b>Folio:</b> {order_id}<br><b>Estado:</b> {status}</p>{details}"
+        f"<p>Enlace QR de tu negocio: <a href=\"{menu_url}\">{menu_url}</a></p>"
+        "<p>Te notificaremos cuando haya novedades sobre la preparación y el envío.</p>"
+        "<p>Equipo KiosTap</p>"
+    )
+
+    def send(to, subject, html, files=None, reply_to=None):
+        payload = {"from": sender, "to": [to], "subject": subject, "html": html}
+        if files:
+            payload["attachments"] = files
+        if reply_to:
+            payload["reply_to"] = reply_to
+        request = urllib.request.Request(
+            "https://api.resend.com/emails",
+            data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+            headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(request, timeout=12) as response:
+            return 200 <= response.status < 300
+
+    result = {"status": "sent", "admin_sent": False, "customer_sent": False}
+    try:
+        send(admin_email, f"Nuevo pedido NFC {order_id} · {business_name}", html_admin, attachments,
+             customer_email or None)
+        result["admin_sent"] = True
+    except Exception:
+        result["status"] = "failed"
+    if customer_email and customer_email.lower() != admin_email.lower():
+        try:
+            send(customer_email, f"Confirmación de personalización NFC · {order_id}", html_customer)
+            result["customer_sent"] = True
+        except Exception:
+            result["status"] = "partial" if result["admin_sent"] else "failed"
+    return result
+
 def attach_nfc_orders(app, connection, require_business, platform_auth, audit, now, public_base_url=""):
     with connection() as c:
         c.executescript("""
@@ -111,7 +198,7 @@ def attach_nfc_orders(app, connection, require_business, platform_auth, audit, n
         require_business(request, bid, ("owner",))
         with connection() as c:
             row = c.execute("SELECT * FROM nfc_card_orders WHERE business_id=?", (bid,)).fetchone()
-            business = c.execute("SELECT slug FROM businesses WHERE id=?", (bid,)).fetchone()
+            business = c.execute("SELECT slug,name FROM businesses WHERE id=?", (bid,)).fetchone()
             if row is None:
                 return {"order": None, "menu_url": (public_base_url or str(request.base_url).rstrip("/")) + "/pedido/" + business["slug"]}
             return {"order": serialize(row), "menu_url": row["menu_url"]}
@@ -128,7 +215,7 @@ def attach_nfc_orders(app, connection, require_business, platform_auth, audit, n
         card_size = body.card_size or cards[0]["size"]
         with connection() as c:
             c.execute("BEGIN IMMEDIATE")
-            business = c.execute("SELECT slug FROM businesses WHERE id=? AND active=1", (bid,)).fetchone()
+            business = c.execute("SELECT slug,name FROM businesses WHERE id=? AND active=1", (bid,)).fetchone()
             if not business:
                 raise HTTPException(404, "Negocio no encontrado")
             existing = c.execute("SELECT * FROM nfc_card_orders WHERE business_id=?", (bid,)).fetchone()
@@ -149,7 +236,15 @@ def attach_nfc_orders(app, connection, require_business, platform_auth, audit, n
             """, (order_id, bid, json.dumps(cards, ensure_ascii=False), card_size, menu_url, status, requested_at, queued_at, now()))
             audit(c, bid, user["id"], "nfc_order_saved", {"order_id": order_id, "status": status, "card_count": 2})
             row = c.execute("SELECT * FROM nfc_card_orders WHERE business_id=?", (bid,)).fetchone()
-            return {"order": serialize(row), "menu_url": menu_url}
+            saved_order = serialize(row)
+        # Notifications happen after the database transaction commits. A mail
+        # provider outage must not undo a customer's saved card configuration.
+        import os
+        admin_email = os.getenv("NFC_ORDERS_EMAIL", "grupofata.intl@gmail.com").strip()
+        email_result = _send_nfc_order_emails(
+            saved_order, business["name"], str(user.get("email") or ""), admin_email
+        )
+        return {"order": saved_order, "menu_url": menu_url, "email": email_result}
 
     @app.get("/api/platform/nfc-orders")
     def list_orders(request: Request, status: str | None = None):
