@@ -79,20 +79,20 @@ body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp34-home-mode #fp-queue-wor
 body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp34-home-mode #fp-queue-workspace .metric:nth-child(3){background:#edf8f0!important;border-color:#c5e7d0!important}
 body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp34-home-mode #fp-queue-workspace .metric:nth-child(3) strong{color:#318253!important}
 body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp34-home-mode #fp-queue-workspace .metric:nth-child(4){background:rgba(255,255,255,.8)!important}
-body[data-kt-theme="dark"] body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp34-home-mode #fp-queue-workspace .fp40-called-card{background:#1c2c36!important;border-color:#385a73!important}
-body[data-kt-theme="dark"] body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp34-home-mode .fp40-ticket-copy strong,
-body[data-kt-theme="dark"] body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp34-home-mode .fp40-section-heading h3,
-body[data-kt-theme="dark"] body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp34-home-mode .fp40-wait-person strong{color:#e6f2e9!important}
-body[data-kt-theme="dark"] body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp34-home-mode .fp40-waiting-row,
-body[data-kt-theme="dark"] body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp34-home-mode .fp40-serving-row{border-color:#33463a!important}
-body[data-kt-theme="dark"] body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp34-home-mode .fp40-waiting-row{background:transparent!important}
-body[data-kt-theme="dark"] body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp34-home-mode .fp40-empty{background:#1c2921!important;border-color:#425647!important;color:#b0c1b4!important}
-body[data-kt-theme="dark"] body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp34-home-mode .fp40-section-heading>span{background:#263b2d!important;color:#d8e8dc!important}
-body[data-kt-theme="dark"] body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp34-home-mode #fp-queue-workspace .metric{background:#1d2c23!important;border-color:#435b49!important}
-body[data-kt-theme="dark"] body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp34-home-mode #fp-queue-workspace .metric:nth-child(1) strong{color:#f0c66f!important}
-body[data-kt-theme="dark"] body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp34-home-mode #fp-queue-workspace .metric:nth-child(2) strong{color:#8bc3f3!important}
-body[data-kt-theme="dark"] body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp34-home-mode #fp-queue-workspace .metric:nth-child(3) strong{color:#8ed2a1!important}
-body[data-kt-theme="dark"] body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp34-home-mode .fp40-secondary-action{background:#24352b!important;color:#d8e8dc!important;border-color:#425747!important}
+html[data-kt-theme="dark"] body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp34-home-mode #fp-queue-workspace .fp40-called-card{background:#1c2c36!important;border-color:#385a73!important}
+html[data-kt-theme="dark"] body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp34-home-mode .fp40-ticket-copy strong,
+html[data-kt-theme="dark"] body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp34-home-mode .fp40-section-heading h3,
+html[data-kt-theme="dark"] body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp34-home-mode .fp40-wait-person strong{color:#e6f2e9!important}
+html[data-kt-theme="dark"] body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp34-home-mode .fp40-waiting-row,
+html[data-kt-theme="dark"] body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp34-home-mode .fp40-serving-row{border-color:#33463a!important}
+html[data-kt-theme="dark"] body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp34-home-mode .fp40-waiting-row{background:transparent!important}
+html[data-kt-theme="dark"] body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp34-home-mode .fp40-empty{background:#1c2921!important;border-color:#425647!important;color:#b0c1b4!important}
+html[data-kt-theme="dark"] body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp34-home-mode .fp40-section-heading>span{background:#263b2d!important;color:#d8e8dc!important}
+html[data-kt-theme="dark"] body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp34-home-mode #fp-queue-workspace .metric{background:#1d2c23!important;border-color:#435b49!important}
+html[data-kt-theme="dark"] body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp34-home-mode #fp-queue-workspace .metric:nth-child(1) strong{color:#f0c66f!important}
+html[data-kt-theme="dark"] body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp34-home-mode #fp-queue-workspace .metric:nth-child(2) strong{color:#8bc3f3!important}
+html[data-kt-theme="dark"] body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp34-home-mode #fp-queue-workspace .metric:nth-child(3) strong{color:#8ed2a1!important}
+html[data-kt-theme="dark"] body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp34-home-mode .fp40-secondary-action{background:#24352b!important;color:#d8e8dc!important;border-color:#425747!important}
 @media(max-width:760px){
  body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp34-home-mode #fp-queue-workspace .metrics{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
  body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp34-home-mode #fp-queue-workspace .metric{padding:11px 9px}
@@ -120,3 +120,7 @@ body[data-kt-theme="dark"] body[data-kt-surface="flowpass-operator"].fp-ui-v34.f
  html[data-kt-theme="dark"] body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp40-mobile-nav button[aria-current="page"]{background:#2d5039;color:#e9f7ed}
 }
 @media(prefers-reduced-motion:reduce){body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp40-mobile-nav{transition:none!important}}
+
+html[data-kt-theme="dark"] body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp40-business-head #business{color:#edf5ef!important;-webkit-text-fill-color:#edf5ef!important}
+html[data-kt-theme="dark"] body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp40-business-head:after{color:#b7d5c0}
+html[data-kt-theme="dark"] body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp40-business-head #status{background:#20392b!important;color:#bce8ca!important;border-color:#416c50!important}
