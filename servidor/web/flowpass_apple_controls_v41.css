@@ -1,0 +1,224 @@
+/* FlowPass V41 — Apple-style controls, based on the current KiosTap V63/V65 system.
+   Content controls are solid, flat and legible. Only the floating bottom navigation
+   remains glass. Presentation-only: all existing data attributes and handlers stay intact. */
+
+:root{
+ --fp41-bg:#f2f2f7;
+ --fp41-surface:#fff;
+ --fp41-ink:#1c1c1e;
+ --fp41-muted:#68686e;
+ --fp41-border:#dedee4;
+ --fp41-accent:#205d48;
+ --fp41-accent-hover:#174d3b;
+ --fp41-danger:#b42318;
+ --fp41-ease:cubic-bezier(.22,1,.36,1);
+}
+
+/* Queue and finance: one control grammar across dynamically-created workspaces. */
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-main #fp-queue-workspace :is(button,.button,[role="button"]),
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-main #fp-fin-workspace :is(button,.button,[role="button"]){
+ appearance:none!important;
+ -webkit-appearance:none!important;
+ display:inline-flex;
+ align-items:center;
+ justify-content:center;
+ gap:.5rem;
+ box-sizing:border-box!important;
+ min-height:44px!important;
+ padding:.65rem 1.1rem!important;
+ border:1px solid var(--fp41-border)!important;
+ border-radius:999px!important;
+ background:var(--fp41-surface)!important;
+ background-image:none!important;
+ color:var(--fp41-ink)!important;
+ -webkit-text-fill-color:var(--fp41-ink)!important;
+ box-shadow:none!important;
+ text-shadow:none!important;
+ -webkit-backdrop-filter:none!important;
+ backdrop-filter:none!important;
+ font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif!important;
+ font-size:.9rem!important;
+ line-height:1.2!important;
+ font-weight:600!important;
+ letter-spacing:-.01em!important;
+ opacity:1;
+ cursor:pointer;
+ white-space:normal;
+ transition:background-color .18s ease,border-color .18s ease,color .18s ease,box-shadow .25s var(--fp41-ease),transform .25s var(--fp41-ease)!important;
+}
+@media(hover:hover) and (pointer:fine){
+ body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-main #fp-queue-workspace :is(button,.button,[role="button"]):not(:disabled):not(.primary):not(.fp37-delete):not(.btn-danger):not([data-danger]):hover,
+ body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-main #fp-fin-workspace :is(button,.button,[role="button"]):not(:disabled):not(.primary):not(.fp37-delete):not(.btn-danger):not([data-danger]):hover{
+  background:#f2f2f7!important;
+  border-color:#c9c9d1!important;
+  box-shadow:0 2px 6px rgba(28,28,30,.07)!important;
+ }
+}
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-main #fp-queue-workspace :is(button,.button,[role="button"]):not(:disabled):active,
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-main #fp-fin-workspace :is(button,.button,[role="button"]):not(:disabled):active{
+ transform:scale(.975)!important;
+}
+
+/* Primary action: the single KiosTap green, flat and high contrast. */
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-main #fp-queue-workspace :is(#call,button.primary,.button.primary,[data-fin-charge-ticket],.fp-fin-button,button[type="submit"],input[type="submit"]),
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-main #fp-fin-workspace :is(button.primary,.button.primary,.fp-fin-button,.fp36-step-action,button[type="submit"],input[type="submit"]){
+ background:var(--fp41-accent)!important;
+ background-image:none!important;
+ border:1px solid var(--fp41-accent)!important;
+ color:#fff!important;
+ -webkit-text-fill-color:#fff!important;
+ box-shadow:none!important;
+ font-weight:680!important;
+}
+@media(hover:hover) and (pointer:fine){
+ body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-main #fp-queue-workspace :is(#call,button.primary,.button.primary,[data-fin-charge-ticket],.fp-fin-button,button[type="submit"]):not(:disabled):hover,
+ body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-main #fp-fin-workspace :is(button.primary,.button.primary,.fp-fin-button,.fp36-step-action,button[type="submit"]):not(:disabled):hover{
+  background:var(--fp41-accent-hover)!important;
+  border-color:var(--fp41-accent-hover)!important;
+  box-shadow:0 3px 8px rgba(32,93,72,.18)!important;
+ }
+}
+
+/* Secondary and tertiary actions: white surface, dark label, no green/grey mix. */
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-main #fp-queue-workspace :is(.fp40-secondary-action,.fp40-remove-action,button:not(.primary):not([data-danger]):not(.fp37-delete)),
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-main #fp-fin-workspace :is(button:not(.primary):not(.fp-fin-button):not(.fp36-step-action):not(.fp37-delete):not(.btn-danger):not([data-danger])){
+ background:#fff!important;
+ background-image:none!important;
+ color:#34343a!important;
+ -webkit-text-fill-color:#34343a!important;
+ border-color:#dedee4!important;
+ box-shadow:none!important;
+}
+
+/* Destructive actions only use system red; a missed appointment is a warning, not deletion. */
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-main #fp-queue-workspace :is(.fp40-remove-action,[data-action="cancel"],[data-danger]),
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-main #fp-fin-workspace :is(.fp37-delete,.btn-danger,[data-danger]){
+ background:#fff1f0!important;
+ background-image:none!important;
+ border:1px solid #f0c9c6!important;
+ color:var(--fp41-danger)!important;
+ -webkit-text-fill-color:var(--fp41-danger)!important;
+ box-shadow:none!important;
+}
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-main #fp-queue-workspace [data-action="absent"]{
+ background:#fff7e8!important;
+ border-color:#f0dfb8!important;
+ color:#805600!important;
+ -webkit-text-fill-color:#805600!important;
+}
+
+/* The 'Call next' CTA stays full-width, but is now a true pill instead of a green block. */
+body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp34-home-mode .fp22-main #fp-queue-workspace .fp35-queue-live #call{
+ min-height:48px!important;
+ width:100%!important;
+ padding:.8rem 1.35rem!important;
+ border-radius:999px!important;
+ display:flex!important;
+ flex-direction:row!important;
+ align-items:center!important;
+ justify-content:center!important;
+ text-align:center!important;
+}
+
+/* Finance section selectors are segmented controls, not a second button design. */
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-main #fp-fin-workspace .fp-fin-tabs button,
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-main #fp-fin-workspace .fp39-theme-options button{
+ min-height:42px!important;
+ padding:.6rem 1rem!important;
+ border-radius:999px!important;
+ background:#fff!important;
+ background-image:none!important;
+ color:#34343a!important;
+ -webkit-text-fill-color:#34343a!important;
+ border:1px solid var(--fp41-border)!important;
+ box-shadow:none!important;
+}
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-main #fp-fin-workspace .fp-fin-tabs button.on,
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-main #fp-fin-workspace .fp39-theme-options button[aria-pressed="true"]{
+ background:var(--fp41-accent)!important;
+ border-color:var(--fp41-accent)!important;
+ color:#fff!important;
+ -webkit-text-fill-color:#fff!important;
+}
+
+/* Home shortcuts are solid white content tiles, not glossy buttons. */
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-main #fp34-dashboard :is(.fp34-action,.fp34-metric,.fp34-more-grid button){
+ background:#fff!important;
+ background-image:none!important;
+ color:var(--fp41-ink)!important;
+ -webkit-text-fill-color:var(--fp41-ink)!important;
+ border:1px solid #e1e1e7!important;
+ box-shadow:none!important;
+ -webkit-backdrop-filter:none!important;
+ backdrop-filter:none!important;
+}
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-main #fp34-dashboard .fp34-action{
+ min-height:76px!important;
+ border-radius:16px!important;
+}
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-main #fp34-dashboard .fp34-action :is(strong,small){
+ color:var(--fp41-ink)!important;
+ -webkit-text-fill-color:var(--fp41-ink)!important;
+}
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-main #fp34-dashboard .fp34-action-symbol{
+ background:#e9f2ed!important;
+ border:0!important;
+ color:var(--fp41-accent)!important;
+}
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-main #fp34-dashboard .fp34-metric{
+ min-height:80px!important;
+ border-radius:14px!important;
+}
+
+/* Focus and disabled states remain visible and accessible. */
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-main #fp-queue-workspace :is(button,.button,[role="button"]):focus-visible,
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-main #fp-fin-workspace :is(button,.button,[role="button"]):focus-visible,
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-main #fp34-dashboard :is(button,summary):focus-visible{
+ outline:3px solid rgba(32,93,72,.28)!important;
+ outline-offset:3px!important;
+}
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-main :is(#fp-queue-workspace,#fp-fin-workspace) button:disabled{
+ background:#e5e5ea!important;
+ background-image:none!important;
+ border-color:#d8d8df!important;
+ color:#77777f!important;
+ -webkit-text-fill-color:#77777f!important;
+ opacity:1!important;
+ box-shadow:none!important;
+ cursor:not-allowed!important;
+ transform:none!important;
+}
+
+/* True dark appearance: opaque graphite controls with one brighter green accent. */
+html[data-kt-theme="dark"] body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-main #fp-queue-workspace :is(button,.button,[role="button"]),
+html[data-kt-theme="dark"] body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-main #fp-fin-workspace :is(button,.button,[role="button"]){
+ background:#292d32!important;
+ background-image:none!important;
+ border-color:#42474f!important;
+ color:#f4f6f8!important;
+ -webkit-text-fill-color:#f4f6f8!important;
+ box-shadow:none!important;
+}
+html[data-kt-theme="dark"] body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-main #fp-queue-workspace :is(#call,button.primary,.button.primary,[data-fin-charge-ticket],.fp-fin-button,button[type="submit"]),
+html[data-kt-theme="dark"] body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-main #fp-fin-workspace :is(button.primary,.button.primary,.fp-fin-button,.fp36-step-action,button[type="submit"]){
+ background:#36a878!important;
+ border-color:#36a878!important;
+ color:#102d20!important;
+ -webkit-text-fill-color:#102d20!important;
+}
+html[data-kt-theme="dark"] body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-main #fp-queue-workspace :is(.fp40-remove-action,[data-action="cancel"],[data-danger]),
+html[data-kt-theme="dark"] body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-main #fp-fin-workspace :is(.fp37-delete,.btn-danger,[data-danger]){
+ background:#472d30!important;
+ border-color:#674247!important;
+ color:#ffd9d7!important;
+ -webkit-text-fill-color:#ffd9d7!important;
+}
+
+/* Leave floating glass navigation and sidebar controls alone. */
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp40-mobile-nav button{
+ min-height:48px!important;
+ border-radius:14px!important;
+ box-shadow:none!important;
+ background:transparent!important;
+ border:0!important;
+}
