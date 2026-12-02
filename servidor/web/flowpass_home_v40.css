@@ -416,3 +416,116 @@ html[data-kt-theme="dark"] body[data-kt-surface="flowpass-operator"].fp-ui-v34 .
   linear-gradient(155deg,rgba(16,54,50,.82),rgba(7,25,35,.88))!important;
  border-color:rgba(239,255,247,.30)!important;
 }
+
+/* FlowPass V40.6 — Apple-style optical controls.
+   Replaces the legacy solid-green / gray button mix with one crystal system.
+   Presentation only: all existing actions, data attributes and handlers stay intact. */
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-main :is(button,.button,[role="button"]):not(.fp34-action):not(.fp34-metric):not(.fp21-menu):not(.fp21-close):not(.fp22-toggle){
+  min-height:42px!important;
+  padding:10px 16px!important;
+  border:1px solid rgba(255,255,255,.91)!important;
+  border-bottom-color:rgba(103,145,124,.25)!important;
+  border-radius:14px!important;
+  background:
+    radial-gradient(ellipse 90% 70% at 18% -15%,rgba(255,255,255,.98),transparent 76%),
+    linear-gradient(145deg,rgba(255,255,255,.88),rgba(239,248,243,.76))!important;
+  color:#294b3d!important;
+  -webkit-text-fill-color:#294b3d!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.96),0 5px 15px rgba(28,76,57,.065)!important;
+  -webkit-backdrop-filter:blur(16px) saturate(135%)!important;
+  backdrop-filter:blur(16px) saturate(135%)!important;
+  font-weight:680!important;
+  letter-spacing:-.012em!important;
+  transition:background .22s ease,border-color .22s ease,box-shadow .22s ease,transform .22s cubic-bezier(.22,1,.36,1),color .18s ease!important;
+}
+@media(hover:hover) and (pointer:fine){
+ body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-main :is(button,.button,[role="button"]):not(:disabled):not(.fp34-action):not(.fp34-metric):not(.fp21-menu):not(.fp21-close):not(.fp22-toggle):hover{
+  background:
+   radial-gradient(ellipse 90% 70% at 18% -15%,#fff,transparent 76%),
+   linear-gradient(145deg,rgba(255,255,255,.98),rgba(226,246,235,.88))!important;
+  border-color:rgba(112,177,142,.43)!important;
+  box-shadow:inset 0 1px #fff,0 9px 20px rgba(28,91,62,.10)!important;
+  transform:translateY(-1px);
+ }
+}
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-main :is(button,.button,[role="button"]):not(:disabled):active{
+ transform:scale(.975)!important;
+}
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-main :is(button.primary,.button.primary,#call,#queue-toggle,.fp-fin-button,button[type="submit"],input[type="submit"]){
+ border:1px solid rgba(82,157,113,.42)!important;
+ background:
+  radial-gradient(ellipse 90% 70% at 17% -18%,rgba(255,255,255,.98),transparent 75%),
+  linear-gradient(128deg,#def7e7,#c4ecd5 58%,#d5f2e2)!important;
+ color:#174a36!important;
+ -webkit-text-fill-color:#174a36!important;
+ box-shadow:inset 0 1px rgba(255,255,255,.98),0 7px 18px rgba(37,126,82,.12)!important;
+ font-weight:760!important;
+}
+@media(hover:hover) and (pointer:fine){
+ body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-main :is(button.primary,.button.primary,#call,#queue-toggle,.fp-fin-button,button[type="submit"],input[type="submit"]):not(:disabled):hover{
+  background:linear-gradient(128deg,#e9fff0,#d1f4df 58%,#e1f8ea)!important;
+  border-color:rgba(73,155,106,.54)!important;
+  box-shadow:inset 0 1px #fff,0 10px 23px rgba(37,126,82,.16)!important;
+ }
+}
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-main :is(.fp-fin-tabs button,.fp39-theme-options button){
+ min-height:40px!important;
+ padding:9px 15px!important;
+ border-radius:13px!important;
+}
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-main .fp-fin-tabs button.on,
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-main .fp39-theme-options button[aria-pressed="true"]{
+ background:linear-gradient(128deg,#def7e7,#c4ecd5 58%,#d5f2e2)!important;
+ border-color:rgba(82,157,113,.42)!important;
+ color:#174a36!important;-webkit-text-fill-color:#174a36!important;
+ box-shadow:inset 0 1px #fff,0 6px 16px rgba(37,126,82,.10)!important;
+}
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-main :is(.fp37-delete,.fp40-remove-action,.btn-danger,[data-danger]){
+ background:linear-gradient(135deg,rgba(255,255,255,.94),#fff0ef)!important;
+ border:1px solid rgba(202,113,113,.34)!important;
+ color:#913f43!important;-webkit-text-fill-color:#913f43!important;
+ box-shadow:inset 0 1px #fff,0 4px 12px rgba(145,63,67,.055)!important;
+}
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-main .fp34-action.fp34-action-primary{
+ background:
+  radial-gradient(ellipse 90% 70% at 18% -15%,rgba(255,255,255,.98),transparent 76%),
+  linear-gradient(145deg,rgba(232,249,239,.98),rgba(211,241,224,.91))!important;
+ border:1px solid rgba(91,160,119,.28)!important;
+ color:#204b39!important;
+ box-shadow:inset 0 1px #fff,0 10px 25px rgba(28,90,59,.075)!important;
+}
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-main .fp34-action.fp34-action-primary :is(strong,small,.fp34-action-symbol){
+ color:#204b39!important;-webkit-text-fill-color:#204b39!important;
+}
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-main .fp34-action.fp34-action-primary .fp34-action-symbol{
+ background:rgba(255,255,255,.68)!important;
+ border:1px solid rgba(255,255,255,.9)!important;
+}
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-main :is(button:disabled,.button[aria-disabled="true"]){
+ opacity:.48!important;cursor:not-allowed!important;transform:none!important;filter:none!important;
+}
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-main :is(button,.button,[role="button"]):focus-visible{
+ outline:3px solid rgba(39,139,101,.30)!important;outline-offset:3px!important;
+}
+
+/* The same optical treatment remains legible in the app's dark appearance. */
+html[data-kt-theme="dark"] body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-main :is(button,.button,[role="button"]):not(.fp34-action):not(.fp34-metric):not(.fp21-menu):not(.fp21-close):not(.fp22-toggle){
+ background:
+  radial-gradient(ellipse 90% 70% at 18% -15%,rgba(255,255,255,.17),transparent 76%),
+  linear-gradient(145deg,rgba(54,75,66,.84),rgba(34,53,46,.78))!important;
+ border-color:rgba(221,245,229,.20)!important;
+ color:#edf8f0!important;-webkit-text-fill-color:#edf8f0!important;
+ box-shadow:inset 0 1px rgba(255,255,255,.16),0 7px 18px rgba(0,0,0,.18)!important;
+}
+html[data-kt-theme="dark"] body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-main :is(button.primary,.button.primary,#call,#queue-toggle,.fp-fin-button,button[type="submit"],input[type="submit"]),
+html[data-kt-theme="dark"] body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-main .fp-fin-tabs button.on{
+ background:linear-gradient(128deg,#c7efd5,#a8dfc0)!important;
+ border-color:rgba(190,244,211,.52)!important;
+ color:#163e2e!important;-webkit-text-fill-color:#163e2e!important;
+ box-shadow:inset 0 1px #fff,0 8px 20px rgba(0,0,0,.18)!important;
+}
+html[data-kt-theme="dark"] body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-main :is(.fp37-delete,.fp40-remove-action,.btn-danger,[data-danger]){
+ background:linear-gradient(135deg,#493033,#3d292d)!important;
+ border-color:rgba(228,145,149,.36)!important;
+ color:#ffdadd!important;-webkit-text-fill-color:#ffdadd!important;
+}
