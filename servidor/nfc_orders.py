@@ -237,14 +237,9 @@ def attach_nfc_orders(app, connection, require_business, platform_auth, audit, n
             audit(c, bid, user["id"], "nfc_order_saved", {"order_id": order_id, "status": status, "card_count": 2})
             row = c.execute("SELECT * FROM nfc_card_orders WHERE business_id=?", (bid,)).fetchone()
             saved_order = serialize(row)
-        # Notifications happen after the database transaction commits. A mail
-        # provider outage must not undo a customer's saved card configuration.
-        import os
-        admin_email = os.getenv("NFC_ORDERS_EMAIL", "grupofata.intl@gmail.com").strip()
-        email_result = _send_nfc_order_emails(
-            saved_order, business["name"], str(user.get("email") or ""), admin_email
-        )
-        return {"order": saved_order, "menu_url": menu_url, "email": email_result}
+        # The administrator reviews and processes saved requests directly in
+        # the KiosTap platform panel; no external email provider is required.
+        return {"order": saved_order, "menu_url": menu_url}
 
     @app.get("/api/platform/nfc-orders")
     def list_orders(request: Request, status: str | None = None):
