@@ -254,10 +254,18 @@ def attach_nfc_orders(app, connection, require_business, platform_auth, audit, n
               WHERE (? IS NULL OR o.status=?) ORDER BY
                 CASE o.status WHEN 'queued' THEN 0 WHEN 'in_production' THEN 1
                 WHEN 'pending_subscription' THEN 2 WHEN 'shipped' THEN 3 ELSE 4 END,
-                o.requested_at ASC LIMIT 500
+                o.requested_at ASC LIMIT 50
             """, (status, status)).fetchall()
-        return {"orders": [{**serialize(row), "business_name": row["business_name"],
-                            "business_slug": row["business_slug"]} for row in rows]}
+        orders = []
+        for row in rows:
+            order = serialize(row)
+            # Keep the admin overview lightweight: base64 card images can be megabytes.
+            for card in order.get("cards", []):
+                image_data = card.pop("image_data", None)
+                card["image_attached"] = bool(image_data)
+            orders.append({**order, "business_name": row["business_name"],
+                           "business_slug": row["business_slug"]})
+        return {"orders": orders, "has_more": len(rows) == 50}
 
     @app.put("/api/platform/nfc-orders/{order_id}")
     def update_shipment(order_id: str, body: NFCShipmentInput, request: Request):
