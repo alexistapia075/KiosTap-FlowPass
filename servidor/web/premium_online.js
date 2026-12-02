@@ -1125,7 +1125,7 @@ function render(){document.body.classList.toggle('kt-simple-v32',SIMPLE_MODE);if
   if(orderScroll!==null)window.scrollTo(0,orderScroll);
   connectionIndicator();
 }
-function content(){switch(state.page){case 'services':return servicesPage();case 'licenses':return businessLicensePage();case 'nfc':return nfcCardsSection();case 'platform':return platformPage();case 'dashboard':return dashboardPage();case 'orders':return ordersPage();case 'catalog':return catalogPage();case 'cashier':return cashierPage();case 'finance':return financePage();case 'kitchen':return kitchenPage();case 'history':return historyPage();case 'products':return productsPage();case 'staff':return staffPage();case 'settings':return settingsPage();case 'audit':return auditPage();default:return dashboardPage()}}
+function content(){switch(state.page){case 'services':return servicesPage();case 'licenses':return businessLicensePage();case 'nfc':return nfcCardsSection();case 'platform':return platformPage();case 'messages':return messagesPage();case 'dashboard':return dashboardPage();case 'orders':return ordersPage();case 'catalog':return catalogPage();case 'cashier':return cashierPage();case 'finance':return financePage();case 'kitchen':return kitchenPage();case 'history':return historyPage();case 'products':return productsPage();case 'staff':return staffPage();case 'settings':return settingsPage();case 'audit':return auditPage();default:return dashboardPage()}}
 function messagesPage(){
  const rows=state.messages||[];
  return pageHeader('CENTRO DE COMUNICACIÓN','Mensajes','Comunícate directamente con el equipo de KiosTap. Aquí recibirás avisos y podrás responder.')+
