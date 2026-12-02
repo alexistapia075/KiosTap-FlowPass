@@ -33,6 +33,13 @@ def attach_messages(app, connection, require_business, platform_auth, now):
                 "sender_role":row["sender_role"],"sender_user_id":row["sender_user_id"],
                 "body":row["body"],"created_at":row["created_at"],"read_at":row["read_at"]}
 
+    @app.get("/api/businesses/{bid}/messages/unread-count")
+    def business_unread_count(bid: str, request: Request):
+        user, membership = require_business(request, bid)
+        with connection() as c:
+            count=c.execute("SELECT COUNT(*) FROM platform_messages WHERE business_id=? AND sender_role='platform' AND read_at IS NULL",(bid,)).fetchone()[0]
+        return {"unread":count}
+
     @app.get("/api/businesses/{bid}/messages")
     def business_messages(bid: str, request: Request):
         user, membership = require_business(request, bid)
