@@ -1437,3 +1437,15 @@ body #app #nfc-card-form .kt-nfc-symbol{display:none!important}
   width:min(100%,300px)!important;max-width:300px!important;aspect-ratio:10 / 15!important;
  }
 }
+
+/* NFC v93 · Card preview slightly larger; Display remains unchanged. */
+#nfc-card-form .kt-nfc-ref-card .kt-nfc-preview.kt-nfc-size-standard{
+ width:min(94%,285px)!important;max-width:285px!important;
+ aspect-ratio:8.6 / 5.4!important;height:auto!important;
+}
+@media(max-width:680px){
+ #nfc-card-form .kt-nfc-ref-card .kt-nfc-preview.kt-nfc-size-standard{
+  width:min(94%,285px)!important;max-width:285px!important;
+  aspect-ratio:8.6 / 5.4!important;
+ }
+}
