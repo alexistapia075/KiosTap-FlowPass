@@ -124,3 +124,160 @@ html[data-kt-theme="dark"] body[data-kt-surface="flowpass-operator"].fp-ui-v34.f
 html[data-kt-theme="dark"] body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp40-business-head #business{color:#edf5ef!important;-webkit-text-fill-color:#edf5ef!important}
 html[data-kt-theme="dark"] body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp40-business-head:after{color:#b7d5c0}
 html[data-kt-theme="dark"] body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp40-business-head #status{background:#20392b!important;color:#bce8ca!important;border-color:#416c50!important}
+
+
+/* FlowPass V40.4 — KiosTap material and action palette.
+   Neutral graphite glass for navigation; KiosTap forest green is reserved for active/primary actions. */
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-sidebar{
+ background:
+  radial-gradient(ellipse 72% 34% at 12% 0%,rgba(153,177,166,.13),transparent 72%),
+  linear-gradient(155deg,rgba(34,43,49,.97),rgba(18,27,33,.97))!important;
+ color:#edf3f0!important;
+ border:1px solid rgba(235,243,239,.24)!important;
+ border-right-color:rgba(235,243,239,.18)!important;
+ border-radius:0 26px 26px 0!important;
+ box-shadow:0 22px 52px rgba(14,24,28,.22),inset 0 1px rgba(255,255,255,.13)!important;
+ -webkit-backdrop-filter:blur(26px) saturate(145%)!important;
+ backdrop-filter:blur(26px) saturate(145%)!important;
+}
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-sidebar .brand{
+ color:#f5f8f6!important;
+}
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-sidebar .brand i{
+ color:#91c6a5!important;
+}
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-sidebar .brand small,
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-sidebar .fp22-side-heading{
+ color:#aebbb7!important;
+}
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-sidebar .brand::before{
+ background:linear-gradient(145deg,rgba(117,151,132,.28),rgba(80,100,91,.18))!important;
+ border-color:rgba(225,237,229,.28)!important;
+ box-shadow:inset 0 1px rgba(255,255,255,.18),0 7px 20px rgba(0,0,0,.14)!important;
+}
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-sidebar .fp22-side-nav button,
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 #fp22-nav .fp34-nav-home,
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 #fp22-nav .fp34-nav-more>summary{
+ color:#d6dfdb!important;
+ -webkit-text-fill-color:#d6dfdb!important;
+ background:linear-gradient(135deg,rgba(255,255,255,.085),rgba(255,255,255,.045))!important;
+ border:1px solid rgba(235,243,239,.13)!important;
+ border-radius:14px!important;
+ box-shadow:inset 0 1px rgba(255,255,255,.055)!important;
+ transition:background .18s,border-color .18s,color .18s,transform .18s!important;
+}
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-sidebar .fp22-side-nav button:hover,
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 #fp22-nav .fp34-nav-home:hover,
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 #fp22-nav .fp34-nav-more>summary:hover{
+ color:#f4f7f5!important;
+ -webkit-text-fill-color:#f4f7f5!important;
+ background:rgba(255,255,255,.12)!important;
+ border-color:rgba(235,243,239,.23)!important;
+}
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-sidebar .fp22-side-nav button[aria-current="page"],
+body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp34-home-mode #fp22-nav .fp34-nav-home{
+ color:#fff!important;
+ -webkit-text-fill-color:#fff!important;
+ background:linear-gradient(125deg,rgba(32,93,72,.96),rgba(42,105,79,.78))!important;
+ border-color:rgba(156,205,174,.42)!important;
+ box-shadow:inset 0 1px rgba(255,255,255,.17),0 6px 16px rgba(7,29,20,.16)!important;
+}
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-sidebar .fp22-nav-loading{
+ color:#b7c2be!important;
+}
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-sidebar .side-link{
+ color:#d5dfda!important;
+ -webkit-text-fill-color:#d5dfda!important;
+ background:rgba(255,255,255,.065)!important;
+ border:1px solid rgba(235,243,239,.14)!important;
+ border-radius:13px!important;
+ box-shadow:none!important;
+}
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-sidebar .side-link:hover{
+ background:rgba(255,255,255,.12)!important;
+ border-color:rgba(235,243,239,.24)!important;
+}
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-sidebar .fp22-side-bottom p{
+ color:#aebbb7!important;
+}
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp21-close{
+ color:#f1f5f2!important;
+ background:rgba(255,255,255,.085)!important;
+ border:1px solid rgba(235,243,239,.2)!important;
+}
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp21-close:hover{
+ background:rgba(255,255,255,.15)!important;
+}
+
+/* Primary actions use the exact KiosTap accent; secondary actions stay neutral. */
+body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp34-home-mode #fp-queue-workspace #call,
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 #fp-queue-workspace .ticket-actions button.primary,
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 #fp-queue-workspace .fp40-ticket-actions button.primary{
+ background:#205d48!important;
+ background-image:linear-gradient(115deg,#205d48,#28664f)!important;
+ color:#fff!important;
+ -webkit-text-fill-color:#fff!important;
+ border:1px solid #205d48!important;
+ box-shadow:0 7px 18px rgba(32,93,72,.17),inset 0 1px rgba(255,255,255,.13)!important;
+}
+body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp34-home-mode #fp-queue-workspace #call:hover,
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 #fp-queue-workspace .ticket-actions button.primary:hover,
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 #fp-queue-workspace .fp40-ticket-actions button.primary:hover{
+ background:#286b52!important;
+ background-image:linear-gradient(115deg,#286b52,#32775c)!important;
+ transform:translateY(-1px);
+}
+body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp34-home-mode #fp-queue-workspace #call:disabled{
+ color:#7b8780!important;
+ -webkit-text-fill-color:#7b8780!important;
+ background:#e9eeeb!important;
+ border-color:#dce4df!important;
+ box-shadow:none!important;
+ opacity:1!important;
+}
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 #fp-queue-workspace .fp40-ticket-actions .fp40-secondary-action,
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 #fp-queue-workspace .ticket-actions button:not(.primary),
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 #fp-queue-workspace .fp40-remove-action{
+ color:#59665f!important;
+ -webkit-text-fill-color:#59665f!important;
+ background:#f0f2f0!important;
+ border:1px solid #dfe5e1!important;
+ box-shadow:none!important;
+}
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 #fp-queue-workspace .fp40-ticket-actions .fp40-secondary-action:hover,
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 #fp-queue-workspace .ticket-actions button:not(.primary):hover,
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 #fp-queue-workspace .fp40-remove-action:hover{
+ color:#34443b!important;
+ -webkit-text-fill-color:#34443b!important;
+ background:#e5eae6!important;
+ border-color:#cfd9d2!important;
+}
+html[data-kt-theme="dark"] body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-sidebar{
+ background:
+  radial-gradient(ellipse 72% 34% at 12% 0%,rgba(153,177,166,.10),transparent 72%),
+  linear-gradient(155deg,rgba(27,36,42,.98),rgba(13,21,27,.98))!important;
+ border-color:rgba(220,233,226,.18)!important;
+}
+html[data-kt-theme="dark"] body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-sidebar .fp22-side-nav button,
+html[data-kt-theme="dark"] body[data-kt-surface="flowpass-operator"].fp-ui-v34 #fp22-nav .fp34-nav-home,
+html[data-kt-theme="dark"] body[data-kt-surface="flowpass-operator"].fp-ui-v34 #fp22-nav .fp34-nav-more>summary{
+ color:#d8e0dc!important;
+ -webkit-text-fill-color:#d8e0dc!important;
+ background:rgba(255,255,255,.065)!important;
+ border-color:rgba(220,233,226,.13)!important;
+}
+html[data-kt-theme="dark"] body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-sidebar .fp22-side-nav button[aria-current="page"],
+html[data-kt-theme="dark"] body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp34-home-mode #fp22-nav .fp34-nav-home{
+ color:#fff!important;
+ -webkit-text-fill-color:#fff!important;
+ background:linear-gradient(125deg,rgba(32,93,72,.95),rgba(42,105,79,.78))!important;
+ border-color:rgba(156,205,174,.34)!important;
+}
+html[data-kt-theme="dark"] body[data-kt-surface="flowpass-operator"].fp-ui-v34 #fp-queue-workspace .fp40-ticket-actions .fp40-secondary-action,
+html[data-kt-theme="dark"] body[data-kt-surface="flowpass-operator"].fp-ui-v34 #fp-queue-workspace .ticket-actions button:not(.primary),
+html[data-kt-theme="dark"] body[data-kt-surface="flowpass-operator"].fp-ui-v34 #fp-queue-workspace .fp40-remove-action{
+ color:#d2dbd6!important;
+ -webkit-text-fill-color:#d2dbd6!important;
+ background:#303a37!important;
+ border-color:#46534c!important;
+}
