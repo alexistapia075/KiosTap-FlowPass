@@ -2225,6 +2225,8 @@ def icons(size:int):
 # NFC: guardar la configuración del paquete de dos tarjetas antes de activar la licencia.
 from nfc_orders import attach_nfc_orders
 release_pending_nfc_orders = attach_nfc_orders(app,connection,require_business,platform_auth,audit,now,PUBLIC_BASE_URL)
+from messages import attach_messages
+attach_messages(app,connection,require_business,platform_auth,now)
 
 # FlowPass se integra sin modificar rutas existentes de pedidos/caja/cocina.
 from commercial_plans import attach_commercial_plans
