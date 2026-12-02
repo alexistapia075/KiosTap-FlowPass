@@ -1653,7 +1653,7 @@ def platform_list(req:Request):
                fe.status AS flowpass_status,fe.paid_until AS flowpass_paid_until
                FROM businesses b LEFT JOIN feature_entitlements fe
                ON fe.business_id=b.id AND fe.feature='flowpass'
-               ORDER BY b.created_at DESC LIMIT 1000''').fetchall()
+               ORDER BY b.created_at DESC LIMIT 200''').fetchall()
     from feature_access import licensed
     return {'businesses':[{**serialize(x), 'flowpass_active': licensed(x['flowpass_status'], x['flowpass_paid_until'], bool(x['active']))} for x in rows]}
 @app.put('/api/platform/businesses/{bid}')
