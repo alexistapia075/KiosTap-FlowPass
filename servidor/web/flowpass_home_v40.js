@@ -26,10 +26,10 @@ function start(){
  document.body.append(nav);
  function sync(){
   const board=document.getElementById('board'),auth=document.getElementById('auth'),license=document.getElementById('license');
-  nav.hidden=!mobile.matches||!board||board.classList.contains('hidden')||!auth?.classList.contains('hidden')===false||!license?.classList.contains('hidden')===false;
+  const loggedOut=!!auth&&!auth.classList.contains('hidden');const locked=!!license&&!license.classList.contains('hidden');nav.hidden=!mobile.matches||!board||board.classList.contains('hidden')||loggedOut||locked;
   const home=body.classList.contains('fp34-home-mode');
   const active=document.querySelector('.fp-fin-tabs button[data-fin-tab].on')?.dataset.finTab||'turnos';
-  nav.querySelectorAll('[data-fp40-nav]').forEach(b=>{const key=b.dataset.fp40Nav;const on=key==='home'?home:key===active&&!home:false;if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+  nav.querySelectorAll('[data-fp40-nav]').forEach(b=>{const key=b.dataset.fp40Nav;const on=key==='home'?home:(key===active&&!home);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   setShell();
  }
  const observer=new MutationObserver(sync);observer.observe(body,{subtree:true,childList:true,attributes:true,attributeFilter:['class','hidden']});
