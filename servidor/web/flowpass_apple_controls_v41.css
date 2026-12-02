@@ -80,8 +80,8 @@ body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-main #fp-fin-workspace
 }
 
 /* Secondary and tertiary actions: white surface, dark label, no green/grey mix. */
-body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-main #fp-queue-workspace :is(.fp40-secondary-action,.fp40-remove-action,button:not(.primary):not([data-danger]):not(.fp37-delete)),
-body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-main #fp-fin-workspace :is(button:not(.primary):not(.fp-fin-button):not(.fp36-step-action):not(.fp37-delete):not(.btn-danger):not([data-danger])){
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-main #fp-queue-workspace :is(.fp40-secondary-action,.fp40-remove-action,button:not(.primary):not([data-danger]):not(.fp37-delete):not([data-fin-charge-ticket]):not(.fp-fin-button):not([type="submit"])),
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-main #fp-fin-workspace :is(button:not(.primary):not(.fp-fin-button):not(.fp36-step-action):not(.fp37-delete):not(.btn-danger):not([data-danger]):not([type="submit"])){
  background:#fff!important;
  background-image:none!important;
  color:#34343a!important;
