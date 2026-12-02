@@ -598,10 +598,15 @@ async function refresh(renderIt=false){if(!state.token||!state.bid||state.switch
       changed=changed||oldBusinesses!==JSON.stringify(state.platformBusinesses)||oldNfc!==JSON.stringify(state.platformNfcOrders)||oldMessages!==JSON.stringify(state.platformMessages);
       try{state.backupStatus=await api('/platform/backups/status')}catch{state.backupStatus={status:'Sin información'}}
     }
+    if(!can('platform')){
+      const oldUnread=state.messagesUnread;
+      try{state.messagesUnread=(await api('/businesses/'+bid+'/messages/unread-count')).unread||0}catch{state.messagesUnread=0}
+      changed=changed||oldUnread!==state.messagesUnread;
+    }
     if(state.page==='messages'&&!can('platform')){
       const oldMessages=JSON.stringify(state.messages);
       try{state.messages=(await api('/businesses/'+bid+'/messages')).messages||[]}catch{state.messages=[]}
-      try{state.messagesUnread=(await api('/businesses/'+bid+'/messages/unread-count')).unread||0}catch{state.messagesUnread=0}
+      state.messagesUnread=0;
       changed=changed||oldMessages!==JSON.stringify(state.messages);
     }
     // Background polling must never destroy an open drawer or an unsaved form.
