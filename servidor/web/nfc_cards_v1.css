@@ -1406,3 +1406,34 @@ body #app #nfc-card-form .kt-nfc-toolbar-actions button[data-nfc-action="delete"
 }
 /* No mostrar el pictograma sustituto: se instalará el archivo exacto aprobado. */
 body #app #nfc-card-form .kt-nfc-symbol{display:none!important}
+
+
+/* NFC v92 · Preserve the real physical proportions in every editor breakpoint.
+   Card 8.6 × 5.4 cm (landscape); Display 10 × 15 cm (portrait).
+   Both use the same 30 px/cm reference scale, so Display is visibly much taller. */
+#nfc-card-form .kt-nfc-card-editor>.kt-nfc-preview.kt-nfc-size-standard,
+#nfc-card-form .kt-nfc-ref-card .kt-nfc-preview.kt-nfc-size-standard{
+ width:min(86%,258px)!important;
+ min-width:0!important;max-width:258px!important;
+ height:auto!important;min-height:0!important;
+ aspect-ratio:8.6 / 5.4!important;
+ flex:none!important;
+}
+#nfc-card-form .kt-nfc-card-editor>.kt-nfc-preview.kt-nfc-size-display,
+#nfc-card-form .kt-nfc-ref-card .kt-nfc-preview.kt-nfc-size-display{
+ width:min(100%,300px)!important;
+ min-width:0!important;max-width:300px!important;
+ height:auto!important;min-height:0!important;
+ aspect-ratio:10 / 15!important;
+ flex:none!important;
+}
+@media(max-width:680px){
+ #nfc-card-form .kt-nfc-card-editor>.kt-nfc-preview.kt-nfc-size-standard,
+ #nfc-card-form .kt-nfc-ref-card .kt-nfc-preview.kt-nfc-size-standard{
+  width:min(86%,258px)!important;max-width:258px!important;aspect-ratio:8.6 / 5.4!important;
+ }
+ #nfc-card-form .kt-nfc-card-editor>.kt-nfc-preview.kt-nfc-size-display,
+ #nfc-card-form .kt-nfc-ref-card .kt-nfc-preview.kt-nfc-size-display{
+  width:min(100%,300px)!important;max-width:300px!important;aspect-ratio:10 / 15!important;
+ }
+}
