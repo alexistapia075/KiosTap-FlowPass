@@ -1440,12 +1440,12 @@ body #app #nfc-card-form .kt-nfc-symbol{display:none!important}
 
 /* NFC v93 · Card preview slightly larger; Display remains unchanged. */
 #nfc-card-form .kt-nfc-ref-card .kt-nfc-preview.kt-nfc-size-standard{
- width:min(94%,285px)!important;max-width:285px!important;
- aspect-ratio:8.6 / 5.4!important;height:auto!important;
+ width:min(94%,285px)!important;min-width:0!important;max-width:285px!important;
+ aspect-ratio:8.6 / 5.4!important;height:auto!important;min-height:0!important;
 }
 @media(max-width:680px){
  #nfc-card-form .kt-nfc-ref-card .kt-nfc-preview.kt-nfc-size-standard{
-  width:min(94%,285px)!important;max-width:285px!important;
+  width:min(94%,285px)!important;min-width:0!important;max-width:285px!important;
   aspect-ratio:8.6 / 5.4!important;
  }
 }
