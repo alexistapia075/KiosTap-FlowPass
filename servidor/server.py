@@ -2040,6 +2040,16 @@ def flowpass_simple_v34_js():
     return FileResponse(WEB/'flowpass_simple_v34.js',media_type='application/javascript',
                         headers={'Cache-Control':'public, max-age=300'})
 
+@app.get('/flowpass_kios_style_v39.css')
+def flowpass_kios_style_v39_css():
+    return FileResponse(WEB/'flowpass_kios_style_v39.css',media_type='text/css',
+                        headers={'Cache-Control':'no-cache, must-revalidate'})
+
+@app.get('/flowpass_visual_sync_v39.js')
+def flowpass_visual_sync_v39_js():
+    return FileResponse(WEB/'flowpass_visual_sync_v39.js',media_type='application/javascript',
+                        headers={'Cache-Control':'no-cache, must-revalidate'})
+
 @app.get('/flowpass_home_v40.css')
 def flowpass_home_v40_css():
     return FileResponse(WEB/'flowpass_home_v40.css',media_type='text/css',
