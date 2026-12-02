@@ -1192,29 +1192,29 @@ html[data-kt-theme=dark] .kt-nfc-reference{background:linear-gradient(180deg,#1a
  overflow:hidden!important;box-sizing:border-box!important;
 }
 .kt-nfc-ref-card .kt-nfc-preview .kt-nfc-ref-brand{
- position:absolute!important;left:26px!important;top:24px!important;right:auto!important;bottom:auto!important;
+ position:absolute!important;left:auto;top:auto;right:auto;bottom:auto;
  width:auto!important;color:#fff!important;font-size:11px!important;font-weight:600!important;
  line-height:1.2!important;letter-spacing:2px!important;opacity:.72!important;
 }
 .kt-nfc-ref-card .kt-nfc-preview .kt-nfc-ref-title{
- position:absolute!important;left:26px!important;top:58px!important;right:auto!important;bottom:auto!important;
+ position:absolute!important;left:auto;top:auto;right:auto;bottom:auto;
  width:62%!important;max-width:62%!important;margin:0!important;padding:0!important;
  color:#fff!important;font-size:28px!important;font-weight:700!important;line-height:1.12!important;
  letter-spacing:-.4px!important;text-align:left!important;overflow-wrap:anywhere!important;
 }
 .kt-nfc-ref-card .kt-nfc-preview .kt-nfc-ref-subtitle{
- position:absolute!important;left:26px!important;top:auto!important;right:auto!important;bottom:52px!important;
+ position:absolute!important;left:auto;top:auto;right:auto;bottom:auto;
  width:48%!important;max-width:48%!important;margin:0!important;padding:0!important;
  color:#fff!important;font-size:16px!important;font-weight:500!important;line-height:21px!important;
  text-align:left!important;opacity:1!important;
 }
 .kt-nfc-ref-card .kt-nfc-preview .kt-nfc-symbol{
- position:absolute!important;left:26px!important;top:auto!important;right:auto!important;bottom:20px!important;
+ position:absolute!important;left:auto;top:auto;right:auto;bottom:auto;
  display:grid!important;place-items:center!important;width:26px!important;height:26px!important;
  color:#fff!important;opacity:1!important;
 }
 .kt-nfc-ref-card .kt-nfc-preview .kt-nfc-preview-qr{
- position:absolute!important;left:auto!important;right:24px!important;top:24px!important;bottom:auto!important;
+ position:absolute!important;left:auto;right:auto;top:auto;bottom:auto;
  display:block!important;width:82px!important;height:82px!important;max-width:none!important;
  margin:0!important;padding:0!important;object-fit:contain!important;border-radius:14px!important;
  background:#fff!important;
