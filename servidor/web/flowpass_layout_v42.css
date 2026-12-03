@@ -400,7 +400,9 @@ body[data-kt-surface="flowpass-operator"].fp-ui-v34 #fp-fin-workspace .fp-fin-no
 /* Mobile: compact header, stacked content and five-item floating navigation. */
 @media(max-width:1000px){
  body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-layout{display:block!important}
- body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-sidebar{z-index:120!important}
+ body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-sidebar,
+ body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp21-scrim,
+ body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp21-close{display:none!important}
  body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-main{
   width:100%!important;max-width:none!important;min-height:100dvh!important;
   padding:0 13px 120px!important;
@@ -541,3 +543,6 @@ html[data-kt-theme="dark"] body[data-kt-surface="flowpass-operator"].fp-ui-v34 #
 html[data-kt-theme="dark"] body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp40-mobile-nav{background:rgba(37,42,39,.94)!important;border-color:#4b554e!important}
 html[data-kt-theme="dark"] body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp40-mobile-nav button{color:#becac1!important;-webkit-text-fill-color:#becac1!important}
 html[data-kt-theme="dark"] body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp40-mobile-nav button[aria-current="page"]{background:#2c4b38!important;color:#e8f5eb!important;-webkit-text-fill-color:#e8f5eb!important}
+
+/* The legacy permission tabs remain functional but are not a second visible navigation. */
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 #board>.fp-fin-tabs{display:none!important}
