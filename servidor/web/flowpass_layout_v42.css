@@ -294,17 +294,22 @@ body[data-kt-surface="flowpass-operator"].fp-ui-v34 #fp42-queue-overview .fp40-w
 body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp34-home-mode #fp42-queue-overview .fp40-serving-section{display:none!important}
 body[data-kt-surface="flowpass-operator"].fp-ui-v34 #fp42-queue-overview .fp40-remove-action{display:none!important}
 body[data-kt-surface="flowpass-operator"].fp-ui-v34 #fp42-queue-overview #call{
-  display:flex!important;align-items:center!important;justify-content:center!important;
-  width:100%!important;min-height:46px!important;margin:13px 0 0!important;
-  padding:11px 16px!important;border:1px solid var(--fp42-green)!important;
-  border-radius:999px!important;background:var(--fp42-green)!important;
+  display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;
+  position:relative!important;width:100%!important;min-height:54px!important;margin:13px 0 0!important;
+  padding:10px 49px 10px 15px!important;border:1px solid var(--fp42-green)!important;
+  border-radius:14px!important;background:var(--fp42-green)!important;
   color:#fff!important;-webkit-text-fill-color:#fff!important;
-  box-shadow:none!important;font-size:12px!important;font-weight:720!important;
-  text-align:center!important;
+  box-shadow:0 2px 5px rgba(24,88,63,.12)!important;font-size:12px!important;font-weight:720!important;
+  text-align:left!important;
+}
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 #fp42-queue-overview #call:after{
+  content:"→";position:absolute;right:12px;top:50%;transform:translateY(-50%);
+  display:grid;place-items:center;width:30px;height:30px;border-radius:50%;
+  background:#fff;color:var(--fp42-green);font-size:17px;font-weight:750;
 }
 body[data-kt-surface="flowpass-operator"].fp-ui-v34 #fp42-queue-overview #call span{font-size:13px!important;font-weight:740!important}
 body[data-kt-surface="flowpass-operator"].fp-ui-v34 #fp42-queue-overview #call small{
-  margin-left:7px!important;color:#e5f4ea!important;font-size:10px!important;
+  margin:3px 0 0!important;color:#e5f4ea!important;font-size:10px!important;
 }
 body[data-kt-surface="flowpass-operator"].fp-ui-v34 #fp42-queue-overview #call:disabled{
   opacity:.55!important;cursor:not-allowed!important;
