@@ -2065,6 +2065,17 @@ def flowpass_apple_controls_v41_css():
     return FileResponse(WEB/'flowpass_apple_controls_v41.css',media_type='text/css',
                         headers={'Cache-Control':'no-cache, must-revalidate'})
 
+
+@app.get('/flowpass_layout_v42.css')
+def flowpass_layout_v42_css():
+    return FileResponse(WEB/'flowpass_layout_v42.css',media_type='text/css',
+                        headers={'Cache-Control':'no-cache, must-revalidate'})
+
+@app.get('/flowpass_layout_v42.js')
+def flowpass_layout_v42_js():
+    return FileResponse(WEB/'flowpass_layout_v42.js',media_type='application/javascript',
+                        headers={'Cache-Control':'no-cache, must-revalidate'})
+
 @app.get('/flowpass_unified_shell_v22.css')
 def flowpass_unified_shell_v22_css():
     return FileResponse(WEB/'flowpass_unified_shell_v22.css',media_type='text/css',headers={'Cache-Control':'public, max-age=300'})
