@@ -74,9 +74,9 @@ function start(){
   else app.prepend(moreView);
  }
  function setMoreActive(active){
-  mobileNav?.querySelectorAll('[data-fp40-nav]').forEach(button=>{
-   const selected=active?button.dataset.fp40Nav==='more':button.dataset.fp40Nav==='home'&&body.classList.contains('fp34-home-mode');
-   if(selected)button.setAttribute('aria-current','page');
+  if(!mobileNav)return;
+  mobileNav.querySelectorAll('[data-fp40-nav="more"]').forEach(button=>{
+   if(active)button.setAttribute('aria-current','page');
    else button.removeAttribute('aria-current');
   });
  }
