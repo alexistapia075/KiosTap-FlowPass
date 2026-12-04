@@ -479,7 +479,7 @@ window.__fp43FlowPass={
  getState:()=>({data,fin,finTab,appointmentData,appointmentDay,me,bid,ticketToCharge}),
  chargeTicket:id=>chargeFromTicket(id)
 };
-function finTabs(){const tabs=[['turnos','Turnos'],['agenda','Agenda'],['personal','Profesionales'],['cobrar','Cobrar'],['caja','Caja'],['ventas','Ventas'],['servicios','Servicios y precios'],['clientes','Clientes'],['comisiones','Comisiones'],['gastos','Gastos'],['reportes','Reportes']];
+function finTabs(){const tabs=[['turnos','Fila'],['agenda','Agenda'],['personal','Profesionales'],['cobrar','Cobrar'],['caja','Caja'],['ventas','Ventas'],['servicios','Servicios y precios'],['clientes','Clientes'],['comisiones','Comisiones'],['gastos','Gastos'],['reportes','Reportes']];
  if(fpPlanInfo?.plan&&fpPlanInfo.flowpass_tier!=='negocio')tabs.splice(tabs.findIndex(x=>x[0]==='comisiones'),1);
  if(!me?.user?.is_platform_admin && me?.businesses?.find(x=>x.id===bid)?.role!=='owner')for(const key of ['comisiones','gastos']){const ix=tabs.findIndex(x=>x[0]===key);if(ix>=0)tabs.splice(ix,1)};
  if(combinedReport!==null)tabs.push(['combinado','Vista conjunta']);
