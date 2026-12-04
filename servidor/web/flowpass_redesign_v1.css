@@ -795,3 +795,17 @@ html[data-kt-theme="dark"] body[data-kt-surface="flowpass-operator"].fp-ui-v34 .
   grid-column:1/-1!important;
  }
 }
+
+/* The glass control adjusts only the sidebar and sticky top bar. */
+html[data-glass-quality="light"] body[data-kt-surface="flowpass-operator"].fp-ui-v34 .sidebar,
+html[data-glass-quality="light"] body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-topbar{
+ background:rgba(255,255,255,.93)!important;
+ -webkit-backdrop-filter:blur(12px) saturate(1.08)!important;
+ backdrop-filter:blur(12px) saturate(1.08)!important;
+}
+html[data-glass-quality="full"] body[data-kt-surface="flowpass-operator"].fp-ui-v34 .sidebar,
+html[data-glass-quality="full"] body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-topbar{
+ background:rgba(255,255,255,.80)!important;
+ -webkit-backdrop-filter:blur(28px) saturate(1.38)!important;
+ backdrop-filter:blur(28px) saturate(1.38)!important;
+}
