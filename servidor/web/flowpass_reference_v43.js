@@ -1,0 +1,455 @@
+/* FlowPass V43 — screenshot-led workspace pass. Keeps the existing API/forms and handlers. */
+(()=>{'use strict';
+const body=document.body;
+if(body?.dataset.ktSurface!=='flowpass-operator'||!body.classList.contains('fp-ui-v34'))return;
+const $=(s,r=document)=>r.querySelector(s);
+const $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const ctx=()=>window.__fp43FlowPass?.getState?.()||{};
+const money=v=>new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN'}).format((Number(v)||0)/100);
+const finance=$('#fp-fin-workspace');
+const sourceNav=$('.fp-fin-tabs');
+const app=$('#app');
+const topbar=$('.fp22-topbar');
+const mobileNav=$('.fp40-mobile-nav');
+const queueWorkspace=$('#fp-queue-workspace');
+let filaFilter='waiting';
+let filaObserver=null;
+let financeObserver=null;
+let reminderObserver=null;
+let settingsOrigin=null;
+
+function currentTab(){return $('button[data-fin-tab].on',sourceNav||document)?.dataset.finTab||'turnos';}
+function sectionTitle(value){const el=$('#fp22-section-label');if(el)el.textContent=value;}
+function openTab(key){
+ const button=$('button[data-fin-tab="'+key+'"]',sourceNav||document);
+ if(!button||button.disabled||button.hidden)return false;
+ body.classList.remove('fp43-more-mode','fp43-reminders-mode','fp43-settings-mode','fp43-agenda-mode','fp43-charge-mode','fp43-fila-mode');
+ button.click();
+ window.scrollTo(0,0);
+ return true;
+}
+function makeIcon(symbol,color){
+ const icon=document.createElement('span');
+ icon.className='fp43-more-icon '+color;
+ icon.setAttribute('aria-hidden','true');
+ icon.textContent=symbol;
+ return icon;
+}
+function buildMore(){
+ let view=$('#fp43-more-view');
+ if(!view){
+  view=document.createElement('section');
+  view.id='fp43-more-view';
+  view.className='fp43-more-view';
+  view.setAttribute('aria-label','Más');
+  if(topbar)topbar.insertAdjacentElement('afterend',view);else app.prepend(view);
+ }
+ view.replaceChildren();
+ const groups=[
+  [
+   {label:'Clientes',symbol:'♙',color:'green',action:'clients'},
+   {label:'Servicios y precios',symbol:'▦',color:'orange',action:'services'},
+   {label:'Horarios',symbol:'◷',color:'blue',action:'hours'},
+   {label:'Reportes',symbol:'▥',color:'purple',action:'reports'}
+  ],
+  [
+   {label:'Avisos a clientes',symbol:'!',color:'red',action:'reminders'},
+   {label:'Pagos y cobros',symbol:'▣',color:'teal',action:'payments'},
+   {label:'Configuración',symbol:'⚙',color:'gray',action:'settings'}
+  ]
+ ];
+ groups.forEach((items,index)=>{
+  const card=document.createElement('div');card.className='fp43-more-card';
+  items.forEach((item,i)=>{
+   const button=document.createElement('button');
+   button.type='button';button.className='fp43-more-row';
+   button.dataset.fp43MoreAction=item.action;
+   button.append(makeIcon(item.symbol,item.color));
+   const label=document.createElement('span');label.textContent=item.label;
+   button.append(label);
+   const arrow=document.createElement('span');arrow.className='fp43-more-chevron';arrow.textContent='›';
+   button.append(arrow);
+   card.append(button);
+  });
+  view.append(card);
+ });
+ return view;
+}
+const moreView=buildMore();
+function setMoreActive(active){
+ mobileNav?.querySelectorAll('[data-fp40-nav="more"]').forEach(button=>{
+  if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
+ });
+}
+function showMore(){
+ body.classList.remove('fp43-fila-mode','fp43-agenda-mode','fp43-charge-mode','fp43-reminders-mode','fp43-settings-mode');
+ body.classList.add('fp43-more-mode');
+ moreView.hidden=false;
+ setMoreActive(true);sectionTitle('Más');
+ window.scrollTo(0,0);
+}
+function closeMore(){
+ body.classList.remove('fp43-more-mode');
+ moreView.hidden=true;setMoreActive(false);
+}
+function installMoreTriggers(){
+ if(mobileNav){
+  const old= $('[data-fp40-nav="more"]',mobileNav);
+  if(old&&!old.dataset.fp43Bound){
+   const replacement=old.cloneNode(true);
+   replacement.dataset.fp43Bound='1';
+   old.replaceWith(replacement);
+   replacement.addEventListener('click',showMore);
+  }
+ }
+ const sidebar=$('#fp22-nav');
+ if(sidebar&&!sidebar.dataset.fp43MoreBound){
+  sidebar.dataset.fp43MoreBound='1';
+  sidebar.addEventListener('click',event=>{
+   const summary=event.target.closest('.fp34-nav-more>summary');
+   if(!summary)return;
+   event.preventDefault();event.stopImmediatePropagation();showMore();
+  },true);
+ }
+ const summary=$('.fp34-nav-more>summary');
+ if(summary)summary.textContent='Más';
+}
+function showReminders(){
+ const panel=$('#fp-reminder-preferences')?.closest('.fp-fin-panel');
+ if(!panel)return false;
+ body.classList.remove('fp43-more-mode','fp43-settings-mode','fp43-fila-mode','fp43-charge-mode');
+ body.classList.add('fp43-agenda-mode','fp43-reminders-mode');
+ sectionTitle('Avisos a clientes');
+ panel.scrollIntoView({behavior:'smooth',block:'start'});
+ return true;
+}
+function showSettings(){
+ closeMore();
+ const panel=$('#settings-panel');
+ if(!panel)return;
+ let view=$('#fp43-settings-view');
+ if(!view){
+  view=document.createElement('section');view.id='fp43-settings-view';view.className='fp43-settings-view';
+  const heading=document.createElement('div');heading.className='fp43-settings-heading';
+  const title=document.createElement('h2');title.textContent='Configuración';
+  const back=document.createElement('button');back.type='button';back.textContent='← Más';back.addEventListener('click',()=>{
+   restoreSettings();showMore();
+  });
+  heading.append(title,back);view.append(heading);
+  if(topbar)topbar.insertAdjacentElement('afterend',view);else app.prepend(view);
+ }
+ if(!settingsOrigin)settingsOrigin={parent:panel.parentElement,next:panel.nextElementSibling};
+ $('#fp43-settings-view').append(panel);
+ body.classList.remove('fp43-more-mode','fp43-fila-mode','fp43-agenda-mode','fp43-charge-mode','fp43-reminders-mode');
+ body.classList.add('fp43-settings-mode');sectionTitle('Configuración');
+}
+function restoreSettings(){
+ const panel=$('#settings-panel');
+ if(panel&&settingsOrigin?.parent){
+  settingsOrigin.parent.insertBefore(panel,settingsOrigin.next);
+  settingsOrigin=null;
+ }
+ body.classList.remove('fp43-settings-mode');
+}
+function runMoreAction(action){
+ closeMore();
+ if(action==='settings'){showSettings();return;}
+ const keys={clients:'clientes',services:'servicios',hours:'personal',reports:'reportes',payments:'caja'};
+ if(action==='reminders'){
+  body.classList.remove('fp43-reminders-mode');
+  openTab('agenda');
+  if(!showReminders()&&finance){
+   reminderObserver?.disconnect();
+   reminderObserver=new MutationObserver(()=>{
+    if(showReminders())reminderObserver.disconnect();
+   });
+   reminderObserver.observe(finance,{childList:true,subtree:true});
+  }
+  return;
+ }
+ openTab(keys[action]||'clientes');
+ if(action==='hours'){
+  const locate=()=>{
+   const form=$('#fp-agenda-professional');
+   if(form){form.scrollIntoView({behavior:'smooth',block:'start'});return true;}
+   return false;
+  };
+  if(!locate()&&finance){
+   const observer=new MutationObserver(()=>{if(locate())observer.disconnect();});
+   observer.observe(finance,{childList:true,subtree:true});
+  }
+ }
+}
+document.addEventListener('click',event=>{
+ const item=event.target.closest('[data-fp43-more-action]');
+ if(item){runMoreAction(item.dataset.fp43MoreAction);return;}
+ if(event.target.closest('[data-fp43-open-agenda]')){
+  const modal=$('#fp43-agenda-modal');if(modal)modal.hidden=false;
+  return;
+ }
+ if(event.target.closest('[data-fp43-close-agenda]')){
+  const modal=$('#fp43-agenda-modal');if(modal)modal.hidden=true;
+  return;
+ }
+ if(event.target.matches('#fp43-agenda-modal')){
+  event.target.hidden=true;return;
+ }
+ const day=event.target.closest('[data-fp43-day]');
+ if(day){
+  const date=$('#fp-agenda-date');
+  if(date&&date.value!==day.dataset.fp43Day){
+   date.value=day.dataset.fp43Day;
+   date.dispatchEvent(new Event('change',{bubbles:true}));
+  }
+  return;
+ }
+ const filter=event.target.closest('[data-fp43-filter]');
+ if(filter){setFilaFilter(filter.dataset.fp43Filter);return;}
+ if(event.target.closest('#fp43-add-to-queue')){
+  const link=$('#publicLink');
+  if(link?.href&&link.href!=='')window.open(link.href,'_blank','noopener,noreferrer');
+  return;
+ }
+ if(event.target.closest('[data-fp43-ticket]')){
+  const button=event.target.closest('[data-fp43-ticket]');
+  window.__fp43FlowPass?.chargeTicket?.(button.dataset.fp43Ticket);
+  return;
+ }
+});
+function setFilaFilter(filter){
+ filaFilter=filter;
+ body.dataset.fp43FilaFilter=filter;
+ $$('.fp43-fila-tab').forEach(button=>{
+  const on=button.dataset.fp43Filter===filter;
+  button.classList.toggle('active',on);
+  button.setAttribute('aria-pressed',String(on));
+ });
+}
+function ensureFila(){
+ const overview=$('#fp42-queue-overview');
+ const queue=$('#queue');
+ if(!overview||!queue)return;
+ let tabs=$('#fp43-fila-tabs',overview);
+ if(!tabs){
+  tabs=document.createElement('div');tabs.id='fp43-fila-tabs';tabs.className='fp43-fila-tabs';
+  [['waiting','En espera'],['called','Llamados'],['attended','Atendidos']].forEach(([key,label])=>{
+   const button=document.createElement('button');button.type='button';button.className='fp43-fila-tab';
+   button.dataset.fp43Filter=key;button.setAttribute('aria-pressed',String(key===filaFilter));
+   const text=document.createElement('span');text.textContent=label;
+   const count=document.createElement('b');count.dataset.fp43Count=key;count.textContent='0';
+   button.append(text,count);tabs.append(button);
+  });
+  overview.insertBefore(tabs,queue);
+ }
+ let attended=$('#fp43-attended-view',overview);
+ if(!attended){
+  attended=document.createElement('section');attended.id='fp43-attended-view';attended.className='fp43-attended-view';
+  overview.append(attended);
+ }
+ const recent=$('#recent');
+ if(recent&&recent.parentElement!==attended)attended.append(recent);
+ let add=$('#fp43-add-to-queue',queueWorkspace);
+ if(!add){
+  add=document.createElement('button');add.id='fp43-add-to-queue';add.type='button';add.textContent='+ Agregar a la fila';
+  overview.insertAdjacentElement('afterend',add);
+ }
+ const waiting=$$('.fp40-waiting-row',queue).length;
+ const called=$$('.fp40-called-card',queue).length;
+ const done=$$('#recent .past>div').filter(el=>!el.classList.contains('muted')).length;
+ const emptyRecent=$('#recent .past .muted');
+ const attendedCount=emptyRecent?0:done;
+ for(const [key,value] of [['waiting',waiting],['called',called],['attended',attendedCount]]){
+  const count=$('[data-fp43-count="'+key+'"]',tabs);if(count)count.textContent=String(value);
+ }
+ $$('.fp40-waiting-row',queue).forEach(row=>{
+  const old=row.querySelector('[data-action="cancel"]');
+  if(!old||old.dataset.fp43CallBound)return;
+  const button=old.cloneNode(false);
+  button.removeAttribute('data-action');button.dataset.fp43CallBound='1';
+  button.className='fp43-call-action';button.type='button';button.textContent='Llamar';
+  button.title='Llamar al siguiente turno';
+  button.addEventListener('click',()=>$('#call')?.click());
+  old.replaceWith(button);
+ });
+ setFilaFilter(filaFilter);
+}
+function currentWeek(dateValue){
+ const date=new Date((dateValue||new Date().toLocaleDateString('sv-SE'))+'T12:00:00');
+ const monday=new Date(date);monday.setDate(date.getDate()-((date.getDay()+6)%7));
+ return Array.from({length:7},(_,i)=>{
+  const d=new Date(monday);d.setDate(monday.getDate()+i);
+  return {date:d,iso:[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
+ });
+}
+function enhanceAgenda(){
+ if(!finance)return;
+ const dateInput=$('#fp-agenda-date',finance);
+ const newForm=$('#fp-agenda-new',finance);
+ if(!dateInput||!newForm)return;
+ const page=dateInput.closest('.fp-fin-page');
+ const grid=dateInput.closest('.fp-fin-grid');
+ const panel=dateInput.closest('.fp-fin-panel');
+ if(!page||!grid||!panel)return;
+ let week=$('#fp43-agenda-week',page);
+ if(!week){
+  week=document.createElement('div');week.id='fp43-agenda-week';week.className='fp43-agenda-week';
+  grid.insertAdjacentElement('beforebegin',week);
+ }
+ week.replaceChildren();
+ const weekdays=['L','M','M','J','V','S','D'];
+ currentWeek(dateInput.value).forEach((item,index)=>{
+  const button=document.createElement('button');button.type='button';button.className='fp43-day';
+  button.dataset.fp43Day=item.iso;
+  if(item.iso===dateInput.value)button.classList.add('active');
+  const day=document.createElement('small');day.textContent=weekdays[index];
+  const number=document.createElement('strong');number.textContent=String(item.date.getDate());
+  button.append(day,number);week.append(button);
+ });
+ // The original date input remains the data source; only its compact week control is visible.
+ dateInput.closest('label')?.classList.add('fp43-date-source');
+ const state=ctx();
+ const sourceAppointments=state.appointmentData?.appointments||[];
+ $$('.fp-fin-listrow',panel).forEach(row=>{
+  if(row.dataset.fp43Enhanced==='1')return;
+  const oldInfo=row.querySelector(':scope > div');
+  const strong=oldInfo?.querySelector('strong');
+  const small=oldInfo?.querySelector('small');
+  if(!strong||!small)return;
+  const heading=strong.textContent.split(' · ');
+  const time=heading.shift()||'';
+  const customer=heading.join(' · ')||'Cliente';
+  const details=small.textContent.split(' · ');
+  const service=details[0]||'Servicio';
+  const actionArea=row.querySelector('.fp-agenda-actions');
+  const moveForm=row.querySelector('form[data-move-form]');
+  const actionButton=row.querySelector('[data-agenda-checkin],[data-agenda-cancel],[data-agenda-absent]');
+  const id=actionButton?.dataset.agendaCheckin||actionButton?.dataset.agendaCancel||actionButton?.dataset.agendaAbsent;
+  const appointment=sourceAppointments.find(item=>item.id===id);
+  let status='Por confirmar',statusClass='pending';
+  if(appointment?.status==='checked_in'){status='En fila';statusClass='active';}
+  else if(appointment?.status==='booked'&&appointment.confirmation_state==='confirmed'){status='Confirmada';statusClass='confirmed';}
+  else if(appointment?.status==='cancelled'){status='Cancelada';statusClass='muted';}
+  else if(appointment?.status==='no_show'){status='No asistió';statusClass='muted';}
+  else if(appointment?.status&&appointment.status!=='booked'){status=appointment.status;statusClass='muted';}
+  const timeNode=document.createElement('span');timeNode.className='fp43-appointment-time';timeNode.textContent=time;
+  const copy=document.createElement('div');copy.className='fp43-appointment-copy';
+  const name=document.createElement('strong');name.textContent=customer;
+  const desc=document.createElement('small');desc.textContent=service;
+  copy.append(name,desc);
+  const badge=document.createElement('span');badge.className='fp43-appointment-status '+statusClass;badge.textContent=status;
+  row.classList.add('fp43-appointment-row');row.replaceChildren(timeNode,copy,badge);
+  if(actionArea){actionArea.hidden=true;row.append(actionArea);}
+  if(moveForm){moveForm.hidden=true;row.append(moveForm);}
+  row.dataset.fp43Enhanced='1';
+ });
+ let modal=$('#fp43-agenda-modal',finance);
+ if(!modal){
+  modal=document.createElement('div');modal.id='fp43-agenda-modal';modal.className='fp43-agenda-modal';modal.hidden=true;
+  const card=document.createElement('div');card.className='fp43-agenda-modal-card';
+  const header=document.createElement('div');header.className='fp43-agenda-modal-head';
+  const title=document.createElement('strong');title.textContent='Nueva cita';
+  const close=document.createElement('button');close.type='button';close.textContent='×';close.setAttribute('aria-label','Cerrar');close.dataset.fp43CloseAgenda='1';
+  header.append(title,close);
+  const content=document.createElement('div');content.className='fp43-agenda-modal-content';
+  card.append(header,content);modal.append(card);finance.append(modal);
+ }
+ const newPanel=newForm.closest('.fp-fin-panel');
+ const modalContent=$('.fp43-agenda-modal-content',modal);
+ if(newPanel&&modalContent&&newPanel.parentElement!==modalContent)modalContent.append(newPanel);
+ let open=$('#fp43-open-new',page);
+ if(!open){
+  open=document.createElement('button');open.id='fp43-open-new';open.type='button';open.dataset.fp43OpenAgenda='1';open.textContent='+ Nueva cita';
+  page.append(open);
+ }
+}
+function enhanceCharge(){
+ if(!finance)return;
+ const form=$('#fp-fin-charge',finance);
+ const page=form?.closest('.fp-fin-page');
+ if(!form||!page)return;
+ const state=ctx();
+ const data=state.data||{};
+ const services=state.fin?.services||[];
+ const pending=[...(data.active||[]),...(data.recent||[])].filter(ticket=>['serving','done'].includes(ticket.status)&&!ticket.paid);
+ const serviceFor=ticket=>services.find(service=>service.name.toLocaleLowerCase('es')===String(ticket.service||'').toLocaleLowerCase('es'));
+ const total=pending.reduce((sum,ticket)=>sum+Number(serviceFor(ticket)?.price_cents||0),0);
+ let summary=$('#fp43-charge-summary',page);
+ if(!summary){
+  summary=document.createElement('div');summary.id='fp43-charge-summary';summary.className='fp43-charge-summary';
+  const balance=document.createElement('section');balance.className='fp43-balance';
+  const label=document.createElement('span');label.textContent='Pendiente de cobro';
+  const amount=document.createElement('strong');amount.dataset.fp43PendingTotal='1';
+  const count=document.createElement('small');count.dataset.fp43PendingCount='1';
+  balance.append(label,amount,count);
+  const list=document.createElement('section');list.className='fp43-pending-list';
+  const heading=document.createElement('h2');heading.textContent='POR COBRAR';
+  const rows=document.createElement('div');rows.className='fp43-pending-rows';
+  list.append(heading,rows);summary.append(balance,list);
+  const grid=form.closest('.fp-fin-grid');
+  if(grid)grid.insertAdjacentElement('beforebegin',summary);else page.prepend(summary);
+ }
+ $('[data-fp43-pending-total]',summary).textContent=money(total);
+ $('[data-fp43-pending-count]',summary).textContent=pending.length+' servicios';
+ const rows=$('.fp43-pending-rows',summary);rows.replaceChildren();
+ pending.forEach(ticket=>{
+  const service=serviceFor(ticket);
+  const button=document.createElement('button');button.type='button';button.className='fp43-pending-row';
+  button.dataset.fp43Ticket=ticket.id;
+  if(ticket.id===state.ticketToCharge)button.classList.add('selected');
+  const code=document.createElement('span');code.className='fp43-pending-number';code.textContent='#'+String(ticket.number).padStart(2,'0');
+  const copy=document.createElement('span');copy.className='fp43-pending-copy';
+  const name=document.createElement('strong');name.textContent=ticket.name||'Cliente';
+  const desc=document.createElement('small');desc.textContent=ticket.service||'Servicio';
+  copy.append(name,desc);
+  const price=document.createElement('strong');price.className='fp43-pending-price';price.textContent=money(service?.price_cents||0);
+  button.append(code,copy,price);rows.append(button);
+ });
+ if(!pending.length){
+  const empty=document.createElement('p');empty.className='fp43-pending-empty';empty.textContent='No hay servicios pendientes de cobro.';
+  rows.append(empty);
+ }
+ const method=form.querySelector('.fp-fin-methods')?.parentElement;
+ if(method)method.classList.add('fp43-method-wrap');
+ form.classList.add('fp43-charge-form');
+ const selected=pending.find(ticket=>ticket.id===state.ticketToCharge);
+ const selectedService=selected?serviceFor(selected):services.find(s=>s.id===form.elements.service_id?.value);
+ const submit=form.querySelector('button[type="submit"]');
+ if(submit&&selectedService)submit.textContent='Cobrar '+money(selectedService.price_cents);
+ const grid=form.closest('.fp-fin-grid');
+ if(grid)grid.classList.add('fp43-charge-grid');
+}
+function updateViews(){
+ installMoreTriggers();
+ const tab=currentTab();
+ const isHome=body.classList.contains('fp34-home-mode');
+ const isFila=!isHome&&tab==='turnos'&&!body.classList.contains('fp43-more-mode')&&!body.classList.contains('fp43-settings-mode');
+ body.classList.toggle('fp43-fila-mode',isFila);
+ body.classList.toggle('fp43-agenda-mode',tab==='agenda'&&!body.classList.contains('fp43-reminders-mode'));
+ body.classList.toggle('fp43-charge-mode',tab==='cobrar');
+ if(!isFila)body.removeAttribute('data-fp43-fila-filter');
+ if(isFila)ensureFila();
+ if(tab==='agenda')enhanceAgenda();
+ if(tab==='cobrar')enhanceCharge();
+ if(body.classList.contains('fp43-reminders-mode'))sectionTitle('Avisos a clientes');
+}
+const board=$('#board');
+if(board){
+ const observer=new MutationObserver(updateViews);
+ observer.observe(board,{childList:true,subtree:true,attributes:true,attributeFilter:['class','hidden']});
+}
+if(finance){
+ financeObserver=new MutationObserver(()=>requestAnimationFrame(updateViews));
+ financeObserver.observe(finance,{childList:true,subtree:true});
+}
+if(queueWorkspace){
+ filaObserver=new MutationObserver(()=>requestAnimationFrame(updateViews));
+ filaObserver.observe(queueWorkspace,{childList:true,subtree:true});
+}
+mobileNav?.addEventListener('click',event=>{
+ const item=event.target.closest('[data-fp40-nav]');
+ if(item&&item.dataset.fp40Nav!=='more'){closeMore();body.classList.remove('fp43-reminders-mode','fp43-settings-mode');}
+});
+window.addEventListener('fp34-home',()=>{closeMore();restoreSettings();body.classList.remove('fp43-reminders-mode','fp43-settings-mode','fp43-fila-mode','fp43-agenda-mode','fp43-charge-mode');});
+installMoreTriggers();
+updateViews();
+})();
