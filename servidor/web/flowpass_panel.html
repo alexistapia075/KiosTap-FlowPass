@@ -475,9 +475,18 @@ const finLabels={cash:'Efectivo',card:'Tarjeta (registro manual)',transfer:'Tran
 const finRoot=document.getElementById('board'),queueWorkspace=document.createElement('div'),financeWorkspace=document.createElement('div'),finNav=document.createElement('nav');
 queueWorkspace.id='fp-queue-workspace';queueWorkspace.append(...Array.from(finRoot.childNodes));finNav.className='fp-fin-tabs';finNav.setAttribute('aria-label','Secciones FlowPass');finRoot.append(finNav,queueWorkspace,financeWorkspace);
 financeWorkspace.id='fp-fin-workspace';
+async function fp43CallTicket(id){
+ const selected=(data?.active||[]).find(ticket=>ticket.id===id);
+ try{
+  await api('/flowpass/businesses/'+encodeURIComponent(bid)+'/tickets/'+encodeURIComponent(id)+'/call','POST',{});
+  toast('Turno #'+(selected?.number||'')+' llamado');
+  await update(true);
+ }catch(error){toast(error.message||'No se pudo llamar el turno',true);}
+}
 window.__fp43FlowPass={
  getState:()=>({data,fin,finTab,appointmentData,appointmentDay,me,bid,ticketToCharge}),
- chargeTicket:id=>chargeFromTicket(id)
+ chargeTicket:id=>chargeFromTicket(id),
+ callTicket:id=>fp43CallTicket(id)
 };
 function finTabs(){const tabs=[['turnos','Fila'],['agenda','Agenda'],['personal','Profesionales'],['cobrar','Cobrar'],['caja','Caja'],['ventas','Ventas'],['servicios','Servicios y precios'],['clientes','Clientes'],['comisiones','Comisiones'],['gastos','Gastos'],['reportes','Reportes']];
  if(fpPlanInfo?.plan&&fpPlanInfo.flowpass_tier!=='negocio')tabs.splice(tabs.findIndex(x=>x[0]==='comisiones'),1);
