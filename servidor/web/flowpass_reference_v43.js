@@ -602,7 +602,7 @@ function updateViews(){
 }
 const glassObserver=new MutationObserver(installSettingsControls);
 const sidebarForGlass=$('#fp21-sidebar');
-if(sidebarForGlass)glassObserver.observe(sidebarForGlass,{childList:true});
+if(sidebarForGlass)glassObserver.observe(sidebarForGlass,{childList:true,subtree:true});
 installSettingsControls();
 const board=$('#board');
 if(board){
