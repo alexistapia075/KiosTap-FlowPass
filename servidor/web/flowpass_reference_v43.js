@@ -185,8 +185,13 @@ function showSettings(){
   view=document.createElement('section');view.id='fp43-settings-view';view.className='fp43-settings-view';
   const heading=document.createElement('div');heading.className='fp43-settings-heading';
   const title=document.createElement('h2');title.textContent='Configuración';
-  const back=document.createElement('button');back.type='button';back.textContent='← Más';back.addEventListener('click',()=>{
-   restoreSettings();showMore();
+  const back=document.createElement('button');back.type='button';
+  const mobile=()=>matchMedia('(max-width:1000px)').matches;
+  back.textContent=mobile()?'← Más':'← Inicio';
+  back.addEventListener('click',()=>{
+   restoreSettings();
+   if(mobile())showMore();
+   else window.dispatchEvent(new Event('fp34-home'));
   });
   heading.append(title,back);view.append(heading);
   if(topbar)topbar.insertAdjacentElement('afterend',view);else app.prepend(view);
