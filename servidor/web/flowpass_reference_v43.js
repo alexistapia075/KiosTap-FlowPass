@@ -19,20 +19,8 @@ let reminderObserver=null;
 let settingsOrigin=null;
 
 function currentTab(){return $('button[data-fin-tab].on',sourceNav||document)?.dataset.finTab||'turnos';}
-function ensurePageHeading(){
- let heading=$('#fp43-page-heading');
- if(!heading){
-  heading=document.createElement('header');heading.id='fp43-page-heading';heading.className='fp43-page-heading';
-  const title=document.createElement('h1');title.id='fp43-page-title';title.textContent='Inicio';
-  heading.append(title);
-  if(topbar)topbar.insertAdjacentElement('afterend',heading);else app.prepend(heading);
- }
- return heading;
-}
-ensurePageHeading();
 function sectionTitle(value){
- const title=$('#fp43-page-title');if(title&&title.textContent!==value)title.textContent=value;
- const el=$('#fp22-section-label');if(el)el.textContent=value;
+ const el=$('#fp22-section-label');if(el&&el.textContent!==value)el.textContent=value;
 }
 function openTab(key){
  const button=$('button[data-fin-tab="'+key+'"]',sourceNav||document);
@@ -57,7 +45,7 @@ function buildMore(){
   view.id='fp43-more-view';
   view.className='fp43-more-view';
   view.setAttribute('aria-label','Más');
-  const pageHead=$('#fp43-page-heading');if(pageHead)pageHead.insertAdjacentElement('afterend',view);else if(topbar)topbar.insertAdjacentElement('afterend',view);else app.prepend(view);
+  if(topbar)topbar.insertAdjacentElement('afterend',view);else app.prepend(view);
  }
  view.replaceChildren();
  const groups=[
