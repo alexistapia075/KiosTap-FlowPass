@@ -249,6 +249,16 @@ h1{{font-size:37px;line-height:1.16;margin:0 0 16mm;font-weight:850;color:#122c2
             audit(con,bid,user['id'],'flowpass_'+body.action,{'number':row['number'],'ticket_id':iid})
             return {'ticket':ticket_admin(con.execute('SELECT * FROM flowpass_tickets WHERE id=?',(iid,)).fetchone())}
 
+    @app.get('/flowpass_reference_v43.css')
+    def flowpass_reference_v43_css():
+        return FileResponse(web_dir/'flowpass_reference_v43.css',media_type='text/css',
+                            headers={'Cache-Control':'no-cache, must-revalidate'})
+
+    @app.get('/flowpass_reference_v43.js')
+    def flowpass_reference_v43_js():
+        return FileResponse(web_dir/'flowpass_reference_v43.js',media_type='application/javascript',
+                            headers={'Cache-Control':'no-cache, must-revalidate'})
+
     @app.get('/flowpass-panel')
     def flowpass_panel():return FileResponse(web_dir/'flowpass_panel.html',headers={'Cache-Control':'no-store, max-age=0, must-revalidate'})
     @app.get('/flowpass/{slug}')
