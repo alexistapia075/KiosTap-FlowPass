@@ -236,7 +236,7 @@ document.addEventListener('click',event=>{
 function setFilaFilter(filter){
  filaFilter=filter;
  body.dataset.fp43FilaFilter=filter;
- $('.fp43-fila-tab').forEach(button=>{
+ $$('.fp43-fila-tab').forEach(button=>{
   const on=button.dataset.fp43Filter===filter;
   if(button.classList.contains('active')!==on)button.classList.toggle('active',on);
   if(button.getAttribute('aria-pressed')!==String(on))button.setAttribute('aria-pressed',String(on));
@@ -249,7 +249,7 @@ function ensureFila(){
  let tabs=$('#fp43-fila-tabs',overview);
  if(!tabs){
   tabs=document.createElement('div');tabs.id='fp43-fila-tabs';tabs.className='fp43-fila-tabs';
-  [['waiting','En espera'],['called','Llamados'],['attended','Atendidos']].forEach(([key,label])=>{
+  [['waiting','En espera'],['called','Llamados'],['serving','En atención']].forEach(([key,label])=>{
    const button=document.createElement('button');button.type='button';button.className='fp43-fila-tab';
    button.dataset.fp43Filter=key;button.setAttribute('aria-pressed',String(key===filaFilter));
    const text=document.createElement('span');text.textContent=label;
@@ -258,44 +258,39 @@ function ensureFila(){
   });
   overview.insertBefore(tabs,queue);
  }
- let attended=$('#fp43-attended-view',overview);
- if(!attended){
-  attended=document.createElement('section');attended.id='fp43-attended-view';attended.className='fp43-attended-view';
-  overview.append(attended);
- }
- const recent=$('#recent');
- if(recent&&recent.parentElement!==attended)attended.append(recent);
  let add=$('#fp43-add-to-queue',queueWorkspace);
  if(!add){
   add=document.createElement('button');add.id='fp43-add-to-queue';add.type='button';add.textContent='+ Agregar a la fila';
   overview.insertAdjacentElement('afterend',add);
  }
- const waiting=$$('.fp40-waiting-row',queue).length;
- const called=$$('.fp40-called-card',queue).length;
- const done=Array.from(document.querySelectorAll('#recent>div[data-status="done"]')).length;
- const emptyRecent=$('#recent>.muted');
- const attendedCount=emptyRecent?0:done;
- for(const [key,value] of [['waiting',waiting],['called',called],['attended',attendedCount]]){
+ const state=ctx();
+ const waitingRows=$$('.fp40-waiting-row',queue);
+ const calledRows=$$('.fp40-called-card',queue);
+ const servingRows=$$('.fp40-serving-row',queue);
+ const counts=state.data?.counts||{};
+ for(const [key,value] of [['waiting',counts.waiting??waitingRows.length],['called',counts.called??calledRows.length],['serving',counts.serving??servingRows.length]]){
   const count=$('[data-fp43-count="'+key+'"]',tabs);if(count)count.textContent=String(value);
  }
- const waitingRows=$('.fp40-waiting-row',queue);
- waitingRows.forEach((row,index)=>{
+ waitingRows.forEach(row=>{
   let button=row.querySelector('.fp43-call-action');
   if(!button){
    const old=row.querySelector('[data-action="cancel"]');
    if(!old)return;
    button=old.cloneNode(false);
-   button.removeAttribute('data-action');button.dataset.fp43CallBound='1';
+   button.removeAttribute('data-action');
+   button.dataset.fp43CallBound='1';
+   button.dataset.fp43CallTicket=row.querySelector('.fp40-ticket-number')?.textContent||'';
    button.className='fp43-call-action';button.type='button';button.textContent='Llamar';
+   const ticket=state.data?.active?.find(item=>'#'+String(item.number).padStart(3,'0')===button.dataset.fp43CallTicket);
+   if(ticket)button.dataset.fp43CallTicket=ticket.id;
    button.addEventListener('click',()=>{
-    if(button.dataset.fp43Next==='true'&&!button.disabled)$('#call')?.click();
+    if(button.dataset.fp43CallTicket)window.__fp43FlowPass?.callTicket?.(button.dataset.fp43CallTicket);
    });
    old.replaceWith(button);
   }
-  const first=index===0;
-  button.dataset.fp43Next=String(first);
-  button.title=first?'Llamar al siguiente turno':'Se llama en orden de llegada';
-  button.disabled=!first||!!$('#call')?.disabled;
+  const ticket=state.data?.active?.find(item=>'#'+String(item.number).padStart(3,'0')===row.querySelector('.fp40-ticket-number')?.textContent);
+  if(ticket&&button.dataset.fp43CallTicket!==ticket.id)button.dataset.fp43CallTicket=ticket.id;
+  button.disabled=!ticket||ticket.status!=='waiting'||!!$('#call')?.disabled;
  });
  setFilaFilter(filaFilter);
 }
