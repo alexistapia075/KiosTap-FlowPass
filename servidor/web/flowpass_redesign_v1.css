@@ -426,7 +426,7 @@ body[data-kt-surface="flowpass-operator"].fp-ui-v34 .button{
  font-family:var(--fp-font)!important;letter-spacing:0!important;border-radius:var(--fp-radius-button)!important;
  box-shadow:none!important;transition:background .16s,border-color .16s,color .16s!important;
 }
-body[data-kt-surface="flowpass-operator"].fp-ui-v34 button:not(.fp43-desktop-link):not(.fp43-more-row):not([data-fp40-nav]):not(.fp21-scrim):not(.fp21-close):not(.fp22-toggle),
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 button:not(.fp43-desktop-link):not(.fp43-more-row):not([data-fp40-nav]):not(.fp21-scrim):not(.fp21-close):not(.fp22-toggle):not(.primary):not(.fp-button-primary),
 body[data-kt-surface="flowpass-operator"].fp-ui-v34 .button:not(.primary){
  min-height:38px!important;padding:9px 13px!important;border:1px solid var(--fp-color-border)!important;
  background:#fff!important;color:#33483a!important;-webkit-text-fill-color:#33483a!important;
