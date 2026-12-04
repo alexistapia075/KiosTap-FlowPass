@@ -415,20 +415,3 @@ body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp43-date-source{display:no
 body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp43-fila-mode[data-fp43-fila-filter="attended"] #recent>[data-status]:not([data-status="done"]){
  display:none!important;
 }
-
-
-/* Screen labels sit immediately below the business selector, as in the reference. */
-body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp43-page-heading{
- display:block!important;width:100%!important;max-width:1120px!important;margin:7px auto 13px!important;padding:0!important;
-}
-body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp43-page-heading h1{
- margin:0!important;color:#26372d!important;font-size:clamp(22px,2.4vw,28px)!important;
- line-height:1.15!important;font-weight:780!important;letter-spacing:-.7px!important;
-}
-@media(max-width:1000px){
- body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp43-page-heading{
-  margin:7px 2px 11px!important;padding:0 2px!important;
- }
- body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp43-page-heading h1{font-size:22px!important}
-}
-html[data-kt-theme="dark"] body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp43-page-heading h1{color:#edf3ef!important}
