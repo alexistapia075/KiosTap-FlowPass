@@ -2,6 +2,7 @@
 (()=>{'use strict';
 const body=document.body;
 if(body?.dataset.ktSurface!=='flowpass-operator'||!body.classList.contains('fp-ui-v34'))return;
+document.documentElement.setAttribute('data-kt-theme','light');
 const $=(s,r=document)=>r.querySelector(s);
 const $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const ctx=()=>window.__fp43FlowPass?.getState?.()||{};
