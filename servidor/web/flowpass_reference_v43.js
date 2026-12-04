@@ -520,7 +520,7 @@ function enhanceCharge(){
  const selected=pending.find(ticket=>ticket.id===state.ticketToCharge);
  const selectedService=selected?serviceFor(selected):services.find(s=>s.id===form.elements.service_id?.value);
  const submit=form.querySelector('button[type="submit"]');
- if(submit&&selectedService){const label='Cobrar '+money(selectedService.price_cents);if(submit.textContent!==label)submit.textContent=label;}
+ if(submit&&submit.textContent.trim()!=='Cobrar')submit.textContent='Cobrar';
  const grid=form.closest('.fp-fin-grid');
  if(grid)grid.classList.add('fp43-charge-grid');
 }
