@@ -760,7 +760,7 @@ body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp43-more-chevron{color:var
 body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp34-home-mode .fp40-section-heading>span{
  background:#f1f4f1!important;color:var(--fp-color-secondary)!important;
 }
-body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp34-home-mode .fp40-section-heading .fp40-called-section>span{
+body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp34-home-mode .fp40-called-section .fp40-section-heading>span{
  background:var(--fp-color-green-soft)!important;color:var(--fp-color-green-ink)!important;
 }
 body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp34-home-mode .fp40-wait-number,
