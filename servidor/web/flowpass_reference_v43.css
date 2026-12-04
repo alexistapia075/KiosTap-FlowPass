@@ -396,3 +396,13 @@ html[data-kt-theme="dark"] body[data-kt-surface="flowpass-operator"].fp-ui-v34 .
 html[data-kt-theme="dark"] body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp43-appointment-row{border-color:#3c4540!important}
 html[data-kt-theme="dark"] body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp43-fila-tabs{background:#24282a!important;border-color:#3c4540!important}
 html[data-kt-theme="dark"] body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp43-fila-tab{color:#becac1!important;-webkit-text-fill-color:#becac1!important}
+
+
+/* Small corrections: keep the date picker invisible behind the seven-day selector. */
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp43-date-source{display:none!important}
+@media(max-width:1000px){
+ body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp43-fila-mode .fp22-main{padding-bottom:155px!important}
+}
+body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp43-fila-mode[data-fp43-fila-filter="attended"] #recent>[data-status]:not([data-status="done"]){
+ display:none!important;
+}
