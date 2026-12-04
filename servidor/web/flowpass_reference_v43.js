@@ -262,17 +262,24 @@ function ensureFila(){
  for(const [key,value] of [['waiting',waiting],['called',called],['attended',attendedCount]]){
   const count=$('[data-fp43-count="'+key+'"]',tabs);if(count)count.textContent=String(value);
  }
- $$('.fp40-waiting-row',queue).forEach(row=>{
-  const old=row.querySelector('[data-action="cancel"]');
-  if(!old||old.dataset.fp43CallBound)return;
-  const button=old.cloneNode(false);
-  button.removeAttribute('data-action');button.dataset.fp43CallBound='1';
-  button.className='fp43-call-action';button.type='button';button.textContent='Llamar';
-  const first=row===($('.fp40-waiting-row',queue)[0]);
+ const waitingRows=$('.fp40-waiting-row',queue);
+ waitingRows.forEach((row,index)=>{
+  let button=row.querySelector('.fp43-call-action');
+  if(!button){
+   const old=row.querySelector('[data-action="cancel"]');
+   if(!old)return;
+   button=old.cloneNode(false);
+   button.removeAttribute('data-action');button.dataset.fp43CallBound='1';
+   button.className='fp43-call-action';button.type='button';button.textContent='Llamar';
+   button.addEventListener('click',()=>{
+    if(button.dataset.fp43Next==='true'&&!button.disabled)$('#call')?.click();
+   });
+   old.replaceWith(button);
+  }
+  const first=index===0;
+  button.dataset.fp43Next=String(first);
   button.title=first?'Llamar al siguiente turno':'Se llama en orden de llegada';
-  button.disabled=!first;
-  button.addEventListener('click',()=>{if(first)$('#call')?.click();});
-  old.replaceWith(button);
+  button.disabled=!first||!!$('#call')?.disabled;
  });
  setFilaFilter(filaFilter);
 }
