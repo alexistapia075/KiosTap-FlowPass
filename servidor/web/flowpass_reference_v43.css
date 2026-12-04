@@ -415,3 +415,37 @@ body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp43-date-source{display:no
 body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp43-fila-mode[data-fp43-fila-filter="attended"] #recent>[data-status]:not([data-status="done"]){
  display:none!important;
 }
+
+
+/* Desktop navigation follows the approved FlowPass desktop frame: four destinations,
+   with settings anchored at the bottom of the sidebar. */
+@media(min-width:1001px){
+ body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-sidebar #fp22-nav{
+  display:flex!important;flex-direction:column!important;gap:5px!important;
+  padding:0 2px!important;
+ }
+ body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-sidebar #fp22-nav .fp43-desktop-link{
+  display:flex!important;align-items:center!important;width:100%!important;min-height:43px!important;
+  padding:10px 12px!important;border:1px solid transparent!important;border-radius:10px!important;
+  background:transparent!important;color:#314338!important;-webkit-text-fill-color:#314338!important;
+  box-shadow:none!important;text-align:left!important;font:600 13px/1.2 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif!important;
+ }
+ body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-sidebar #fp22-nav .fp43-desktop-link[aria-current="page"]{
+  background:#e7f1ea!important;border-color:#d8e8dd!important;color:#205f43!important;-webkit-text-fill-color:#205f43!important;
+ }
+ body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-sidebar #fp22-nav .fp43-desktop-link:hover{
+  background:#edf3ef!important;border-color:#e2ebe5!important;
+ }
+ body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-sidebar .fp22-side-bottom{
+  margin-top:auto!important;padding:12px 2px 3px!important;border-top:1px solid #e3eae5!important;
+ }
+ body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-sidebar .fp43-desktop-config{
+  display:flex!important;align-items:center!important;width:100%!important;min-height:42px!important;
+  padding:9px 12px!important;border:1px solid #e2e9e4!important;border-radius:10px!important;
+  background:#fff!important;color:#425148!important;-webkit-text-fill-color:#425148!important;
+  box-shadow:none!important;text-align:left!important;font:600 12px/1.2 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif!important;
+ }
+ body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-sidebar .fp43-desktop-config:hover{
+  background:#edf3ef!important;border-color:#d8e8dd!important;
+ }
+}
