@@ -288,7 +288,7 @@ function ensureFila(){
    });
    old.replaceWith(button);
   }
-  const ticket=state.data?.active?.find(item=>'#'+String(item.number).padStart(3,'0')===row.querySelector('.fp40-ticket-number')?.textContent);
+  const ticket=state.data?.active?.find(item=>'#'+String(item.number).padStart(3,'0')===row.querySelector('.fp40-wait-number')?.textContent);
   if(ticket&&button.dataset.fp43CallTicket!==ticket.id)button.dataset.fp43CallTicket=ticket.id;
   button.disabled=!ticket||ticket.status!=='waiting'||!!$('#call')?.disabled;
  });
