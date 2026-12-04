@@ -209,6 +209,13 @@ function installSettingsControls(){
  })();
  const refresh=$('#refresh');
  const sound=$('.fp34-sound-slot');
+ let timezone=$('#fp43-timezone-setting',preferences);
+ if(!timezone){
+  timezone=document.createElement('div');timezone.id='fp43-timezone-setting';timezone.className='fp43-timezone-setting';
+  const label=document.createElement('span');label.textContent='Zona horaria';
+  const value=document.createElement('strong');value.textContent='Hora de Ciudad de México';
+  timezone.append(label,value);preferences.append(timezone);
+ }
  if(refresh&&refresh.parentElement!==preferences)preferences.append(refresh);
  if(sound&&sound.parentElement!==preferences)preferences.append(sound);
  const theme=$('.fp39-theme-setting');if(theme)theme.remove();
@@ -339,7 +346,7 @@ function ensureFila(){
  let tabs=$('#fp43-fila-tabs',overview);
  if(!tabs){
   tabs=document.createElement('div');tabs.id='fp43-fila-tabs';tabs.className='fp43-fila-tabs';
-  [['waiting','En espera'],['called','Llamados'],['serving','En atención']].forEach(([key,label])=>{
+  [['waiting','En espera'],['called','Llamando'],['serving','En atención']].forEach(([key,label])=>{
    const button=document.createElement('button');button.type='button';button.className='fp43-fila-tab';
    button.dataset.fp43Filter=key;button.setAttribute('aria-pressed',String(key===filaFilter));
    const text=document.createElement('span');text.textContent=label;
