@@ -35,7 +35,11 @@ function makeIcon(symbol,color){
  const icon=document.createElement('span');
  icon.className='fp43-more-icon '+color;
  icon.setAttribute('aria-hidden','true');
- icon.textContent=symbol;
+ if(symbol==='bell'){
+  icon.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>';
+ }else if(symbol==='credit-card'){
+  icon.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h3"/></svg>';
+ }else icon.textContent=symbol;
  return icon;
 }
 function buildMore(){
@@ -56,9 +60,8 @@ function buildMore(){
    {label:'Reportes',symbol:'▥',color:'purple',action:'reports'}
   ],
   [
-   {label:'Avisos a clientes',symbol:'!',color:'red',action:'reminders'},
-   {label:'Pagos y cobros',symbol:'▣',color:'teal',action:'payments'},
-   {label:'Configuración',symbol:'⚙',color:'gray',action:'settings'}
+   {label:'Avisos a clientes',symbol:'bell',color:'teal',action:'reminders'},
+   {label:'Pagos y cobros',symbol:'credit-card',color:'gray',action:'payments'}
   ]
  ];
  groups.forEach((items,index)=>{
@@ -85,9 +88,9 @@ function syncDesktopNav(){
  const allowed=new Set($('button[data-fin-tab]',sourceNav||document)
   .filter(button=>!button.disabled&&!button.hidden)
   .map(button=>button.dataset.finTab));
- const items=[['home','Inicio'],['turnos','Fila'],['agenda','Agenda'],['cobrar','Cobrar']];
- const signature=items.filter(([key])=>key==='home'||allowed.has(key))
-  .map(([key])=>key+':'+(key==='home'?'':currentTab())).join('|');
+ const items=[['home','Inicio'],['turnos','Fila'],['agenda','Agenda'],['cobrar','Cobrar'],['more','Más']];
+ const signature=items.filter(([key])=>key==='home'||key==='more'||allowed.has(key))
+  .map(([key])=>key+':'+(key==='home'||key==='more'?'':currentTab())).join('|');
  if(nav.dataset.fp43Signature!==signature){
   nav.replaceChildren();
   items.forEach(([key,label])=>{
@@ -97,9 +100,11 @@ function syncDesktopNav(){
    button.dataset.fp43Desktop=key;
    button.textContent=label;
    const isHome=body.classList.contains('fp34-home-mode');
-   const isActive=key==='home'?isHome:(!isHome&&currentTab()===key);
+   const isMore=body.classList.contains('fp43-more-mode');
+   const isActive=key==='home'?isHome:key==='more'?isMore:(!isHome&&!isMore&&currentTab()===key);
    if(isActive)button.setAttribute('aria-current','page');
    button.addEventListener('click',()=>{
+    if(key==='more'){showMore();return;}
     if(key==='home'){
      restoreSettings();closeMore();
      window.dispatchEvent(new Event('fp34-home'));
@@ -111,21 +116,14 @@ function syncDesktopNav(){
   });
   nav.dataset.fp43Signature=signature;
  }
- const activeKey=body.classList.contains('fp34-home-mode')?'home':currentTab();
+ const activeKey=body.classList.contains('fp34-home-mode')?'home':
+  body.classList.contains('fp43-more-mode')?'more':currentTab();
  nav.querySelectorAll('[data-fp43-desktop]').forEach(button=>{
   if(button.dataset.fp43Desktop===activeKey)button.setAttribute('aria-current','page');
   else button.removeAttribute('aria-current');
  });
  const sideBottom=$('#fp21-sidebar .fp22-side-bottom');
- if(sideBottom&&!sideBottom.dataset.fp43Ready){
-  sideBottom.dataset.fp43Ready='1';
-  sideBottom.replaceChildren();
-  const config=document.createElement('button');
-  config.type='button';config.className='fp43-desktop-config';
-  config.dataset.fp43DesktopSettings='1';config.textContent='Configuración';
-  config.addEventListener('click',showSettings);
-  sideBottom.append(config);
- }
+ if(sideBottom)sideBottom.dataset.fp43Ready='1';
 }
 
 function setMoreActive(active){
@@ -139,11 +137,13 @@ function showMore(){
  body.classList.add('fp43-more-mode');
  moreView.hidden=false;
  setMoreActive(true);sectionTitle('Más');
+ syncDesktopNav();
  window.scrollTo(0,0);
 }
 function closeMore(){
  body.classList.remove('fp43-more-mode');
  moreView.hidden=true;setMoreActive(false);
+ syncDesktopNav();
 }
 function installMoreTriggers(){
  if(mobileNav){
@@ -166,6 +166,14 @@ function installMoreTriggers(){
  }
  const summary=$('.fp34-nav-more>summary');
  if(summary)summary.textContent='Más';
+ const gear=$('.fp34-settings>summary');
+ if(gear&&!gear.dataset.fp43SettingsBound){
+  gear.dataset.fp43SettingsBound='1';
+  gear.addEventListener('click',event=>{
+   event.preventDefault();event.stopImmediatePropagation();showSettings();
+  },true);
+ }
+ installSettingsControls();
 }
 function showReminders(){
  const panel=$('#fp-reminder-preferences')?.closest('.fp-fin-panel');
@@ -176,8 +184,33 @@ function showReminders(){
  panel.scrollIntoView({behavior:'smooth',block:'start'});
  return true;
 }
+function installSettingsControls(){
+ const panel=$('#settings-panel');
+ if(!panel)return;
+ const preferences=$('#fp43-preferences',panel)||(()=>{
+  const box=document.createElement('section');box.id='fp43-preferences';box.className='fp43-preferences';
+  const title=document.createElement('h3');title.textContent='Preferencias';
+  box.append(title);panel.append(box);return box;
+ })();
+ const refresh=$('#refresh');
+ const sound=$('.fp34-sound-slot');
+ if(refresh&&refresh.parentElement!==preferences)preferences.append(refresh);
+ if(sound&&sound.parentElement!==preferences)preferences.append(sound);
+ const theme=$('.fp39-theme-setting');if(theme)theme.remove();
+ const control=$('#kt-glass-prefs');
+ if(control){
+  let slot=$('#fp43-glass-setting',preferences);
+  if(!slot){
+   slot=document.createElement('div');slot.id='fp43-glass-setting';slot.className='fp43-glass-setting';
+   const description=document.createElement('p');description.textContent='Ajusta la intensidad del cristal en la navegación.';
+   slot.append(description);preferences.append(slot);
+  }
+  if(control.parentElement!==slot)slot.append(control);
+ }
+}
 function showSettings(){
  closeMore();
+ installSettingsControls();
  const panel=$('#settings-panel');
  if(!panel)return;
  let view=$('#fp43-settings-view');
@@ -514,6 +547,10 @@ function updateViews(){
   }[tab]||'Más');
  sectionTitle(heading);
 }
+const glassObserver=new MutationObserver(installSettingsControls);
+const sidebarForGlass=$('#fp21-sidebar');
+if(sidebarForGlass)glassObserver.observe(sidebarForGlass,{childList:true});
+installSettingsControls();
 const board=$('#board');
 if(board){
  const observer=new MutationObserver(updateViews);
