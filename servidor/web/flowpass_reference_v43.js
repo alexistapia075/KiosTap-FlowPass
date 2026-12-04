@@ -79,6 +79,55 @@ function buildMore(){
  return view;
 }
 const moreView=buildMore();
+function syncDesktopNav(){
+ const nav=$('#fp22-nav');
+ if(!nav)return;
+ const allowed=new Set($('button[data-fin-tab]',sourceNav||document)
+  .filter(button=>!button.disabled&&!button.hidden)
+  .map(button=>button.dataset.finTab));
+ const items=[['home','Inicio'],['turnos','Fila'],['agenda','Agenda'],['cobrar','Cobrar']];
+ const signature=items.filter(([key])=>key==='home'||allowed.has(key))
+  .map(([key])=>key+':'+(key==='home'?'':currentTab())).join('|');
+ if(nav.dataset.fp43Signature!==signature){
+  nav.replaceChildren();
+  items.forEach(([key,label])=>{
+   if(key!=='home'&&!allowed.has(key))return;
+   const button=document.createElement('button');
+   button.type='button';button.className='fp43-desktop-link';
+   button.dataset.fp43Desktop=key;
+   button.textContent=label;
+   const isHome=body.classList.contains('fp34-home-mode');
+   const isActive=key==='home'?isHome:(!isHome&&currentTab()===key);
+   if(isActive)button.setAttribute('aria-current','page');
+   button.addEventListener('click',()=>{
+    if(key==='home'){
+     restoreSettings();closeMore();
+     window.dispatchEvent(new Event('fp34-home'));
+     window.scrollTo(0,0);return;
+    }
+    openTab(key);
+   });
+   nav.append(button);
+  });
+  nav.dataset.fp43Signature=signature;
+ }
+ const activeKey=body.classList.contains('fp34-home-mode')?'home':currentTab();
+ nav.querySelectorAll('[data-fp43-desktop]').forEach(button=>{
+  if(button.dataset.fp43Desktop===activeKey)button.setAttribute('aria-current','page');
+  else button.removeAttribute('aria-current');
+ });
+ const sideBottom=$('#fp21-sidebar .fp22-side-bottom');
+ if(sideBottom&&!sideBottom.dataset.fp43Ready){
+  sideBottom.dataset.fp43Ready='1';
+  sideBottom.replaceChildren();
+  const config=document.createElement('button');
+  config.type='button';config.className='fp43-desktop-config';
+  config.dataset.fp43DesktopSettings='1';config.textContent='Configuración';
+  config.addEventListener('click',showSettings);
+  sideBottom.append(config);
+ }
+}
+
 function setMoreActive(active){
  mobileNav?.querySelectorAll('[data-fp40-nav="more"]').forEach(button=>{
   if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
@@ -439,6 +488,7 @@ function enhanceCharge(){
 }
 function updateViews(){
  installMoreTriggers();
+ syncDesktopNav();
  const tab=currentTab();
  const isHome=body.classList.contains('fp34-home-mode');
  const isFila=!isHome&&tab==='turnos'&&!body.classList.contains('fp43-more-mode')&&!body.classList.contains('fp43-settings-mode');
@@ -476,7 +526,7 @@ mobileNav?.addEventListener('click',event=>{
  const item=event.target.closest('[data-fp40-nav]');
  if(item&&item.dataset.fp40Nav!=='more'){restoreSettings();closeMore();body.classList.remove('fp43-reminders-mode','fp43-settings-mode');}
 });
-window.addEventListener('fp34-home',()=>{closeMore();restoreSettings();body.classList.remove('fp43-reminders-mode','fp43-settings-mode','fp43-fila-mode','fp43-agenda-mode','fp43-charge-mode');sectionTitle('Inicio');});
+window.addEventListener('fp34-home',()=>{closeMore();restoreSettings();body.classList.remove('fp43-reminders-mode','fp43-settings-mode','fp43-fila-mode','fp43-agenda-mode','fp43-charge-mode');sectionTitle('Inicio');requestAnimationFrame(syncDesktopNav);});
 installMoreTriggers();
 updateViews();
 })();
