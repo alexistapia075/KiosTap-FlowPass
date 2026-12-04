@@ -708,10 +708,13 @@ financeWorkspace.addEventListener('submit',async e=>{
 });
 finNav.addEventListener('click',e=>{
  const button=e.target.closest('[data-fin-tab]');if(!button)return;
- if(button.dataset.finTab===finTab)return;
- finTab=button.dataset.finTab;
+ const nextTab=button.dataset.finTab;
+ const changed=nextTab!==finTab;
+ finTab=nextTab;
+ // Always reconcile hidden workspaces, even when the user returns to the
+ // already-selected Fila tab after another view changed the shell state.
  finRender();
- if(finTab!=='turnos')reloadFinance().catch(err=>toast(err.message,true));
+ if(finTab!=='turnos'&&changed)reloadFinance().catch(err=>toast(err.message,true));
 });
 financeWorkspace.addEventListener('click',async e=>{
  const remove=e.target.closest('[data-fin-delete]');
