@@ -7,6 +7,21 @@ function start(){
  if(topCopy&&business&&status&&!topCopy.querySelector('.fp40-business-head')){
   const head=document.createElement('div');head.className='fp40-business-head';head.append(business,status);topCopy.prepend(head);
  }
+ const iconPaths={
+  house:'<path d="m3 10 9-7 9 7"/><path d="M5 9v12h14V9"/><path d="M9 21v-7h6v7"/>',
+  list:'<path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/>',
+  calendar:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+  wallet:'<rect x="3" y="5" width="18" height="15" rx="2"/><path d="M3 9h18M16 14h.01"/>',
+  more:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
+  menu:'<path d="M4 6h16M4 12h16M4 18h16"/>'
+ };
+ const makeSvg=name=>'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">'+(iconPaths[name]||iconPaths.more)+'</svg>';
+ if(menu&&!menu.dataset.fp40Icon){menu.dataset.fp40Icon='1';menu.innerHTML=makeSvg('menu');}
+ document.querySelectorAll('.fp34-action').forEach(tile=>{
+  const symbol=tile.querySelector('.fp34-action-symbol');
+  const key=tile.dataset.fp34Tab;
+  if(symbol){symbol.innerHTML=makeSvg(key==='agenda'?'calendar':key==='turnos'?'list':'wallet');symbol.setAttribute('aria-hidden','true');}
+ });
  const mobile=matchMedia('(max-width:1000px)');
  function setShell(){
   if(!sidebar)return;
@@ -15,14 +30,14 @@ function start(){
  }
  setShell();mobile.addEventListener?.('change',setShell);
  const nav=document.createElement('nav');nav.className='fp40-mobile-nav';nav.setAttribute('aria-label','Navegación principal');nav.hidden=true;
- const make=(label,mark,action,key)=>{const b=document.createElement('button');b.type='button';b.dataset.fp40Nav=key;const icon=document.createElement('span');icon.setAttribute('aria-hidden','true');icon.textContent=mark;const text=document.createElement('small');text.textContent=label;b.append(icon,text);b.addEventListener('click',action);nav.append(b);return b};
+ const make=(label,iconName,action,key)=>{const b=document.createElement('button');b.type='button';b.dataset.fp40Nav=key;const icon=document.createElement('span');icon.className='fp40-nav-icon';icon.setAttribute('aria-hidden','true');icon.innerHTML=makeSvg(iconName);const text=document.createElement('small');text.textContent=label;b.append(icon,text);b.addEventListener('click',action);nav.append(b);return b};
  const goHome=()=>window.dispatchEvent(new Event('fp34-home'));
  const goTab=key=>{const source=document.querySelector('.fp-fin-tabs button[data-fin-tab="'+key+'"]');if(source&&!source.disabled&&!source.hidden)source.click()};
- make('Inicio','⌂',goHome,'home');
- make('Fila','≡',()=>goTab('turnos'),'turnos');
- make('Agenda','▦',()=>goTab('agenda'),'agenda');
- make('Cobrar','$',()=>goTab('cobrar'),'cobrar');
- make('Más','•••',()=>{if(menu)menu.click()},'more');
+ make('Inicio','house',goHome,'home');
+ make('Fila','list',()=>goTab('turnos'),'turnos');
+ make('Agenda','calendar',()=>goTab('agenda'),'agenda');
+ make('Cobrar','wallet',()=>goTab('cobrar'),'cobrar');
+ make('Más','more',()=>{if(menu)menu.click()},'more');
  document.body.append(nav);
  function sync(){
   const board=document.getElementById('board'),auth=document.getElementById('auth'),license=document.getElementById('license');
