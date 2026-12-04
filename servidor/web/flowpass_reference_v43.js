@@ -20,7 +20,22 @@ let settingsOrigin=null;
 
 function currentTab(){return $('button[data-fin-tab].on',sourceNav||document)?.dataset.finTab||'turnos';}
 function sectionTitle(value){
- const el=$('#fp22-section-label');if(el&&el.textContent!==value)el.textContent=value;
+ const el=$('#fp22-section-label');
+ if(el&&el.textContent!==value)el.textContent=value;
+ const help={
+  Agenda:'Citas, horarios y reservas.',
+  Cobrar:'Registra el pago de un servicio.',
+  Más:'Accesos para gestionar tu negocio.',
+  Fila:'Personas en espera y atención.',
+  Configuración:'Preferencias del negocio.',
+  'Avisos a clientes':'Recordatorios por WhatsApp.'
+ }[value]||'';
+ let support=$('#fp43-section-support');
+ if(!support&&el){
+  support=document.createElement('small');support.id='fp43-section-support';support.className='fp43-section-support';
+  el.insertAdjacentElement('afterend',support);
+ }
+ if(support){support.textContent=help;support.hidden=!help;}
 }
 function openTab(key){
  const button=$('button[data-fin-tab="'+key+'"]',sourceNav||document);
