@@ -57,7 +57,7 @@ function buildMore(){
   view.id='fp43-more-view';
   view.className='fp43-more-view';
   view.setAttribute('aria-label','Más');
-  if(topbar)topbar.insertAdjacentElement('afterend',view);else app.prepend(view);
+  const pageHead=$('#fp43-page-heading');if(pageHead)pageHead.insertAdjacentElement('afterend',view);else if(topbar)topbar.insertAdjacentElement('afterend',view);else app.prepend(view);
  }
  view.replaceChildren();
  const groups=[
@@ -352,7 +352,7 @@ function enhanceAgenda(){
   const actionArea=row.querySelector('.fp-agenda-actions');
   const moveForm=row.querySelector('form[data-move-form]');
   const actionButton=row.querySelector('[data-agenda-checkin],[data-agenda-cancel],[data-agenda-absent]');
-  const id=actionButton?.dataset.agendaCheckin||actionButton?.dataset.agendaCancel||actionButton?.dataset.agendaAbsent;
+  const id=actionButton?.dataset.agendaCheckin||actionButton?.dataset.agendaCancel||actionButton?.dataset.agendaAbsent||moveForm?.dataset.moveForm;
   const appointment=sourceAppointments.find(item=>item.id===id);
   let status='Por confirmar',statusClass='pending';
   if(appointment?.status==='checked_in'){status='En fila';statusClass='active';}
