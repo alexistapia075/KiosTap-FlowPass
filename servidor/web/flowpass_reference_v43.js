@@ -279,7 +279,7 @@ function ensureFila(){
    button=old.cloneNode(false);
    button.removeAttribute('data-action');
    button.dataset.fp43CallBound='1';
-   button.dataset.fp43CallTicket=row.querySelector('.fp40-ticket-number')?.textContent||'';
+   button.dataset.fp43CallTicket=row.querySelector('.fp40-wait-number')?.textContent||'';
    button.className='fp43-call-action';button.type='button';button.textContent='Llamar';
    const ticket=state.data?.active?.find(item=>'#'+String(item.number).padStart(3,'0')===button.dataset.fp43CallTicket);
    if(ticket)button.dataset.fp43CallTicket=ticket.id;
