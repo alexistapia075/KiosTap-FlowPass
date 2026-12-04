@@ -23,6 +23,7 @@ function sectionTitle(value){const el=$('#fp22-section-label');if(el)el.textCont
 function openTab(key){
  const button=$('button[data-fin-tab="'+key+'"]',sourceNav||document);
  if(!button||button.disabled||button.hidden)return false;
+ restoreSettings();
  body.classList.remove('fp43-more-mode','fp43-reminders-mode','fp43-settings-mode','fp43-agenda-mode','fp43-charge-mode','fp43-fila-mode');
  button.click();
  window.scrollTo(0,0);
@@ -219,10 +220,10 @@ document.addEventListener('click',event=>{
 function setFilaFilter(filter){
  filaFilter=filter;
  body.dataset.fp43FilaFilter=filter;
- $$('.fp43-fila-tab').forEach(button=>{
+ $('.fp43-fila-tab').forEach(button=>{
   const on=button.dataset.fp43Filter===filter;
-  button.classList.toggle('active',on);
-  button.setAttribute('aria-pressed',String(on));
+  if(button.classList.contains('active')!==on)button.classList.toggle('active',on);
+  if(button.getAttribute('aria-pressed')!==String(on))button.setAttribute('aria-pressed',String(on));
  });
 }
 function ensureFila(){
@@ -255,8 +256,8 @@ function ensureFila(){
  }
  const waiting=$$('.fp40-waiting-row',queue).length;
  const called=$$('.fp40-called-card',queue).length;
- const done=$$('#recent .past>div').filter(el=>!el.classList.contains('muted')).length;
- const emptyRecent=$('#recent .past .muted');
+ const done=$('#recent>div').filter(el=>!el.classList.contains('muted')).length;
+ const emptyRecent=$('#recent>.muted');
  const attendedCount=emptyRecent?0:done;
  for(const [key,value] of [['waiting',waiting],['called',called],['attended',attendedCount]]){
   const count=$('[data-fp43-count="'+key+'"]',tabs);if(count)count.textContent=String(value);
@@ -267,8 +268,10 @@ function ensureFila(){
   const button=old.cloneNode(false);
   button.removeAttribute('data-action');button.dataset.fp43CallBound='1';
   button.className='fp43-call-action';button.type='button';button.textContent='Llamar';
-  button.title='Llamar al siguiente turno';
-  button.addEventListener('click',()=>$('#call')?.click());
+  const first=row===($('.fp40-waiting-row',queue)[0]);
+  button.title=first?'Llamar al siguiente turno':'Se llama en orden de llegada';
+  button.disabled=!first;
+  button.addEventListener('click',()=>{if(first)$('#call')?.click();});
   old.replaceWith(button);
  });
  setFilaFilter(filaFilter);
@@ -295,16 +298,19 @@ function enhanceAgenda(){
   week=document.createElement('div');week.id='fp43-agenda-week';week.className='fp43-agenda-week';
   grid.insertAdjacentElement('beforebegin',week);
  }
- week.replaceChildren();
- const weekdays=['L','M','M','J','V','S','D'];
- currentWeek(dateInput.value).forEach((item,index)=>{
-  const button=document.createElement('button');button.type='button';button.className='fp43-day';
-  button.dataset.fp43Day=item.iso;
-  if(item.iso===dateInput.value)button.classList.add('active');
-  const day=document.createElement('small');day.textContent=weekdays[index];
-  const number=document.createElement('strong');number.textContent=String(item.date.getDate());
-  button.append(day,number);week.append(button);
- });
+ if(week.dataset.forDate!==dateInput.value){
+  week.replaceChildren();
+  const weekdays=['L','M','M','J','V','S','D'];
+  currentWeek(dateInput.value).forEach((item,index)=>{
+   const button=document.createElement('button');button.type='button';button.className='fp43-day';
+   button.dataset.fp43Day=item.iso;
+   if(item.iso===dateInput.value)button.classList.add('active');
+   const day=document.createElement('small');day.textContent=weekdays[index];
+   const number=document.createElement('strong');number.textContent=String(item.date.getDate());
+   button.append(day,number);week.append(button);
+  });
+  week.dataset.forDate=dateInput.value;
+ }
  // The original date input remains the data source; only its compact week control is visible.
  dateInput.closest('label')?.classList.add('fp43-date-source');
  const state=ctx();
@@ -388,25 +394,32 @@ function enhanceCharge(){
   const grid=form.closest('.fp-fin-grid');
   if(grid)grid.insertAdjacentElement('beforebegin',summary);else page.prepend(summary);
  }
- $('[data-fp43-pending-total]',summary).textContent=money(total);
- $('[data-fp43-pending-count]',summary).textContent=pending.length+' servicios';
- const rows=$('.fp43-pending-rows',summary);rows.replaceChildren();
- pending.forEach(ticket=>{
-  const service=serviceFor(ticket);
-  const button=document.createElement('button');button.type='button';button.className='fp43-pending-row';
-  button.dataset.fp43Ticket=ticket.id;
-  if(ticket.id===state.ticketToCharge)button.classList.add('selected');
-  const code=document.createElement('span');code.className='fp43-pending-number';code.textContent='#'+String(ticket.number).padStart(2,'0');
-  const copy=document.createElement('span');copy.className='fp43-pending-copy';
-  const name=document.createElement('strong');name.textContent=ticket.name||'Cliente';
-  const desc=document.createElement('small');desc.textContent=ticket.service||'Servicio';
-  copy.append(name,desc);
-  const price=document.createElement('strong');price.className='fp43-pending-price';price.textContent=money(service?.price_cents||0);
-  button.append(code,copy,price);rows.append(button);
- });
- if(!pending.length){
-  const empty=document.createElement('p');empty.className='fp43-pending-empty';empty.textContent='No hay servicios pendientes de cobro.';
-  rows.append(empty);
+ const totalText=money(total),countText=pending.length+' servicios';
+ const totalEl=$('[data-fp43-pending-total]',summary),countEl=$('[data-fp43-pending-count]',summary);
+ if(totalEl.textContent!==totalText)totalEl.textContent=totalText;
+ if(countEl.textContent!==countText)countEl.textContent=countText;
+ const rows=$('.fp43-pending-rows',summary);
+ const signature=pending.map(ticket=>[ticket.id,ticket.number,ticket.name,ticket.service,serviceFor(ticket)?.price_cents||0,ticket.id===state.ticketToCharge].join(':')).join('|');
+ if(rows.dataset.signature!==signature){
+  rows.replaceChildren();
+  pending.forEach(ticket=>{
+   const service=serviceFor(ticket);
+   const button=document.createElement('button');button.type='button';button.className='fp43-pending-row';
+   button.dataset.fp43Ticket=ticket.id;
+   if(ticket.id===state.ticketToCharge)button.classList.add('selected');
+   const code=document.createElement('span');code.className='fp43-pending-number';code.textContent='#'+String(ticket.number).padStart(2,'0');
+   const copy=document.createElement('span');copy.className='fp43-pending-copy';
+   const name=document.createElement('strong');name.textContent=ticket.name||'Cliente';
+   const desc=document.createElement('small');desc.textContent=ticket.service||'Servicio';
+   copy.append(name,desc);
+   const price=document.createElement('strong');price.className='fp43-pending-price';price.textContent=money(service?.price_cents||0);
+   button.append(code,copy,price);rows.append(button);
+  });
+  if(!pending.length){
+   const empty=document.createElement('p');empty.className='fp43-pending-empty';empty.textContent='No hay servicios pendientes de cobro.';
+   rows.append(empty);
+  }
+  rows.dataset.signature=signature;
  }
  const method=form.querySelector('.fp-fin-methods')?.parentElement;
  if(method)method.classList.add('fp43-method-wrap');
@@ -414,7 +427,7 @@ function enhanceCharge(){
  const selected=pending.find(ticket=>ticket.id===state.ticketToCharge);
  const selectedService=selected?serviceFor(selected):services.find(s=>s.id===form.elements.service_id?.value);
  const submit=form.querySelector('button[type="submit"]');
- if(submit&&selectedService)submit.textContent='Cobrar '+money(selectedService.price_cents);
+ if(submit&&selectedService){const label='Cobrar '+money(selectedService.price_cents);if(submit.textContent!==label)submit.textContent=label;}
  const grid=form.closest('.fp-fin-grid');
  if(grid)grid.classList.add('fp43-charge-grid');
 }
