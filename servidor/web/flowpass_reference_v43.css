@@ -94,7 +94,8 @@ body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp43-fila-mode[data-fp43-fil
 body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp43-fila-mode[data-fp43-fila-filter="waiting"] #queue .fp40-serving-section,
 body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp43-fila-mode[data-fp43-fila-filter="called"] #queue .fp40-waiting-section,
 body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp43-fila-mode[data-fp43-fila-filter="called"] #queue .fp40-serving-section,
-body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp43-fila-mode[data-fp43-fila-filter="attended"] #queue .fp40-queue-section{
+body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp43-fila-mode[data-fp43-fila-filter="serving"] #queue .fp40-waiting-section,
+body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp43-fila-mode[data-fp43-fila-filter="serving"] #queue .fp40-called-section{
  display:none!important;
 }
 body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp43-attended-view{display:none!important}
@@ -104,7 +105,15 @@ body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp43-fila-mode .fp40-queue-s
 }
 body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp43-fila-mode .fp40-section-heading{display:none!important}
 body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp43-fila-mode .fp40-waiting-row{
- display:grid!important;grid-template-columns:39px minmax(0,1fr) auto!important;gap:9px!important;
+ display:grid!important;grid-template-columns:35px minmax(0,1fr) 38px auto!important;gap:8px!important;
+ align-items:center!important;padding:13px 4px!important;border-bottom:1px solid #e8ede9!important;
+ background:transparent!important;
+}
+body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp43-fila-mode .fp40-wait-time{
+ color:#9a6f43!important;font-size:10px!important;font-weight:750!important;text-align:right!important;
+}
+body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp43-fila-mode .fp40-serving-row{
+ display:grid!important;grid-template-columns:10px minmax(0,1fr) auto!important;gap:10px!important;
  align-items:center!important;padding:13px 4px!important;border-bottom:1px solid #e8ede9!important;
  background:transparent!important;
 }
