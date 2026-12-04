@@ -233,6 +233,23 @@ h1{{font-size:37px;line-height:1.16;margin:0 0 16mm;font-weight:850;color:#122c2
             audit(con,bid,user['id'],'flowpass_called',{'number':row['number'],'ticket_id':row['id']})
             return {'ticket':ticket_admin(con.execute('SELECT * FROM flowpass_tickets WHERE id=?',(row['id'],)).fetchone())}
 
+    @app.post('/api/flowpass/businesses/{bid}/tickets/{iid}/call')
+    def flowpass_call_ticket(bid:str,iid:str,request:Request):
+        user,_=require_business(request,bid,('owner','cashier'))
+        if require_license is not None:require_license(bid)
+        with connection() as con:
+            con.execute('BEGIN IMMEDIATE')
+            settings=get_settings(con,bid)
+            if not settings['enabled']:raise HTTPException(409,'FlowPass está cerrado para nuevos turnos')
+            busy=con.execute("SELECT COUNT(*) FROM flowpass_tickets WHERE business_id=? AND status IN ('called','serving')",(bid,)).fetchone()[0]
+            if busy>=settings['stations']:raise HTTPException(409,'Todos los puestos están ocupados; finaliza una atención')
+            row=con.execute('SELECT * FROM flowpass_tickets WHERE id=? AND business_id=?',(iid,bid)).fetchone()
+            if not row:raise HTTPException(404,'Turno inexistente')
+            if row['status']!='waiting':raise HTTPException(409,'Este turno ya no está en espera')
+            con.execute("UPDATE flowpass_tickets SET status='called',updated_at=? WHERE id=? AND status='waiting'",(now(),iid))
+            audit(con,bid,user['id'],'flowpass_called',{'number':row['number'],'ticket_id':iid,'manual_selection':True})
+            return {'ticket':ticket_admin(con.execute('SELECT * FROM flowpass_tickets WHERE id=?',(iid,)).fetchone())}
+
     @app.post('/api/flowpass/businesses/{bid}/tickets/{iid}/action')
     def flowpass_action(bid:str,iid:str,body:QueueAction,request:Request):
         user,_=require_business(request,bid,('owner','cashier'))
