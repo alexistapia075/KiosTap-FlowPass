@@ -428,7 +428,21 @@ const license=await api('/flowpass/businesses/'+encodeURIComponent(bid)+'/licens
 if(!license.active){data=null;qs('#board').classList.add('hidden');qs('#license').classList.remove('hidden');qs('#redeem-form').classList.toggle('hidden',!me.user.is_platform_admin&&!['owner'].includes(me.businesses.find(b=>b.id===bid)?.role));qs('#status').textContent=license.status==='expired'?'Vencido':'Sin licencia';qs('#status').classList.add('off');qs('#license-reason').textContent=license.status==='expired'?'La suscripción de FlowPass venció. Renueva para volver a utilizar tus turnos.':'Este negocio no tiene una licencia de FlowPass vigente. Puedes contratarla de forma independiente a KiosTap.';return;}
 qs('#license').classList.add('hidden');qs('#board').classList.remove('hidden');
 await loadClientBase();data=await api('/flowpass/businesses/'+encodeURIComponent(bid));render();if(finTab!=='turnos')await reloadFinance();else finTabs()
-}catch(e){qs('#board').classList.add('hidden');if(showError)toast(e.message,true)}finally{updating=false}}
+}catch(e){console.warn('[FlowPass] Se conservó la pantalla tras un error de actualización:',e);if(showError)toast(e.message,true)}finally{updating=false}}
+async function refreshLiveQueue(){
+ if(!bid||updating||document.hidden||finTab!=='turnos')return;
+ updating=true;
+ try{
+  const latest=await api('/flowpass/businesses/'+encodeURIComponent(bid));
+  data=latest;
+  render();
+  finTabs();
+ }catch(error){
+  console.warn('[FlowPass] No se pudo refrescar la fila; se mantiene la última vista válida:',error);
+ }finally{
+  updating=false;
+ }
+}
 async function init(){try{token=sessionStorage.getItem('mesa-v093-token')||sessionStorage.getItem('ml-cloud-token')||'';if(!token)throw Error('Sin sesión');me=await api('/me');try{const healthPreview=await api('/flowpass-health/demo-enabled');if(healthPreview.enabled===true&&healthPreview.synthetic_only===true){const a=document.createElement('a');a.href='/flowpass-health-demo';a.textContent='✳ FlowPass Health · laboratorio';a.className='side-link';a.dataset.healthDemo='1';document.querySelector('.sidebar .side-link')?.after(a)}}catch{}let choices=me.businesses.filter(x=>me.user.is_platform_admin||['owner','cashier'].includes(x.role));if(!choices.length)throw Error('Sin negocios con permiso de turnos');qs('#business').innerHTML=choices.map(b=>`<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('');bid=choices.some(x=>x.id===preferred)?preferred:choices[0].id;qs('#business').value=bid;await update(true);try{fpPlanInfo=await api('/businesses/'+encodeURIComponent(bid)+'/plan');finTabs()}catch{}}catch(e){qs('#auth').classList.remove('hidden');qs('#board').classList.add('hidden');qs('#status').textContent='Sin sesión';qs('#business').innerHTML='<option>Acceso requerido</option>'}}
 qs('#redeem-form').addEventListener('submit',async e=>{
  e.preventDefault();const form=e.currentTarget,button=form.querySelector('button');
@@ -466,7 +480,7 @@ for(const action of ['input','change'])qs('#settings').addEventListener(action,(
  const w=window.open(url,'_blank');
  if(w){try{w.opener=null}catch{}}
  else toast('Safari bloqueó la nueva pestaña. Permite ventanas emergentes y vuelve a imprimir.',true);
-});setInterval(()=>{if(!document.hidden&&finTab==='turnos')update()},5500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)update()});
+});setInterval(()=>{if(!document.hidden&&finTab==='turnos')refreshLiveQueue()},5500);document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(finTab==='turnos')refreshLiveQueue();else update()}});
 // FlowPass has its own till and sales, not KiosTap's cash management.
 let fpPlanInfo=null,fin=null,finTab='turnos',dailyReport=null,reportFromDay='',reportToDay='',combinedReport=null,pendingCharge=null,ticketToCharge=null,appointmentData=null,reminderData=null,reminderQueue=null,reminderPrefs=null,appointmentDay=new Date().toLocaleDateString('sv-SE');
 const fmt=v=>new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN'}).format((Number(v)||0)/100);
