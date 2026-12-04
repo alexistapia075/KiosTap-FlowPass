@@ -83,6 +83,7 @@ function setMoreActive(active){
  });
 }
 function showMore(){
+ restoreSettings();
  body.classList.remove('fp43-fila-mode','fp43-agenda-mode','fp43-charge-mode','fp43-reminders-mode','fp43-settings-mode');
  body.classList.add('fp43-more-mode');
  moreView.hidden=false;
@@ -256,7 +257,7 @@ function ensureFila(){
  }
  const waiting=$$('.fp40-waiting-row',queue).length;
  const called=$$('.fp40-called-card',queue).length;
- const done=$('#recent>div').filter(el=>!el.classList.contains('muted')).length;
+ const done=$('#recent>div[data-status="done"]').length;
  const emptyRecent=$('#recent>.muted');
  const attendedCount=emptyRecent?0:done;
  for(const [key,value] of [['waiting',waiting],['called',called],['attended',attendedCount]]){
@@ -467,7 +468,7 @@ if(queueWorkspace){
 }
 mobileNav?.addEventListener('click',event=>{
  const item=event.target.closest('[data-fp40-nav]');
- if(item&&item.dataset.fp40Nav!=='more'){closeMore();body.classList.remove('fp43-reminders-mode','fp43-settings-mode');}
+ if(item&&item.dataset.fp40Nav!=='more'){restoreSettings();closeMore();body.classList.remove('fp43-reminders-mode','fp43-settings-mode');}
 });
 window.addEventListener('fp34-home',()=>{closeMore();restoreSettings();body.classList.remove('fp43-reminders-mode','fp43-settings-mode','fp43-fila-mode','fp43-agenda-mode','fp43-charge-mode');});
 installMoreTriggers();
