@@ -42,9 +42,14 @@ function openTab(key){
  const button=$('button[data-fin-tab="'+key+'"]',sourceNav||document);
  if(!button||button.disabled||button.hidden)return false;
  restoreSettings();
- body.classList.remove('fp43-more-mode','fp43-reminders-mode','fp43-settings-mode','fp43-agenda-mode','fp43-charge-mode','fp43-fila-mode');
+ body.classList.remove('fp42-more-mode','fp43-more-mode','fp43-reminders-mode','fp43-settings-mode','fp43-agenda-mode','fp43-charge-mode','fp43-fila-mode');
  button.click();
+ // Keep the shell mode aligned with the selected finance tab.
+ if(key==='turnos'){
+  body.classList.remove('fp43-agenda-mode','fp43-charge-mode','fp43-reminders-mode','fp43-settings-mode');
+ }
  window.scrollTo(0,0);
+ requestAnimationFrame(updateViews);
  return true;
 }
 const lineIconPaths={
