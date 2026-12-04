@@ -561,6 +561,14 @@ function enhanceCharge(){
  const grid=form.closest('.fp-fin-grid');
  if(grid)grid.classList.add('fp43-charge-grid');
 }
+function ensureHomeLayout(){
+ const board=$('#board'),dashboard=$('#fp34-dashboard');
+ if(board&&dashboard&&board.parentElement===dashboard.parentElement&&board.nextElementSibling!==dashboard){
+  board.insertAdjacentElement('afterend',dashboard);
+ }
+ const extras=$('#fp34-dashboard .fp34-more');
+ if(extras&&!extras.open)extras.open=true;
+}
 function applySharedComponents(){
  $('.panel,.fp-fin-panel,.fp43-more-card,.fp34-action').forEach(node=>node.classList.add('fp-card'));
  $('.metric,.fp-fin-stat,.fp34-metric').forEach(node=>node.classList.add('fp-stat-card'));
@@ -568,6 +576,7 @@ function applySharedComponents(){
  $('.fp-fin-minor,.fp40-secondary-action,.fp40-remove-action').forEach(node=>node.classList.add('fp-button-secondary'));
 }
 function updateViews(){
+ ensureHomeLayout();
  applySharedComponents();
  installMoreTriggers();
  syncDesktopNav();
