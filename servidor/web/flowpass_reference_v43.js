@@ -257,7 +257,7 @@ function ensureFila(){
  }
  const waiting=$$('.fp40-waiting-row',queue).length;
  const called=$$('.fp40-called-card',queue).length;
- const done=$('#recent>div[data-status="done"]').length;
+ const done=Array.from(document.querySelectorAll('#recent>div[data-status="done"]')).length;
  const emptyRecent=$('#recent>.muted');
  const attendedCount=emptyRecent?0:done;
  for(const [key,value] of [['waiting',waiting],['called',called],['attended',attendedCount]]){
