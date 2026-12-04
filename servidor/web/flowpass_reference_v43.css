@@ -126,10 +126,10 @@ body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp43-call-action{
 body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp43-fila-mode #recent{
  display:block!important;margin:0!important;padding:0!important;border:0!important;background:transparent!important;
 }
-body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp43-fila-mode #recent .past{
- display:grid!important;grid-template-columns:1fr!important;gap:0!important;
+body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp43-fila-mode #recent{
+ display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:0!important;
 }
-body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp43-fila-mode #recent .past>div{
+body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp43-fila-mode #recent>div{
  display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;
  padding:13px 5px!important;border-bottom:1px solid #e8ede9!important;
  color:#52635a!important;background:transparent!important;
