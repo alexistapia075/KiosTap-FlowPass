@@ -19,7 +19,21 @@ let reminderObserver=null;
 let settingsOrigin=null;
 
 function currentTab(){return $('button[data-fin-tab].on',sourceNav||document)?.dataset.finTab||'turnos';}
-function sectionTitle(value){const el=$('#fp22-section-label');if(el)el.textContent=value;}
+function ensurePageHeading(){
+ let heading=$('#fp43-page-heading');
+ if(!heading){
+  heading=document.createElement('header');heading.id='fp43-page-heading';heading.className='fp43-page-heading';
+  const title=document.createElement('h1');title.id='fp43-page-title';title.textContent='Inicio';
+  heading.append(title);
+  if(topbar)topbar.insertAdjacentElement('afterend',heading);else app.prepend(heading);
+ }
+ return heading;
+}
+ensurePageHeading();
+function sectionTitle(value){
+ const title=$('#fp43-page-title');if(title&&title.textContent!==value)title.textContent=value;
+ const el=$('#fp22-section-label');if(el)el.textContent=value;
+}
 function openTab(key){
  const button=$('button[data-fin-tab="'+key+'"]',sourceNav||document);
  if(!button||button.disabled||button.hidden)return false;
@@ -183,6 +197,7 @@ function runMoreAction(action){
  }
 }
 document.addEventListener('click',event=>{
+ if(event.target.closest('.fp-fin-tabs [data-fin-tab]'))requestAnimationFrame(updateViews);
  const item=event.target.closest('[data-fp43-more-action]');
  if(item){runMoreAction(item.dataset.fp43MoreAction);return;}
  if(event.target.closest('[data-fp43-open-agenda]')){
@@ -451,7 +466,15 @@ function updateViews(){
  if(isFila)ensureFila();
  if(tab==='agenda')enhanceAgenda();
  if(tab==='cobrar')enhanceCharge();
- if(body.classList.contains('fp43-reminders-mode'))sectionTitle('Avisos a clientes');
+ const heading=body.classList.contains('fp43-more-mode')?'Más':
+  body.classList.contains('fp43-settings-mode')?'Configuración':
+  body.classList.contains('fp43-reminders-mode')?'Avisos a clientes':
+  isHome?'Inicio':({
+   turnos:'Fila',agenda:'Agenda',cobrar:'Cobrar',personal:'Horarios',
+   servicios:'Servicios y precios',clientes:'Clientes',reportes:'Reportes',
+   caja:'Pagos y cobros',ventas:'Ventas',comisiones:'Comisiones',gastos:'Gastos',combinado:'Reportes'
+  }[tab]||'Más');
+ sectionTitle(heading);
 }
 const board=$('#board');
 if(board){
@@ -470,7 +493,7 @@ mobileNav?.addEventListener('click',event=>{
  const item=event.target.closest('[data-fp40-nav]');
  if(item&&item.dataset.fp40Nav!=='more'){restoreSettings();closeMore();body.classList.remove('fp43-reminders-mode','fp43-settings-mode');}
 });
-window.addEventListener('fp34-home',()=>{closeMore();restoreSettings();body.classList.remove('fp43-reminders-mode','fp43-settings-mode','fp43-fila-mode','fp43-agenda-mode','fp43-charge-mode');});
+window.addEventListener('fp34-home',()=>{closeMore();restoreSettings();body.classList.remove('fp43-reminders-mode','fp43-settings-mode','fp43-fila-mode','fp43-agenda-mode','fp43-charge-mode');sectionTitle('Inicio');});
 installMoreTriggers();
 updateViews();
 })();
