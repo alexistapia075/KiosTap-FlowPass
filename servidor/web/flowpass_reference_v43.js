@@ -42,7 +42,11 @@ function openTab(key){
  const button=$('button[data-fin-tab="'+key+'"]',sourceNav||document);
  if(!button||button.disabled||button.hidden)return false;
  restoreSettings();
- body.classList.remove('fp42-more-mode','fp43-more-mode','fp43-reminders-mode','fp43-settings-mode','fp43-agenda-mode','fp43-charge-mode','fp43-fila-mode');
+ // Explicitly leave Inicio before activating a workspace. The home dashboard
+ // keeps the last selected finance tab, so relying on the tab's visual state
+ // alone can leave the dashboard mode active over the workspace.
+ body.classList.remove('fp34-home-mode','fp42-more-mode','fp43-more-mode','fp43-reminders-mode','fp43-settings-mode','fp43-agenda-mode','fp43-charge-mode','fp43-fila-mode');
+ body.classList.add('fp34-workspace-mode');
  button.click();
  // Keep the shell mode aligned with the selected finance tab.
  if(key==='turnos'){
@@ -590,8 +594,10 @@ function updateViews(){
  const isHome=body.classList.contains('fp34-home-mode');
  const isFila=!isHome&&tab==='turnos'&&!body.classList.contains('fp43-more-mode')&&!body.classList.contains('fp43-settings-mode');
  body.classList.toggle('fp43-fila-mode',isFila);
- body.classList.toggle('fp43-agenda-mode',tab==='agenda'&&!body.classList.contains('fp43-reminders-mode'));
- body.classList.toggle('fp43-charge-mode',tab==='cobrar');
+ // A remembered finance tab must not activate its workspace styling while
+ // the user is viewing Inicio.
+ body.classList.toggle('fp43-agenda-mode',!isHome&&tab==='agenda'&&!body.classList.contains('fp43-reminders-mode'));
+ body.classList.toggle('fp43-charge-mode',!isHome&&tab==='cobrar');
  if(!isFila)body.removeAttribute('data-fp43-fila-filter');
  if(isFila)ensureFila();
  if(tab==='agenda')enhanceAgenda();
