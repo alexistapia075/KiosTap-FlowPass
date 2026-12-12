@@ -633,7 +633,7 @@ mobileNav?.addEventListener('click',event=>{
  const item=event.target.closest('[data-fp40-nav]');
  if(item&&item.dataset.fp40Nav!=='more'){restoreSettings();closeMore();body.classList.remove('fp43-reminders-mode','fp43-settings-mode');}
 });
-window.addEventListener('fp34-home',()=>{closeMore();restoreSettings();body.classList.remove('fp43-reminders-mode','fp43-settings-mode','fp43-fila-mode','fp43-agenda-mode','fp43-charge-mode');sectionTitle('Inicio');requestAnimationFrame(syncDesktopNav);});
+window.addEventListener('fp34-home',()=>{restoreSettings();closeMore();body.classList.remove('fp43-reminders-mode','fp43-settings-mode','fp43-fila-mode','fp43-agenda-mode','fp43-charge-mode','fp34-workspace-mode');body.classList.add('fp34-home-mode');sectionTitle('Inicio');updateViews();requestAnimationFrame(syncDesktopNav);});
 installMoreTriggers();
 updateViews();
 })();
