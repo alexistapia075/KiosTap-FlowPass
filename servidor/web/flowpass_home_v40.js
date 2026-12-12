@@ -25,8 +25,15 @@ function start(){
  const mobile=matchMedia('(max-width:1000px)');
  function setShell(){
   if(!sidebar)return;
-  if(!mobile.matches){sidebar.inert=false;sidebar.setAttribute('aria-hidden','false');body.classList.remove('fp21-drawer-open','fp22-menu-open');scrim?.setAttribute('aria-hidden','true')}
-  else if(!body.classList.contains('fp21-drawer-open')){sidebar.inert=true;sidebar.setAttribute('aria-hidden','true')}
+  // FlowPass uses a persistent, visible side menu. The old responsive drawer
+  // logic marked this same visible sidebar inert below 1001px, so the cursor
+  // became an arrow and every menu item stopped receiving pointer events.
+  // Keep the real navigation interactive at every viewport width.
+  sidebar.inert=false;
+  sidebar.removeAttribute('inert');
+  sidebar.setAttribute('aria-hidden','false');
+  body.classList.remove('fp21-drawer-open','fp22-menu-open');
+  scrim?.setAttribute('aria-hidden','true');
  }
  setShell();mobile.addEventListener?.('change',setShell);
  const nav=document.createElement('nav');nav.className='fp40-mobile-nav';nav.setAttribute('aria-label','Navegación principal');nav.hidden=true;
