@@ -24,6 +24,20 @@
   if(!sidebar||!openBtn||!closeBtn||!scrim||!nav)return;
   function isOpen(){return body.classList.contains('fp21-drawer-open');}
   function toggle(value,restoreFocus){
+   // V34 renders this sidebar as permanent navigation, not as a drawer.
+   // Never make its visible navigation inert when a tab is selected or Home is opened.
+   if(simplified){
+    body.classList.remove('fp21-drawer-open','fp22-menu-open');
+    sidebar.inert=false;
+    sidebar.removeAttribute('inert');
+    sidebar.setAttribute('aria-hidden','false');
+    scrim.hidden=true;
+    scrim.setAttribute('aria-hidden','true');
+    scrim.tabIndex=-1;
+    openBtn.setAttribute('aria-expanded','false');
+    openBtn.setAttribute('aria-label','Menú de FlowPass');
+    return;
+   }
    const visible=!!value;
    body.classList.toggle('fp21-drawer-open',visible);
    body.classList.toggle('fp22-menu-open',visible);
