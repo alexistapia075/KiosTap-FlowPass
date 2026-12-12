@@ -708,6 +708,11 @@ financeWorkspace.addEventListener('submit',async e=>{
 });
 finNav.addEventListener('click',e=>{
  const button=e.target.closest('[data-fin-tab]');if(!button)return;
+ // Every route into a finance tab must leave the Inicio dashboard state.
+ // This is the authoritative handler used by mobile navigation, desktop
+ // navigation and in-page shortcuts.
+ document.body.classList.remove('fp34-home-mode','fp42-more-mode','fp43-more-mode','fp43-reminders-mode','fp43-settings-mode');
+ document.body.classList.add('fp34-workspace-mode');
  const nextTab=button.dataset.finTab;
  const changed=nextTab!==finTab;
  finTab=nextTab;
