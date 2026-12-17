@@ -281,6 +281,11 @@ h1{{font-size:37px;line-height:1.16;margin:0 0 16mm;font-weight:850;color:#122c2
         return FileResponse(web_dir/'flowpass_redesign_v1.css',media_type='text/css',
                             headers={'Cache-Control':'no-cache, must-revalidate'})
 
+    @app.get('/flowpass_redesign_v2.css')
+    def flowpass_redesign_v2_css():
+        return FileResponse(web_dir/'flowpass_redesign_v2.css',media_type='text/css',
+                            headers={'Cache-Control':'no-cache, must-revalidate'})
+
     @app.get('/flowpass-panel')
     def flowpass_panel():return FileResponse(web_dir/'flowpass_panel.html',headers={'Cache-Control':'no-store, max-age=0, must-revalidate'})
     @app.get('/flowpass/{slug}')
