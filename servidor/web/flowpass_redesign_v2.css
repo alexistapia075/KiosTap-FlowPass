@@ -1,0 +1,364 @@
+/* FlowPass redesign v2 — alineado con la referencia "FlowPass Inicio".
+   Capa adicional: se carga DESPUÉS de flowpass_redesign_v1.css y solo
+   sobreescribe tokens y estilos visuales. No cambia estructura ni JavaScript.
+   Para volver al aspecto anterior basta con quitar el <link> de esta hoja. */
+
+/* ── 1. Tokens (paleta, radios y tipografía de la referencia) ───────────── */
+:root{
+  --fp-color-bg:#f3f6f4;
+  --fp-color-surface:#ffffff;
+  --fp-color-surface-subtle:#eef3f0;
+  --fp-color-text:#17342a;
+  --fp-color-secondary:#5c7468;
+  --fp-color-tertiary:#5c7468;
+  --fp-color-border:#dde7e1;
+  --fp-color-green:#2f6b4f;
+  --fp-color-green-hover:#265a41;
+  --fp-color-green-soft:#e4eee8;
+  --fp-color-green-ink:#17342a;
+  --fp-radius-card:20px;
+  --fp-radius-button:16px;
+  --fp-radius-control:12px;
+  --fp-shadow-card:none;
+  --fp-shadow-glass:none;
+  --fp-font:Inter,-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif;
+  /* tokens nuevos de la referencia */
+  --fp2-line:#cfddd5;
+  --fp2-row-line:#e5ece8;
+  --fp2-ink-soft:#3e5a4e;
+  --fp2-amber:#8a5a12;
+  --fp2-amber-bg:#fff1dc;
+  --fp2-blue:#2b6cb0;
+  --fp2-blue-bg:#e8f1fb;
+  --fp2-blue-line:#b9d3ee;
+}
+
+/* ── 2. Base ────────────────────────────────────────────────────────────── */
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34{
+  background:var(--fp-color-bg)!important;
+  color:var(--fp-color-text)!important;
+  font-family:var(--fp-font)!important;
+}
+
+/* Sin degradados "de vidrio": fondo plano en toda la página */
+html:root{background-color:var(--fp-color-bg)!important}
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app.fp22-main{background:none!important;background-image:none!important}
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #fp21-sidebar::before,
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #fp21-sidebar::after,
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app .fp22-topbar::before,
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app .fp22-topbar::after{display:none!important}
+
+/* ── 3. Barra lateral: plana, blanca, 240px ─────────────────────────────── */
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #fp21-sidebar.sidebar{
+  background:#fff!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  border-right:1px solid var(--fp-color-border)!important;
+  gap:6px!important;padding:28px 18px 20px!important;
+}
+@media(min-width:1001px){
+  html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 .layout{grid-template-columns:240px minmax(0,1fr)!important}
+  html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #fp21-sidebar.sidebar{width:240px!important}
+}
+
+/* Marca: cuadro verde con "F" + FlowPass */
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 .brand{
+  position:relative!important;display:flex!important;align-items:center!important;gap:0!important;
+  padding:0 8px 24px!important;
+  font-size:22px!important;font-weight:700!important;letter-spacing:-.3px!important;
+}
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 .brand::before{
+  content:"F"!important;flex:none!important;width:34px!important;height:34px!important;border-radius:9px!important;
+  display:flex!important;align-items:center!important;justify-content:center!important;margin:0 10px 0 0!important;
+  position:static!important;inset:auto!important;transform:none!important;
+  background:var(--fp-color-green)!important;background-image:none!important;
+  border:0!important;box-shadow:none!important;filter:none!important;
+  color:#fff!important;-webkit-text-fill-color:#fff!important;
+  font:700 18px/1 var(--fp-font)!important;letter-spacing:0!important;
+}
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 .brand small{display:none!important}
+
+/* Menú: sin cajas ni vidrio; activo = relleno verde suave */
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-side-heading{display:none!important}
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-sidebar #fp22-nav,
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-sidebar .fp34-nav-primary,
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-sidebar .fp34-nav-extra{display:flex!important;flex-direction:column!important;gap:6px!important}
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-sidebar .fp34-nav-heading{display:none!important}
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-sidebar #fp22-nav .fp34-nav-home,
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-sidebar #fp22-nav .fp34-nav-primary>button,
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-sidebar #fp22-nav .fp34-nav-extra>button,
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-sidebar #fp22-nav .fp43-desktop-link{
+  position:relative!important;display:flex!important;align-items:center!important;gap:12px!important;
+  width:100%!important;min-height:44px!important;padding:11px 14px!important;
+  border:0!important;border-radius:12px!important;
+  background:transparent!important;box-shadow:none!important;filter:none!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  color:var(--fp2-ink-soft)!important;-webkit-text-fill-color:var(--fp2-ink-soft)!important;
+  font:500 15px/1.2 var(--fp-font)!important;letter-spacing:0!important;text-align:left!important;
+}
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-sidebar #fp22-nav .fp34-nav-home::before,
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-sidebar #fp22-nav .fp34-nav-home::after,
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-sidebar #fp22-nav .fp34-nav-primary>button::before,
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-sidebar #fp22-nav .fp34-nav-primary>button::after,
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-sidebar #fp22-nav .fp34-nav-extra>button::before,
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-sidebar #fp22-nav .fp34-nav-extra>button::after{background-image:none}
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-sidebar #fp22-nav .fp34-nav-home:hover,
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-sidebar #fp22-nav .fp34-nav-primary>button:hover,
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-sidebar #fp22-nav .fp34-nav-extra>button:hover,
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-sidebar #fp22-nav .fp43-desktop-link:hover{background:#eef3f0!important;color:var(--fp-color-text)!important;-webkit-text-fill-color:var(--fp-color-text)!important}
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-sidebar #fp22-nav .fp34-nav-home[aria-current="page"],
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-sidebar #fp22-nav .fp34-nav-primary>button[aria-current="page"],
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-sidebar #fp22-nav .fp34-nav-extra>button[aria-current="page"],
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-sidebar #fp22-nav .fp43-desktop-link[aria-current="page"]{
+  background:var(--fp-color-green-soft)!important;font-weight:600!important;
+  color:var(--fp-color-text)!important;-webkit-text-fill-color:var(--fp-color-text)!important;
+}
+/* En Inicio solo se resalta "Inicio"; en una sección, solo la sección. */
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp34-home-mode .fp22-sidebar #fp22-nav .fp34-nav-primary>button[aria-current="page"]{
+  background:transparent!important;font-weight:500!important;
+  color:var(--fp2-ink-soft)!important;-webkit-text-fill-color:var(--fp2-ink-soft)!important;
+}
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34:not(.fp34-home-mode) .fp22-sidebar #fp22-nav .fp34-nav-home[aria-current="page"]{
+  background:transparent!important;font-weight:500!important;
+  color:var(--fp2-ink-soft)!important;-webkit-text-fill-color:var(--fp2-ink-soft)!important;
+}
+
+/* Íconos de línea (reemplazan los glifos de texto sin tocar el HTML) */
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-sidebar #fp22-nav .fp22-icon{
+  flex:none;display:block!important;width:20px!important;height:20px!important;
+  font-size:0!important;line-height:0!important;color:inherit!important;
+  background:currentColor!important;
+  -webkit-mask:var(--fp2-ico,none) center/contain no-repeat;mask:var(--fp2-ico,none) center/contain no-repeat;
+}
+/* "Inicio" es texto plano ("⌂  Inicio"): se oculta el texto y se pinta ícono + etiqueta. */
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-sidebar #fp22-nav .fp34-nav-home{font-size:0!important;gap:0!important}
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-sidebar #fp22-nav .fp34-nav-home::before{
+  content:""!important;display:block!important;flex:none!important;
+  position:static!important;inset:auto!important;margin:0 12px 0 0!important;transform:none!important;
+  width:20px!important;height:20px!important;border:0!important;box-shadow:none!important;opacity:1!important;
+  background:currentColor!important;
+  -webkit-mask:var(--fp2-ico-home) center/contain no-repeat;mask:var(--fp2-ico-home) center/contain no-repeat;
+}
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-sidebar #fp22-nav .fp34-nav-home::after{
+  content:"Inicio"!important;display:block!important;position:static!important;inset:auto!important;
+  background:none!important;border:0!important;box-shadow:none!important;opacity:1!important;transform:none!important;
+  width:auto!important;height:auto!important;
+  font:500 15px/1.2 var(--fp-font)!important;color:inherit!important;-webkit-text-fill-color:currentColor!important;
+}
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-sidebar #fp22-nav .fp34-nav-home[aria-current="page"]::after{font-weight:600!important}
+
+/* Más herramientas */
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-sidebar .fp34-nav-more summary{
+  display:flex!important;align-items:center!important;min-height:40px!important;padding:8px 14px!important;
+  border-radius:12px!important;color:var(--fp-color-secondary)!important;
+  font:500 14px/1.2 var(--fp-font)!important;cursor:pointer;
+}
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-sidebar .fp34-nav-more summary:hover{background:#eef3f0!important}
+
+/* Pie de la barra lateral */
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-side-bottom{border-top:1px solid var(--fp-color-border)!important;padding:14px 8px 0!important}
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-side-bottom .side-link{
+  min-height:36px!important;padding:6px 6px!important;border-radius:8px!important;
+  font:500 14px/1.25 var(--fp-font)!important;color:var(--fp2-ink-soft)!important;
+  -webkit-text-fill-color:var(--fp2-ink-soft)!important;
+}
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-side-bottom .side-link:hover{background:#eef3f0!important;color:var(--fp-color-text)!important;-webkit-text-fill-color:var(--fp-color-text)!important}
+
+/* ── 4. Cabecera: título grande + chips en una sola línea ──────────────── */
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app .fp22-topbar{
+  background:var(--fp-color-bg)!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  border:0!important;box-shadow:none!important;
+  min-height:0!important;
+}
+/* Medidas de escritorio; en pantallas angostas se conservan las de la capa v1 */
+@media(min-width:1001px){
+  html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-main{padding:32px 40px 72px!important}
+  html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app .fp22-topbar{width:calc(100% + 80px)!important;margin:-32px -40px 24px!important;padding:32px 40px 0!important}
+}
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app .fp22-topbar-copy{
+  display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;
+  align-items:center!important;justify-content:flex-start!important;gap:12px 16px!important;
+  flex:1 1 auto!important;margin:0!important;text-align:left!important;
+}
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app #fp22-section-label{
+  order:0!important;margin:0!important;
+  font-weight:700!important;line-height:1.15!important;
+  color:var(--fp-color-text)!important;
+}
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app .fp40-business-head{order:1!important;display:flex!important;align-items:center!important;gap:12px!important}
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app #fp34-back{order:2!important}
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app #business{
+  -webkit-appearance:none!important;appearance:none!important;
+  height:auto!important;min-height:0!important;padding:7px 32px 7px 14px!important;
+  border:1px solid var(--fp2-line)!important;border-radius:999px!important;
+  background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%235c7468' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right 13px center/10px 6px no-repeat!important;
+  color:var(--fp-color-text)!important;font:500 14px/1.3 var(--fp-font)!important;box-shadow:none!important;
+}
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app .fp40-business-head .badge{
+  padding:7px 14px!important;min-height:0!important;border-radius:999px!important;font:600 14px/1.3 var(--fp-font)!important;
+}
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app .fp22-topbar-actions summary{
+  background:#fff!important;border:1px solid var(--fp2-line)!important;box-shadow:none!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+
+/* ── 5. Tarjetas: blancas, borde fino, radio 20, sin sombra ────────────── */
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app .panel,
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app .fp22-hero,
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app .fp34-action,
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app .fp35-detail,
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app .fp-card{
+  background:#fff!important;border:1px solid var(--fp-color-border)!important;
+  border-radius:var(--fp-radius-card)!important;box-shadow:none!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app .panel-heading h2,
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app .fp40-section-heading h2,
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app .fp40-section-heading h3,
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app .fp35-secondary-heading,
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app .fp34-dashboard h2{font-size:20px!important;font-weight:700!important;letter-spacing:-.2px!important;color:var(--fp-color-text)!important}
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app .muted,
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app .fp34-dashboard p{color:var(--fp-color-secondary)!important}
+
+/* Inicio: la referencia no lleva tarjeta de bienvenida; el nombre ya va en el chip */
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp34-home-mode .fp22-hero{display:none!important}
+
+/* Contadores: de tarjetas de color a una línea de cifras (los 3 primeros; el 4.º sigue oculto como antes) */
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app #fp-queue-workspace>.metrics{
+  display:flex!important;flex-wrap:wrap!important;justify-content:flex-end!important;
+  gap:4px 22px!important;margin:0 0 16px!important;padding:0!important;
+  background:transparent!important;border:0!important;box-shadow:none!important;
+}
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app #fp-queue-workspace>.metrics>.metric:nth-child(-n+3){
+  display:flex!important;flex-direction:row-reverse!important;justify-content:flex-end!important;
+  align-items:baseline!important;gap:6px!important;flex:0 0 auto!important;
+  width:auto!important;min-height:0!important;padding:0!important;
+  background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;outline:0!important;
+}
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app #fp-queue-workspace>.metrics>.metric span{
+  font:500 14px/1.3 var(--fp-font)!important;color:var(--fp-color-secondary)!important;
+  text-transform:lowercase!important;letter-spacing:0!important;
+}
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app #fp-queue-workspace>.metrics>.metric strong{
+  font:700 18px/1.2 var(--fp-font)!important;color:var(--fp-color-text)!important;letter-spacing:0!important;
+}
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app #fp-queue-workspace>.metrics>.metric small{display:none!important}
+
+/* ── 6. Cola: filas con círculo numerado ───────────────────────────────── */
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app .fp40-called-card{
+  background:var(--fp2-blue-bg)!important;border:1px solid var(--fp2-blue-line)!important;
+  border-radius:14px!important;box-shadow:none!important;
+}
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app .fp40-ticket-number,
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app .fp40-wait-number{
+  flex:none!important;display:flex!important;align-items:center!important;justify-content:center!important;
+  width:40px!important;height:40px!important;min-width:40px!important;border-radius:999px!important;
+  font:700 12px/1 var(--fp-font)!important;letter-spacing:0!important;padding:0!important;
+}
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app .fp40-ticket-number{background:var(--fp2-blue)!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app .fp40-wait-number{background:var(--fp2-amber-bg)!important;color:var(--fp2-amber)!important;-webkit-text-fill-color:var(--fp2-amber)!important}
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app .fp40-waiting-row,
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app .fp40-serving-row{
+  margin:0 0 8px!important;padding:11px 12px!important;
+  background:#fff!important;border:1px solid var(--fp2-row-line)!important;border-radius:14px!important;
+}
+/* Nombre arriba, servicio debajo (como en la referencia) */
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app .fp40-ticket-copy>strong,
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app .fp40-wait-person>strong{display:block!important;font:600 15px/1.3 var(--fp-font)!important;color:var(--fp-color-text)!important}
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app .fp40-ticket-copy>span,
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app .fp40-wait-person>small{display:block!important;margin-top:2px!important;font:400 13px/1.35 var(--fp-font)!important;color:var(--fp-color-secondary)!important}
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app .fp40-wait-time{color:var(--fp-color-secondary)!important;font-weight:500!important}
+
+/* ── 7. Botones ────────────────────────────────────────────────────────── */
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app button.primary,
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app .button.primary,
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app .fp-button-primary{
+  background:var(--fp-color-green)!important;color:#fff!important;-webkit-text-fill-color:#fff!important;
+  border:0!important;border-radius:var(--fp-radius-button)!important;box-shadow:none!important;
+  font-weight:600!important;
+}
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app button.primary:hover:not(:disabled),
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app .button.primary:hover,
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app .fp-button-primary:hover:not(:disabled){background:var(--fp-color-green-hover)!important}
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app button.primary:disabled{
+  background:#e9eeeb!important;color:#8ea399!important;-webkit-text-fill-color:#8ea399!important;
+}
+/* Botón principal plano (sin degradado ni sombra) dentro de la cola y de las finanzas.
+   Los :not(#…) suben la especificidad por encima de las reglas con :is(#call, …) de la capa v41. */
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app :is(#fp-queue-workspace,#fp-fin-workspace) button.primary:not(#call):not(#fp2-x):not(:disabled){
+  background:var(--fp-color-green)!important;background-image:none!important;
+  color:#fff!important;-webkit-text-fill-color:#fff!important;
+  border:0!important;box-shadow:none!important;filter:none!important;
+}
+/* sin el brillo de "vidrio" sobre los botones y con radio 12 como en la referencia */
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app :is(#fp-queue-workspace,#fp-fin-workspace) :is(button.primary,.fp40-secondary-action,.fp40-remove-action):not(#call):not(#fp2-x)::before,
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app :is(#fp-queue-workspace,#fp-fin-workspace) :is(button.primary,.fp40-secondary-action,.fp40-remove-action):not(#call):not(#fp2-x)::after{
+  display:none!important;
+}
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app :is(#fp-queue-workspace,#fp-fin-workspace) :is(button.primary,.fp40-secondary-action,.fp40-remove-action):not(#call):not(#fp2-x){
+  border-radius:12px!important;min-height:44px!important;padding-inline:18px!important;
+}
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app :is(#fp-queue-workspace,#fp-fin-workspace) button.primary:not(#call):not(#fp2-x):not(:disabled):hover{
+  background:var(--fp-color-green-hover)!important;background-image:none!important;
+}
+
+/* "Llamar siguiente": contorno verde de 2px, como en la referencia */
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app #fp-queue-workspace #call.primary{
+  min-height:64px!important;border-radius:var(--fp-radius-button)!important;
+  background:#fff!important;border:2px solid var(--fp-color-green)!important;
+  color:var(--fp-color-green)!important;-webkit-text-fill-color:var(--fp-color-green)!important;
+  font-size:18px!important;font-weight:600!important;
+}
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app #fp-queue-workspace #call.primary:hover:not(:disabled){background:var(--fp-color-green-soft)!important}
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app #fp-queue-workspace #call.primary:disabled{
+  background:var(--fp-color-bg)!important;border-color:var(--fp2-line)!important;
+  color:#8ea399!important;-webkit-text-fill-color:#8ea399!important;
+}
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app .fp40-secondary-action,
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app .fp-button-secondary,
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app button.secondary{
+  background:#fff!important;border:1px solid var(--fp2-line)!important;border-radius:12px!important;
+  color:var(--fp-color-green)!important;-webkit-text-fill-color:var(--fp-color-green)!important;
+  box-shadow:none!important;font-weight:600!important;
+}
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app .fp40-secondary-action:hover,
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app .fp-button-secondary:hover{background:#f6f9f7!important}
+
+/* ── 8. Acciones rápidas y herramientas ────────────────────────────────── */
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app .fp34-action,
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app .fp34-action.fp34-action-primary{background:#fff!important;border:1px solid var(--fp-color-border)!important}
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app .fp34-action.fp34-action-primary{border-color:var(--fp2-line)!important;background:#eef5f1!important}
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app .fp34-action:hover{border-color:var(--fp-color-green)!important}
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app .fp34-action-symbol{
+  background:var(--fp-color-surface-subtle)!important;border-radius:12px!important;color:var(--fp-color-green)!important;
+}
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app .fp34-more-grid>*,
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app .fp42-more-item{
+  background:#fff!important;border:1px solid var(--fp2-row-line)!important;border-radius:14px!important;box-shadow:none!important;
+}
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app .fp35-detail>summary{border-radius:14px!important}
+
+/* ── 10. Medidas solo de escritorio (en móvil se conservan las de la capa v1) ── */
+@media(min-width:1001px){
+  html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app #fp22-section-label{font-size:34px!important;letter-spacing:-1px!important}
+  html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app .panel{padding:24px 26px!important}
+  html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app .fp34-action,
+  html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app .fp34-action.fp34-action-primary{padding:16px 18px!important}
+  html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app .fp40-waiting-row,
+  html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app .fp40-serving-row{display:flex!important;align-items:center!important;gap:14px!important;padding:12px 16px!important}
+  html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app .fp40-wait-person{flex:1 1 auto!important;min-width:0!important}
+  html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app .fp40-wait-time{margin-left:auto!important}
+}
+
+/* ── 9. Íconos de línea del menú ─────────────────────────────────────── */
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34{--fp2-ico-home:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 10 9-7 9 7'/%3E%3Cpath d='M5 9v12h14V9'/%3E%3Cpath d='M9 21v-7h6v7'/%3E%3C/svg%3E")}
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #fp22-nav [data-fp22-tab="turnos"] .fp22-icon{--fp2-ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2'/%3E%3Ccircle cx='9' cy='7' r='4'/%3E%3Cpath d='M22 21v-2a4 4 0 0 0-3-3.87'/%3E%3Cpath d='M16 3.13a4 4 0 0 1 0 7.75'/%3E%3C/svg%3E")}
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #fp22-nav [data-fp22-tab="agenda"] .fp22-icon{--fp2-ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='17' rx='2'/%3E%3Cpath d='M16 2v4M8 2v4M3 10h18'/%3E%3C/svg%3E")}
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #fp22-nav [data-fp22-tab="cobrar"] .fp22-icon{--fp2-ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2' y='5' width='20' height='14' rx='2'/%3E%3Cpath d='M2 10h20'/%3E%3C/svg%3E")}
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #fp22-nav [data-fp22-tab="personal"] .fp22-icon{--fp2-ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2'/%3E%3Ccircle cx='12' cy='7' r='4'/%3E%3C/svg%3E")}
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #fp22-nav [data-fp22-tab="caja"] .fp22-icon{--fp2-ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 12V8H6a2 2 0 0 1 0-4h12v4'/%3E%3Cpath d='M4 6v12a2 2 0 0 0 2 2h14v-4'/%3E%3Cpath d='M18 12a2 2 0 0 0 0 4h4v-4Z'/%3E%3C/svg%3E")}
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #fp22-nav [data-fp22-tab="ventas"] .fp22-icon{--fp2-ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 3v18h18'/%3E%3Cpath d='M18 17V9'/%3E%3Cpath d='M13 17V5'/%3E%3Cpath d='M8 17v-3'/%3E%3C/svg%3E")}
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #fp22-nav [data-fp22-tab="servicios"] .fp22-icon{--fp2-ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2H2v10l9.3 9.3a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4Z'/%3E%3Ccircle cx='7' cy='7' r='1'/%3E%3C/svg%3E")}
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #fp22-nav [data-fp22-tab="clientes"] .fp22-icon{--fp2-ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Ccircle cx='12' cy='10' r='3'/%3E%3Cpath d='M7 20.7a5 5 0 0 1 10 0'/%3E%3C/svg%3E")}
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #fp22-nav [data-fp22-tab="gastos"] .fp22-icon{--fp2-ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M8 12h8'/%3E%3C/svg%3E")}
+html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #fp22-nav [data-fp22-tab="reportes"] .fp22-icon{--fp2-ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z'/%3E%3Cpath d='M14 2v6h6'/%3E%3Cpath d='M8 13h8M8 17h5'/%3E%3C/svg%3E")}
