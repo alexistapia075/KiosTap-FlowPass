@@ -90,26 +90,21 @@ function buildMore(){
   if(topbar)topbar.insertAdjacentElement('afterend',view);else app.prepend(view);
  }
  view.replaceChildren();
- const allowed=new Set($$('button[data-fin-tab]',sourceNav||document)
-  .filter(button=>!button.disabled&&!button.hidden)
-  .map(button=>button.dataset.finTab));
- const definitions=[
+ const groups=[
   [
-   {label:'Clientes',symbol:'users',color:'green',action:'clients',tab:'clientes'},
-   {label:'Servicios y precios',symbol:'scissors',color:'orange',action:'services',tab:'servicios'},
-   {label:'Horarios',symbol:'clock',color:'blue',action:'hours',tab:'personal'},
-   {label:'Reportes',symbol:'chart',color:'purple',action:'reports',tab:'reportes'}
+   {label:'Clientes',symbol:'users',color:'green',action:'clients'},
+   {label:'Servicios y precios',symbol:'scissors',color:'orange',action:'services'},
+   {label:'Horarios',symbol:'clock',color:'blue',action:'hours'},
+   {label:'Reportes',symbol:'chart',color:'purple',action:'reports'}
   ],
   [
-   {label:'Avisos a clientes',symbol:'bell',color:'teal',action:'reminders',tab:'agenda'},
-   {label:'Pagos y cobros',symbol:'credit-card',color:'gray',action:'payments',tab:'caja'}
+   {label:'Avisos a clientes',symbol:'bell',color:'teal',action:'reminders'},
+   {label:'Pagos y cobros',symbol:'credit-card',color:'gray',action:'payments'}
   ]
  ];
- definitions.forEach(items=>{
-  const available=items.filter(item=>allowed.has(item.tab));
-  if(!available.length)return;
+ groups.forEach((items,index)=>{
   const card=document.createElement('div');card.className='fp43-more-card';
-  available.forEach(item=>{
+  items.forEach((item,i)=>{
    const button=document.createElement('button');
    button.type='button';button.className='fp43-more-row';
    button.dataset.fp43MoreAction=item.action;
@@ -122,28 +117,13 @@ function buildMore(){
   });
   view.append(card);
  });
- if(!view.childElementCount){
-  const empty=document.createElement('p');empty.className='fp42-more-empty';
-  empty.textContent='No hay herramientas adicionales disponibles para esta cuenta.';
-  view.append(empty);
- }
  return view;
 }
 const moreView=buildMore();
-if(sourceNav){
- const moreNavObserver=new MutationObserver(()=>{
-  buildMore();
-  syncDesktopNav();
- });
- moreNavObserver.observe(sourceNav,{
-  childList:true,subtree:true,attributes:true,
-  attributeFilter:['disabled','hidden']
- });
-}
 function syncDesktopNav(){
  const nav=$('#fp22-nav');
  if(!nav)return;
- const allowed=new Set($$('button[data-fin-tab]',sourceNav||document)
+ const allowed=new Set($('button[data-fin-tab]',sourceNav||document)
   .filter(button=>!button.disabled&&!button.hidden)
   .map(button=>button.dataset.finTab));
  const items=[['home','Inicio'],['turnos','Fila'],['agenda','Agenda'],['cobrar','Cobrar'],['more','Más']];
@@ -310,13 +290,9 @@ function restoreSettings(){
  body.classList.remove('fp43-settings-mode');
 }
 function runMoreAction(action){
- if(action==='settings'){closeMore();showSettings();return;}
- const keys={clients:'clientes',services:'servicios',hours:'personal',reports:'reportes',payments:'caja'};
- const key=action==='reminders'?'agenda':keys[action];
- if(!key){showMore();return;}
- const target=$('button[data-fin-tab="'+key+'"]',sourceNav||document);
- if(!target||target.disabled||target.hidden){showMore();return;}
  closeMore();
+ if(action==='settings'){showSettings();return;}
+ const keys={clients:'clientes',services:'servicios',hours:'personal',reports:'reportes',payments:'caja'};
  if(action==='reminders'){
   body.classList.remove('fp43-reminders-mode');
   openTab('agenda');
@@ -329,7 +305,7 @@ function runMoreAction(action){
   }
   return;
  }
- if(!openTab(key)){showMore();return;}
+ openTab(keys[action]||'clientes');
  if(action==='hours'){
   const locate=()=>{
    const form=$('#fp-agenda-professional');
@@ -585,10 +561,10 @@ function ensureHomeLayout(){
  if(extras&&!extras.open)extras.open=true;
 }
 function applySharedComponents(){
- $$('.panel,.fp-fin-panel,.fp43-more-card,.fp34-action').forEach(node=>node.classList.add('fp-card'));
- $$('.metric,.fp-fin-stat,.fp34-metric').forEach(node=>node.classList.add('fp-stat-card'));
- $$('button.primary,.button.primary,.fp-fin-form>button[type="submit"]').forEach(node=>node.classList.add('fp-button-primary'));
- $$('.fp-fin-minor,.fp40-secondary-action,.fp40-remove-action').forEach(node=>node.classList.add('fp-button-secondary'));
+ $('.panel,.fp-fin-panel,.fp43-more-card,.fp34-action').forEach(node=>node.classList.add('fp-card'));
+ $('.metric,.fp-fin-stat,.fp34-metric').forEach(node=>node.classList.add('fp-stat-card'));
+ $('button.primary,.button.primary,.fp-fin-form>button[type="submit"]').forEach(node=>node.classList.add('fp-button-primary'));
+ $('.fp-fin-minor,.fp40-secondary-action,.fp40-remove-action').forEach(node=>node.classList.add('fp-button-secondary'));
 }
 function updateViews(){
  ensureHomeLayout();
