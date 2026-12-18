@@ -388,6 +388,29 @@ body[data-kt-surface="flowpass-turn"] .stats strong{color:#163d32!important}
 body[data-kt-surface="flowpass-turn"] .book-link{color:#186e55!important}
 body[data-kt-surface="flowpass-turn"] .footer{color:#4e7364!important}
 
+/* FlowPass cliente: asegurar contraste de cifras y estado de espera en la fila pública. */
+body[data-kt-surface="flowpass-turn"] .stats{
+ color:#365f50!important;-webkit-text-fill-color:#365f50!important;
+ opacity:1!important;visibility:visible!important;
+}
+body[data-kt-surface="flowpass-turn"] .stats strong,
+body[data-kt-surface="flowpass-turn"] #waiting,
+body[data-kt-surface="flowpass-turn"] #estimate,
+body[data-kt-surface="flowpass-turn"] #ahead,
+body[data-kt-surface="flowpass-turn"] #mins{
+ color:#174b39!important;-webkit-text-fill-color:#174b39!important;
+ opacity:1!important;visibility:visible!important;
+ font-weight:850!important;
+}
+body[data-kt-surface="flowpass-turn"] #ticketStatus.ticket-status.waiting{
+ color:#15553b!important;-webkit-text-fill-color:#15553b!important;
+ background:#e0f5e8!important;border:1px solid #83caa1!important;
+ opacity:1!important;visibility:visible!important;
+}
+body[data-kt-surface="flowpass-turn"] .ticket-details :is(span,strong){
+ opacity:1!important;visibility:visible!important;
+}
+
 /* FlowPass booking should feel like KiosTap's QR: pearl hero and light crystal cards. */
 body[data-kt-surface="booking"] .nav{
  background:rgba(252,255,251,.51)!important;
