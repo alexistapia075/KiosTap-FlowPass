@@ -90,7 +90,7 @@ function buildMore(){
   if(topbar)topbar.insertAdjacentElement('afterend',view);else app.prepend(view);
  }
  view.replaceChildren();
- const allowed=new Set($('button[data-fin-tab]',sourceNav||document)
+ const allowed=new Set($$('button[data-fin-tab]',sourceNav||document)
   .filter(button=>!button.disabled&&!button.hidden)
   .map(button=>button.dataset.finTab));
  const definitions=[
@@ -130,10 +130,20 @@ function buildMore(){
  return view;
 }
 const moreView=buildMore();
+if(sourceNav){
+ const moreNavObserver=new MutationObserver(()=>{
+  buildMore();
+  syncDesktopNav();
+ });
+ moreNavObserver.observe(sourceNav,{
+  childList:true,subtree:true,attributes:true,
+  attributeFilter:['disabled','hidden']
+ });
+}
 function syncDesktopNav(){
  const nav=$('#fp22-nav');
  if(!nav)return;
- const allowed=new Set($('button[data-fin-tab]',sourceNav||document)
+ const allowed=new Set($$('button[data-fin-tab]',sourceNav||document)
   .filter(button=>!button.disabled&&!button.hidden)
   .map(button=>button.dataset.finTab));
  const items=[['home','Inicio'],['turnos','Fila'],['agenda','Agenda'],['cobrar','Cobrar'],['more','Más']];
@@ -575,10 +585,10 @@ function ensureHomeLayout(){
  if(extras&&!extras.open)extras.open=true;
 }
 function applySharedComponents(){
- $('.panel,.fp-fin-panel,.fp43-more-card,.fp34-action').forEach(node=>node.classList.add('fp-card'));
- $('.metric,.fp-fin-stat,.fp34-metric').forEach(node=>node.classList.add('fp-stat-card'));
- $('button.primary,.button.primary,.fp-fin-form>button[type="submit"]').forEach(node=>node.classList.add('fp-button-primary'));
- $('.fp-fin-minor,.fp40-secondary-action,.fp40-remove-action').forEach(node=>node.classList.add('fp-button-secondary'));
+ $$('.panel,.fp-fin-panel,.fp43-more-card,.fp34-action').forEach(node=>node.classList.add('fp-card'));
+ $$('.metric,.fp-fin-stat,.fp34-metric').forEach(node=>node.classList.add('fp-stat-card'));
+ $$('button.primary,.button.primary,.fp-fin-form>button[type="submit"]').forEach(node=>node.classList.add('fp-button-primary'));
+ $$('.fp-fin-minor,.fp40-secondary-action,.fp40-remove-action').forEach(node=>node.classList.add('fp-button-secondary'));
 }
 function updateViews(){
  ensureHomeLayout();
