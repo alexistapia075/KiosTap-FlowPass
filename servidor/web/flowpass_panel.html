@@ -6715,6 +6715,45 @@ html,body{touch-action:pan-x pan-y}
  body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp21-scrim{z-index:189!important}
  body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp21-drawer-open{overflow:hidden!important}
 }
+
+/* FlowPass Más: alineación uniforme de Gestión del negocio y Finanzas y control */
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 #fp42-more-view{
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  align-items:stretch!important;
+  justify-items:stretch!important;
+}
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 #fp42-more-view .fp42-more-group{
+  display:flex!important;flex-direction:column!important;align-self:stretch!important;
+  width:100%!important;min-width:0!important;box-sizing:border-box!important;
+}
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 #fp42-more-view .fp42-more-group h2{
+  width:100%!important;min-height:42px!important;box-sizing:border-box!important;
+  display:flex!important;align-items:center!important;text-align:left!important;
+  padding:14px 16px 10px!important;
+}
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 #fp42-more-view .fp42-more-item{
+  display:grid!important;grid-template-columns:31px minmax(0,1fr) 12px!important;
+  align-items:center!important;justify-items:stretch!important;column-gap:11px!important;
+  width:100%!important;min-width:0!important;min-height:53px!important;box-sizing:border-box!important;
+  margin:0!important;padding:9px 15px!important;text-align:left!important;
+}
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 #fp42-more-view .fp42-more-item>.fp42-more-icon{
+  display:grid!important;place-items:center!important;justify-self:start!important;
+  width:31px!important;height:31px!important;min-width:31px!important;margin:0!important;
+}
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 #fp42-more-view .fp42-more-item>span:not(.fp42-more-icon){
+  display:block!important;min-width:0!important;margin:0!important;text-align:left!important;
+  justify-self:start!important;white-space:normal!important;
+}
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 #fp42-more-view .fp42-more-item:after{
+  display:block!important;grid-column:3!important;justify-self:end!important;
+  width:12px!important;margin:0!important;text-align:right!important;
+}
+@media(max-width:700px){
+ body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp42-more-mode #fp42-more-view{
+  grid-template-columns:minmax(0,1fr)!important;gap:12px!important;
+ }
+}
 </style>
 </head><body data-kt-surface="flowpass-operator" data-ui-revision="37" class="fp-ui-v31 fp-ui-v34 fp34-home-mode"><div class="layout fp22-layout"><button id="fp21-scrim" type="button" class="fp21-scrim" tabindex="-1" aria-label="Cerrar menú de FlowPass"></button>
 <aside class="sidebar fp22-sidebar" id="fp21-sidebar" aria-hidden="true" inert>
