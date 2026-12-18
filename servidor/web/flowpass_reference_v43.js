@@ -378,7 +378,8 @@ function ensureFila(){
    const count=document.createElement('b');count.dataset.fp43Count=key;count.textContent='0';
    button.append(text,count);tabs.append(button);
   });
-  overview.insertBefore(tabs,queue);
+  const callButton=$('#call');
+  overview.insertBefore(tabs,callButton?.parentElement===overview?callButton:queue);
  }
  let add=$('#fp43-add-to-queue',queueWorkspace);
  if(!add){
@@ -393,27 +394,7 @@ function ensureFila(){
  for(const [key,value] of [['waiting',counts.waiting??waitingRows.length],['called',counts.called??calledRows.length],['serving',counts.serving??servingRows.length]]){
   const count=$('[data-fp43-count="'+key+'"]',tabs);if(count)count.textContent=String(value);
  }
- waitingRows.forEach(row=>{
-  let button=row.querySelector('.fp43-call-action');
-  if(!button){
-   const old=row.querySelector('[data-action="cancel"]');
-   if(!old)return;
-   button=old.cloneNode(false);
-   button.removeAttribute('data-action');
-   button.dataset.fp43CallBound='1';
-   button.dataset.fp43CallTicket=row.querySelector('.fp40-wait-number')?.textContent||'';
-   button.className='fp43-call-action';button.type='button';button.textContent='Llamar';
-   const ticket=state.data?.active?.find(item=>'#'+String(item.number).padStart(3,'0')===button.dataset.fp43CallTicket);
-   if(ticket)button.dataset.fp43CallTicket=ticket.id;
-   button.addEventListener('click',()=>{
-    if(button.dataset.fp43CallTicket)window.__fp43FlowPass?.callTicket?.(button.dataset.fp43CallTicket);
-   });
-   old.replaceWith(button);
-  }
-  const ticket=state.data?.active?.find(item=>'#'+String(item.number).padStart(3,'0')===row.querySelector('.fp40-wait-number')?.textContent);
-  if(ticket&&button.dataset.fp43CallTicket!==ticket.id)button.dataset.fp43CallTicket=ticket.id;
-  button.disabled=!ticket||ticket.status!=='waiting'||!!$('#call')?.disabled;
- });
+
  setFilaFilter(filaFilter);
 }
 function currentWeek(dateValue){
