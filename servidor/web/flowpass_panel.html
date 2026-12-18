@@ -6134,25 +6134,34 @@ body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp43-more-view{display:none
 body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp43-more-mode .fp43-more-view{
  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:14px!important;
  width:100%!important;max-width:900px!important;margin:10px auto 30px!important;padding:0!important;
+ align-items:stretch!important;justify-items:stretch!important;
 }
 body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp43-more-card{
- min-width:0!important;overflow:hidden!important;border:0!important;border-radius:var(--fp-radius-card)!important;
+ display:flex!important;flex-direction:column!important;align-self:stretch!important;
+ min-width:0!important;width:100%!important;overflow:hidden!important;border:0!important;border-radius:var(--fp-radius-card)!important;
  background:#fff!important;box-shadow:var(--fp-shadow-card)!important;
 }
 body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp43-more-row{
- display:flex!important;align-items:center!important;gap:11px!important;width:100%!important;min-height:46px!important;
+ display:grid!important;grid-template-columns:22px minmax(0,1fr) 12px!important;
+ align-items:center!important;justify-items:stretch!important;column-gap:11px!important;
+ width:100%!important;min-width:0!important;min-height:46px!important;box-sizing:border-box!important;
  padding:8px 14px!important;border:0!important;border-bottom:1px solid #eef2ee!important;border-radius:0!important;
  background:#fff!important;color:var(--fp-color-text)!important;-webkit-text-fill-color:var(--fp-color-text)!important;
- text-align:left!important;font:550 12px/1.25 var(--fp-font)!important;box-shadow:none!important;white-space:nowrap!important;
+ text-align:left!important;font:550 12px/1.25 var(--fp-font)!important;box-shadow:none!important;white-space:normal!important;
 }
 body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp43-more-row:last-child{border-bottom:0!important}
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp43-more-row>span:nth-child(2){
+ display:block!important;min-width:0!important;margin:0!important;text-align:left!important;justify-self:start!important;
+}
 body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp43-more-icon{
  display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 22px!important;
- width:22px!important;height:22px!important;padding:0!important;border:0!important;border-radius:0!important;
+ width:22px!important;height:22px!important;padding:0!important;margin:0!important;border:0!important;border-radius:0!important;
  background:transparent!important;color:var(--fp-color-green-ink)!important;-webkit-text-fill-color:var(--fp-color-green-ink)!important;
 }
-body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp43-more-icon svg{width:20px!important;height:20px!important}
-body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp43-more-chevron{margin-left:auto!important;color:#849188!important}
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp43-more-icon svg{display:block!important;width:20px!important;height:20px!important}
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp43-more-chevron{
+ display:block!important;width:12px!important;margin:0!important;text-align:right!important;justify-self:end!important;color:#849188!important;
+}
 body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp40-mobile-nav{
  background:#fff!important;border:1px solid var(--fp-color-border)!important;box-shadow:0 4px 16px rgba(25,55,39,.08)!important;
  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
@@ -7980,10 +7989,10 @@ function buildMore(){
   [
    {label:'Clientes',symbol:'users',color:'green',action:'clients'},
    {label:'Servicios y precios',symbol:'scissors',color:'orange',action:'services'},
-   {label:'Horarios',symbol:'clock',color:'blue',action:'hours'},
-   {label:'Reportes',symbol:'chart',color:'purple',action:'reports'}
+   {label:'Horarios',symbol:'clock',color:'blue',action:'hours'}
   ],
   [
+   {label:'Reportes',symbol:'chart',color:'purple',action:'reports'},
    {label:'Avisos a clientes',symbol:'bell',color:'teal',action:'reminders'},
    {label:'Pagos y cobros',symbol:'credit-card',color:'gray',action:'payments'}
   ]
