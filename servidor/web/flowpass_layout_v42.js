@@ -26,7 +26,7 @@ function start(){
   }
   if(queue.parentElement!==overview)overview.append(queue);
   const called=queue.querySelector('.fp40-called-section');
-  const action=document.getElementById('call');
+  const action=call||document.getElementById('call');
   if(called&&action&&action.parentElement!==called)called.append(action);
   if(!sourceGrid.classList.contains('fp35-queue-grid'))sourceGrid.classList.add('fp35-queue-grid');
   return true;
