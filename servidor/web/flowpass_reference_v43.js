@@ -90,21 +90,26 @@ function buildMore(){
   if(topbar)topbar.insertAdjacentElement('afterend',view);else app.prepend(view);
  }
  view.replaceChildren();
- const groups=[
+ const allowed=new Set($('button[data-fin-tab]',sourceNav||document)
+  .filter(button=>!button.disabled&&!button.hidden)
+  .map(button=>button.dataset.finTab));
+ const definitions=[
   [
-   {label:'Clientes',symbol:'users',color:'green',action:'clients'},
-   {label:'Servicios y precios',symbol:'scissors',color:'orange',action:'services'},
-   {label:'Horarios',symbol:'clock',color:'blue',action:'hours'},
-   {label:'Reportes',symbol:'chart',color:'purple',action:'reports'}
+   {label:'Clientes',symbol:'users',color:'green',action:'clients',tab:'clientes'},
+   {label:'Servicios y precios',symbol:'scissors',color:'orange',action:'services',tab:'servicios'},
+   {label:'Horarios',symbol:'clock',color:'blue',action:'hours',tab:'personal'},
+   {label:'Reportes',symbol:'chart',color:'purple',action:'reports',tab:'reportes'}
   ],
   [
-   {label:'Avisos a clientes',symbol:'bell',color:'teal',action:'reminders'},
-   {label:'Pagos y cobros',symbol:'credit-card',color:'gray',action:'payments'}
+   {label:'Avisos a clientes',symbol:'bell',color:'teal',action:'reminders',tab:'agenda'},
+   {label:'Pagos y cobros',symbol:'credit-card',color:'gray',action:'payments',tab:'caja'}
   ]
  ];
- groups.forEach((items,index)=>{
+ definitions.forEach(items=>{
+  const available=items.filter(item=>allowed.has(item.tab));
+  if(!available.length)return;
   const card=document.createElement('div');card.className='fp43-more-card';
-  items.forEach((item,i)=>{
+  available.forEach(item=>{
    const button=document.createElement('button');
    button.type='button';button.className='fp43-more-row';
    button.dataset.fp43MoreAction=item.action;
@@ -117,6 +122,11 @@ function buildMore(){
   });
   view.append(card);
  });
+ if(!view.childElementCount){
+  const empty=document.createElement('p');empty.className='fp42-more-empty';
+  empty.textContent='No hay herramientas adicionales disponibles para esta cuenta.';
+  view.append(empty);
+ }
  return view;
 }
 const moreView=buildMore();
@@ -290,9 +300,13 @@ function restoreSettings(){
  body.classList.remove('fp43-settings-mode');
 }
 function runMoreAction(action){
- closeMore();
- if(action==='settings'){showSettings();return;}
+ if(action==='settings'){closeMore();showSettings();return;}
  const keys={clients:'clientes',services:'servicios',hours:'personal',reports:'reportes',payments:'caja'};
+ const key=action==='reminders'?'agenda':keys[action];
+ if(!key){showMore();return;}
+ const target=$('button[data-fin-tab="'+key+'"]',sourceNav||document);
+ if(!target||target.disabled||target.hidden){showMore();return;}
+ closeMore();
  if(action==='reminders'){
   body.classList.remove('fp43-reminders-mode');
   openTab('agenda');
@@ -305,7 +319,7 @@ function runMoreAction(action){
   }
   return;
  }
- openTab(keys[action]||'clientes');
+ if(!openTab(key)){showMore();return;}
  if(action==='hours'){
   const locate=()=>{
    const form=$('#fp-agenda-professional');
