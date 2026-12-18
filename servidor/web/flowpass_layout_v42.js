@@ -30,7 +30,7 @@ function start(){
    const tabs=overview.querySelector('#fp43-fila-tabs');
    const next=tabs?tabs.nextSibling:queue;
    const anchor=next===action?action.nextSibling:next;
-   if(action.parentElement!==overview||action!==anchor)overview.insertBefore(action,anchor||queue);
+   if(action.parentElement!==overview||action.nextSibling!==anchor)overview.insertBefore(action,anchor||queue);
   }
   if(!sourceGrid.classList.contains('fp35-queue-grid'))sourceGrid.classList.add('fp35-queue-grid');
   return true;
