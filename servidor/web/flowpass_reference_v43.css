@@ -62,8 +62,7 @@ body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp43-settings-mode #settings
 body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp43-settings-mode #settings-panel label{color:#52645a!important}
 
 /* Fila: separate working screen, with three state filters and one add-to-queue action. */
-body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp43-fila-mode #fp-queue-workspace>.metrics,
-body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp43-fila-mode #fp42-queue-overview #call{
+body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp43-fila-mode #fp-queue-workspace>.metrics{
  display:none!important;
 }
 body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp43-fila-mode #fp42-queue-overview{
