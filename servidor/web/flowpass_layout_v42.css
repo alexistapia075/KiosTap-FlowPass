@@ -292,7 +292,6 @@ body[data-kt-surface="flowpass-operator"].fp-ui-v34 #fp42-queue-overview .fp40-w
   color:#8b6a36!important;font-size:10px!important;font-weight:700!important;
 }
 body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp34-home-mode #fp42-queue-overview .fp40-serving-section{display:none!important}
-body[data-kt-surface="flowpass-operator"].fp-ui-v34 #fp42-queue-overview .fp40-remove-action{display:none!important}
 body[data-kt-surface="flowpass-operator"].fp-ui-v34 #fp42-queue-overview #call{
   display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;
   position:relative!important;width:100%!important;min-height:54px!important;margin:13px 0 0!important;
