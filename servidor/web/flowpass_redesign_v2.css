@@ -379,3 +379,16 @@ html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #fp22-nav [data-fp
 html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #fp22-nav [data-fp22-tab="clientes"] .fp22-icon{--fp2-ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Ccircle cx='12' cy='10' r='3'/%3E%3Cpath d='M7 20.7a5 5 0 0 1 10 0'/%3E%3C/svg%3E")}
 html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #fp22-nav [data-fp22-tab="gastos"] .fp22-icon{--fp2-ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M8 12h8'/%3E%3C/svg%3E")}
 html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #fp22-nav [data-fp22-tab="reportes"] .fp22-icon{--fp2-ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z'/%3E%3Cpath d='M14 2v6h6'/%3E%3Cpath d='M8 13h8M8 17h5'/%3E%3C/svg%3E")}
+
+/* FlowPass demo alignment: mobile sidebar stays out of the way of the five-item navigation. */
+@media (max-width:1000px){
+  body[data-kt-surface="flowpass-operator"].fp-ui-v34:not(.fp21-drawer-open):not(.fp22-menu-open) #fp21-sidebar.sidebar{
+    transform:translate3d(-110%,0,0)!important;
+    visibility:hidden!important;
+    opacity:0!important;
+    pointer-events:none!important;
+  }
+  body[data-kt-surface="flowpass-operator"].fp-ui-v34:not(.fp21-drawer-open):not(.fp22-menu-open) .fp21-scrim{
+    display:none!important;
+  }
+}
