@@ -25,9 +25,13 @@ function start(){
    metrics.insertAdjacentElement('afterend',overview);
   }
   if(queue.parentElement!==overview)overview.append(queue);
-  const called=queue.querySelector('.fp40-called-section');
   const action=call||document.getElementById('call');
-  if(called&&action&&action.parentElement!==called)called.append(action);
+  if(action){
+   const tabs=overview.querySelector('#fp43-fila-tabs');
+   const next=tabs?tabs.nextSibling:queue;
+   const anchor=next===action?action.nextSibling:next;
+   if(action.parentElement!==overview||action!==anchor)overview.insertBefore(action,anchor||queue);
+  }
   if(!sourceGrid.classList.contains('fp35-queue-grid'))sourceGrid.classList.add('fp35-queue-grid');
   return true;
  }
