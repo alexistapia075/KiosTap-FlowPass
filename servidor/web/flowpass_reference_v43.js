@@ -89,22 +89,31 @@ function buildMore(){
   view.setAttribute('aria-label','Más');
   if(topbar)topbar.insertAdjacentElement('afterend',view);else app.prepend(view);
  }
- view.replaceChildren();
+ return view;
+}
+const moreView=buildMore();
+function populateMore(){
+ const available=new Set($$('button[data-fin-tab]',sourceNav||document)
+  .filter(button=>!button.disabled&&!button.hidden)
+  .map(button=>button.dataset.finTab));
  const groups=[
   [
-   {label:'Clientes',symbol:'users',color:'green',action:'clients'},
-   {label:'Servicios y precios',symbol:'scissors',color:'orange',action:'services'},
-   {label:'Horarios',symbol:'clock',color:'blue',action:'hours'},
-   {label:'Reportes',symbol:'chart',color:'purple',action:'reports'}
+   {key:'clientes',label:'Clientes',symbol:'users',color:'green',action:'clients'},
+   {key:'servicios',label:'Servicios y precios',symbol:'scissors',color:'orange',action:'services'},
+   {key:'personal',label:'Horarios',symbol:'clock',color:'blue',action:'hours'},
+   {key:'reportes',label:'Reportes',symbol:'chart',color:'purple',action:'reports'}
   ],
   [
-   {label:'Avisos a clientes',symbol:'bell',color:'teal',action:'reminders'},
-   {label:'Pagos y cobros',symbol:'credit-card',color:'gray',action:'payments'}
+   {key:'agenda',label:'Avisos a clientes',symbol:'bell',color:'teal',action:'reminders'},
+   {key:'caja',label:'Pagos y cobros',symbol:'credit-card',color:'gray',action:'payments'}
   ]
  ];
- groups.forEach((items,index)=>{
+ moreView.replaceChildren();
+ groups.forEach(items=>{
+  const permitted=items.filter(item=>available.has(item.key));
+  if(!permitted.length)return;
   const card=document.createElement('div');card.className='fp43-more-card';
-  items.forEach((item,i)=>{
+  permitted.forEach(item=>{
    const button=document.createElement('button');
    button.type='button';button.className='fp43-more-row';
    button.dataset.fp43MoreAction=item.action;
@@ -115,11 +124,24 @@ function buildMore(){
    button.append(arrow);
    card.append(button);
   });
-  view.append(card);
+  moreView.append(card);
  });
- return view;
+ if(!moreView.childElementCount){
+  const empty=document.createElement('p');
+  empty.className='fp43-more-empty';
+  empty.textContent='No hay herramientas adicionales disponibles para esta cuenta.';
+  moreView.append(empty);
+ }
 }
-const moreView=buildMore();
+populateMore();
+let moreObserver=null;
+if(sourceNav){
+ moreObserver=new MutationObserver(()=>{
+  if(body.classList.contains('fp43-more-mode'))populateMore();
+ });
+ moreObserver.observe(sourceNav,{childList:true,subtree:true,attributes:true,attributeFilter:['disabled','hidden','class']});
+}
+
 function syncDesktopNav(){
  const nav=$('#fp22-nav');
  if(!nav)return;
@@ -173,7 +195,9 @@ function setMoreActive(active){
 }
 function showMore(){
  restoreSettings();
- body.classList.remove('fp43-fila-mode','fp43-agenda-mode','fp43-charge-mode','fp43-reminders-mode','fp43-settings-mode');
+ populateMore();
+ body.classList.remove('fp42-more-mode');
+ body.classList.remove('fp42-more-mode','fp43-fila-mode','fp43-agenda-mode','fp43-charge-mode','fp43-reminders-mode','fp43-settings-mode');
  body.classList.add('fp43-more-mode');
  moreView.hidden=false;
  setMoreActive(true);sectionTitle('Más');
@@ -181,7 +205,8 @@ function showMore(){
  window.scrollTo(0,0);
 }
 function closeMore(){
- body.classList.remove('fp43-more-mode');
+ body.classList.remove('fp42-more-mode','fp43-more-mode');
+ const legacyView=$('#fp42-more-view');if(legacyView)legacyView.hidden=true;
  moreView.hidden=true;setMoreActive(false);
  syncDesktopNav();
 }
@@ -295,7 +320,7 @@ function runMoreAction(action){
  const keys={clients:'clientes',services:'servicios',hours:'personal',reports:'reportes',payments:'caja'};
  if(action==='reminders'){
   body.classList.remove('fp43-reminders-mode');
-  openTab('agenda');
+  if(!openTab('agenda'))return;
   if(!showReminders()&&finance){
    reminderObserver?.disconnect();
    reminderObserver=new MutationObserver(()=>{
@@ -305,7 +330,7 @@ function runMoreAction(action){
   }
   return;
  }
- openTab(keys[action]||'clientes');
+ if(!openTab(keys[action]||'clientes'))return;
  if(action==='hours'){
   const locate=()=>{
    const form=$('#fp-agenda-professional');
