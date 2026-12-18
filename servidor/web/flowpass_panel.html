@@ -6689,6 +6689,24 @@ html,body{touch-action:pan-x pan-y}
  document.addEventListener('dblclick',e=>{if(!e.target.closest('input,textarea,[contenteditable="true"]'))stop(e)});
 })();
 </script>
+
+<style id="flowpass-mobile-drawer-fix">
+/* En móvil el menú lateral es un panel deslizable y siempre se puede cerrar. */
+@media(max-width:1000px){
+ body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp22-sidebar{
+  transform:translate3d(calc(-100% - 24px),0,0)!important;
+  opacity:0!important;visibility:hidden!important;pointer-events:none!important;
+  transition:transform .28s cubic-bezier(.2,.86,.28,1),opacity .22s,visibility 0s linear .28s!important;
+ }
+ body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp21-drawer-open .fp22-sidebar{
+  transform:translate3d(0,0,0)!important;
+  opacity:1!important;visibility:visible!important;pointer-events:auto!important;
+  transition:transform .28s cubic-bezier(.2,.86,.28,1),opacity .22s,visibility 0s!important;
+ }
+ body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp21-scrim{z-index:189!important}
+ body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp21-drawer-open{overflow:hidden!important}
+}
+</style>
 </head><body data-kt-surface="flowpass-operator" data-ui-revision="37" class="fp-ui-v31 fp-ui-v34 fp34-home-mode"><div class="layout fp22-layout"><button id="fp21-scrim" type="button" class="fp21-scrim" tabindex="-1" aria-label="Cerrar menú de FlowPass"></button>
 <aside class="sidebar fp22-sidebar" id="fp21-sidebar" aria-hidden="true" inert>
  <div class="brand">Flow<i>Pass</i><button id="fp21-close" type="button" class="fp21-close" aria-label="Cerrar menú">×</button><small>BY KIOSTAP · BUSINESS CONTROL</small></div>
@@ -7197,9 +7215,9 @@ financeWorkspace.addEventListener('submit',async e=>{
   if(!sidebar||!openBtn||!closeBtn||!scrim||!nav)return;
   function isOpen(){return body.classList.contains('fp21-drawer-open');}
   function toggle(value,restoreFocus){
-   // V34 renders this sidebar as permanent navigation, not as a drawer.
-   // Never make its visible navigation inert when a tab is selected or Home is opened.
-   if(simplified){
+   // En escritorio V34 conserva la navegación fija; en teléfono usa un drawer real.
+   const mobileDrawer=window.matchMedia('(max-width:1000px)').matches;
+   if(simplified&&!mobileDrawer){
     body.classList.remove('fp21-drawer-open','fp22-menu-open');
     sidebar.inert=false;
     sidebar.removeAttribute('inert');
@@ -7216,6 +7234,8 @@ financeWorkspace.addEventListener('submit',async e=>{
    body.classList.toggle('fp22-menu-open',visible);
    sidebar.inert=!visible;
    sidebar.setAttribute('aria-hidden',String(!visible));
+   scrim.hidden=!visible;
+   scrim.setAttribute('aria-hidden',String(!visible));
    scrim.tabIndex=visible?0:-1;
    openBtn.setAttribute('aria-expanded',String(visible));
    openBtn.setAttribute('aria-label',visible?'Cerrar menú de FlowPass':'Abrir menú de FlowPass');
