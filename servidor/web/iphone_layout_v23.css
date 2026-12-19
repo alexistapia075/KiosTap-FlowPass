@@ -592,3 +592,31 @@ body[data-kt-surface="operator"] .quick-order .service-switch button.selected{
  background:#e8f6eb!important;border-color:#80b895!important;color:#176b4c!important;
  box-shadow:inset 0 0 0 1px rgba(23,107,76,.08)!important;
 }
+
+/* Order history: bounded pages keep long histories readable and fast. */
+body[data-kt-surface="operator"] .kt-history-count{
+ color:#71877a;font-size:11px;font-weight:800;white-space:nowrap;
+}
+body[data-kt-surface="operator"] .kt-history-table{
+ max-height:min(68vh,760px);overflow:auto;overscroll-behavior:contain;
+ border:1px solid #e5ece6;border-radius:14px;background:#fff;
+}
+body[data-kt-surface="operator"] .kt-history-table .cloud-table{min-width:680px}
+body[data-kt-surface="operator"] .kt-history-table thead{position:sticky;top:0;z-index:2;background:#f7faf7}
+body[data-kt-surface="operator"] .kt-history-pagination{
+ display:flex;align-items:center;justify-content:center;gap:14px;
+ margin:14px 0 4px;padding:10px;flex-wrap:wrap;
+}
+body[data-kt-surface="operator"] .kt-history-pagination button{
+ min-height:40px;padding:8px 14px;border:1px solid #dce8de;
+ border-radius:10px;background:#fff;color:#286346;font-size:12px;font-weight:800;
+}
+body[data-kt-surface="operator"] .kt-history-pagination button:disabled{opacity:.42;cursor:not-allowed}
+body[data-kt-surface="operator"] .kt-history-pagination span{
+ color:#71877a;font-size:12px;font-weight:800;font-variant-numeric:tabular-nums;
+}
+@media(max-width:760px){
+ body[data-kt-surface="operator"] .kt-history-count{white-space:normal}
+ body[data-kt-surface="operator"] .kt-history-pagination{gap:8px}
+ body[data-kt-surface="operator"] .kt-history-pagination button{flex:1}
+}
