@@ -216,6 +216,7 @@ def setup():
         # v0.45: fingerprint de la solicitud; NULL en pedidos históricos para no alterar ventas.
         if 'request_hash' not in order_cols:
             con.execute('ALTER TABLE orders ADD COLUMN request_hash TEXT')
+        # v0.46: kitchen instructions persist with the order and remain retry-safe.
         if 'kitchen_note' not in order_cols:
             con.execute("ALTER TABLE orders ADD COLUMN kitchen_note TEXT NOT NULL DEFAULT ''")
         # Permite exactamente una devolución por pedido, aun con reintentos simultáneos.
