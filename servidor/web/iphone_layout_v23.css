@@ -620,3 +620,13 @@ body[data-kt-surface="operator"] .kt-history-pagination span{
  body[data-kt-surface="operator"] .kt-history-pagination{gap:8px}
  body[data-kt-surface="operator"] .kt-history-pagination button{flex:1}
 }
+
+/* Quick sale / expense modal from the Home dashboard. */
+body[data-kt-surface="operator"] .kt-quick-finance-form{gap:14px}
+body[data-kt-surface="operator"] .kt-quick-finance-form .field{
+ min-height:46px;border:1px solid #dce8de;border-radius:11px;background:#fbfdfb;
+ padding:11px 12px;font-size:15px;color:#203e30;
+}
+body[data-kt-surface="operator"] .kt-quick-finance-form .btn{
+ min-height:47px;border-radius:12px;font-weight:850;
+}
