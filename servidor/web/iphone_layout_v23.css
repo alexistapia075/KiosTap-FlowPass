@@ -496,3 +496,99 @@ body.kt-v23-plans .kt-v23-toolbar-sound{
  }
  body.kt-v23-plans .kt-v23-toolbar-sound .kt-v4-label{display:none!important}
 }
+
+
+/* KiosTap catalog layouts: selectable by the owner without changing product data. */
+body[data-kt-surface="operator"] .kt-v23-layout-toolbar{
+ display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:14px 0 12px;
+}
+body[data-kt-surface="operator"] .kt-v23-layout-toolbar>span{
+ color:#71877a;font-size:12px;font-weight:800;margin-right:3px;
+}
+body[data-kt-surface="operator"] .kt-v23-layout-toolbar button{
+ min-height:36px;padding:7px 12px;border:1px solid #dce8de;border-radius:10px;
+ background:#fff;color:#526e5c;font-size:11px;font-weight:800;
+}
+body[data-kt-surface="operator"] .kt-v23-layout-toolbar button.selected{
+ background:#e9f5ec;border-color:#83b99a;color:#176b4c;
+}
+body[data-kt-surface="operator"] .kt-v23-catalog-cards.kt-v23-layout{
+ display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));
+ gap:13px;max-width:100%;min-width:0;
+}
+body[data-kt-surface="operator"] .kt-v23-layout .kt-v23-product-card{
+ display:grid;gap:13px;min-width:0;width:100%;align-content:space-between;
+ padding:15px;border:1px solid rgba(76,138,106,.2);border-radius:17px;
+ background:linear-gradient(145deg,#fff,#f4faf5);
+ box-shadow:0 7px 22px rgba(16,71,47,.055);
+}
+body[data-kt-surface="operator"] .kt-v23-layout .kt-v23-product-head{
+ display:flex;align-items:center;gap:10px;min-width:0;
+}
+body[data-kt-surface="operator"] .kt-v23-layout .kt-v23-product-head .mini-icon{
+ display:grid;place-items:center;flex:0 0 48px;width:48px;height:48px;
+ overflow:hidden;border-radius:12px;background:#edf4ec;
+}
+body[data-kt-surface="operator"] .kt-v23-layout .kt-v23-product-head .mini-icon img{
+ width:100%;height:100%;object-fit:cover;
+}
+body[data-kt-surface="operator"] .kt-v23-layout .kt-v23-product-copy{flex:1;min-width:0}
+body[data-kt-surface="operator"] .kt-v23-layout .kt-v23-product-copy strong,
+body[data-kt-surface="operator"] .kt-v23-layout .kt-v23-product-copy small{
+ display:block;overflow-wrap:anywhere;
+}
+body[data-kt-surface="operator"] .kt-v23-layout .kt-v23-product-copy strong{font-size:14px;color:#183e33}
+body[data-kt-surface="operator"] .kt-v23-layout .kt-v23-product-copy small{font-size:11px;color:#71877a;margin-top:4px}
+body[data-kt-surface="operator"] .kt-v23-layout .kt-v23-product-price{
+ flex:none;font-size:14px;white-space:nowrap;color:#163c31;
+}
+body[data-kt-surface="operator"] .kt-v23-layout .kt-v23-product-foot{
+ display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+ border-top:1px solid rgba(74,134,103,.14);padding-top:10px;
+}
+body[data-kt-surface="operator"] .kt-v23-layout .kt-v23-product-controls{
+ display:flex;align-items:center;justify-content:flex-end;gap:7px;flex-wrap:wrap;
+}
+body[data-kt-surface="operator"] .kt-v23-layout-list{grid-template-columns:minmax(0,1fr)!important}
+body[data-kt-surface="operator"] .kt-v23-layout-list .kt-v23-product-card{grid-template-columns:minmax(0,1fr) auto;align-items:center}
+body[data-kt-surface="operator"] .kt-v23-layout-list .kt-v23-product-foot{grid-column:1/-1}
+body[data-kt-surface="operator"] .kt-v23-layout-grid2{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+body[data-kt-surface="operator"] .kt-v23-layout-grid3{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+body[data-kt-surface="operator"] .kt-v23-layout-grid4{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+@media(max-width:1050px){
+ body[data-kt-surface="operator"] .kt-v23-layout-grid4{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+}
+@media(max-width:760px){
+ body[data-kt-surface="operator"] .kt-v23-catalog-cards.kt-v23-layout{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ body[data-kt-surface="operator"] .kt-v23-layout-list{grid-template-columns:minmax(0,1fr)!important}
+ body[data-kt-surface="operator"] .kt-v23-layout .kt-v23-product-card{padding:12px;gap:10px}
+ body[data-kt-surface="operator"] .kt-v23-layout .kt-v23-product-head{flex-wrap:wrap}
+ body[data-kt-surface="operator"] .kt-v23-layout .kt-v23-product-price{margin-left:auto}
+ body[data-kt-surface="operator"] .kt-v23-layout .kt-v23-product-foot{grid-column:1/-1}
+}
+/* Explicit operator controls: protect the cart quantity and service buttons from
+   global theme rules that may suppress small native buttons on iOS. */
+body[data-kt-surface="operator"] .quick-order .quick-cart-qty button{
+ display:grid!important;visibility:visible!important;opacity:1!important;
+ place-items:center!important;flex:0 0 36px!important;min-width:36px!important;
+ min-height:36px!important;width:36px!important;height:36px!important;
+ padding:0!important;border:1px solid #d9e4d9!important;border-radius:9px!important;
+ background:#fff!important;color:#1d6448!important;font-size:21px!important;
+ font-weight:900!important;line-height:1!important;
+}
+body[data-kt-surface="operator"] .quick-order .service-switch{
+ display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+ min-width:0!important;width:100%!important;gap:7px!important;
+}
+body[data-kt-surface="operator"] .quick-order .service-switch button{
+ display:flex!important;visibility:visible!important;opacity:1!important;
+ align-items:center!important;justify-content:center!important;gap:6px!important;
+ min-width:0!important;width:100%!important;min-height:44px!important;
+ padding:9px 6px!important;border:1px solid #d7e4d9!important;
+ border-radius:10px!important;background:#fff!important;color:#486553!important;
+ font-size:12px!important;font-weight:800!important;white-space:normal!important;
+}
+body[data-kt-surface="operator"] .quick-order .service-switch button.selected{
+ background:#e8f6eb!important;border-color:#80b895!important;color:#176b4c!important;
+ box-shadow:inset 0 0 0 1px rgba(23,107,76,.08)!important;
+}
