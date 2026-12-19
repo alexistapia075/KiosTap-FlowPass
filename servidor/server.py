@@ -182,7 +182,7 @@ def setup():
         CREATE TABLE IF NOT EXISTS products(id TEXT PRIMARY KEY,business_id TEXT NOT NULL,name TEXT NOT NULL,category TEXT NOT NULL,description TEXT NOT NULL DEFAULT '',price_cents INTEGER NOT NULL,available INTEGER NOT NULL DEFAULT 1,extras TEXT NOT NULL DEFAULT '[]',photo TEXT,updated_at TEXT NOT NULL,photo_source_url TEXT,photo_license TEXT,photo_credit TEXT,FOREIGN KEY(business_id) REFERENCES businesses(id));
         CREATE INDEX IF NOT EXISTS ix_products_business ON products(business_id,category);
         CREATE TABLE IF NOT EXISTS menu_photo_settings(business_id TEXT PRIMARY KEY,auto_enabled INTEGER NOT NULL DEFAULT 0,updated_at TEXT NOT NULL,FOREIGN KEY(business_id) REFERENCES businesses(id));
-        CREATE TABLE IF NOT EXISTS orders(id TEXT PRIMARY KEY,business_id TEXT NOT NULL,folio INTEGER NOT NULL,business_day TEXT NOT NULL,status TEXT NOT NULL CHECK(status IN ('pending','paid','ready','delivered','cancelled')),items TEXT NOT NULL,total_cents INTEGER NOT NULL,mode TEXT NOT NULL DEFAULT 'here',customer TEXT NOT NULL DEFAULT '',public_order INTEGER NOT NULL DEFAULT 0,device_hash TEXT,ip_hash TEXT, tracking_hash TEXT,client_key TEXT,created_at TEXT NOT NULL,updated_at TEXT NOT NULL,paid_at TEXT,ready_at TEXT,delivered_at TEXT, UNIQUE(business_id,business_day,folio),UNIQUE(business_id,client_key),FOREIGN KEY(business_id) REFERENCES businesses(id));
+        CREATE TABLE IF NOT EXISTS orders(id TEXT PRIMARY KEY,business_id TEXT NOT NULL,folio INTEGER NOT NULL,business_day TEXT NOT NULL,status TEXT NOT NULL CHECK(status IN ('pending','paid','ready','delivered','cancelled')),items TEXT NOT NULL,total_cents INTEGER NOT NULL,mode TEXT NOT NULL DEFAULT 'here',customer TEXT NOT NULL DEFAULT '',public_order INTEGER NOT NULL DEFAULT 0,device_hash TEXT,ip_hash TEXT, tracking_hash TEXT,client_key TEXT,created_at TEXT NOT NULL,updated_at TEXT NOT NULL,paid_at TEXT,ready_at TEXT,delivered_at TEXT,kitchen_note TEXT NOT NULL DEFAULT '', UNIQUE(business_id,business_day,folio),UNIQUE(business_id,client_key),FOREIGN KEY(business_id) REFERENCES businesses(id));
         CREATE INDEX IF NOT EXISTS ix_orders_business ON orders(business_id,created_at);
         CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY AUTOINCREMENT,business_id TEXT NOT NULL,actor_id TEXT,order_id TEXT,action TEXT NOT NULL,details TEXT NOT NULL DEFAULT '{}',created_at TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS shifts(id TEXT PRIMARY KEY,business_id TEXT NOT NULL,opened_by TEXT NOT NULL,opening_cents INTEGER NOT NULL,opened_at TEXT NOT NULL,closed_at TEXT,closing_cents INTEGER);
@@ -216,6 +216,8 @@ def setup():
         # v0.45: fingerprint de la solicitud; NULL en pedidos históricos para no alterar ventas.
         if 'request_hash' not in order_cols:
             con.execute('ALTER TABLE orders ADD COLUMN request_hash TEXT')
+        if 'kitchen_note' not in order_cols:
+            con.execute("ALTER TABLE orders ADD COLUMN kitchen_note TEXT NOT NULL DEFAULT ''")
         # Permite exactamente una devolución por pedido, aun con reintentos simultáneos.
         con.execute("CREATE UNIQUE INDEX IF NOT EXISTS ix_one_refund_per_order ON cash_events(business_id,order_id) WHERE kind='refund'")
         create_inventory_schema(con)
@@ -419,6 +421,7 @@ class OrderLine(BaseModel):
     note:str=Field(default='',max_length=200)
 class OrderData(BaseModel):
     expected_total_cents:int|None=Field(default=None,ge=0,le=1000000000)
+    kitchen_note:str=Field(default='',max_length=500)
     table_id:str|None=Field(default=None,max_length=80)
     lines:list[OrderLine]=Field(min_length=1,max_length=30)
     customer:str=Field(default='',max_length=70)
@@ -1018,8 +1021,8 @@ async def create_order(bid,data,public=False,device_hash=None,ip_hash=None, acto
         business_day=datetime.now(BUSINESS_TIMEZONE).strftime('%Y-%m-%d')
         folio=con.execute('SELECT COALESCE(MAX(folio),0)+1 FROM orders WHERE business_id=? AND business_day=?',(bid,business_day)).fetchone()[0]
         oid=tid();ts=now()
-        con.execute('INSERT INTO orders(id,business_id,folio,business_day,status,items,total_cents,mode,customer,public_order,device_hash,ip_hash,tracking_hash,client_key,created_at,updated_at,request_hash) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
-            (oid,bid,folio,business_day,'pending',json.dumps(items,ensure_ascii=False),total,data.mode,data.customer.strip(),int(public),device_hash,ip_hash,digest(token) if token else None,data.client_key,ts,ts,request_hash))
+        con.execute('INSERT INTO orders(id,business_id,folio,business_day,status,items,total_cents,mode,customer,public_order,device_hash,ip_hash,tracking_hash,client_key,created_at,updated_at,request_hash,kitchen_note) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+            (oid,bid,folio,business_day,'pending',json.dumps(items,ensure_ascii=False),total,data.mode,data.customer.strip(),int(public),device_hash,ip_hash,digest(token) if token else None,data.client_key,ts,ts,request_hash,data.kitchen_note.strip()))
         con.execute('UPDATE orders SET table_id=?,table_name=?,qr_mode=? WHERE id=?',(table['id'] if table else None,table['name'] if table else None,qr_mode,oid))
         audit(con,bid,None if public else actor_id,'order_created',{'public':public,'total_cents':total,'qr_mode':qr_mode},oid)
         order=order_json(con.execute('SELECT * FROM orders WHERE id=?',(oid,)).fetchone())
