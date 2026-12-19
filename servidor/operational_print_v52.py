@@ -40,7 +40,7 @@ def attach(app, connection, require_business, employee_sections, order_json, web
             'id': data['id'], 'folio': data['folio'], 'business_day': data['business_day'],
             'created_at': data['created_at'], 'status': data['status'],
             'mode': data['mode'], 'table_name': data.get('table_name') or '',
-            'customer': data.get('customer') or '', 'items': data['items'],
+            'customer': data.get('customer') or '', 'kitchen_note': data.get('kitchen_note') or '', 'items': data['items'],
             'total_cents': data['total_cents'],
             'remaining_cents': (0 if data.get('paid_at') else
                                 max(0, data['total_cents'] - (data.get('settled_cents') or 0))),
