@@ -2225,8 +2225,9 @@ document.addEventListener('keydown',event=>{
 async function handler(node){const op=node.dataset.op,id=node.dataset.id;
  if(op==='quick-finance'){
   if(!can('owner','platform')||!allowedPages().includes('finance'))throw Error('No tienes permiso para registrar movimientos financieros.');
+  const bid=state.bid;
   await loadFinance();
-  if(state.bid!==business().id&&business().id)throw Error('El negocio cambió. Vuelve a intentarlo.');
+  if(state.bid!==bid)throw Error('El negocio cambió. Vuelve a intentarlo.');
   quickFinanceModal(node.dataset.kind==='expense'?'expense':'sale');
   return;
  }
