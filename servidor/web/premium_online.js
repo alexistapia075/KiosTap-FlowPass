@@ -1309,6 +1309,25 @@ function downloadFinanceCsv(){
  document.body.appendChild(link);link.click();link.remove();
  setTimeout(()=>URL.revokeObjectURL(objectUrl),1000);
 }
+function quickFinanceModal(kind){
+ if(!['sale','expense'].includes(kind))throw Error('Tipo de movimiento no válido.');
+ const sale=kind==='sale',shiftReady=!!state.shift&&!state.shift.closed_at;
+ const current=state.financeSummary?.date===state.financeSummary?.current_date;
+ const title=sale?'Venta rápida':'Gasto rápido';
+ state.modal='quick-finance';
+ showModal('<header><h3>'+title+'</h3><button type="button" class="icon-btn" data-op="close-modal" aria-label="Cerrar">✕</button></header>'+
+ '<div class="modal-body"><p class="cloud-head-note">Registra el movimiento sin salir de Inicio. Se guardará en la caja del turno abierto.</p>'+
+ '<form id="kt-finance-entry" class="cloud-form kt-quick-finance-form">'+
+ '<input type="hidden" name="kind" value="'+kind+'">'+
+ '<label>Importe en MXN<input required name="amount" type="number" min=".01" step=".01" class="field" placeholder="250.00" inputmode="decimal"></label>'+
+ '<label>Concepto<input required name="concept" minlength="3" maxlength="120" class="field" placeholder="'+(sale?'Venta general':'Gasto operativo')+'"></label>'+
+ '<label>Método<select name="method" class="field"><option value="cash">Efectivo</option><option value="card">Tarjeta</option><option value="transfer">Transferencia</option></select></label>'+
+ '<button class="btn" type="submit" '+(!shiftReady||!current?'disabled':'')+'>Registrar '+(sale?'venta':'gasto')+'</button></form>'+
+ (!shiftReady?'<p class="cloud-alert">Abre un turno en Caja antes de registrar un movimiento.</p>':'')+
+ (!current?'<p class="cloud-alert">Selecciona el día actual en Finanzas para registrar movimientos.</p>':'')+
+ '</div>');
+ document.querySelector('#overlay input[name="amount"]')?.focus({preventScroll:true});
+}
 function financePage(){
  const r=state.financeSummary;
  let unresolved=null;
@@ -2192,6 +2211,7 @@ document.addEventListener('submit',async event=>{
     sessionStorage.removeItem(key);
   }
   notice(recorded?'Movimiento registrado en el servidor':'Preferencia de pago guardada');
+  if(recorded&&state.modal==='quick-finance')closeModal();
   try{await refresh(false);await loadFinance();render()}
   catch(e){notice('El registro se guardó, pero el resumen no se actualizó: '+errText(e),true);submit.disabled=false}
  }catch(e){notice(errText(e)+' · Verifica antes de volver a registrar.',true);submit.disabled=false;if(form.id==='kt-finance-entry')render()}
@@ -2205,9 +2225,9 @@ document.addEventListener('keydown',event=>{
 async function handler(node){const op=node.dataset.op,id=node.dataset.id;
  if(op==='quick-finance'){
   if(!can('owner','platform')||!allowedPages().includes('finance'))throw Error('No tienes permiso para registrar movimientos financieros.');
-  await navigate('finance');
-  const form=document.getElementById('kt-finance-entry');
-  if(form){form.elements.kind.value=node.dataset.kind==='expense'?'expense':'sale';form.scrollIntoView({behavior:'smooth',block:'center'});form.elements.amount.focus({preventScroll:true});}
+  await loadFinance();
+  if(state.bid!==business().id&&business().id)throw Error('El negocio cambió. Vuelve a intentarlo.');
+  quickFinanceModal(node.dataset.kind==='expense'?'expense':'sale');
   return;
  }
  if(op==='finance-export'){downloadFinanceCsv();return;}
