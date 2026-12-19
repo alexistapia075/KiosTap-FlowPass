@@ -644,3 +644,8 @@ body[data-kt-surface="operator"] .kt-order-kitchen-note{
  padding:9px 11px;border-radius:8px;font-size:12px;line-height:1.5;
  white-space:pre-wrap;overflow-wrap:anywhere;
 }
+
+/* License summary keeps the single plans link prominent; the activation form stays focused. */
+body[data-kt-surface="operator"] .kt41-license-note{
+ margin:10px 0 14px;color:#71847a;font-size:11px;line-height:1.55;
+}
