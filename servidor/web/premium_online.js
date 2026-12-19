@@ -880,7 +880,7 @@ function licenseOnboardingPage(){
   return '<section class="card panel kt-business-license" aria-label="Mis licencias"><div class="kt-license-head"><div><p class="eyebrow">TU SUSCRIPCIÓN</p><h2 class="section-title">'+esc(name)+'</h2><p>'+esc(business().name)+'</p></div><span class="kt-license-state" data-active="'+active+'">'+esc(status)+'</span></div>'+
    '<div class="kt-license-grid">'+detail('Vencimiento',date)+(compact?'':detail('Periodo contratado',period)+detail('Importe contratado',money(p?.period_total_mxn))+detail('Referencia mensual',money(p?.total_mxn))+detail('Empleados KiosTap',seats(p?.kiosk_active_employees,p?.kiosk_employee_limit))+detail('Empleados FlowPass',seats(p?.active_employees,p?.employee_limit))+detail('KiosTap',mod?.orders?.enabled?'Disponible':'No disponible')+detail('FlowPass',flow?.enabled?'Disponible':'No disponible'))+'</div>'+
    (state.offline?'<p class="cloud-head-note">Sin conexión. Los datos visibles pueden no estar actualizados.</p>':'')+
-   '<div class="cloud-actionbar">'+(compact?'<button type="button" class="btn" data-op="nav" data-page="licenses">Ver mi licencia</button>':'<button type="button" class="btn btn-light" data-op="license-refresh">Actualizar licencia</button>')+website+'</div></section>';
+   '<div class="cloud-actionbar">'+(compact?'<button type="button" class="btn" data-op="nav" data-page="licenses">Ver mi licencia</button>':'<button type="button" class="btn btn-light" data-op="license-refresh">Sincronizar licencia</button>')+website+'</div></section>';
  }
  function businessLicensePage(){
   if(!can('owner','platform'))return blank('lock-keyhole','Acceso restringido','Solo el propietario puede consultar las condiciones comerciales.');
@@ -963,10 +963,9 @@ function simpleHomePage(){
   granted.has('history')?action('Historial','Pedidos anteriores','▤','page','history'):'',
   granted.has('catalog')?action('Consultar menú','Productos disponibles','☷','page','catalog'):'',
     granted.has('staff')?action('Equipo y permisos','Accesos del personal','♙','page','staff'):'',
-  granted.has('settings')?action('Configuración','Marca, QR y contraseña','⚙','page','settings'):'',
-  granted.has('audit')?action('Auditoría','Movimientos del negocio','≡','page','audit'):'',
-  granted.has('products')?'<a class="kt32-extra-link" href="/inventario?business='+encodeURIComponent(state.bid)+'">Inventario y costos</a>':'',
-  granted.has('orders')?'<a class="kt32-extra-link" href="/mesas?business='+encodeURIComponent(state.bid)+'">Mesas y cuentas</a>':''
+    granted.has('audit')?action('Auditoría','Movimientos del negocio','≡','page','audit'):'',
+  granted.has('products')?action('Inventario y costos','Existencias y costos','boxes','link','/inventario?business='+encodeURIComponent(state.bid)):'',
+  granted.has('orders')?action('Mesas y cuentas','Administrar mesas y cuentas','table','link','/mesas?business='+encodeURIComponent(state.bid)):''
  ].filter(Boolean).join('');
 
  // V44: KiosTap is already the current application. FlowPass is the
@@ -2275,7 +2274,7 @@ if(op==='offline-open'){window.location.assign('/sin-conexion');return;}
  if(op==='operator-back'&&SIMPLE_MODE){await operatorBack();return}
  if(op==='license-refresh'){
    if(!can('owner','platform'))throw Error('Solo el propietario puede consultar la licencia');
-   await loadModules();render();notice('Licencia actualizada');return;
+   await loadModules();render();notice('Licencia sincronizada con el servidor');return;
   }
   if(op==='license-open'){
   if(!can('owner','platform'))throw Error('Solo el propietario puede gestionar licencias');
