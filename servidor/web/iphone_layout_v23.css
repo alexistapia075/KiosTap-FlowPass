@@ -630,3 +630,17 @@ body[data-kt-surface="operator"] .kt-quick-finance-form .field{
 body[data-kt-surface="operator"] .kt-quick-finance-form .btn{
  min-height:47px;border-radius:12px;font-weight:850;
 }
+
+/* Per-order kitchen instructions remain separate from each product's modifiers. */
+body[data-kt-surface="operator"] .quick-order .kt-kitchen-note{
+ min-height:76px;height:auto;resize:vertical;padding:10px 11px;
+ line-height:1.45;white-space:pre-wrap;
+}
+body[data-kt-surface="operator"] .quick-order .kt-kitchen-note-help{
+ display:block;margin-top:5px;color:#84968a;font-size:10px;line-height:1.45;
+}
+body[data-kt-surface="operator"] .kt-order-kitchen-note{
+ border-left:3px solid #d49b42;background:#fff8e9;color:#725323;
+ padding:9px 11px;border-radius:8px;font-size:12px;line-height:1.5;
+ white-space:pre-wrap;overflow-wrap:anywhere;
+}
