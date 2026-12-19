@@ -892,7 +892,6 @@ function licenseSettingsSection(){
  if(!can('owner','platform'))return '';
  const mod=state.modules||{};
  const planName=mod.plan?.name||(mod.flowpass?.enabled?'FlowPass activo':mod.orders?.enabled?'KiosTap activo':'Sin plan activo');
- const plansPage='/planes?business='+encodeURIComponent(state.bid);
  return '<section class="kt44-settings-license" aria-label="Gestión de licencias">'+
  '<details class="kt41-license" id="kt-license-section">'+
  '<summary class="kt42-license-summary"><span class="kt42-license-glyph" aria-hidden="true">'+uiIcon("shield",22)+'</span>'+
