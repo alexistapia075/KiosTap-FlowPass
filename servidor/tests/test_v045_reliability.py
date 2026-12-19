@@ -29,15 +29,17 @@ with TestClient(server.app) as c:
     shop=register('reliability-one');other=register('reliability-two')
     bid=shop['business_id'];owner=shop['token']
     product=good(request('GET',f'/businesses/{bid}/products',owner))['products'][0]
-    data={'client_key':'retry-idempotence-2026-00001','lines':[{'product_id':product['id'],'quantity':1}]}
+    data={'client_key':'retry-idempotence-2026-00001','lines':[{'product_id':product['id'],'quantity':1}],'kitchen_note':'Sin cebolla, salsa aparte'}
     # Todos los reintentos paralelos con la misma clave obtienen el mismo pedido.
     with ThreadPoolExecutor(max_workers=4) as pool:
         responses=list(pool.map(lambda _:request('POST',f'/businesses/{bid}/orders',owner,data),range(4)))
     orders=[good(r)['order'] for r in responses]
     assert len({o['id'] for o in orders})==1,orders
+    assert orders[0]['kitchen_note']=='Sin cebolla, salsa aparte',orders[0]
     oid=orders[0]['id']
     assert request('POST',f'/businesses/{bid}/orders',owner,{**data,'lines':[{'product_id':product['id'],'quantity':2}]}).status_code==409
     assert request('POST',f'/businesses/{bid}/orders',owner,{**data,'customer':'Otro cliente'}).status_code==409
+    assert request('POST',f'/businesses/{bid}/orders',owner,{**data,'kitchen_note':'Con cebolla'}).status_code==409
     assert request('GET',f'/businesses/{bid}/orders/by-client-key/{data["client_key"]}',other['token']).status_code==403
     assert len(good(request('GET',f'/businesses/{bid}/orders',owner))['orders'])==1
     # Cambios simultáneos a cobrado: exactamente un asiento de caja.
@@ -51,11 +53,13 @@ with TestClient(server.app) as c:
         assert db.execute("SELECT COUNT(*) FROM orders WHERE business_id=? AND client_key=?",(bid,data['client_key'])).fetchone()[0]==1
     # Retry del cliente público con misma cookie, misma clave: igual ID; contenido distinto: 409.
     good(request('GET','/public/reliability-one'))
-    public={'client_key':'public-retry-key-2026-00001','lines':[{'product_id':product['id'],'quantity':1}]}
+    public={'client_key':'public-retry-key-2026-00001','lines':[{'product_id':product['id'],'quantity':1}],'kitchen_note':'Alergia a cacahuate'}
     first=good(request('POST','/public/reliability-one/orders',body=public),201)
     again=good(request('POST','/public/reliability-one/orders',body=public),201)
     assert first['order']['id']==again['order']['id']
+    assert first['order']['kitchen_note']=='Alergia a cacahuate'
     assert request('POST','/public/reliability-one/orders',body={**public,'lines':[{'product_id':product['id'],'quantity':3}]}).status_code==409
+    assert request('POST','/public/reliability-one/orders',body={**public,'kitchen_note':'Sin gluten'}).status_code==409
     # El respaldo se restaura SOLO en temporal; validar archivos y conteos sin tocar el piloto.
     result=create_backup(server.DB,server.TRACK_KEY_FILE,server.MEDIA,server.BACKUPS)
     before=server.DB.read_bytes()
