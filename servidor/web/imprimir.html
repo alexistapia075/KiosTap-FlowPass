@@ -84,6 +84,7 @@ body[data-roll="58"]{--paper-width:58mm}
   pair('Servicio',order.mode==='takeout'?'Para llevar':'Comer aquí');
   if(order.table_name)pair('Mesa',order.table_name);
   if(order.customer)pair('Referencia',order.customer);
+  if(kitchen&&order.kitchen_note){line();add('div','INDICACIONES PARA COCINA','type');add('div',order.kitchen_note,'important');}
   const date=new Date(order.created_at);
   if(Number.isFinite(date.getTime()))pair('Hora',date.toLocaleString('es-MX',{dateStyle:'short',timeStyle:'short'}));
   line();
