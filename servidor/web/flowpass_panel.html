@@ -6755,6 +6755,20 @@ body[data-kt-surface="flowpass-operator"].fp-ui-v34 #fp42-more-view .fp42-more-i
  }
 }
 </style>
+<style>
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp43-appointment-row :is(details,form){grid-column:1/-1;min-width:0}
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp43-appointment-row summary{cursor:pointer;padding:8px 0}
+body[data-kt-surface="flowpass-operator"].fp-ui-v34.fp43-agenda-mode #fp-fin-workspace #fp-agenda-date{display:block!important;position:static!important}
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp40-waiting-row .ticket-actions{display:flex!important;gap:6px;flex-wrap:wrap}
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 #fp22-nav[hidden],
+body[data-kt-surface="flowpass-operator"].fp-ui-v34 :is(.fp40-mobile-nav,.fp21-scrim)[hidden],
+body[data-kt-surface="flowpass-operator"].fp-ui-v34:is(.fp43-settings-mode,.fp43-more-mode) #fp34-dashboard{display:none!important}
+#fp43-schedule-tools>summary{cursor:pointer;padding:16px 0;font-weight:600}
+@media(max-width:600px){
+ html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app #queue .fp40-waiting-row{grid-template-columns:auto minmax(0,1fr) auto!important}
+ html:root body[data-kt-surface="flowpass-operator"].fp-ui-v34 #app #queue .fp40-waiting-row .ticket-actions{grid-column:1/-1;justify-content:flex-end}
+}
+</style>
 </head><body data-kt-surface="flowpass-operator" data-ui-revision="37" class="fp-ui-v31 fp-ui-v34 fp34-home-mode"><div class="layout fp22-layout"><button id="fp21-scrim" type="button" class="fp21-scrim" tabindex="-1" aria-label="Cerrar menú de FlowPass"></button>
 <aside class="sidebar fp22-sidebar" id="fp21-sidebar" aria-hidden="true" inert>
  <div class="brand">Flow<i>Pass</i><button id="fp21-close" type="button" class="fp21-close" aria-label="Cerrar menú">×</button><small>BY KIOSTAP · BUSINESS CONTROL</small></div>
@@ -7311,81 +7325,11 @@ financeWorkspace.addEventListener('submit',async e=>{
     event.preventDefault();first.focus();
    }
   });
-  let scheduled=false,lastSignature='';
-  function sync(){
-   scheduled=false;
-   const available=originalNav?
-    [...originalNav.querySelectorAll('button[data-fin-tab]')].filter(b=>!b.disabled&&!b.hidden):[];
-   const active=available.find(b=>b.classList.contains('on'))||available[0];
-   const activeKey=active?.dataset.finTab||'';
-   const signature=available.map(b=>b.dataset.finTab+'='+b.textContent.trim()).join('|')+'#'+activeKey;
-   if(signature===lastSignature)return;
-   lastSignature=signature;
-   nav.replaceChildren();
-   let primaryGroup=null,extraGroup=null,extraItems=null;
-   if(simplified){
-    const home=document.createElement('button');
-    home.type='button';home.className='fp34-nav-home';home.textContent='⌂  Inicio';
-    home.addEventListener('click',()=>{
-      window.dispatchEvent(new Event('fp34-home'));
-      toggle(false,true);
-    });
-    nav.append(home);
-    primaryGroup=document.createElement('div');primaryGroup.className='fp34-nav-primary';
-    const heading=document.createElement('span');heading.className='fp34-nav-heading';heading.textContent='OPERACIÓN DIARIA';
-    primaryGroup.append(heading);nav.append(primaryGroup);
-    extraGroup=document.createElement('details');extraGroup.className='fp34-nav-more';
-    const summary=document.createElement('summary');summary.textContent='Más herramientas';
-    extraGroup.append(summary);
-    extraItems=document.createElement('div');extraItems.className='fp34-nav-extra';
-    extraGroup.append(extraItems);
-   }
-   if(!available.length){
-    const text=document.createElement('span');text.className='fp22-nav-loading';
-    text.textContent='Tus módulos aparecerán al iniciar sesión.';
-    nav.append(text);
-    if(sectionLabel)sectionLabel.textContent='Vista general';
-    return;
-   }
-   for(const source of available){
-    const button=document.createElement('button');
-    button.type='button';
-    button.dataset.fp22Tab=source.dataset.finTab;
-    const icon=document.createElement('span');icon.className='fp22-icon';
-    icon.setAttribute('aria-hidden','true');icon.textContent=symbols[source.dataset.finTab]||'◈';
-    const label=document.createElement('span');label.textContent=source.textContent.trim();
-    button.append(icon,label);
-    if(source.dataset.finTab===activeKey)button.setAttribute('aria-current','page');
-    button.addEventListener('click',()=>{
-     const actual=originalNav?.querySelector('button[data-fin-tab="'+source.dataset.finTab+'"]');
-     if(!actual||actual.disabled||actual.hidden)return;
-     actual.click();
-     toggle(false,true);
-     requestAnimationFrame(()=>{
-      if(simplified){
-       // The V34 sidebar could auto-scroll users to the *bottom* of a long
-       // Turnos screen. Always open the module at the start instead.
-       window.scrollTo(0,0);
-       requestAnimationFrame(()=>window.scrollTo(0,0));
-       return;
-      }
-      const workspace=document.getElementById(source.dataset.finTab==='turnos'?'fp-queue-workspace':'fp-fin-workspace');
-      workspace?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
-     });
-    });
-    if(simplified){
-      const target=['turnos','agenda','cobrar'].includes(source.dataset.finTab)?primaryGroup:extraItems;
-      target.append(button);
-    }else nav.append(button);
-   }
-   if(simplified && extraItems.childElementCount)nav.append(extraGroup);
-   if(sectionLabel)sectionLabel.textContent=simplified&&body.classList.contains('fp34-home-mode')?'Inicio':active.textContent.trim()||'Vista general';
-  }
-  function schedule(){if(scheduled)return;scheduled=true;requestAnimationFrame(sync);}
-  if(originalNav){
-   const observer=new MutationObserver(schedule);
-   observer.observe(originalNav,{childList:true,subtree:true,attributes:true,attributeFilter:['class','hidden','disabled']});
-  }
+  // The shared controller owns the drawer. Only the workspace renders links.
+  matchMedia('(max-width:1000px)').addEventListener('change',()=>toggle(false,false));
+  sidebar.addEventListener('click',event=>{
+   if(isOpen()&&event.target.closest('[data-fp43-desktop]'))toggle(false,true);
+  });
   const businessSelect=document.getElementById('business');
   const heroTitle=document.getElementById('fp22-hero-name');
   function refreshBusinessHeading(){
@@ -7398,7 +7342,6 @@ financeWorkspace.addEventListener('submit',async e=>{
    new MutationObserver(refreshBusinessHeading).observe(businessSelect,{childList:true,subtree:true});
   }
   toggle(false,false);
-  sync();
   refreshBusinessHeading();
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});
@@ -7575,7 +7518,6 @@ function start(){
    if(el && el.textContent!==value)el.textContent=value;
   }
   const home=body.classList.contains('fp34-home-mode');
-  if(label)label.textContent=home?'Inicio':title[activeTab()]||'FlowPass';
   const homeButton=document.querySelector('.fp34-nav-home');
   if(homeButton){
    if(home)homeButton.setAttribute('aria-current','page');
@@ -7620,7 +7562,7 @@ function start(){
  new MutationObserver(schedule).observe(originalNav,{childList:true,subtree:true,attributes:true,attributeFilter:['class','hidden','disabled']});
  for(const id of ['auth','license']){const node=document.getElementById(id);if(node)new MutationObserver(schedule).observe(node,{attributes:true,attributeFilter:['class']});}
  const select=document.getElementById('business');
- if(select)select.addEventListener('change',()=>{showHome();schedule();});
+ if(select)select.addEventListener('change',()=>window.dispatchEvent(new Event('fp34-home')));
  const settings=document.querySelector('.fp34-settings');
  if(settings){
   document.addEventListener('pointerdown',e=>{if(settings.open&&!settings.contains(e.target))settings.open=false;},{passive:true});
@@ -7681,19 +7623,7 @@ function start(){
   if(symbol){symbol.innerHTML=makeSvg(key==='agenda'?'calendar':key==='turnos'?'list':'wallet');symbol.setAttribute('aria-hidden','true');}
  });
  const mobile=matchMedia('(max-width:1000px)');
- function setShell(){
-  if(!sidebar)return;
-  // FlowPass uses a persistent, visible side menu. The old responsive drawer
-  // logic marked this same visible sidebar inert below 1001px, so the cursor
-  // became an arrow and every menu item stopped receiving pointer events.
-  // Keep the real navigation interactive at every viewport width.
-  sidebar.inert=false;
-  sidebar.removeAttribute('inert');
-  sidebar.setAttribute('aria-hidden','false');
-  body.classList.remove('fp21-drawer-open','fp22-menu-open');
-  scrim?.setAttribute('aria-hidden','true');
- }
- setShell();mobile.addEventListener?.('change',setShell);
+
  const nav=document.createElement('nav');nav.className='fp40-mobile-nav';nav.setAttribute('aria-label','Navegación principal');nav.hidden=true;
  const make=(label,iconName,action,key)=>{const b=document.createElement('button');b.type='button';b.dataset.fp40Nav=key;const icon=document.createElement('span');icon.className='fp40-nav-icon';icon.setAttribute('aria-hidden','true');icon.innerHTML=makeSvg(iconName);const text=document.createElement('small');text.textContent=label;b.append(icon,text);b.addEventListener('click',action);nav.append(b);return b};
  const goHome=()=>window.dispatchEvent(new Event('fp34-home'));
@@ -7714,11 +7644,12 @@ function start(){
   const home=body.classList.contains('fp34-home-mode');
   const active=document.querySelector('.fp-fin-tabs button[data-fin-tab].on')?.dataset.finTab||'turnos';
   nav.querySelectorAll('[data-fp40-nav]').forEach(b=>{
-   const key=b.dataset.fp40Nav;const on=key==='home'?home:(key===active&&!home);
+   const key=b.dataset.fp40Nav;
+   const extra=body.matches('.fp43-more-mode,.fp43-settings-mode,.fp43-reminders-mode');
+   const on=key===(extra?'more':home?'home':['turnos','agenda','cobrar'].includes(active)?active:'more');
    if(on){if(b.getAttribute('aria-current')!=='page')b.setAttribute('aria-current','page');}
    else if(b.hasAttribute('aria-current'))b.removeAttribute('aria-current');
   });
-  setShell();
  }
  // Observe only the sources that can change navigation state. The mobile nav
  // itself is intentionally outside the observer to prevent self-triggering.
@@ -7772,160 +7703,7 @@ function start(){
  const observer=new MutationObserver(()=>requestAnimationFrame(arrangeQueue));
  observer.observe(board,{subtree:true,childList:true});
 
- /* "Más" is a full workspace on phone and desktop, not a second navigation drawer. */
- const mobileNav=document.querySelector('.fp40-mobile-nav');
- const sourceNav=document.querySelector('.fp-fin-tabs');
- const sidebarNav=document.getElementById('fp22-nav');
- let moreView=document.getElementById('fp42-more-view');
- let moreHeading=null;
- if(!moreView){
-  moreView=document.createElement('section');
-  moreView.id='fp42-more-view';
-  moreView.setAttribute('aria-label','Más herramientas de FlowPass');
-  moreView.hidden=true;
-  moreHeading=document.createElement('header');
-  moreHeading.className='fp42-more-heading';
-  const eyebrow=document.createElement('small');eyebrow.textContent='FLOWPASS · HERRAMIENTAS';
-  const title=document.createElement('h1');title.textContent='Más herramientas';
-  const description=document.createElement('p');description.textContent='Gestiona el negocio y consulta sus movimientos desde un mismo espacio.';
-  moreHeading.append(eyebrow,title,description);
-  moreView.append(moreHeading);
-  const topbar=app.querySelector('.fp22-topbar');
-  if(topbar)topbar.insertAdjacentElement('afterend',moreView);
-  else app.prepend(moreView);
- }else moreHeading=moreView.querySelector('.fp42-more-heading');
 
- const iconFor={personal:'♙',servicios:'✦',clientes:'◎',caja:'◈',ventas:'▤',gastos:'−',comisiones:'⌁',reportes:'▧',combinado:'⊞'};
- function makeGroup(heading,items){
-  const group=document.createElement('section');group.className='fp42-more-group';
-  const title=document.createElement('h2');title.textContent=heading;group.append(title);
-  for(const item of items){
-   const button=document.createElement('button');button.type='button';button.className='fp42-more-item';
-   button.dataset.fp42Action=item.action;
-   const icon=document.createElement('span');icon.className='fp42-more-icon';icon.setAttribute('aria-hidden','true');icon.textContent=item.icon||'◈';
-   const label=document.createElement('span');label.textContent=item.label;
-   button.append(icon,label);
-   button.addEventListener('click',()=>runMoreAction(item.action));
-   group.append(button);
-  }
-  return group;
- }
- function populateMore(){
-  const available=new Map([...(sourceNav?.querySelectorAll('button[data-fin-tab]')||[])]
-   .filter(button=>!button.disabled&&!button.hidden)
-   .map(button=>[button.dataset.finTab,button]));
-  const definitions=[
-   {heading:'GESTIÓN DEL NEGOCIO',keys:['personal','servicios','clientes']},
-   {heading:'FINANZAS Y CONTROL',keys:['caja','ventas','gastos','comisiones','reportes','combinado']}
-  ];
-  moreView.replaceChildren(moreHeading);
-  for(const section of definitions){
-   const items=section.keys.filter(key=>available.has(key)).map(key=>({
-    label:available.get(key).textContent.trim(),icon:iconFor[key],action:key
-   }));
-   if(items.length)moreView.append(makeGroup(section.heading,items));
-  }
-  const tools=[];
-  if(available.has('agenda'))tools.push({label:'Recordatorios de agenda',icon:'◷',action:'reminders'});
-  if(available.has('turnos'))tools.push({label:'Configuración de turnos',icon:'⚙',action:'settings'});
-  if(tools.length)moreView.append(makeGroup('HERRAMIENTAS',tools));
-  if(moreView.childElementCount===1){
-   const empty=document.createElement('p');empty.className='fp42-more-empty';empty.textContent='No hay herramientas adicionales disponibles para esta cuenta.';
-   moreView.append(empty);
-  }
- }
- populateMore();
- if(sourceNav){
-  const moreObserver=new MutationObserver(populateMore);
-  moreObserver.observe(sourceNav,{childList:true,subtree:true,attributes:true,attributeFilter:['disabled','hidden']});
- }
- function setMoreActive(active){
-  if(!mobileNav)return;
-  mobileNav.querySelectorAll('[data-fp40-nav="more"]').forEach(button=>{
-   if(active)button.setAttribute('aria-current','page');
-   else button.removeAttribute('aria-current');
-  });
- }
- function syncSectionTitle(){
-  const label=document.getElementById('fp22-section-label');
-  if(!label)return;
-  if(body.classList.contains('fp42-more-mode')){label.textContent='Más herramientas';return;}
-  if(body.classList.contains('fp34-home-mode')){label.textContent='Inicio';return;}
-  const active=sourceNav?.querySelector('button[data-fin-tab].on');
-  if(active)label.textContent=active.textContent.trim();
- }
- function closeMore(){
-  if(!body.classList.contains('fp42-more-mode'))return;
-  body.classList.remove('fp42-more-mode');
-  moreView.hidden=true;
-  syncSectionTitle();
- }
- function showMore(){
-  body.classList.add('fp42-more-mode');
-  moreView.hidden=false;
-  populateMore();
-  setMoreActive(true);
-  syncSectionTitle();
-  window.scrollTo(0,0);
- }
- function clickTab(key){
-  const source=sourceNav?.querySelector('button[data-fin-tab="'+key+'"]');
-  if(!source||source.disabled||source.hidden)return false;
-  closeMore();
-  source.click();
-  setMoreActive(false);
-  return true;
- }
- function runMoreAction(action){
-  closeMore();
-  if(action==='settings'){
-   if(!clickTab('turnos'))return;
-   requestAnimationFrame(()=>{
-    const detail=document.querySelector('.fp35-config');
-    if(detail)detail.open=true;
-    (detail||document.getElementById('settings-panel'))?.scrollIntoView({behavior:'smooth',block:'start'});
-   });
-   return;
-  }
-  const key=action==='reminders'?'agenda':action;
-  if(!clickTab(key))return;
-  if(action==='reminders'){
-   const finance=document.getElementById('fp-fin-workspace');
-   const finder=new MutationObserver(()=>{
-    const panel=[...(finance?.querySelectorAll('.fp-fin-panel')||[])].find(node=>node.textContent.includes('Recordatorios por etapas'));
-    if(panel){finder.disconnect();panel.scrollIntoView({behavior:'smooth',block:'start'});}
-   });
-   if(finance)finder.observe(finance,{childList:true,subtree:true});
-   requestAnimationFrame(()=>{
-    const panel=[...(finance?.querySelectorAll('.fp-fin-panel')||[])].find(node=>node.textContent.includes('Recordatorios por etapas'));
-    if(panel){finder.disconnect();panel.scrollIntoView({behavior:'smooth',block:'start'});}
-   });
-  }
- }
- if(mobileNav){
-  const oldMore=mobileNav.querySelector('[data-fp40-nav="more"]');
-  if(oldMore){
-   const newMore=oldMore.cloneNode(true);
-   oldMore.replaceWith(newMore);
-   newMore.addEventListener('click',showMore);
-  }
-  mobileNav.addEventListener('click',event=>{
-   const item=event.target.closest('[data-fp40-nav]');
-   if(!item||item.dataset.fp40Nav==='more')return;
-   closeMore();
-   setMoreActive(false);
-  });
- }
- sidebarNav?.addEventListener('click',event=>{
-  if(event.target.closest('.fp34-nav-more>summary')){
-   event.preventDefault();
-   showMore();
-  }
- });
- window.addEventListener('fp34-home',closeMore);
- document.addEventListener('click',event=>{
-  if(event.target.closest('.fp-fin-tabs [data-fin-tab], [data-fp34-tab]'))closeMore();
- });
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});
 else start();
@@ -7933,7 +7711,7 @@ else start();
 </script>
 <script>/* flowpass_reference_v43.js */
 /* FlowPass V43 — screenshot-led workspace pass. Keeps the existing API/forms and handlers. */
-(()=>{'use strict';
+function startReferencePanel(){'use strict';
 const body=document.body;
 if(body?.dataset.ktSurface!=='flowpass-operator'||!body.classList.contains('fp-ui-v34'))return;
 document.documentElement.setAttribute('data-kt-theme','light');
@@ -8028,12 +7806,13 @@ function buildMore(){
   [
    {label:'Clientes',symbol:'users',color:'green',action:'clients'},
    {label:'Servicios y precios',symbol:'scissors',color:'orange',action:'services'},
-   {label:'Horarios',symbol:'clock',color:'blue',action:'hours'}
+   {label:'Horarios',symbol:'clock',color:'blue',action:'hours'},
+   {label:'Reportes',symbol:'chart',color:'purple',action:'reports'}
   ],
   [
-   {label:'Reportes',symbol:'chart',color:'purple',action:'reports'},
    {label:'Avisos a clientes',symbol:'bell',color:'teal',action:'reminders'},
-   {label:'Pagos y cobros',symbol:'credit-card',color:'gray',action:'payments'}
+   {label:'Pagos y cobros',symbol:'credit-card',color:'gray',action:'payments'},
+   {label:'Configuración',symbol:'more',color:'gray',action:'settings'}
   ]
  ];
  groups.forEach((items,index)=>{
@@ -8057,16 +7836,28 @@ const moreView=buildMore();
 function syncDesktopNav(){
  const nav=$('#fp22-nav');
  if(!nav)return;
- const allowed=new Set($('button[data-fin-tab]',sourceNav||document)
+ const allowed=new Set($$('button[data-fin-tab]',sourceNav||document)
   .filter(button=>!button.disabled&&!button.hidden)
   .map(button=>button.dataset.finTab));
  const items=[['home','Inicio'],['turnos','Fila'],['agenda','Agenda'],['cobrar','Cobrar'],['more','Más']];
+ const ready=!$('#board')?.classList.contains('hidden')&&$('#auth')?.classList.contains('hidden')&&$('#license')?.classList.contains('hidden');
+ nav.hidden=!ready;
+ nav.inert=!ready;
+ const targets={clients:'clientes',services:'servicios',hours:'personal',reports:'reportes',payments:'caja',reminders:'agenda'};
+ moreView.querySelectorAll('[data-fp43-more-action]').forEach(button=>{
+  const target=targets[button.dataset.fp43MoreAction];
+  button.disabled=!ready||!!target&&!allowed.has(target);
+ });
+ mobileNav?.querySelectorAll('[data-fp40-nav]').forEach(button=>{
+  const key=button.dataset.fp40Nav;
+  button.disabled=!ready||!['home','more'].includes(key)&&!allowed.has(key);
+ });
  const signature=items.filter(([key])=>key==='home'||key==='more'||allowed.has(key))
-  .map(([key])=>key+':'+(key==='home'||key==='more'?'':currentTab())).join('|');
+  .map(([key])=>key).join('|');
  if(nav.dataset.fp43Signature!==signature){
   nav.replaceChildren();
   items.forEach(([key,label])=>{
-   if(key!=='home'&&!allowed.has(key))return;
+   if(key!=='home'&&key!=='more'&&!allowed.has(key))return;
    const button=document.createElement('button');
    button.type='button';button.className='fp43-desktop-link';
    button.dataset.fp43Desktop=key;
@@ -8090,8 +7881,13 @@ function syncDesktopNav(){
   });
   nav.dataset.fp43Signature=signature;
  }
- const activeKey=body.classList.contains('fp34-home-mode')?'home':
-  body.classList.contains('fp43-more-mode')?'more':currentTab();
+ const extra=body.matches('.fp43-more-mode,.fp43-settings-mode,.fp43-reminders-mode');
+ const activeKey=extra?'more':body.classList.contains('fp34-home-mode')?'home':
+  ['turnos','agenda','cobrar'].includes(currentTab())?currentTab():'more';
+ mobileNav?.querySelectorAll('[data-fp40-nav]').forEach(button=>{
+  if(button.dataset.fp40Nav===activeKey)button.setAttribute('aria-current','page');
+  else button.removeAttribute('aria-current');
+ });
  nav.querySelectorAll('[data-fp43-desktop]').forEach(button=>{
   if(button.dataset.fp43Desktop===activeKey)button.setAttribute('aria-current','page');
   else button.removeAttribute('aria-current');
@@ -8107,7 +7903,11 @@ function setMoreActive(active){
 }
 function showMore(){
  restoreSettings();
- body.classList.remove('fp43-fila-mode','fp43-agenda-mode','fp43-charge-mode','fp43-reminders-mode','fp43-settings-mode');
+ if($('#board')?.classList.contains('hidden'))return;
+ body.classList.remove('fp34-home-mode');
+ body.classList.add('fp34-workspace-mode');
+ $('#fp34-dashboard').hidden=true;
+  body.classList.remove('fp43-fila-mode','fp43-agenda-mode','fp43-charge-mode','fp43-reminders-mode','fp43-settings-mode');
  body.classList.add('fp43-more-mode');
  moreView.hidden=false;
  setMoreActive(true);sectionTitle('Más');
@@ -8190,6 +7990,7 @@ function installSettingsControls(){
  }
 }
 function showSettings(){
+ if($('#board')?.classList.contains('hidden'))return;
  closeMore();
  installSettingsControls();
  const panel=$('#settings-panel');
@@ -8212,8 +8013,12 @@ function showSettings(){
  }
  if(!settingsOrigin)settingsOrigin={parent:panel.parentElement,next:panel.nextElementSibling};
  $('#fp43-settings-view').append(panel);
- body.classList.remove('fp43-more-mode','fp43-fila-mode','fp43-agenda-mode','fp43-charge-mode','fp43-reminders-mode');
+ body.classList.remove('fp34-home-mode');
+ body.classList.add('fp34-workspace-mode');
+ $('#fp34-dashboard').hidden=true;
+  body.classList.remove('fp43-more-mode','fp43-fila-mode','fp43-agenda-mode','fp43-charge-mode','fp43-reminders-mode');
  body.classList.add('fp43-settings-mode');sectionTitle('Configuración');
+ syncDesktopNav();window.scrollTo(0,0);
 }
 function restoreSettings(){
  const panel=$('#settings-panel');
@@ -8222,6 +8027,7 @@ function restoreSettings(){
   settingsOrigin=null;
  }
  body.classList.remove('fp43-settings-mode');
+ reminderObserver?.disconnect();
 }
 function runMoreAction(action){
  closeMore();
@@ -8253,7 +8059,12 @@ function runMoreAction(action){
  }
 }
 document.addEventListener('click',event=>{
- if(event.target.closest('.fp-fin-tabs [data-fin-tab]'))requestAnimationFrame(updateViews);
+ const metric=event.target.closest('.fp34-metric');
+ if(metric){
+  const key=metric.querySelector('strong')?.id.replace('fp34-','');
+  if(['waiting','called','serving'].includes(key))setFilaFilter(key);
+ }
+ if(event.target.closest('.fp-fin-tabs [data-fin-tab]'))scheduleViews();
  const item=event.target.closest('[data-fp43-more-action]');
  if(item){runMoreAction(item.dataset.fp43MoreAction);return;}
  if(event.target.closest('[data-fp43-open-agenda]')){
@@ -8325,28 +8136,30 @@ function ensureFila(){
  const servingRows=$$('.fp40-serving-row',queue);
  const counts=state.data?.counts||{};
  for(const [key,value] of [['waiting',counts.waiting??waitingRows.length],['called',counts.called??calledRows.length],['serving',counts.serving??servingRows.length]]){
-  const count=$('[data-fp43-count="'+key+'"]',tabs);if(count)count.textContent=String(value);
+  const count=$('[data-fp43-count="'+key+'"]',tabs);if(count&&count.textContent!==String(value))count.textContent=String(value);
+ }
+ if(!servingRows.length&&!queue.querySelector('.fp40-serving-section')){
+  const empty=document.createElement('section');empty.className='fp40-queue-section fp40-serving-section';
+  const message=document.createElement('div');message.className='fp40-empty';message.textContent='No hay personas en atención.';
+  empty.append(message);queue.append(empty);
  }
  waitingRows.forEach(row=>{
+  const remove=row.querySelector('[data-action="cancel"]');
+  if(!remove)return;
+  const id=remove.dataset.id;
   let button=row.querySelector('.fp43-call-action');
   if(!button){
-   const old=row.querySelector('[data-action="cancel"]');
-   if(!old)return;
-   button=old.cloneNode(false);
-   button.removeAttribute('data-action');
-   button.dataset.fp43CallBound='1';
-   button.dataset.fp43CallTicket=row.querySelector('.fp40-wait-number')?.textContent||'';
+   button=document.createElement('button');
    button.className='fp43-call-action';button.type='button';button.textContent='Llamar';
-   const ticket=state.data?.active?.find(item=>'#'+String(item.number).padStart(3,'0')===button.dataset.fp43CallTicket);
-   if(ticket)button.dataset.fp43CallTicket=ticket.id;
-   button.addEventListener('click',()=>{
-    if(button.dataset.fp43CallTicket)window.__fp43FlowPass?.callTicket?.(button.dataset.fp43CallTicket);
+   button.addEventListener('click',async()=>{
+    if(button.disabled)return;
+    button.disabled=true;
+    try{await window.__fp43FlowPass.callTicket(id);}
+    finally{if(button.isConnected)button.disabled=!!$('#call')?.disabled;}
    });
-   old.replaceWith(button);
+   remove.before(button);
   }
-  const ticket=state.data?.active?.find(item=>'#'+String(item.number).padStart(3,'0')===row.querySelector('.fp40-wait-number')?.textContent);
-  if(ticket&&button.dataset.fp43CallTicket!==ticket.id)button.dataset.fp43CallTicket=ticket.id;
-  button.disabled=!ticket||ticket.status!=='waiting'||!!$('#call')?.disabled;
+  button.disabled=!id||!!$('#call')?.disabled;
  });
  setFilaFilter(filaFilter);
 }
@@ -8386,7 +8199,6 @@ function enhanceAgenda(){
   week.dataset.forDate=dateInput.value;
  }
  // The original date input remains the data source; only its compact week control is visible.
- dateInput.closest('label')?.classList.add('fp43-date-source');
  const state=ctx();
  const sourceAppointments=state.appointmentData?.appointments||[];
  $$('.fp-fin-listrow',panel).forEach(row=>{
@@ -8418,10 +8230,15 @@ function enhanceAgenda(){
   copy.append(name,desc);
   const badge=document.createElement('span');badge.className='fp43-appointment-status '+statusClass;badge.textContent=status;
   row.classList.add('fp43-appointment-row');row.replaceChildren(timeNode,copy,badge);
-  if(actionArea){actionArea.hidden=true;row.append(actionArea);}
+  if(actionArea?.childElementCount){
+   const options=document.createElement('details');
+   const summary=document.createElement('summary');summary.textContent='Gestionar cita';
+   options.append(summary,actionArea);row.append(options);
+  }
   if(moveForm){moveForm.hidden=true;row.append(moveForm);}
   row.dataset.fp43Enhanced='1';
  });
+ // Keep secondary scheduling tools reachable from the compact agenda.
  let modal=$('#fp43-agenda-modal',finance);
  if(!modal){
   modal=document.createElement('div');modal.id='fp43-agenda-modal';modal.className='fp43-agenda-modal';modal.hidden=true;
@@ -8436,6 +8253,16 @@ function enhanceAgenda(){
  const newPanel=newForm.closest('.fp-fin-panel');
  const modalContent=$('.fp43-agenda-modal-content',modal);
  if(newPanel&&modalContent&&newPanel.parentElement!==modalContent)modalContent.append(newPanel);
+ if(!$('#fp43-schedule-tools',page)){
+  const tools=document.createElement('details');tools.id='fp43-schedule-tools';
+  const heading=document.createElement('summary');heading.textContent='Reservas, descansos y ausencias';
+  tools.append(heading);
+  const booking=page.querySelector(':scope > div.fp-fin-panel');
+  const breaks=$('#fp-agenda-break',page)?.closest('.fp-fin-panel');
+  if(booking)tools.append(booking);
+  if(breaks)tools.append(breaks);
+  if(booking||breaks)page.append(tools);
+ }
  let open=$('#fp43-open-new',page);
  if(!open){
   open=document.createElement('button');open.id='fp43-open-new';open.type='button';open.dataset.fp43OpenAgenda='1';open.textContent='+ Nueva cita';
@@ -8511,31 +8338,35 @@ function ensureHomeLayout(){
   board.insertAdjacentElement('afterend',dashboard);
  }
  const extras=$('#fp34-dashboard .fp34-more');
- if(extras&&!extras.open)extras.open=true;
+ if(extras&&!extras.dataset.initialized){extras.dataset.initialized='1';extras.open=true;}
 }
 function applySharedComponents(){
- $('.panel,.fp-fin-panel,.fp43-more-card,.fp34-action').forEach(node=>node.classList.add('fp-card'));
- $('.metric,.fp-fin-stat,.fp34-metric').forEach(node=>node.classList.add('fp-stat-card'));
- $('button.primary,.button.primary,.fp-fin-form>button[type="submit"]').forEach(node=>node.classList.add('fp-button-primary'));
- $('.fp-fin-minor,.fp40-secondary-action,.fp40-remove-action').forEach(node=>node.classList.add('fp-button-secondary'));
+ $$('.panel,.fp-fin-panel,.fp43-more-card,.fp34-action').forEach(node=>{if(!node.classList.contains('fp-card'))node.classList.add('fp-card');});
+ $$('.metric,.fp-fin-stat,.fp34-metric').forEach(node=>{if(!node.classList.contains('fp-stat-card'))node.classList.add('fp-stat-card');});
+ $$('button.primary,.button.primary,.fp-fin-form>button[type="submit"]').forEach(node=>{if(!node.classList.contains('fp-button-primary'))node.classList.add('fp-button-primary');});
+ $$('.fp-fin-minor,.fp40-secondary-action,.fp40-remove-action').forEach(node=>{if(!node.classList.contains('fp-button-secondary'))node.classList.add('fp-button-secondary');});
 }
 function updateViews(){
+ if($('#board')?.classList.contains('hidden')){
+  restoreSettings();body.classList.remove('fp43-more-mode','fp43-reminders-mode');moreView.hidden=true;
+ }
  ensureHomeLayout();
  applySharedComponents();
  installMoreTriggers();
  syncDesktopNav();
  const tab=currentTab();
  const isHome=body.classList.contains('fp34-home-mode');
- const isFila=!isHome&&tab==='turnos'&&!body.classList.contains('fp43-more-mode')&&!body.classList.contains('fp43-settings-mode');
+ const workspace=!isHome&&!body.matches('.fp43-more-mode,.fp43-settings-mode,.fp43-reminders-mode');
+ const isFila=workspace&&tab==='turnos';
  body.classList.toggle('fp43-fila-mode',isFila);
  // A remembered finance tab must not activate its workspace styling while
  // the user is viewing Inicio.
- body.classList.toggle('fp43-agenda-mode',!isHome&&tab==='agenda'&&!body.classList.contains('fp43-reminders-mode'));
- body.classList.toggle('fp43-charge-mode',!isHome&&tab==='cobrar');
+ body.classList.toggle('fp43-agenda-mode',workspace&&tab==='agenda'&&!body.classList.contains('fp43-reminders-mode'));
+ body.classList.toggle('fp43-charge-mode',workspace&&tab==='cobrar');
  if(!isFila)body.removeAttribute('data-fp43-fila-filter');
  if(isFila)ensureFila();
- if(tab==='agenda')enhanceAgenda();
- if(tab==='cobrar')enhanceCharge();
+ if(workspace&&tab==='agenda')enhanceAgenda();
+ if(workspace&&tab==='cobrar')enhanceCharge();
  const heading=body.classList.contains('fp43-more-mode')?'Más':
   body.classList.contains('fp43-settings-mode')?'Configuración':
   body.classList.contains('fp43-reminders-mode')?'Avisos a clientes':
@@ -8551,26 +8382,40 @@ const sidebarForGlass=$('#fp21-sidebar');
 if(sidebarForGlass)glassObserver.observe(sidebarForGlass,{childList:true,subtree:true});
 installSettingsControls();
 const board=$('#board');
-if(board){
- const observer=new MutationObserver(updateViews);
- observer.observe(board,{childList:true,subtree:true,attributes:true,attributeFilter:['class','hidden']});
+// Coalesce live changes and ignore mutations made by the presentation pass.
+const observer=new MutationObserver(scheduleViews);
+let scheduled=false;
+function scheduleViews(){
+ if(scheduled)return;
+ scheduled=true;
+ requestAnimationFrame(()=>{
+  scheduled=false;observer.disconnect();
+  try{updateViews();}finally{observeSources();}
+ });
 }
-if(finance){
- financeObserver=new MutationObserver(()=>requestAnimationFrame(updateViews));
- financeObserver.observe(finance,{childList:true,subtree:true});
+function observeSources(){
+ if(board)observer.observe(board,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
+ for(const gate of [$('#auth'),$('#license')])if(gate)observer.observe(gate,{attributes:true,attributeFilter:['class']});
+ if(sourceNav)observer.observe(sourceNav,{subtree:true,childList:true,attributes:true,attributeFilter:['class','hidden','disabled']});
 }
-if(queueWorkspace){
- filaObserver=new MutationObserver(()=>requestAnimationFrame(updateViews));
- filaObserver.observe(queueWorkspace,{childList:true,subtree:true});
-}
+observeSources();
 mobileNav?.addEventListener('click',event=>{
  const item=event.target.closest('[data-fp40-nav]');
  if(item&&item.dataset.fp40Nav!=='more'){restoreSettings();closeMore();body.classList.remove('fp43-reminders-mode','fp43-settings-mode');}
 });
 window.addEventListener('fp34-home',()=>{restoreSettings();closeMore();body.classList.remove('fp43-reminders-mode','fp43-settings-mode','fp43-fila-mode','fp43-agenda-mode','fp43-charge-mode','fp34-workspace-mode');body.classList.add('fp34-home-mode');sectionTitle('Inicio');updateViews();requestAnimationFrame(syncDesktopNav);});
+document.addEventListener('keydown',event=>{
+ if(event.key==='Escape'){
+  const modal=$('#fp43-agenda-modal');
+  if(modal&&!modal.hidden){modal.hidden=true;$('#fp43-open-new')?.focus();}
+ }
+});
 installMoreTriggers();
 updateViews();
-})();
+}
+// Wait for the mobile bar, settings and queue containers to be mounted.
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',startReferencePanel,{once:true});
+else startReferencePanel();
 </script>
 <script>/* prismatic_glass.js */
 /* Optical engine based on FATA & Co. Prismatic Crystals: per-lens WebGL SDF, normal gradient,
