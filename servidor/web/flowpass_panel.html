@@ -5640,10 +5640,7 @@ body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp34-settings>summary{
   box-shadow:none!important;list-style:none!important;cursor:pointer!important;font-size:0!important;
 }
 body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp34-settings>summary::-webkit-details-marker{display:none!important}
-body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp34-settings>summary::after{
-  content:"";width:17px;height:17px;display:block;
-  background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3Cpath d='M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.7 2.94-.08-.03a1.7 1.7 0 0 0-1.8.48l-.05.07h-3.4l-.02-.09a1.7 1.7 0 0 0-1.36-1.36l-.09-.02-1.7-2.94.06-.06A1.7 1.7 0 0 0 8 14.05L8 14H4.6v-3.4l.09-.02a1.7 1.7 0 0 0 1.36-1.36l.02-.09 2.94-1.7.06.06A1.7 1.7 0 0 0 10.95 8l.05-.08h3.4l.02.09a1.7 1.7 0 0 0 1.36 1.36l.09.02 1.7 2.94-.06.06A1.7 1.7 0 0 0 19.4 14z'/%3E%3C/svg%3E") center/contain no-repeat;
-}
+
 body[data-kt-surface="flowpass-operator"].fp-ui-v34 .fp34-settings-panel{display:none!important}
 @media(max-width:1000px){
  body[data-kt-surface="flowpass-operator"].fp-ui-v34 .layout{grid-template-columns:minmax(0,1fr)!important}
@@ -6942,8 +6939,17 @@ html:root body[data-kt-surface="flowpass-operator"][data-fp-visual-revision].fp-
 html:root body[data-kt-surface="flowpass-operator"][data-fp-visual-revision].fp-ui-v34.fp34-home-mode #app #fp-queue-workspace .fp43-attended-view,
 html:root body[data-kt-surface="flowpass-operator"][data-fp-visual-revision].fp-ui-v34.fp34-home-mode #app #fp43-more-view,
 html:root body[data-kt-surface="flowpass-operator"][data-fp-visual-revision].fp-ui-v34.fp34-home-mode #app .fp43-settings-view{display:none!important}
+
+/* Stable settings icon: inline SVG, not an encoded CSS mask or a glyph. */
+html:root body[data-kt-surface="flowpass-operator"][data-fp-visual-revision].fp-ui-v34 #app .fp22-topbar-actions .fp34-settings>summary{display:grid!important;place-items:center!important;width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important;padding:0!important;border:1px solid #dce6df!important;border-radius:12px!important;color:#2f6b4f!important;background:#fff!important;background-image:none!important;box-shadow:none!important;filter:none!important;cursor:pointer!important}
+html:root body[data-kt-surface="flowpass-operator"][data-fp-visual-revision].fp-ui-v34 #app .fp22-topbar-actions .fp34-settings>summary::before,html:root body[data-kt-surface="flowpass-operator"][data-fp-visual-revision].fp-ui-v34 #app .fp22-topbar-actions .fp34-settings>summary::after,html:root body[data-kt-surface="flowpass-operator"][data-fp-visual-revision].fp-ui-v34 #app .fp22-topbar-actions .fp34-settings>summary::-webkit-details-marker{display:none!important;content:none!important}
+html:root body[data-kt-surface="flowpass-operator"][data-fp-visual-revision].fp-ui-v34 #app .fp22-topbar-actions .fp34-settings>summary::marker{content:""!important}
+html:root body[data-kt-surface="flowpass-operator"][data-fp-visual-revision].fp-ui-v34 #app .fp22-topbar-actions .fp34-settings>summary>svg.fp-reference-settings-icon{display:block!important;width:22px!important;height:22px!important;min-width:22px!important;flex-shrink:0!important;fill:none!important;stroke:currentColor!important;stroke-width:1.7!important;stroke-linecap:round!important;stroke-linejoin:round!important;opacity:1!important;transform:none!important;filter:none!important;pointer-events:none!important}
+html:root body[data-kt-surface="flowpass-operator"][data-fp-visual-revision].fp-ui-v34 #app .fp22-topbar-actions .fp34-settings>summary>svg.fp-reference-settings-icon>*{fill:none!important;stroke:currentColor!important;stroke-width:1.7!important}
+html:root body[data-kt-surface="flowpass-operator"][data-fp-visual-revision].fp-ui-v34 #app .fp22-topbar-actions .fp34-settings>summary:hover{background:#edf4ef!important;border-color:#a9c4b5!important}
+html:root body[data-kt-surface="flowpass-operator"][data-fp-visual-revision].fp-ui-v34 #app .fp22-topbar-actions .fp34-settings>summary:focus-visible{outline:2px solid #2f6b4f!important;outline-offset:3px!important}
 </style>
-</head><body data-kt-surface="flowpass-operator" data-ui-revision="37" data-fp-visual-revision="20261221-reference-5" class="fp-ui-v31 fp-ui-v34 fp34-home-mode"><div class="layout fp22-layout"><button id="fp21-scrim" type="button" class="fp21-scrim" tabindex="-1" aria-label="Cerrar menú de FlowPass"></button>
+</head><body data-kt-surface="flowpass-operator" data-ui-revision="37" data-fp-visual-revision="20261221-reference-6" class="fp-ui-v31 fp-ui-v34 fp34-home-mode"><div class="layout fp22-layout"><button id="fp21-scrim" type="button" class="fp21-scrim" tabindex="-1" aria-label="Cerrar menú de FlowPass"></button>
 <aside class="sidebar fp22-sidebar" id="fp21-sidebar" aria-hidden="true" inert>
  <div class="brand">Flow<i>Pass</i><button id="fp21-close" type="button" class="fp21-close" aria-label="Cerrar menú">×</button><small>BY KIOSTAP · BUSINESS CONTROL</small></div>
  <div class="fp22-side-heading">TU ESPACIO DE TRABAJO</div>
@@ -6957,7 +6963,7 @@ html:root body[data-kt-surface="flowpass-operator"][data-fp-visual-revision].fp-
   <div class="fp22-topbar-actions controls">
    <select id="business" aria-label="Elegir establecimiento"><option>Conectando…</option></select>
    <span class="badge off" id="status" role="status">Cargando</span>
-   <details class="fp34-settings"><summary aria-label="Opciones de FlowPass: actualizar y sonidos" title="Opciones">⚙</summary>
+   <details class="fp34-settings"><summary aria-label="Configuración de FlowPass" title="Configuración"><svg class="fp-reference-settings-icon" xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.09a2 2 0 0 1 1 1.74v.5a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.38a2 2 0 0 0-.73-2.73l-.15-.09a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></summary>
     <div class="fp34-settings-panel"><strong>Opciones de FlowPass</strong><div class="fp39-theme-setting"><span>Apariencia del espacio de trabajo</span><div class="fp39-theme-options" role="group" aria-label="Apariencia compartida de KiosTap y FlowPass"><button type="button" data-op="set-theme" data-theme="light" aria-pressed="true">Claro</button><button type="button" data-op="set-theme" data-theme="dark" aria-pressed="false">Oscuro</button></div><small>Se sincroniza con la preferencia visual de KiosTap en este dispositivo.</small></div><button id="refresh" type="button" aria-label="Actualizar datos">↻ Actualizar información</button><div class="fp34-sound-slot"><span>Sonidos de la interfaz</span></div><a href="/simple">Volver a KiosTap Simple</a></div>
    </details>
   </div>
