@@ -18,7 +18,10 @@ const between=(s,a,b)=>{const i=s.indexOf(a),j=s.indexOf(b,i+a.length);assert(i>
   }
  }
  assert(operator.includes('/premium_online.js?v='));
- assert(flow.includes('FLOWPASS · CRYSTALS · V24'));
+ // The operator's visible revision must match the actual shell, including later redesigns.
+ const revision=flow.match(/<body[^>]*data-kt-surface="flowpass-operator"[^>]*data-ui-revision="(\d+)"/);
+ assert(revision&&Number(revision[1])>=24,'Missing FlowPass operator revision');
+ assert(flow.includes('FLOWPASS · SIMPLE V'+revision[1]),'FlowPass shell revision mismatch');
  const instant=between(js,'const instantOps=new Set([',']);');
  const instantOps=new Function('return new Set(['+instant.split('const instantOps=new Set([')[1]+'])')();
  for(const op of ['nav','show-menu','hide-menu','cart-toggle','cart-close','open-shift','close-shift','new-product','edit-product'])
@@ -26,11 +29,11 @@ const between=(s,a,b)=>{const i=s.indexOf(a),j=s.indexOf(b,i+a.length);assert(i>
  for(const op of ['checkout','availability','paid','status','pending-retry','staff-active','quick-add'])
   assert(!instantOps.has(op),op+' must keep mutation lock');
  // A simulated slow server must not delay painting the clicked page.
- const navSource=between(js,'async function navigate(page)','function clearBusinessData()');
+ const navSource=between(js,'async function navigate(page,','function clearBusinessData()');
  let paints=0,refreshes=[],allowNetwork;
  const state={page:'services',mobile:true,cartOpen:true,bid:'test-business'};
  const nav=new Function('state','allowedPages','notice','render','window','loadModules','refresh',
-  navSource+';return navigate')(state,()=>['services','orders'],()=>{},()=>{paints++},
+  "const SIMPLE_MODE=true,pageTrail=[];"+navSource+';return navigate')(state,()=>['services','orders'],()=>{},()=>{paints++},
    {scrollTo(){}},()=>new Promise(resolve=>allowNetwork=resolve),async flag=>refreshes.push(flag));
  const orders=nav('orders');
  assert.equal(state.page,'orders');assert.equal(paints,1);
@@ -65,6 +68,33 @@ const between=(s,a,b)=>{const i=s.indexOf(a),j=s.indexOf(b,i+a.length);assert(i>
  assert.equal(tabs.find(b=>b.classList.active).dataset.finTab,'agenda');
  assert.equal(tabs.find(b=>b.classList.active).attrs['aria-current'],'page');
  assert.equal(plan.href,'/planes?business=test-business');
+ // Exercise the real panel selectors and navigation with several matches.
+ // A single querySelector result must never be used as an array.
+ const panel=flow.slice(flow.indexOf('function startReferencePanel()'));
+ const shared=between(panel,'function applySharedComponents(){','function updateViews()');
+ const desktop=between(panel,'function syncDesktopNav(){','function setMoreActive(');
+ const node=()=>({dataset:{},attrs:{},children:[],classes:new Set(),
+  get classList(){return {add:k=>this.classes.add(k),contains:k=>this.classes.has(k)}},
+  append(el){this.children.push(el)},replaceChildren(){this.children=[]},
+  querySelectorAll(){return this.children},addEventListener(){},
+  setAttribute(k,v){this.attrs[k]=v},removeAttribute(k){delete this.attrs[k]}});
+ const navRoot=node(),surface=node(),cards=[node(),node()];
+ surface.matches=()=>false;
+ const sources=['turnos','agenda','cobrar'].map(finTab=>({dataset:{finTab}}));
+ const query=s=>s==='#fp22-nav'?navRoot:s==='#board'?surface:s==='#auth'||s==='#license'?{classList:{contains:()=>true}}:null;
+ const queryAll=s=>s==='button[data-fin-tab]'?sources:cards;
+ const renderPanel=new Function('$','$$','body','document','moreView',
+  "const sourceNav={},mobileNav=null,currentTab=()=>'turnos',lineIcon=()=>({});"+
+  shared+desktop+';return ()=>{applySharedComponents();syncDesktopNav()}')(
+   query,queryAll,surface,{createElement:node},node());
+ renderPanel();
+ assert(cards.every(card=>card.classes.has('fp-card')));
+ const keys=()=>navRoot.children.map(b=>b.dataset.fp43Desktop);
+ assert.deepEqual(keys(),['home','turnos','agenda','cobrar','more']);
+ const stable=navRoot.children[1];renderPanel();assert.equal(navRoot.children[1],stable);
+ assert.equal(stable.attrs['aria-current'],'page');
+ sources[1].disabled=true;renderPanel();
+ assert.deepEqual(keys(),['home','turnos','cobrar','more']);
  // Request fan-out and out-of-order response protections for FlowPass.
  assert(flow.includes('let financeLoadSequence=0'));
  assert(flow.includes('Promise.all([pFin,pReport,pAgenda,pCombined])'));
