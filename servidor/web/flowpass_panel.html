@@ -6933,8 +6933,17 @@ html:root body[data-kt-surface="flowpass-operator"][data-fp-visual-revision].fp-
 html:root body[data-kt-surface="flowpass-operator"][data-fp-visual-revision].fp-ui-v34.fp43-agenda-mode #app #fp-fin-workspace #fp-reference-staff-details #fp-agenda-professional>button{background:#2f6b4f!important;background-image:none!important;color:#fff!important;-webkit-text-fill-color:#fff!important;box-shadow:none!important;border:0!important;border-radius:12px!important;min-height:44px!important}
 html:root body[data-kt-surface="flowpass-operator"][data-fp-visual-revision].fp-ui-v34.fp43-reminders-mode #app #fp-fin-workspace .fp-reference-agenda-toolbar{display:none!important}
 @media(max-width:1000px){html:root body[data-kt-surface="flowpass-operator"][data-fp-visual-revision].fp-ui-v34.fp43-agenda-mode #app #fp-fin-workspace .fp-reference-agenda-toolbar{grid-template-columns:minmax(0,1fr)!important}html:root body[data-kt-surface="flowpass-operator"][data-fp-visual-revision].fp-ui-v34.fp43-agenda-mode #app #fp-fin-workspace .fp-reference-agenda-toolbar #fp43-open-new{width:100%!important}}
+
+/* Inicio must remain isolated even after visiting a workspace. */
+html:root body[data-kt-surface="flowpass-operator"][data-fp-visual-revision].fp-ui-v34.fp34-home-mode #app #fp-fin-workspace,
+html:root body[data-kt-surface="flowpass-operator"][data-fp-visual-revision].fp-ui-v34.fp34-home-mode #app #fp-queue-workspace #fp43-fila-tabs,
+html:root body[data-kt-surface="flowpass-operator"][data-fp-visual-revision].fp-ui-v34.fp34-home-mode #app #fp-queue-workspace #fp43-add-to-queue,
+html:root body[data-kt-surface="flowpass-operator"][data-fp-visual-revision].fp-ui-v34.fp34-home-mode #app #fp-queue-workspace .fp43-call-action,
+html:root body[data-kt-surface="flowpass-operator"][data-fp-visual-revision].fp-ui-v34.fp34-home-mode #app #fp-queue-workspace .fp43-attended-view,
+html:root body[data-kt-surface="flowpass-operator"][data-fp-visual-revision].fp-ui-v34.fp34-home-mode #app #fp43-more-view,
+html:root body[data-kt-surface="flowpass-operator"][data-fp-visual-revision].fp-ui-v34.fp34-home-mode #app .fp43-settings-view{display:none!important}
 </style>
-</head><body data-kt-surface="flowpass-operator" data-ui-revision="37" data-fp-visual-revision="20261221-reference-4" class="fp-ui-v31 fp-ui-v34 fp34-home-mode"><div class="layout fp22-layout"><button id="fp21-scrim" type="button" class="fp21-scrim" tabindex="-1" aria-label="Cerrar menú de FlowPass"></button>
+</head><body data-kt-surface="flowpass-operator" data-ui-revision="37" data-fp-visual-revision="20261221-reference-5" class="fp-ui-v31 fp-ui-v34 fp34-home-mode"><div class="layout fp22-layout"><button id="fp21-scrim" type="button" class="fp21-scrim" tabindex="-1" aria-label="Cerrar menú de FlowPass"></button>
 <aside class="sidebar fp22-sidebar" id="fp21-sidebar" aria-hidden="true" inert>
  <div class="brand">Flow<i>Pass</i><button id="fp21-close" type="button" class="fp21-close" aria-label="Cerrar menú">×</button><small>BY KIOSTAP · BUSINESS CONTROL</small></div>
  <div class="fp22-side-heading">TU ESPACIO DE TRABAJO</div>
@@ -7115,7 +7124,9 @@ function finTabs(){const tabs=[['turnos','Fila'],['agenda','Agenda'],['personal'
    finNav.after(planLink);
  }
  planLink.href='/planes?business='+encodeURIComponent(bid);
- queueWorkspace.hidden=finTab!=='turnos';financeWorkspace.hidden=finTab==='turnos';}
+ // Inicio owns the queue overview, never the previous finance workspace.
+ const home=document.body?.classList.contains('fp34-home-mode')===true;
+ queueWorkspace.hidden=!home&&finTab!=='turnos';financeWorkspace.hidden=home||finTab==='turnos';}
 function statCards(stats){return `<div class="fp-fin-statrow">${stats.map(([name,value])=>`<div class="fp-fin-stat"><span>${esc(name)}</span><strong>${value}</strong></div>`).join('')}</div>`}
 function shiftIsOpen(){return !!(fin?.shift&&!fin.shift.closed_at)}
 function linkedServiceForTicket(){if(!ticketToCharge)return null;const t=[...(data?.active||[]),...(data?.recent||[])].find(x=>x.id===ticketToCharge&&!x.paid&&['serving','done'].includes(x.status));if(!t)throw Error('Turno no disponible. Actualiza la lista.');const s=fin?.services?.find(s=>s.name.toLocaleLowerCase('es')===t.service.toLocaleLowerCase('es'));if(!s)throw Error('Configura el precio del servicio del turno antes de cobrar.');return s} 
@@ -7250,6 +7261,17 @@ ${(ag.blocks||[]).map(b=>`<div class="fp-fin-listrow"><div><strong>${esc(pros.fi
  if(finTab==='comisiones')fpUpdatePayout();
 }
 let financeLoadSequence=0;
+function returnToFlowPassHome(){
+ // Invalidate any in-flight finance reads before changing the active view.
+ ++financeLoadSequence;
+ finTab='turnos';
+ const body=document.body;
+ body.classList.remove('fp34-workspace-mode','fp42-more-mode','fp43-more-mode','fp43-settings-mode','fp43-reminders-mode','fp43-fila-mode','fp43-agenda-mode','fp43-charge-mode');
+ body.classList.add('fp34-home-mode');
+ body.removeAttribute('data-fp43-fila-filter');
+ finTabs();
+}
+window.addEventListener('fp34-home',returnToFlowPassHome);
 async function reloadFinance(){
  if(!bid||!data)return;
  const requestedBid=bid,requestedTab=finTab,requestedDay=appointmentDay;
@@ -7272,14 +7294,14 @@ async function reloadFinance(){
  const [nextFin,nextReport,nextAgenda,nextCombined]=await Promise.all([pFin,pReport,pAgenda,pCombined]);
  // A second tap or business switch must not paint an old tab on top of
  // the page the user now sees.
- if(sequence!==financeLoadSequence||requestedBid!==bid)return;
+ if(sequence!==financeLoadSequence||requestedBid!==bid||requestedTab!==finTab)return;
  fin=nextFin;
  if(requestedTab==='reportes')dailyReport=nextReport;
  if(nextAgenda)[appointmentData,reminderData,reminderQueue,reminderPrefs]=nextAgenda;
  combinedReport=nextCombined;
  finRender();
 }
-function chargeFromTicket(id){try{sessionStorage.removeItem(fpDraftPrefix+encodeURIComponent(bid)+':cobrar:fp-fin-charge')}catch{}const t=[...(data?.active||[]),...(data?.recent||[])].find(x=>x.id===id);if(!t||!['serving','done'].includes(t.status)||t.paid){toast('Este turno no está disponible para cobrar',true);return;}pendingCharge=null;ticketToCharge=id;finTab='cobrar';reloadFinance().then(()=>{finRender();financeWorkspace.scrollIntoView({behavior:'smooth',block:'start'})}).catch(err=>toast(err.message,true));}
+function chargeFromTicket(id){try{sessionStorage.removeItem(fpDraftPrefix+encodeURIComponent(bid)+':cobrar:fp-fin-charge')}catch{}const t=[...(data?.active||[]),...(data?.recent||[])].find(x=>x.id===id);if(!t||!['serving','done'].includes(t.status)||t.paid){toast('Este turno no está disponible para cobrar',true);return;}pendingCharge=null;ticketToCharge=id;document.body.classList.remove('fp34-home-mode','fp42-more-mode','fp43-more-mode','fp43-reminders-mode','fp43-settings-mode');document.body.classList.add('fp34-workspace-mode');finTab='cobrar';reloadFinance().then(()=>{if(finTab!=='cobrar'||document.body.classList.contains('fp34-home-mode'))return;financeWorkspace.scrollIntoView({behavior:'smooth',block:'start'})}).catch(err=>toast(err.message,true));}
 qs('#recent').addEventListener('click',e=>{const button=e.target.closest('[data-fin-charge-ticket]');if(button)chargeFromTicket(button.dataset.finChargeTicket)});
 qs('#queue').addEventListener('click',e=>{const button=e.target.closest('[data-fin-charge-ticket]');if(button)chargeFromTicket(button.dataset.finChargeTicket)});
 financeWorkspace.addEventListener('submit',async e=>{if(e.target.id!=='fp-report-filter')return;e.preventDefault();const f=e.target;reportFromDay=f.elements.from.value;reportToDay=f.elements.to.value;try{await reloadFinance()}catch(err){toast(err.message,true)}});
@@ -7722,7 +7744,7 @@ function start(){
   }
  });
  window.addEventListener('fp34-home',showHome);
- document.getElementById('fp34-back')?.addEventListener('click',showHome);
+ document.getElementById('fp34-back')?.addEventListener('click',()=>window.dispatchEvent(new Event('fp34-home')));
  new MutationObserver(schedule).observe(board,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['class','hidden']});
  new MutationObserver(schedule).observe(originalNav,{childList:true,subtree:true,attributes:true,attributeFilter:['class','hidden','disabled']});
  for(const id of ['auth','license']){const node=document.getElementById(id);if(node)new MutationObserver(schedule).observe(node,{attributes:true,attributeFilter:['class']});}
