@@ -16,6 +16,7 @@ const titles={services:'Mis servicios',licenses:'Mis licencias',nfc:'Tarjetas NF
 const roles={platform:'Administrador general',owner:'Dueño del negocio',cashier:'Cajero · consulta y cobro',kitchen:'Personal de cocina',waiter:'Mesero'};
 const pages={platform:['services','platform','dashboard','orders','catalog','cashier','kitchen','history','products','staff','settings','audit'],owner:['services','dashboard','orders','catalog','cashier','kitchen','history','products','staff','settings','audit'],cashier:['services','catalog','cashier','history'],kitchen:['services','kitchen'],waiter:['services','orders','catalog','history']};
 const symbols={services:'◈',nfc:'⌁',dashboard:'◫',orders:'✚',catalog:'☷',cashier:'▣',finance:'◫',kitchen:'♨',history:'▤',products:'⚙',staff:'♙',settings:'◈',audit:'≡',platform:'⌘',messages:'✉'};
+let runDrag=null;
 const state={historyPageIndex:0,productLayout:'grid3',kitchenNote:'',modules:null,token:null,me:null,businesses:[],bid:'',role:'',page:'dashboard',products:[],tables:[],tableId:'',orders:[],staff:[],audit:[],shift:null,platformBusinesses:[],platformNfcOrders:[],platformMessages:[],messages:[],messagesUnread:0,backupStatus:null,financeSummary:null,financeSettings:null,offlineReady:false,offlinePreparationError:'',offlinePreparing:false,financeTrends:null,financeInsights:null,financeTrendDays:7,financeDate:'',expanded:'',quantity:1,note:'',extraIds:new Set(),cart:[],mode:'here',customer:'',orderKey:null,pendingSubmission:null,lastSync:null,draftPersisted:true,editing:null,productPhotoPreviewUrl:'',autoProductPhotosEnabled:false,autoPhotoProgress:null,cashId:'',paidInput:'',modal:null,locked:false,connected:false,offline:!navigator.onLine,mobile:false,search:'',orderCategory:'',cartOpen:false,socket:null,poll:null,switching:false,registration:false,nfcOrder:null,nfcMenuUrl:'',showArchivedStaff:false,showPassword:false,simpleFilter:null,tabHidden:false,onlineCount:0,alertsEnabled:false,audioContext:null,heartbeat:null,reconnectTimer:null,retries:0,refreshing:false,production:false};
 const can=(...r)=>r.includes(state.role), business=()=>state.businesses.find(x=>x.id===state.bid)||state.businesses[0]||{name:'Mesa Lista',slug:'',color:'#177b62'};
 function notice(msg,bad=false){const root=$('#toast-zone');if(!root)return;const e=document.createElement('div');e.className='toast'+(bad?' error':'');e.textContent=msg;root.append(e);setTimeout(()=>e.remove(),4500)}
@@ -50,7 +51,7 @@ function loadProductDraft(id){
 }
 function clearProductDraft(){try{localStorage.removeItem(productDraftKey())}catch{}}
 function shouldProtectView(){
- return state.mobile||state.cartOpen||!!state.modal||!!document.querySelector('#overlay .cloud-modal')||
+ return !!runDrag||state.mobile||state.cartOpen||!!state.modal||!!document.querySelector('#overlay .cloud-modal')||
  !!document.activeElement?.closest('input,textarea,select,[contenteditable="true"]');
 }
 function draftSave(){
@@ -390,8 +391,14 @@ async function refreshAfterConfirmedOrder(){
  catch(error){notice('Pedido confirmado por el servidor, pero no se actualizó la pantalla. Recarga o abre Historial; NO repitas el pedido.',true)}
 }
 function completeCheckout(order){
+ const fromHome=homeDraftOpen();
+ if(fromHome){
+  state.homeDraft=false;state.simpleFilter=null;state.cartOpen=false;
+  if(order?.id&&!state.orders.some(o=>o.id===order.id))state.orders.unshift(order)
+ }
  state.cart=[];state.orderKey=null;state.pendingSubmission=null;state.customer='';state.kitchenNote='';state.tableId='';state.expanded='';
  draftSave();render();
+ if(fromHome&&order?.id)focusRun(order.id);
  if(order){notice('Pedido #'+String(order.folio).padStart(3,'0')+' confirmado · Pagar en Caja');window.KiosTapSound?.emit('order',order.id||order.folio);}
 }
 function hdr(){return {'Content-Type':'application/json',...(state.token?{Authorization:'Bearer '+state.token}:{})}}
@@ -546,7 +553,7 @@ if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('contro
 function handoffToOfflineIfSafe(){
  if(!state.offlineReady||!offlineCanTakeOrders()||state.pendingSubmission||
     shouldProtectView()||!['services','orders'].includes(state.page))return false;
- if(state.page==='orders'){
+ if(state.page==='orders'||homeDraftOpen()){
   draftSave();
   if(!state.draftPersisted)return false;
  }
@@ -562,7 +569,13 @@ window.addEventListener('offline',()=>{
  notice(state.offlineReady?'Sin conexión: entra a Pedidos locales para continuar. Se conservó el borrador actual.':'Sin conexión y sin copia local confirmada en esta instalación. Usa datos móviles si es posible.',true);
  if(!shouldProtectView())render();
 });
-async function refresh(renderIt=false){if(!state.token||!state.bid||state.switching||state.refreshing)return;state.refreshing=true;const requestedBid=state.bid;const bid=encodeURIComponent(state.bid);
+async function refresh(renderIt=false){
+ if(state.refreshing&&renderIt&&SIMPLE_MODE&&state.page==='services'){
+  const current=state.bid;
+  while(state.refreshing&&current===state.bid)await new Promise(resolve=>setTimeout(resolve,50));
+  if(current!==state.bid)return;
+ }
+ if(!state.token||!state.bid||state.switching||state.refreshing)return;state.refreshing=true;const requestedBid=state.bid;const bid=encodeURIComponent(state.bid);
   try{
     const ordering=!!state.modules?.orders?.enabled;
     const visible=new Set(allowedPages());
@@ -622,7 +635,7 @@ async function navigate(page,{fromBack=false}={}){
   if(page==='services')pageTrail.length=0;
   else{pageTrail.push(state.page);if(pageTrail.length>15)pageTrail.shift();}
  }
- state.page=page;state.search='';if(page==='history')state.historyPageIndex=0;state.orderCategory='';state.cartOpen=false;state.mobile=false;
+ state.homeDraft=false; state.page=page;state.search='';if(page==='history')state.historyPageIndex=0;state.orderCategory='';state.cartOpen=false;state.mobile=false;
  // Safari must paint the requested page on the FIRST tap, even if a fetch
  // is still in flight. Do not block the UI on the roundtrip to Render.
  render();window.scrollTo(0,0);
@@ -636,7 +649,7 @@ async function navigate(page,{fromBack=false}={}){
  // open menus remain protected by shouldProtectView().
  await refresh(false);
 }
-function clearBusinessData(){pageTrail.length=0;state.products=[];state.tables=[];state.tableId='';state.orders=[];state.staff=[];state.audit=[];state.shift=null;state.modules=null;state.financeSummary=null;state.financeSettings=null;state.offlineReady=false;state.offlinePreparing=false;state.offlinePreparationError='';state.financeTrends=null;state.financeInsights=null;state.financeTrendDays=7;state.financeDate='';state.cart=[];state.orderKey=null;state.pendingSubmission=null;state.customer='';state.kitchenNote='';state.mode='here';state.expanded='';state.cartOpen=false;state.orderCategory='';state.simpleFilter=null;state.autoProductPhotosEnabled=false;state.autoPhotoProgress=null;}
+function clearBusinessData(){state.homeDraft=false;state.runCash=null;clearRunDrag();pageTrail.length=0;state.products=[];state.tables=[];state.tableId='';state.orders=[];state.staff=[];state.audit=[];state.shift=null;state.modules=null;state.financeSummary=null;state.financeSettings=null;state.offlineReady=false;state.offlinePreparing=false;state.offlinePreparationError='';state.financeTrends=null;state.financeInsights=null;state.financeTrendDays=7;state.financeDate='';state.cart=[];state.orderKey=null;state.pendingSubmission=null;state.customer='';state.kitchenNote='';state.mode='here';state.expanded='';state.cartOpen=false;state.orderCategory='';state.simpleFilter=null;state.autoProductPhotosEnabled=false;state.autoPhotoProgress=null;}
 async function setBusiness(id){
  if(!state.businesses.some(b=>b.id===id))return;
  // Re-selecting the SAME establishment must not erase its local offline grant.
@@ -923,19 +936,143 @@ function flowPassOnlyHomePage(){
 }
 
 /* V32 simple start: tasks first, permissions from existing server modules. */
+function homeDraftOpen(){
+ return SIMPLE_MODE&&state.page==='services'&&state.homeDraft&&state.modules?.orders?.enabled&&allowedPages().includes('orders')&&can('owner','waiter','platform');
+}
+function homeStage(o){
+ if(o.refunded_at||o.split_at||['cancelled','refunded','split','delivered'].includes(o.status))return '';
+ if(o.service_managed&&o.kitchen_stage==='delivered')return o.paid_at?'':'unpaid';
+ return o.kitchen_stage==='ready'?'ready':o.kitchen_stage==='preparing'?'preparing':
+  ({pending:'unpaid',paid:'preparing',ready:'ready'})[o.status]||'';
+}
+function homeRail(step,label,o){
+ const off=state.offline||(step==='checkout'&&(!state.cart.length||state.pendingSubmission));
+ return `<div class="kt-run-rail"><button type="button" class="kt-run-slide ${step==='checkout'?'checkout-btn':''}" data-run="${step}" data-bid="${esc(state.bid)}" data-id="${esc(o?.id||'')}" data-rev="${esc(o?.revision)}" data-total="${o?.total_cents??totalCart()}" aria-label="${esc(label)}. Desliza o pulsa para confirmar" ${off?'disabled':''}><span class="kt-run-thumb" aria-hidden="true">→</span><span class="kt-run-text">Desliza para ${label}</span></button></div>`
+}
+function homeBoard(orders,cash,kitchen,create,service){
+ const stages={unpaid:'Por cobrar',preparing:'En cocina',ready:'Listos'};
+ const active=orders.filter(o=>homeStage(o)&&(!can('kitchen')||homeStage(o)!=='unpaid'));
+ const filter=state.simpleFilter;
+ const visible=active.filter(o=>!filter||homeStage(o)===filter);
+ const tabs=Object.keys(stages).filter(k=>k!=='unpaid'||!can('kitchen')).map(k=>
+  `<button type="button" data-op="simple-filter" data-filter="${k}" aria-pressed="${filter===k}">${stages[k]} <b>${active.filter(o=>homeStage(o)===k).length}</b></button>`).join('');
+ const item=o=>{
+  const stage=homeStage(o),due=stage==='unpaid',amount=o.total_cents;
+  const sale=state.shift&&!state.shift.closed_at;
+  const desc=[o.table_name,o.customer,o.mode==='takeout'?'Para llevar':'Aquí'].filter(Boolean).join(' · ');
+  const lines=(o.items||[]).map(x=>`<li><b>${esc(x.quantity)} × ${esc(x.name)}</b>${x.extras?.length?'<small>'+esc(x.extras.map(y=>y.name).join(', '))+'</small>':''}${x.note?'<small>'+esc(x.note)+'</small>':''}</li>`).join('');
+  let control='';
+  if(o.service_managed)control=`<a class="kt-run-open" href="${esc(service)}">Continuar en Cuentas y cobros →</a>`;
+  else if(due&&cash&&!sale)control='<button type="button" class="kt-run-open" data-op="open-shift">Abrir caja para cobrar</button>';
+  else if(due&&cash){
+   const saved=state.runCash?.[o.id];
+   const value=saved&&saved.rev===o.revision?saved.value:(amount/100).toFixed(2);
+   control=`<label class="kt-run-cash">Recibido en efectivo<input type="text" inputmode="decimal" autocomplete="off" aria-label="Efectivo recibido para pedido ${esc(o.folio)}" data-run-cash="${esc(o.id)}" data-rev="${esc(o.revision)}" value="${esc(value)}"></label><div class="kt-run-change" aria-live="polite">${runChange(value,amount)}</div>`+homeRail('paid','cobrar',o);
+  }else if(!due&&kitchen&&can('owner','platform','kitchen'))control=stage==='preparing'?homeRail('ready','marcar listo',o):homeRail('delivered','entregar',o);
+  else control='<small>'+(due?'Pendiente de Caja':'Pendiente de Cocina')+'</small>';
+  return `<article class="kt-run-order" data-ticket="${esc(o.id)}" data-stage="${stage}">
+   <div class="kt-run-head"><strong>#${esc(String(o.folio).padStart(3,'0'))}</strong><span>${stage==='ready'?'Listo para entregar':stages[stage]}</span>${can('owner','platform','cashier')?'<b>'+mxn(amount)+'</b>':''}</div>
+   <small>${esc(desc)} · ${esc(stamp(o.created_at))}</small>
+   <div class="kt-run-progress" aria-hidden="true"><i></i><i></i><i></i></div>
+   <ul>${lines}</ul>${o.kitchen_note?'<p>'+esc(o.kitchen_note)+'</p>':''}
+   <div class="kt-run-next">${control}</div></article>`;
+ };
+ return `<section class="kt-run" aria-label="Pedidos en curso">
+ <div class="kt-run-title"><h2>Pedidos</h2>${create?'<button type="button" data-op="run-new">＋ '+(state.cart.length?'Continuar pedido':'Nuevo pedido')+'</button>':''}</div>
+ <div class="kt-run-tabs"><button type="button" data-op="simple-filter" data-filter="all" aria-pressed="${!filter}">Todos <b>${active.length}</b></button>${tabs}</div>
+ <div id="kt33-live-list" class="kt-run-grid">${visible.map(item).join('')||'<div class="kt-run-empty">'+(filter?'Sin pedidos en esta etapa.':'Aquí aparecerán los pedidos que tomes y los que lleguen por QR.')+'</div>'}</div>
+ </section>`;
+}
+function runCents(value){
+ return /^\d+(?:[.,]\d{1,2})?$/.test(value.trim())?pesos(value.trim()):NaN;
+}
+function runChange(value,total){
+ const n=runCents(value);
+ return !Number.isSafeInteger(n)?'Escribe un importe válido':n<total?'Faltan '+mxn(total-n):'Cambio '+mxn(n-total);
+}
+document.addEventListener('input',e=>{
+ const input=e.target;if(!input.matches('[data-run-cash]'))return;
+ const o=state.orders.find(x=>x.id===input.dataset.runCash);if(!o||String(o.revision??'')!==input.dataset.rev)return;
+ state.runCash??=Object.create(null);state.runCash[o.id]={rev:o.revision,value:input.value};
+ input.closest('.kt-run-next').querySelector('.kt-run-change').textContent=runChange(input.value,o.total_cents)
+});
+
+function clearRunDrag(){
+ const d=runDrag;runDrag=null;
+ if(d){d.btn.style.removeProperty('--drag');d.btn.classList.remove('is-dragging')}
+}
+document.addEventListener('pointerdown',e=>{
+ const btn=e.target.closest('.kt-run-slide');
+ if(!btn||btn.disabled||runDrag||!e.isPrimary||e.button!==0||state.locked)return;
+ const rect=btn.getBoundingClientRect();
+ runDrag={btn,x:e.clientX,y:e.clientY,id:e.pointerId,width:rect.width,fromLeft:e.clientX-rect.left<=62};
+ btn.setPointerCapture(e.pointerId);btn.classList.add('is-dragging')
+});
+document.addEventListener('pointermove',e=>{
+ const d=runDrag;if(!d||d.id!==e.pointerId)return;
+ if(Math.abs(e.clientY-d.y)>50||!d.btn.isConnected){clearRunDrag();return}
+ if(d.fromLeft)d.btn.style.setProperty('--drag',Math.max(0,Math.min(d.width-52,e.clientX-d.x))+'px')
+});
+document.addEventListener('pointerup',e=>{
+ const d=runDrag;if(!d||e.pointerId!==d.id)return;
+ clearRunDrag();
+ if(!d.btn.isConnected||Math.abs(e.clientY-d.y)>42)return;
+ const dx=e.clientX-d.x;
+ if(d.fromLeft&&dx>=Math.max(90,(d.width-52)*.88))runAdvance(d.btn,false);
+ else if(Math.abs(dx)<7&&Math.abs(e.clientY-d.y)<7)runAdvance(d.btn,true)
+});
+for(const name of ['pointercancel','lostpointercapture'])document.addEventListener(name,e=>{if(runDrag?.id===e.pointerId)clearRunDrag()});
+window.addEventListener('blur',clearRunDrag);
+document.addEventListener('click',e=>{
+ const btn=e.target.closest('.kt-run-slide');if(btn&&e.detail===0)runAdvance(btn,true)
+});
+async function runAdvance(btn,ask){
+ if(state.locked||btn.disabled||!btn.isConnected||state.page!=='services'||state.offline||state.bid!==btn.dataset.bid)return;
+ const step=btn.dataset.run,bid=state.bid;
+ try{
+  if(step==='checkout'){
+   if(!homeDraftOpen()||!state.cart.length||state.pendingSubmission)return;
+   if(ask&&!confirm('¿Confirmar el pedido de '+mxn(totalCart())+'?'))return;
+   state.locked=true;btn.disabled=true;
+   await checkout();return
+  }
+  const o=state.orders.find(x=>x.id===btn.dataset.id);
+  if(!o||o.service_managed||String(o.revision??'')!==btn.dataset.rev||String(o.total_cents)!==btn.dataset.total||
+     ({unpaid:'paid',preparing:'ready',ready:'delivered'})[homeStage(o)]!==step){
+    render();throw Error('El pedido cambió. Revisa su estado actualizado.')
+  }
+  const cash=step==='paid';
+  if(!allowedPages().includes(cash?'cashier':'kitchen')||!(cash?can('owner','platform','cashier'):can('owner','platform','kitchen')))throw Error('Tu perfil no puede realizar esta acción.');
+  const input=btn.closest('.kt-run-next').querySelector('input');
+  const received=cash?runCents(input.value):undefined;
+  if(cash&&(!Number.isSafeInteger(received)||received<o.total_cents)){
+   input.focus();throw Error('Revisa el efectivo recibido. '+runChange(input.value,o.total_cents))
+  }
+  const question=cash?'Cobrar '+mxn(o.total_cents)+' en efectivo · Cambio '+mxn(received-o.total_cents):step==='ready'?'Marcar listo':'Entregar';
+  if(ask&&!confirm('¿'+question+' · Pedido #'+o.folio+'?'))return;
+  state.locked=true;btn.disabled=true;input?.blur();
+  btn.querySelector('.kt-run-text').textContent='Procesando…';
+  await updateStatus(o.id,step,received);
+  if(state.bid!==bid||state.page!=='services'||state.homeDraft)return;
+  if(cash&&received>o.total_cents)notice('Cambio del pedido #'+o.folio+' · '+mxn(received-o.total_cents));
+  if(state.runCash)delete state.runCash[o.id];
+  if(state.simpleFilter)state.simpleFilter=step==='paid'?'preparing':step==='ready'?'ready':null;
+  render();
+  if(step!=='delivered')focusRun(o.id);
+ }catch(err){notice(errText(err),true);if(btn.isConnected&&state.bid===bid)render()}
+ finally{state.locked=false}
+}
+function focusRun(id){
+ const card=document.querySelector('[data-ticket="'+CSS.escape(id)+'"]');
+ card?.scrollIntoView({block:'nearest',behavior:'instant'})
+}
+
 function simpleHomePage(){
+ if(homeDraftOpen())return '<div class="kt-run-compose"><button type="button" data-op="run-back">‹ Pedidos en curso</button><strong>Nuevo pedido</strong></div>'+ordersPage();
  const enabled=!!state.modules?.orders?.enabled;
  if(!enabled&&state.modules?.flowpass?.enabled)return flowPassOnlyHomePage();
  const granted=new Set(allowedPages());
  const protectedOrders=enabled&&canWatchOrders();
- const valid=state.orders.filter(o=>!['cancelled','refunded','split'].includes(o.status));
- const remaining=o=>o.paid_at?0:Math.max(0,(Number(o.total_cents)||0)-(Number(o.settled_cents)||0));
- const statusOf=o=>o.kitchen_stage||({paid:'preparing',ready:'ready',delivered:'delivered'})[o.status]||'';
- const sets={
-  unpaid:valid.filter(o=>o.status==='pending'||(o.service_managed&&!o.paid_at&&remaining(o)>0)),
-  preparing:valid.filter(o=>statusOf(o)==='preparing'),
-  ready:valid.filter(o=>statusOf(o)==='ready')
- };
  const cashAllowed=granted.has('cashier')&&can('owner','cashier','platform');
  const kitchenAllowed=granted.has('kitchen');
  const orderAllowed=granted.has('orders')&&can('owner','waiter','platform');
@@ -952,7 +1089,7 @@ function simpleHomePage(){
  };
  const financeAllowed=granted.has('finance')&&can('owner','platform');
  const primary=[
-  orderAllowed?action('Nuevo pedido','Productos, mesas y comandas','＋','page','orders',true):'',
+  orderAllowed&&!protectedOrders?action('Nuevo pedido','Productos, mesas y comandas','＋','page','orders',true):'',
   cashAllowed?action('Cobrar','Pagos y pendientes','▣','page','cashier'):'',
   kitchenAllowed?action('Cocina','Preparación y entregas','♨','page','kitchen'):'',
   financeAllowed?action('Venta rápida','Registrar un ingreso','＋','quick-finance','sale'):'',
@@ -983,51 +1120,14 @@ function simpleHomePage(){
   '<section class="kt44-flow-link" aria-label="Abrir aplicación FlowPass"><div class="kt44-flow-brand"><span aria-hidden="true">'+uiIcon("calendar-days",22)+'</span><div><strong>FlowPass</strong><small>Turnos, citas y reservaciones</small></div></div><a href="'+esc(flowHref)+'">Abrir FlowPass <span aria-hidden="true">↗</span></a></section>':'';
  const flowAddon=!flowActive&&owner?
   '<div class="kt44-flow-addon"><div><strong>¿También necesitas gestionar turnos?</strong><span>FlowPass se activa por separado desde Configuración.</span></div><button type="button" data-op="license-open">Ver licencias <span aria-hidden="true">›</span></button></div>':'';
- const labels={unpaid:'Por cobrar',preparing:'En cocina',ready:'Listos'};
- const visibleMetrics=cashAllowed||orderAllowed?['unpaid','preparing','ready']:['preparing','ready'];
- const metric=type=>{
-  const selected=state.simpleFilter===type;
-  return '<button type="button" class="kt33-metric kt62-metric-'+type+(selected?' is-selected':'')+'" data-op="simple-filter" data-filter="'+type+'" aria-controls="kt33-live-list" aria-expanded="'+selected+'" aria-label="'+labels[type]+': '+sets[type].length+' pedidos. Ver lista">'+
-   '<strong>'+sets[type].length+'</strong><span>'+labels[type]+'</span><span class="kt33-metric-chevron" aria-hidden="true">⌄</span></button>';
- };
- const active=state.simpleFilter,rows=active&&sets[active]?sets[active]:[];
- const item=o=>'<div class="kt33-ticket"><div><strong>Pedido #'+esc(o.folio||'—')+'</strong><small>'+
-   esc(o.table_name||o.customer||(o.mode==='takeout'?'Para llevar':'Sin mesa'))+'</small></div>'+
-   '<span>'+esc(active==='unpaid'?mxn(remaining(o)):({preparing:'En preparación',ready:'Listo'})[active])+'</span></div>';
- const selected=active&&protectedOrders?'<section id="kt33-live-list" class="kt33-live-list" aria-live="polite">'+
-  '<div class="kt33-live-list-head"><h2>'+labels[active]+' · '+rows.length+'</h2><button type="button" data-op="simple-filter" data-filter="'+active+'" aria-label="Cerrar lista">✕</button></div>'+
-  '<div class="kt33-ticket-list">'+(rows.length?rows.slice(0,40).map(item).join(''):'<p class="kt33-empty">No hay pedidos en esta lista.</p>')+'</div>'+
-  (rows.length>40?'<p class="kt33-empty">Se muestran los primeros 40 pedidos.</p>':'')+
-  (active==='unpaid'&&cashAllowed?'<a class="kt33-list-link" href="'+esc(service+'&view=unpaid')+'">Abrir cobros</a>':
-   active==='preparing'&&kitchenAllowed?'<button class="kt33-list-link" type="button" data-op="nav" data-page="kitchen">Abrir cocina</button>':
-   active==='ready'&&kitchenAllowed?'<button class="kt33-list-link" type="button" data-op="nav" data-page="kitchen">Ver entregas</button>':
-   '<a class="kt33-list-link" href="'+esc(service+'&view='+active)+'">Ver pedidos</a>')+
-  '</section>':'';
- const operationalOrders=can('kitchen')?valid.filter(o=>['preparing','ready'].includes(statusOf(o))):
-  valid.filter(o=>o.status==='pending'||['preparing','ready'].includes(statusOf(o)));
- const activeOrders=protectedOrders?operationalOrders.slice(0,6):[];
- const orderTag=o=>statusOf(o)==='ready'?'ready':statusOf(o)==='preparing'?'preparing':'unpaid';
- const orderLabel=o=>({ready:'Listo',preparing:'En cocina',unpaid:'Por cobrar'})[orderTag(o)];
- const showPrice=can('owner','cashier','platform');
- const destination=can('kitchen')?'kitchen':cashAllowed?'cashier':orderAllowed?'orders':'';
- const activeList=protectedOrders?'<section class="kt62-active"><div class="kt62-section-head"><h2>Pedidos activos</h2>'+
-   (destination?'<button type="button" data-op="nav" data-page="'+destination+'">Ver todos</button>':'')+'</div><div class="kt62-order-list">'+
-   (activeOrders.length?activeOrders.map(o=>'<div class="kt62-order-row"><div class="kt62-order-name"><strong>'+
-    esc(o.table_name||o.customer||(o.mode==='takeout'?'Para llevar':'Pedido #'+o.folio))+'</strong><small>'+
-    (o.items||[]).reduce((sum,item)=>sum+Number(item.quantity||0),0)+' productos</small></div>'+
-    '<span class="kt62-order-status is-'+orderTag(o)+'">'+orderLabel(o)+'</span>'+
-    (showPrice?'<strong class="kt62-order-total">'+mxn(o.total_cents)+'</strong>':'')+'</div>').join(''):
-    '<div class="kt62-empty"><strong>Sin pedidos activos</strong><span>Los nuevos pedidos aparecerán aquí.</span></div>')+
-   '</div></section>':'';
+ const activeList=protectedOrders?homeBoard(state.orders,cashAllowed,kitchenAllowed,orderAllowed,service):"";
  // Operation counters belong on Inicio; financial analytics belong only in Finanzas.
  return '<section class="kt32-home kt33-home kt62-home">'+
    '<header class="kt62-home-title"><p>'+esc(business().name)+'</p><h1>Inicio</h1></header>'+
-   (protectedOrders?'<section class="kt62-status"><h2 class="kt62-section-label">Estado de pedidos</h2>'+
-      '<div class="kt32-stats kt33-stats'+(visibleMetrics.length===2?' kt33-stats-two':'')+
-      '" aria-label="Toca una cifra para ver su lista">'+visibleMetrics.map(metric).join('')+'</div>'+selected+'</section>':'')+
+   activeList+
    '<section class="kt62-quick"><h2 class="kt62-section-label">Acciones rápidas</h2><div class="kt32-actions kt33-actions">'+
       (primary||'<p class="kt62-empty">Este perfil no tiene acciones habilitadas.</p>')+'</div></section>'+
-   activeList+offlineSetup+
+   offlineSetup+
    (secondary||granted.has('finance')?'<details class="kt32-more kt62-more"><summary>Más herramientas <span aria-hidden="true">⌄</span></summary><div class="kt32-more-grid">'+secondary+
       (granted.has('finance')?action('Finanzas','Gráficas y ventas','◫','page','finance'):'')+'</div></details>':'')+
    '</section>';
@@ -1052,7 +1152,7 @@ function servicesPage(){if(SIMPLE_MODE){
 function syncMobileCartPortal(){
  document.getElementById('kt-mobile-cart-portal-v25')?.remove();
  document.body.classList.remove('kt-mobile-cart-open-v25');
- if(state.page!=='orders'||!can('owner','platform','waiter')||!window.matchMedia('(max-width: 760px)').matches)return;
+ if((state.page!=='orders'&&!homeDraftOpen())||!can('owner','platform','waiter')||!window.matchMedia('(max-width: 760px)').matches)return;
  const cart=document.getElementById('quick-order-cart');
  const backdrop=document.querySelector('.quick-order-backdrop');
  const toggle=document.querySelector('.quick-order-bar');
@@ -1093,8 +1193,8 @@ document.addEventListener('keydown',e=>{
  }
 });
 const mobileCartBreakpoint=window.matchMedia('(max-width: 760px)');
-if(mobileCartBreakpoint.addEventListener)mobileCartBreakpoint.addEventListener('change',()=>{if(state.token&&state.page==='orders')render()});
-else if(mobileCartBreakpoint.addListener)mobileCartBreakpoint.addListener(()=>{if(state.token&&state.page==='orders')render()});
+if(mobileCartBreakpoint.addEventListener)mobileCartBreakpoint.addEventListener('change',()=>{if(state.token&&(state.page==='orders'||homeDraftOpen()))render()});
+else if(mobileCartBreakpoint.addListener)mobileCartBreakpoint.addListener(()=>{if(state.token&&(state.page==='orders'||homeDraftOpen()))render()});
 function orderLanes(orders){
  const pending=[],preparing=[],ready=[];
  for(const o of orders){
@@ -1133,11 +1233,11 @@ function updateOrderCounts(){
  paint(cash,pending.length+pickup.length,pending.length+' por cobrar · '+pickup.length+' para entregar');
  paint(kitchen,preparing.length+(cash?0:ready.length),preparing.length+' en preparación'+(cash?'':' · '+ready.length+' para entregar'))
 }
-function render(){document.body.classList.toggle('kt-simple-v32',SIMPLE_MODE);if(SIMPLE_MODE)document.body.dataset.ktTheme=readOperatorTheme();document.body.classList.toggle('kt-drawer-visible',state.mobile);
+function render(){clearRunDrag();document.body.classList.toggle('kt-simple-v32',SIMPLE_MODE);if(SIMPLE_MODE)document.body.dataset.ktTheme=readOperatorTheme();document.body.classList.toggle('kt-drawer-visible',state.mobile);
  const simpleMoreOpen=SIMPLE_MODE&&state.page==='services'&&!!document.querySelector('.kt32-more[open]');
  const simpleLicenseOpen=SIMPLE_MODE&&state.page==='settings'&&!!document.querySelector('#kt-license-section[open]');
  const simpleSettingsOpen=SIMPLE_MODE&&!!document.querySelector('.kt33-settings[open]');
- if(!state.token){document.getElementById('kt-mobile-cart-portal-v25')?.remove();document.body.classList.remove('kt-mobile-cart-open-v25');displayAuth();return;}const orderScroll=$('#app')?.dataset.page==='orders'&&state.page==='orders'?window.scrollY:null;const sidebarScroll=$('#kt-business-sidebar')?.scrollTop??0;const b=business();const selectedBrand=/^#[0-9a-fA-F]{6}$/.test(b.color||'')?b.color:'#177b62';document.documentElement.style.setProperty('--brand',selectedBrand);if(SIMPLE_MODE){document.documentElement.style.setProperty('--kt62-operator-accent',readableOperatorAccent(selectedBrand));const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=readOperatorTheme()==='dark'?'#121316':'#f2f2f7';}globalThis.KiosTapBrand?.apply(selectedBrand);document.body.dataset.role=state.role;
+ if(!state.token){document.getElementById('kt-mobile-cart-portal-v25')?.remove();document.body.classList.remove('kt-mobile-cart-open-v25');displayAuth();return;}const orderScroll=$('#app')?.dataset.page==='orders'&&(state.page==='orders'||homeDraftOpen())?window.scrollY:null;const sidebarScroll=$('#kt-business-sidebar')?.scrollTop??0;const b=business();const selectedBrand=/^#[0-9a-fA-F]{6}$/.test(b.color||'')?b.color:'#177b62';document.documentElement.style.setProperty('--brand',selectedBrand);if(SIMPLE_MODE){document.documentElement.style.setProperty('--kt62-operator-accent',readableOperatorAccent(selectedBrand));const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=readOperatorTheme()==='dark'?'#121316':'#f2f2f7';}globalThis.KiosTapBrand?.apply(selectedBrand);document.body.dataset.role=state.role;
   if(!allowedPages().includes(state.page))state.page='services';const ns=nav();const desktopSidebar=SIMPLE_MODE&&window.matchMedia('(min-width:1024px)').matches;
   $('#app').innerHTML=`<div class="app kt-integrated-shell"><div class="backdrop ${state.mobile?'show':''}" data-op="hide-menu" aria-hidden="true"></div><aside id="kt-business-sidebar" class="sidebar ${state.mobile?'open':''}" aria-label="Menú de navegación de KiosTap" aria-hidden="${!(state.mobile||desktopSidebar)}" ${state.mobile||desktopSidebar?'':'inert'}>
     <div class="logo"><img class="logo-mark" src="/kiostap-logo-official-64.png?v=2" alt="Logo oficial de KiosTap" width="42" height="42" style="object-fit:cover;border-radius:13px"><div><div class="logo-title">KiosTap</div><div class="logo-sub">${SIMPLE_MODE?'Operación':'Business Studio · Clásico'}</div></div><button type="button" class="kt-drawer-close" data-op="hide-menu" aria-label="Cerrar menú" title="Cerrar menú">×</button></div>
@@ -1154,7 +1254,7 @@ function render(){document.body.classList.toggle('kt-simple-v32',SIMPLE_MODE);if
     <nav class="mobile-bottom ${state.mobile?'is-drawer-open':''}" aria-label="Navegación rápida" aria-hidden="${state.mobile}" ${state.mobile?'inert':''} style="--kt-dock-items:${SIMPLE_MODE?Math.min(5,ns.length+1):Math.max(1,Math.min(ns.length,5))}">${ns.slice(0,SIMPLE_MODE?4:5).map(([id,icon,name])=>`<button type="button" data-op="nav" data-page="${id}" class="${state.page===id?'active':''}" aria-label="${esc(name)}" ${state.page===id?'aria-current="page"':''}><span class="ico" aria-hidden="true">${simpleIcon(id)}</span><span class="kt-dock-label">${esc(name)}</span></button>`).join('')}${SIMPLE_MODE?`<button type="button" data-op="operator-more" class="${ns.slice(0,4).some(([id])=>id===state.page)?'':'active'}" aria-label="Más herramientas" aria-haspopup="dialog"><span class="ico" aria-hidden="true">${simpleIcon('more')}</span><span class="kt-dock-label">Más</span></button>`:''}</nav>`;
   // Rebuilding a desktop page must not jump the independent sidebar back to the top.
   const nextSidebar=$('#kt-business-sidebar');if(nextSidebar)nextSidebar.scrollTop=sidebarScroll;
-  $('#app').dataset.page=state.page;
+  $('#app').dataset.page=homeDraftOpen()?'orders':state.page;
   if(simpleMoreOpen)document.querySelector('.kt32-more')?.setAttribute('open','');
   if(simpleLicenseOpen)document.getElementById('kt-license-section')?.setAttribute('open','');
   if(simpleSettingsOpen)document.querySelector('.kt33-settings')?.setAttribute('open','');
@@ -1193,7 +1293,7 @@ function refreshOrderCatalog(){
    No API writes, no order side effects. A missing DOM falls back to full render. */
 function cartLinesHTML(){return state.cart.length?state.cart.map((l,i)=>`<div class="cloud-cart-line"><div class="cart-line-body"><strong>${esc(l.name)}</strong><div class="quick-cart-qty"><button type="button" data-op="cart-qty" data-index="${i}" data-delta="-1" aria-label="Restar uno de ${esc(l.name)}" ${state.pendingSubmission||l.quantity===1?'disabled':''}>−</button><span aria-label="${l.quantity} unidades">${l.quantity}</span><button type="button" data-op="cart-qty" data-index="${i}" data-delta="1" aria-label="Agregar uno de ${esc(l.name)}" ${state.pendingSubmission||l.quantity>=99?'disabled':''}>＋</button></div><small style="display:block;color:#839786">${esc(l.extras.map(x=>x.name).join(' · '))}${l.note?' · '+esc(l.note):''}</small></div><div class="cart-line-right"><strong>${mxn(l.subtotal)}</strong><button class="link-btn red" data-op="remove" data-index="${i}" ${state.pendingSubmission?'disabled':''}>Quitar</button></div></div>`).join(''):blank('shopping-cart','Carrito vacío','Elige tus productos favoritos.');}
 function refreshCartUI(){
- if(!SIMPLE_MODE||state.page!=='orders')return render();
+ if(!SIMPLE_MODE||(state.page!=='orders'&&!homeDraftOpen()))return render();
  const cart=document.getElementById('quick-order-cart');
  const bar=document.querySelector('.quick-order-bar');
  const lines=cart?.querySelector('.cart-lines');
@@ -1210,13 +1310,13 @@ function refreshCartUI(){
  bar.setAttribute('aria-label','Ver carrito: '+count+' artículos, '+mxn(totalCart()));
 }
 function ordersPage(){if(!can('owner','platform','waiter'))return pageHeader('PEDIDOS · CONSULTA','Tomar pedidos','Este empleado puede consultar órdenes; solo el dueño crea pedidos desde este módulo.')+'<div class="cloud-card-list">'+(state.orders.map(o=>orderCard(o,'read')).join('')||blank('◌','Sin pedidos','No hay pedidos para consultar.'))+'</div>';
- const b=business();return pageHeader('TOMA DE PEDIDOS','Nuevo pedido','Agrega con un toque o entra a Opciones para personalizar. El servidor verifica los precios.',`<button class="btn btn-light" data-op="guest">♢ Abrir menú QR</button>${offlineCanTakeOrders()?'<button class="btn btn-light" data-op="offline-review">Pedidos offline</button>':''}${SIMPLE_MODE?`<a class="btn btn-light" href="/mesas?business=${encodeURIComponent(state.bid)}">Mesas</a><a class="btn btn-light" title="Pagos parciales, propinas, cocina y devoluciones" href="/servicio?business=${encodeURIComponent(state.bid)}&view=active&from=simple">Cuentas y cobros</a>`:''}`)+
+ const b=business();return (homeDraftOpen()?'':pageHeader('TOMA DE PEDIDOS','Nuevo pedido','Agrega con un toque o entra a Opciones para personalizar. El servidor verifica los precios.',`<button class="btn btn-light" data-op="guest">♢ Abrir menú QR</button>${offlineCanTakeOrders()?'<button class="btn btn-light" data-op="offline-review">Pedidos offline</button>':''}${SIMPLE_MODE?`<a class="btn btn-light" href="/mesas?business=${encodeURIComponent(state.bid)}">Mesas</a><a class="btn btn-light" title="Pagos parciales, propinas, cocina y devoluciones" href="/servicio?business=${encodeURIComponent(state.bid)}&view=active&from=simple">Cuentas y cobros</a>`:''}`))+
  `${pendingNotice()}`+
  `${state.offline?'<div class="cloud-alert">${uiIcon("alert-triangle",18)} Sin conexión. No se enviará ninguna orden.'+(state.offlineReady?'<button type="button" class="btn btn-light" data-op="offline-open">Continuar con pedidos locales</button>':'<span>Este dispositivo aún no tenía una copia local confirmada.</span>')+'</div>':''}`+
  `<div class="cloud-menu-grid quick-order" id="quick-order"><section class="quick-order-catalog"><div class="quick-order-heading"><strong>Productos</strong><span>Pulsa ＋ para agregar</span></div><div class="order-tools"><div class="search"><span class="search-icon">${uiIcon("search",19)}</span><input id="product-search" type="search" placeholder="Buscar producto o categoría..." autocomplete="off" value="${esc(state.search)}"></div></div><div class="quick-category-row" id="order-category-row">${orderCategories().map(c=>`<button type="button" class="quick-category-chip ${state.orderCategory===c?'selected':''}" data-op="order-category" data-category="${esc(c)}" aria-pressed="${state.orderCategory===c}">${esc(c||'Todos')}</button>`).join('')}</div><div class="product-grid" id="quick-order-products">${orderProductsMarkup()}</div></section>
  <aside class="card cart quick-order-cart ${state.cartOpen?'is-open':''}" id="quick-order-cart" aria-label="Resumen del pedido"><div class="cart-title"><div><h3>${uiIcon("shopping-cart",20)} Pedido actual</h3><p>Guardado automáticamente hasta confirmar.</p></div><button class="quick-cart-close" type="button" data-op="cart-close">Cerrar ✕</button></div><div class="cart-lines">${cartLinesHTML()}</div>
  <button class="btn btn-light" data-op="cart-reprice" ${state.pendingSubmission||state.offline?'disabled':''}>Actualizar precios del carrito</button><div class="cart-service"><div class="cart-label"><strong>Tipo de servicio</strong></div><div class="service-switch"><button class="${state.mode==='here'?'selected':''}" data-op="mode" data-mode="here" ${state.pendingSubmission?'disabled':''}>${uiIcon("utensils",18)} Comer aquí</button><button class="${state.mode==='takeout'?'selected':''}" data-op="mode" data-mode="takeout" ${state.pendingSubmission?'disabled':''}>${uiIcon("package",18)} Para llevar</button></div><label class="customer-label" for="order-table">Mesa</label><select class="customer-input" id="order-table" ${state.mode!=='here'||state.pendingSubmission?'disabled':''}><option value="">Sin mesa</option>${state.tables.filter(t=>t.active).map(t=>`<option value="${esc(t.id)}" ${state.tableId===t.id?'selected':''}>${esc(t.name)}</option>`).join('')}</select><label class="customer-label">Referencia del pedido</label><input class="customer-input" id="order-customer" maxlength="70" ${state.pendingSubmission?'disabled':''} placeholder="Nombre o mesa (opcional)" value="${esc(state.customer)}"><label class="customer-label" for="order-kitchen-note">Indicaciones para cocina</label><textarea class="customer-input kt-kitchen-note" id="order-kitchen-note" rows="3" maxlength="500" ${state.pendingSubmission?'disabled':''} placeholder="Ej. Sin cebolla, salsa aparte, alergias…">${esc(state.kitchenNote)}</textarea><small class="kt-kitchen-note-help">Estas indicaciones se mostrarán en cocina para todo el pedido.</small></div>
- <div class="cart-total"><div class="total-row" style="display:flex;justify-content:space-between;align-items:center"><span>Total</span><strong>${mxn(totalCart())}</strong></div><button class="btn checkout-btn" style="width:100%" data-op="checkout" ${state.cart.length&&!state.offline&&!state.pendingSubmission?'':'disabled'}>Confirmar pedido →</button></div></aside></div><div class="quick-order-backdrop ${state.cartOpen?'is-open':''}" data-op="cart-close"></div><button class="quick-order-bar" type="button" data-op="cart-toggle" aria-controls="quick-order-cart" aria-expanded="${state.cartOpen}"><span>${uiIcon("shopping-cart",18)} ${state.cart.reduce((n,l)=>n+l.quantity,0)}</span><strong>${mxn(totalCart())} · Ver carrito ↑</strong></button>`}
+ <div class="cart-total"><div class="total-row" style="display:flex;justify-content:space-between;align-items:center"><span>Total</span><strong>${mxn(totalCart())}</strong></div>${homeDraftOpen()?homeRail('checkout','confirmar pedido'):`<button class="btn checkout-btn" style="width:100%" data-op="checkout" ${state.cart.length&&!state.offline&&!state.pendingSubmission?'':'disabled'}>Confirmar pedido →</button>`}</div></aside></div><div class="quick-order-backdrop ${state.cartOpen?'is-open':''}" data-op="cart-close"></div><button class="quick-order-bar" type="button" data-op="cart-toggle" aria-controls="quick-order-cart" aria-expanded="${state.cartOpen}"><span>${uiIcon("shopping-cart",18)} ${state.cart.reduce((n,l)=>n+l.quantity,0)}</span><strong>${mxn(totalCart())} · Ver carrito ↑</strong></button>`}
 function cashShift(){const s=state.shift;return `<div class="cash-shift-banner ${!s||s.closed_at?'closed':''}"><span class="cash-shift-avatar">${uiIcon("credit-card",22)}</span><div class="cash-shift-details"><span class="cash-eyebrow">TURNO DE CAJA</span><strong>${s&&!s.closed_at?'Turno abierto':'No hay turno activo'}</strong><small>${s&&!s.closed_at?'Efectivo inicial: '+mxn(s.opening_cents):'Abre un turno para registrar cobros.'}</small></div><div class="cash-shift-balance"><span>Esperado ${s&&!s.closed_at?'ahora':'en caja'}</span><strong>${mxn(s&&!s.closed_at?s.expected_cents:0)}</strong></div>${s&&!s.closed_at?`<button class="btn btn-light" data-op="close-shift">Cerrar caja</button>`:`<button class="btn btn-light" data-op="open-shift">Abrir caja</button>`}</div>`}
 
 async function loadFinance(){
@@ -2092,7 +2192,7 @@ async function staffActivate(id,activate){if(!can('owner','platform'))throw Erro
 async function platformToggle(id,active,subscription){if(!can('platform'))throw Error('No autorizado');await api('/platform/businesses/'+encodeURIComponent(id),'PUT',{active,subscription});await authenticate();notice('Negocio '+(active?'activado':'suspendido'))}
 async function saveBrand(form){if(!can('owner','platform'))throw Error('No tienes permisos para editar el negocio');const data=Object.fromEntries(new FormData(form));await api('/businesses/'+encodeURIComponent(state.bid)+'/branding','PUT',{name:data.name,color:data.color});const b=business();b.name=data.name;b.color=data.color;render();notice('Cambios guardados')}
 async function updateStatus(id,to,received){const body={status:to,expected_revision:state.orders.find(o=>o.id===id)?.revision};if(to==='paid'){if(!can('owner','cashier','platform'))throw Error('No puedes cobrar');if(!state.shift||state.shift.closed_at)throw Error('Abre la caja antes de cobrar.');if(!Number.isInteger(received)||received<0)throw Error('Escribe el importe recibido');body.received_cents=received;}
- await api('/businesses/'+encodeURIComponent(state.bid)+'/orders/'+encodeURIComponent(id)+'/status','POST',body);window.KiosTapSound?.emit(to==='paid'?'charge':to==='ready'?'ready':'',id+':'+to);await refresh(true);notice(to==='paid'?'Cobro confirmado; pedido enviado a cocina':to==='ready'?'Pedido listo':'Estado actualizado');}
+ await api('/businesses/'+encodeURIComponent(state.bid)+'/orders/'+encodeURIComponent(id)+'/status','POST',body);window.KiosTapSound?.emit(to==='paid'?'charge':to==='ready'?'ready':'',id+':'+to);await refresh(true);notice(to==='paid'?'Cobro confirmado · En cocina':to==='ready'?'Pedido listo':to==='delivered'?'Pedido entregado':'Estado actualizado');}
 /* V54: after a crash between queueing in IndexedDB and mirroring localStorage,
  * the legacy cart may still show exactly the same unconfirmed offline order.
  * Refuse a second online POST until the owner reviews that original operation.
@@ -2313,10 +2413,15 @@ if(op==='offline-open'){window.location.assign('/sin-conexion');return;}
  const updated=state.cart.map(line=>{const p=state.products.find(p=>p.id===line.product_id&&p.available);if(!p)throw Error('Retira del carrito los productos no disponibles.');const extras=(line.extra_ids||[]).map(id=>{const e=(p.extras||[]).find(e=>e.id===id);if(!e)throw Error('Retira los artículos cuyos extras ya no están disponibles.');return e});return {...line,name:p.name,extras:extras.map(e=>({name:e.name,price_cents:e.price_cents})),subtotal:(p.price_cents+extras.reduce((sum,e)=>sum+e.price_cents,0))*line.quantity}});
  state.cart=updated;state.orderKey=null;draftSave();render();notice('Precios actualizados. Revisa el total antes de enviar.');return;
  }
+ if(op==='run-new'||op==='run-back'){
+  if(state.page!=='services'||state.locked)return;
+  state.homeDraft=op==='run-new';state.search='';state.orderCategory='';state.cartOpen=false;
+  render();window.scrollTo(0,0);return
+ }
  if(op==='simple-filter'&&SIMPLE_MODE){
   const filter=node.dataset.filter;
-  if(!['unpaid','preparing','ready'].includes(filter))return;
-  state.simpleFilter=state.simpleFilter===filter?null:filter;
+  if(!['all','unpaid','preparing','ready'].includes(filter))return;
+  state.simpleFilter=filter==="all"||state.simpleFilter===filter?null:filter;
   render();
   if(state.simpleFilter)document.getElementById('kt33-live-list')?.scrollIntoView({block:'nearest'});
   return;
@@ -2449,7 +2554,7 @@ if(op==='offline-open'){window.location.assign('/sin-conexion');return;}
    is pending. Server mutations and checkout remain serialized. */
 const instantOps=new Set([
  'nav','operator-back','operator-more','set-theme','set-effects','show-menu','hide-menu','close-modal','dismiss','business-picker',
- 'order-category','simple-filter','cart-toggle','cart-close','expand','qty-up','qty-down',
+ 'run-new','run-back', 'order-category','simple-filter','cart-toggle','cart-close','expand','qty-up','qty-down',
  'auth-toggle','auth-password-toggle','auth-guest','guest','flowpass-open','open-orders','license-open',
  'staff-tab-active','staff-tab-archived','new-product','edit-product','menu-import-open','menu-import-template','menu-visual-add','menu-visual-mark-reviewed',
  'staff-add','staff-permissions','staff-reset','change-password',
