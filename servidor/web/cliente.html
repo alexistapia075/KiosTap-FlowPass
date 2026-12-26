@@ -17,12 +17,13 @@ button.alt{background:#e9f4ef;color:#115647}#out{width:auto;margin:0;font-size:1
 progress{display:block;accent-color:#0b815f;width:100%;height:14px;margin:6px 0}
 summary{cursor:pointer;font-weight:650}label{display:block;font-weight:620;font-size:14px;margin:12px 0}label input[type=checkbox]{display:inline-block;width:19px;height:19px;vertical-align:middle}
 [hidden]{display:none!important}
-</style>
+</style><link rel="stylesheet" href="/loyalty-cards.css?v=1"><script src="/loyalty-cards.js?v=1"></script>
 <main>
 <nav><a href="/explorar">‹ Explorar negocios</a><b>KiosTap · FlowPass</b><button class="alt" id="out" hidden>Salir</button></nav>
 <div id="note" role="status">Cargando tu perfil…</div>
 <section class="hero" id="welcome"><small>Perfil de cliente</small><h1 id="headline">Mis programas de lealtad</h1><p id="lead">Una cuenta para todas tus tarjetas. Cada negocio conserva su propio saldo.</p></section>
-<section id="invite" hidden><small id="shop"></small><h2 id="club"></h2><p id="offer"></p><p id="proof"></p><label id="old" hidden><input type="checkbox" id="migrate"> Vincular mi tarjeta anterior de este navegador</label><button hidden id="join">Unirme</button></section>
+<section id="invite" hidden><div class="lc-slot" id="invitedCard"></div><small id="shop" hidden></small><h2 id="club" hidden></h2><p id="offer"></p><p id="proof"></p><label id="old" hidden><input type="checkbox" id="migrate"> Vincular mi tarjeta anterior de este navegador</label><button hidden id="join">Unirme</button></section>
+<div id="guest"><div id="showcase"><div id="example" class="lc-slot"></div><div class="lc-caption">Tarjeta de ejemplo · <span id="sampleName"></span></div><div class="lc-swatches" id="samples" role="group" aria-label="Probar acabados"></div></div>
 <section id="auth" hidden>
 <h2 id="title">Iniciar sesión</h2><p>Usa tu cuenta de cliente, independiente de la del negocio.</p>
 <form id="access">
@@ -32,7 +33,7 @@ summary{cursor:pointer;font-weight:650}label{display:block;font-weight:620;font-
 <label hidden id="repeat">Confirmar contraseña<input type="password" id="again" autocomplete="new-password"></label>
 <p id="hint" hidden>Guarda tu usuario y contraseña. Por ahora no hay recuperación por correo.</p>
 <button id="enter">Entrar</button></form><button id="switch" class="alt">Crear mi cuenta</button>
-</section>
+</section></div>
 <section id="reward" hidden><h2 id="label"></h2><div id="pin"></div><p>Muéstralo en caja. Válido una vez por cinco minutos. Un código nuevo sustituye al anterior de este negocio.</p></section>
 <div id="cards"></div>
 <button id="refresh" hidden class="alt">Actualizar mis saldos</button>
@@ -66,7 +67,7 @@ $('switch').onclick=()=>{signup=!signup;mode();tell('')};
 function elem(parent,tag,text){const x=document.createElement(tag);x.textContent=text;parent.append(x);return x}
 function card(b){
  const p=b.program,box=elem($('cards'),'article','');
- elem(box,'small',b.name);elem(box,'h2',p.title);
+ const front=elem(box,'div','');front.className='lc-slot';KTCard.draw(front,b);box.setAttribute('aria-label',b.name+' · '+p.title);
  if(!p.active)elem(box,'p','Programa pausado · Conservas tu saldo.');
  function line(title,detail,n,max,reward,action){
   const row=elem(box,'div','');row.className='line';elem(row,'b',title);
@@ -90,6 +91,7 @@ function card(b){
 }
 async function load(){
  profile=await api('/api/club/me');const logged=!!profile.username;
+ $('showcase').hidden=!!shop;
  $('auth').hidden=logged;$('out').hidden=$('refresh').hidden=$('transfer').hidden=!logged;
  $('reward').hidden=true;$('cards').replaceChildren();
  if(logged){
@@ -103,6 +105,7 @@ async function load(){
   if(!p){tell('Este programa está inactivo.');return}
   $('invite').hidden=member&&!proof;
   $('shop').textContent=info.name;$('club').textContent=p.title;
+  KTCard.draw($('invitedCard'),profile.cards.find(b=>b.slug===shop)||{name:info.name,program:p});
   $('offer').textContent=[p.stamps&&p.gift+' por '+p.visits+' sellos',p.points&&p.bonus+' por '+p.goal+' puntos',p.levels&&'Descuentos por nivel'].filter(Boolean).join(' · ');
   $('proof').textContent=proof?'Al unirte se registrará la compra de tu comprobante.':ref?'Abre el comprobante original en esta pestaña para sumar la compra.':'Puedes unirte antes de tu próxima compra.';
   $('join').hidden=!logged;$('join').textContent=member?'Sumar mi compra':'Unirme a '+p.title;
@@ -158,5 +161,10 @@ $('import').onclick=()=>run($('import'),async()=>{
  await api(route(s,'join'),{previous:{secret}});$('secret').value='';try{if(localStorage.getItem('kt-club:'+s)===secret)localStorage.removeItem('kt-club:'+s)}catch{}$('transfer').open=false;await load();tell('Tarjeta vinculada.')
 });
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+function previewSample(finish){
+ KTCard.sample($('example'),{title:'Club de la casa',stamps:true,visits:8,points:true,goal:120,levels:true,tiers:[{name:'Oro'}],finish},'Café del Jardín');
+ $('sampleName').textContent=KTCard.finishes[finish]
+}
+if(!shop){KTCard.swatches($('samples'),'pine',previewSample);previewSample('pine')}
 tell('');load().catch(e=>tell(e.message));
 </script></html>

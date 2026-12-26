@@ -16,6 +16,7 @@ class Program(BaseModel):
     version: int = Field(strict=True, ge=0)
     active: bool
     title: str = Field(min_length=1, max_length=50)
+    finish: Literal['pine','ink','ocean','berry','clay'] = 'pine'
     stamps: bool
     minimum: int = Field(strict=True, ge=0, le=1000000)
     visits: int = Field(strict=True, ge=1, le=100)
@@ -134,6 +135,14 @@ def attach_loyalty(app,connection,require_business,public_business,audit,now,key
     @app.get('/tarjeta')
     def loyalty_page():
         return FileResponse(web/'lealtad.html',headers={'Cache-Control':'no-store'})
+
+    @app.get('/loyalty-cards.js')
+    def loyalty_cards_script():
+        return FileResponse(web/'loyalty-cards.js',media_type='application/javascript',headers={'Cache-Control':'no-cache'})
+
+    @app.get('/loyalty-cards.css')
+    def loyalty_cards_style():
+        return FileResponse(web/'loyalty-cards.css',media_type='text/css',headers={'Cache-Control':'no-cache'})
 
     @app.get(owner)
     def loyalty_admin(bid:str,request:Request):
