@@ -21,7 +21,7 @@
 <div id="wallet" hidden>
 <div class="hero"><small class="cap" id="brand"></small><h1 id="club"></h1><p>Mi tarjeta de lealtad</p><button hidden class="pale" id="claim">Sumar esta compra</button></div>
 <section id="ticket" hidden><h2 id="prize"></h2><div id="pin"></div><p>Muéstralo al encargado. Válido 5 minutos y una sola vez. Generar otro lo sustituye.</p></section>
-<div id="blocks"></div><button class="pale" id="refresh">Actualizar saldo</button>
+<div id="blocks"></div><p><a href="/cliente" id="profile">Vincular a mi perfil de cliente →</a></p><button class="pale" id="refresh">Actualizar saldo</button>
 <details><summary>Guardar o recuperar mi tarjeta</summary><p>Solo se acumulan compras desde un pedido público, turno o cita con comprobante. Tu tarjeta se guarda en este navegador. Copia tu clave antes de cambiar de dispositivo o borrar datos. Quien tenga la clave puede gastar tu saldo. No la muestres en caja.</p><button class="pale" id="copy">Copiar clave privada</button><label>Recuperar con clave<input type="password" autocomplete="off" id="restore"></label><button id="recover">Abrir tarjeta guardada</button></details>
 </div></main>
 <script>
@@ -123,7 +123,7 @@ async function start(){
  $('shop').textContent=b.name;await settings()
  }else{
  if(document.referrer&&new URL(document.referrer).origin===location.origin){$('back').textContent='‹ Volver';$('back').onclick=e=>{e.preventDefault();history.back()}}
- secret=localStorage.getItem(key);
+ $('profile').href='/cliente?negocio='+encodeURIComponent(id);secret=localStorage.getItem(key);
  if(!secret){secret=Array.from(crypto.getRandomValues(new Uint8Array(32)),n=>n.toString(16).padStart(2,'0')).join('');localStorage.setItem(key,secret)}
  receipt=JSON.parse(sessionStorage.getItem(ref)||'null');msg('');await wallet();return
  }

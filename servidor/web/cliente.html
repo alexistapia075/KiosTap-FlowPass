@@ -1,0 +1,138 @@
+<!doctype html><html lang="es-MX"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mi perfil de cliente · KiosTap</title>
+<script src="/cookie_auth_v044.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#173d36;background:#f2f6f4;font:15px/1.48 system-ui,sans-serif}
+main{max-width:740px;margin:auto;padding:22px clamp(14px,4vw,26px) 70px}
+nav,.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}nav{margin-bottom:22px}
+a{color:#0b6553;text-decoration:none;font-weight:650}h1,h2,p{margin:0 0 8px}h1{font-size:clamp(25px,5vw,36px);letter-spacing:-.04em}h2{font-size:21px;letter-spacing:-.03em}p,small{color:#547169}
+article,section,details{padding:clamp(16px,4vw,24px);margin:16px 0;background:white;border:1px solid #dde7e4;border-radius:21px;overflow-wrap:anywhere}
+.hero{background:radial-gradient(ellipse at top right,#138366,transparent 70%),#093e37;color:white}.hero p,.hero small{color:#c5f6de}
+small{font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;display:block;margin-bottom:5px}
+button,input{font:inherit;font-size:16px;font-weight:600;display:block;width:100%;padding:12px 14px;margin:8px 0;border-radius:13px;border:0}
+input{border:1px solid #c9dbd4;font-weight:400;background:white;color:#173d36}button{color:white;background:#086553;cursor:pointer}button:disabled{opacity:.6;cursor:progress}
+button.alt{background:#e9f4ef;color:#115647}#out{width:auto;margin:0;font-size:14px}.hero button{background:#ceffde;color:#0a4536}
+#note:not(:empty){position:sticky;top:6px;z-index:2;border-radius:14px;background:#fff3cb;color:#62451c;padding:12px 16px}
+#reward{text-align:center;background:#daf9e6}#pin{font:700 clamp(23px,6vw,35px) monospace;letter-spacing:.1em}
+.line{margin-top:16px;border-top:1px solid #e4eee9;padding-top:14px}.line b{font-size:18px}.line p{font-size:14px}
+progress{display:block;accent-color:#0b815f;width:100%;height:14px;margin:6px 0}
+summary{cursor:pointer;font-weight:650}label{display:block;font-weight:620;font-size:14px;margin:12px 0}label input[type=checkbox]{display:inline-block;width:19px;height:19px;vertical-align:middle}
+[hidden]{display:none!important}
+</style>
+<main>
+<nav><a href="/explorar">‹ Explorar negocios</a><b>KiosTap · FlowPass</b><button class="alt" id="out" hidden>Salir</button></nav>
+<div id="note" role="status">Cargando tu perfil…</div>
+<section class="hero" id="welcome"><small>Perfil de cliente</small><h1 id="headline">Mis programas de lealtad</h1><p id="lead">Una cuenta para todas tus tarjetas. Cada negocio conserva su propio saldo.</p></section>
+<section id="invite" hidden><small id="shop"></small><h2 id="club"></h2><p id="offer"></p><p id="proof"></p><label id="old" hidden><input type="checkbox" id="migrate"> Vincular mi tarjeta anterior de este navegador</label><button hidden id="join">Unirme</button></section>
+<section id="auth" hidden>
+<h2 id="title">Iniciar sesión</h2><p>Usa tu cuenta de cliente, independiente de la del negocio.</p>
+<form id="access">
+<label>Nombre de usuario<input id="user" required autocomplete="username" autocapitalize="none" spellcheck="false" minlength="4" maxlength="36" pattern="[a-zA-Z0-9_.\-]{4,36}" placeholder="Ej. alex_24"></label>
+<p>De 4 a 36 caracteres. Usa letras sin acentos, números, punto, guion o guion bajo.</p>
+<label>Contraseña<input id="pass" type="password" autocomplete="current-password" minlength="10" maxlength="128" required placeholder="Mínimo 10 caracteres"></label>
+<label hidden id="repeat">Confirmar contraseña<input type="password" id="again" autocomplete="new-password"></label>
+<p id="hint" hidden>Guarda tu usuario y contraseña. Por ahora no hay recuperación por correo.</p>
+<button id="enter">Entrar</button></form><button id="switch" class="alt">Crear mi cuenta</button>
+</section>
+<section id="reward" hidden><h2 id="label"></h2><div id="pin"></div><p>Muéstralo en caja. Válido una vez por cinco minutos. Un código nuevo sustituye al anterior de este negocio.</p></section>
+<div id="cards"></div>
+<button id="refresh" hidden class="alt">Actualizar mis saldos</button>
+<details id="transfer" hidden><summary>Vincular una tarjeta anterior</summary><p>Usa la clave privada de una tarjeta guardada antes de crear tu cuenta. El saldo se moverá a este perfil y la clave anterior dejará de funcionar.</p><label>Negocio<input id="slug" placeholder="Identificador del enlace del negocio"></label><label>Clave de la tarjeta<input id="secret" autocomplete="off" type="password"></label><button id="import">Vincular saldo a mi cuenta</button></details>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),q=new URLSearchParams(location.search),shop=q.get('negocio'),ref=q.get('ref');
+const key='kt-invite:'+shop+':'+ref,legacy='kt-club:'+shop;
+const money=n=>new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN'}).format(n/100);
+const tell=t=>$('note').textContent=t;
+let signup=!!ref,proof=null,old=null,profile,info;
+try{if(ref)proof=JSON.parse(sessionStorage.getItem(key)||'null');if(shop)old=localStorage.getItem(legacy)}catch{}
+async function api(path,body){
+ const r=await fetch(path,{method:body?'POST':'GET',cache:'no-store',headers:{'Content-Type':'application/json','X-KT-Client':'1'},body:body?JSON.stringify(body):undefined});
+ const d=await r.json();if(!r.ok)throw Error(typeof d.detail==='string'?d.detail:'Comprueba los datos y vuelve a intentarlo.');return d
+}
+const route=(slug,action)=>'/api/club/'+encodeURIComponent(slug)+'/'+action;
+async function run(btn,fn){
+ btn.disabled=true;tell('');
+ try{await fn()}catch(e){tell(e.message)}finally{btn.disabled=false}
+}
+function mode(){
+ $('title').textContent=signup?'Crear mi cuenta':'Iniciar sesión';
+ $('repeat').hidden=$('hint').hidden=!signup;$('again').required=signup;
+ $('pass').autocomplete=signup?'new-password':'current-password';
+ $('enter').textContent=(signup?'Crear cuenta':'Entrar')+(info?.program&&proof?' y unirme':'');
+ $('switch').textContent=signup?'Ya tengo cuenta · Iniciar sesión':'Crear mi cuenta'
+}
+$('switch').onclick=()=>{signup=!signup;mode();tell('')};
+function elem(parent,tag,text){const x=document.createElement(tag);x.textContent=text;parent.append(x);return x}
+function card(b){
+ const p=b.program,box=elem($('cards'),'article','');
+ elem(box,'small',b.name);elem(box,'h2',p.title);
+ if(!p.active)elem(box,'p','Programa pausado · Conservas tu saldo.');
+ function line(title,detail,n,max,reward,action){
+  const row=elem(box,'div','');row.className='line';elem(row,'b',title);
+  if(max){const bar=elem(row,'progress','');bar.max=max;bar.value=n;bar.setAttribute('aria-label',title)}
+  elem(row,'p',detail);
+  if(action&&p.active){
+   const btn=elem(row,'button',action);
+   btn.onclick=()=>run(btn,async()=>{
+    const r=await api(route(b.slug,'code'),{reward});
+    $('label').textContent=b.name+' · '+r.label;$('pin').textContent=r.code.slice(0,5)+' '+r.code.slice(5);
+    $('reward').hidden=false;$('reward').scrollIntoView({block:'center'})
+   })
+  }
+ }
+ if(p.stamps||b.stamps)line(b.stamps+' sellos',p.stamps?p.gift+' por '+p.visits+' sellos · Compra mínima '+money(100*p.minimum):'Sellos en pausa',b.stamps,p.visits,'stamps',p.stamps&&b.stamps>=p.visits?'Canjear sellos':'');
+ if(p.points||b.points)line(b.points+' puntos',p.points?p.bonus+' por '+p.goal+' puntos · '+p.units+' por cada '+money(100*p.pesos):'Puntos en pausa',b.points,p.goal,'points',p.points&&b.points>=p.goal?'Canjear puntos':'');
+ if(p.levels){
+  const next=p.tiers.find(t=>t.spend*100>b.spend);
+  line(b.level?b.level.name+' · '+b.level.percent+'% de descuento':'Avance de nivel',money(b.spend)+' acumulados'+(next?' · Faltan '+money(next.spend*100-b.spend)+' para '+next.name:' · Nivel máximo'),b.spend,next?.spend*100,'levels',b.level?'Usar descuento':'')
+ }
+}
+async function load(){
+ profile=await api('/api/club/me');const logged=!!profile.username;
+ $('auth').hidden=logged;$('out').hidden=$('refresh').hidden=$('transfer').hidden=!logged;
+ $('reward').hidden=true;$('cards').replaceChildren();
+ if(logged){
+  $('headline').textContent='Hola, '+profile.username;
+  $('lead').textContent=profile.cards.length?'Mis programas · '+profile.cards.length:'Todavía no tienes tarjetas. Únete desde tu comprobante o visita un negocio en el mapa.';
+  profile.cards.forEach(card)
+ }
+ if(shop){
+  info=await api('/api/loyalty/'+encodeURIComponent(shop));$('slug').value=shop;
+  const p=info.program,member=profile.cards.some(b=>b.slug===shop);
+  if(!p){tell('Este programa está inactivo.');return}
+  $('invite').hidden=member&&!proof;
+  $('shop').textContent=info.name;$('club').textContent=p.title;
+  $('offer').textContent=[p.stamps&&p.gift+' por '+p.visits+' sellos',p.points&&p.bonus+' por '+p.goal+' puntos',p.levels&&'Descuentos por nivel'].filter(Boolean).join(' · ');
+  $('proof').textContent=proof?'Al unirte se registrará la compra de tu comprobante.':ref?'Abre el comprobante original en esta pestaña para sumar la compra.':'Puedes unirte antes de tu próxima compra.';
+  $('join').hidden=!logged;$('join').textContent=member?'Sumar mi compra':'Unirme a '+p.title;
+  if(old){const prev=await api('/api/loyalty/'+encodeURIComponent(shop)+'/card',{secret:old});$('old').hidden=!prev.found}
+ }
+ mode()
+}
+async function join(){
+ const move=old&&$('migrate').checked;
+ const d=await api(route(shop,'join'),{proof,previous:move?{secret:old}:null});
+ try{sessionStorage.removeItem(key);if(move)localStorage.removeItem(legacy)}catch{}
+ proof=null;old=null;history.replaceState(null,'','/cliente');
+ $('invite').hidden=true;await load();tell(d.message);window.scrollTo(0,0)
+}
+$('join').onclick=()=>run($('join'),join);
+$('access').onsubmit=e=>{
+ e.preventDefault();run($('enter'),async()=>{
+  if(signup&&$('pass').value!==$('again').value)throw Error('Las contraseñas no coinciden.');
+  await api('/api/club/'+(signup?'signup':'login'),{username:$('user').value.trim(),password:$('pass').value});
+  $('access').reset();await load();if(proof&&info?.program)await join();else window.scrollTo(0,0)
+ })
+};
+$('out').onclick=()=>run($('out'),async()=>{await api('/api/club/logout',{});location.replace('/cliente')});
+$('refresh').onclick=()=>run($('refresh'),load);
+$('import').onclick=()=>run($('import'),async()=>{
+ const s=$('slug').value.trim(),secret=$('secret').value.trim();
+ if(!s||!/^[a-f0-9]{64}$/.test(secret))throw Error('Revisa el identificador y la clave.');
+ if(!confirm('¿Mover el saldo de esta tarjeta a '+profile.username+'?'))return;
+ await api(route(s,'join'),{previous:{secret}});$('secret').value='';await load();tell('Tarjeta vinculada.')
+});
+window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+tell('');load().catch(e=>tell(e.message));
+</script></html>

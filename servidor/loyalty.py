@@ -1,7 +1,7 @@
 """Per-business loyalty. Source purchases stay authoritative after refunds."""
 import hashlib, hmac, json, secrets, time
 from typing import Literal
-from fastapi import Request, HTTPException
+from fastapi import Request, HTTPException, Response
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
@@ -183,20 +183,7 @@ def attach_loyalty(app,connection,require_business,public_business,audit,now,key
         card=digest(body.secret)
         with connection() as db:
             db.execute('BEGIN IMMEDIATE')
-            kind,source,cents,paid=purchase(db,bid,body,key)
-            existing=db.execute('SELECT card FROM kt_credits WHERE business_id=? AND kind=? AND source=?',(bid,kind,source)).fetchone()
-            if existing:
-                if existing[0]!=card:raise HTTPException(409,'El comprobante ya se usó en otra tarjeta.')
-                return {'message':'Esta compra ya está en tu tarjeta.'}
-            p=policy(db,bid,paid)
-            if not p['active'] or not policy(db,bid)['active']:
-                raise HTTPException(409,'La compra no corresponde a un periodo activo.')
-            stamps=int(p['stamps'] and cents>=100*p['minimum'])
-            points=cents//(100*p['pesos'])*p['units'] if p['points'] else 0
-            spend=cents if p['levels'] else 0
-            if not (stamps or points or spend):raise HTTPException(422,'Esta compra no alcanza el mínimo.')
-            db.execute('INSERT INTO kt_credits VALUES(?,?,?,?,?,?,?,?)',(bid,kind,source,card,stamps,points,spend,now()))
-            return {'message':'Compra agregada a tu tarjeta.'}
+            return credit(db,bid,body,key,card,now)
 
     @app.post(public+'/code')
     def generate(slug:str,body:RequestCode):
@@ -204,12 +191,7 @@ def attach_loyalty(app,connection,require_business,public_business,audit,now,key
         card=digest(body.secret)
         with connection() as db:
             db.execute('BEGIN IMMEDIATE')
-            p=policy(db,bid)
-            label,_,_=eligible(db,bid,card,p,body.reward)
-            code=secrets.token_hex(5).upper()
-            db.execute('DELETE FROM kt_codes WHERE business_id=? AND card=?',(bid,card))
-            db.execute('INSERT INTO kt_codes VALUES(?,?,?,?,?,?)',(bid,card,digest(code),body.reward,p['version'],int(time.time())+300))
-            return dict(code=code,label=label)
+            return issue(db,bid,card,body.reward)
 
     @app.post(owner+'/inspect')
     @app.post(owner+'/redeem')
@@ -229,3 +211,174 @@ def attach_loyalty(app,connection,require_business,public_business,audit,now,key
                 db.execute('INSERT INTO kt_rewards VALUES(?,?,?,?,?,?,?,?)',(bid,card,mode,label,stamps,points,now(),user['id']))
                 audit(db,bid,user['id'],'loyalty_redeemed',{'mode':mode,'label':label})
             return dict(label=label,stamps=stamps,points=points,percent=percent)
+
+
+def credit(db,bid,body,key,card,now):
+    kind,source,cents,paid=purchase(db,bid,body,key)
+    existing=db.execute('SELECT card FROM kt_credits WHERE business_id=? AND kind=? AND source=?',(bid,kind,source)).fetchone()
+    if existing:
+        if not card or existing[0]!=card:raise HTTPException(409,'El comprobante ya se usó en otra tarjeta.')
+        return {'state':'already','message':'Esta compra ya está en tu tarjeta.'}
+    p=policy(db,bid,paid)
+    if not p['active'] or not policy(db,bid)['active']:
+        raise HTTPException(409,'La compra no corresponde a un periodo activo.')
+    stamps=int(p['stamps'] and cents>=100*p['minimum'])
+    points=cents//(100*p['pesos'])*p['units'] if p['points'] else 0
+    spend=cents if p['levels'] else 0
+    if not (stamps or points or spend):raise HTTPException(422,'Esta compra no alcanza el mínimo.')
+    parts=[]
+    if stamps:parts.append('1 sello')
+    if points:parts.append(str(points)+(' punto' if points==1 else ' puntos'))
+    if spend:parts.append(f'${spend/100:,.2f} para tu nivel')
+    gains=' · '.join(parts)
+    if not card:return dict(state='invite',gains=gains)
+    db.execute('INSERT INTO kt_credits VALUES(?,?,?,?,?,?,?,?)',(bid,kind,source,card,stamps,points,spend,now()))
+    return dict(state='credited',gains=gains,message='¡Felicidades! Sumaste '+gains+'.')
+
+def issue(db,bid,card,reward):
+    p=policy(db,bid)
+    label,_,_=eligible(db,bid,card,p,reward)
+    code=secrets.token_hex(5).upper()
+    db.execute('DELETE FROM kt_codes WHERE business_id=? AND card=?',(bid,card))
+    db.execute('INSERT INTO kt_codes VALUES(?,?,?,?,?,?)',(bid,card,digest(code),reward,p['version'],int(time.time())+300))
+    return dict(code=code,label=label)
+
+
+class CustomerAuth(BaseModel):
+    username: str = Field(min_length=4,max_length=36,pattern=r'^[a-zA-Z0-9_.-]+$')
+    password: str = Field(min_length=10,max_length=128)
+
+
+class Receipt(BaseModel):
+    kind: Literal['order','ticket','booking']
+    receipt: str = Field(min_length=1,max_length=100)
+    token: str = Field(min_length=24,max_length=256)
+
+
+class JoinProgram(BaseModel):
+    proof: Receipt | None = None
+    previous: Card | None = None
+
+
+class Benefit(BaseModel):
+    reward: Literal['points','stamps','levels']
+
+
+def attach_customers(app,connection,public_business,now,key,web,new_hash,check_hash,production):
+    with connection() as db:
+        db.executescript("""
+        CREATE TABLE IF NOT EXISTS kt_clients(
+          id TEXT PRIMARY KEY,username TEXT UNIQUE NOT NULL,password_hash TEXT NOT NULL,created TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS kt_client_sessions(
+          token TEXT PRIMARY KEY,client TEXT NOT NULL REFERENCES kt_clients(id) ON DELETE CASCADE,expires INTEGER NOT NULL);
+        CREATE INDEX IF NOT EXISTS kt_client_expiry ON kt_client_sessions(expires);
+        CREATE TABLE IF NOT EXISTS kt_members(
+          client TEXT NOT NULL REFERENCES kt_clients(id) ON DELETE CASCADE,
+          business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+          card TEXT NOT NULL UNIQUE,created TEXT NOT NULL,PRIMARY KEY(client,business_id));
+        """)
+    cookie='kt_client'
+    ttl=30*86400
+    dummy=new_hash(secrets.token_hex(24))
+
+    def identity(db,req,optional=False):
+        if req.method!='GET' and (req.headers.get('X-KT-Client')!='1' or
+                req.headers.get('sec-fetch-site','same-origin')!='same-origin'):
+            raise HTTPException(403,'Abre tu perfil desde KiosTap.')
+        row=db.execute("""SELECT c.id,c.username FROM kt_client_sessions s JOIN kt_clients c ON s.client=c.id
+           WHERE s.token=? AND s.expires>?""",(digest(req.cookies.get(cookie,'')),int(time.time()))).fetchone()
+        if not row and not optional:raise HTTPException(401,'Inicia sesión como cliente.')
+        return row
+
+    @app.get('/cliente')
+    def customer_page():
+        return FileResponse(web/'cliente.html',headers={'Cache-Control':'no-store, private','Referrer-Policy':'no-referrer'})
+
+    @app.post('/api/club/signup')
+    @app.post('/api/club/login')
+    def authenticate(body:CustomerAuth,request:Request,response:Response):
+        name=body.username.lower()
+        token=secrets.token_urlsafe(32)
+        with connection() as db:
+            identity(db,request,True)
+            if request.url.path.endswith('/signup'):
+                if not body.password.strip():raise HTTPException(422,'Elige otra contraseña.')
+                uid=secrets.token_hex(16)
+                stored=new_hash(body.password)
+                if not db.execute('INSERT INTO kt_clients VALUES(?,?,?,?) ON CONFLICT(username) DO NOTHING',
+                                  (uid,name,stored,now())).rowcount:
+                    raise HTTPException(409,'Nombre de usuario ocupado. Inicia sesión o elige otro.')
+            else:
+                row=db.execute('SELECT id,password_hash FROM kt_clients WHERE username=?',(name,)).fetchone()
+                valid=check_hash(body.password,row[1] if row else dummy)
+                if not row or not valid:raise HTTPException(401,'Usuario o contraseña incorrectos.')
+                uid=row[0]
+            db.execute('DELETE FROM kt_client_sessions WHERE expires<=? OR token=?',
+                       (int(time.time()),digest(request.cookies.get(cookie,''))))
+            db.execute('INSERT INTO kt_client_sessions VALUES(?,?,?)',(digest(token),uid,int(time.time())+ttl))
+        response.set_cookie(cookie,token,httponly=True,secure=production or request.url.scheme=='https',
+                            samesite='lax',max_age=ttl,path='/api/club')
+        return {'ok':True}
+
+    @app.post('/api/club/logout')
+    def customer_logout(request:Request,response:Response):
+        with connection() as db:
+            identity(db,request,True)
+            db.execute('DELETE FROM kt_client_sessions WHERE token=?',(digest(request.cookies.get(cookie,'')),))
+        response.delete_cookie(cookie,path='/api/club')
+        return {'ok':True}
+
+    @app.get('/api/club/me')
+    def customer_profile(request:Request,response:Response):
+        response.headers['Cache-Control']='private, no-store'
+        with connection() as db:
+            user=identity(db,request,True)
+            if not user:return {'username':None,'cards':[]}
+            cards=[]
+            for row in db.execute("""SELECT m.business_id,m.card,b.slug,b.name FROM kt_members m
+                 JOIN businesses b ON b.id=m.business_id WHERE m.client=? AND b.active=1 ORDER BY m.created DESC""",(user[0],)):
+                bid,card,slug,name=row
+                p=policy(db,bid)
+                cards.append(dict(slug=slug,name=name,program=p,**balance(db,bid,card,p)))
+            return dict(username=user[1],cards=cards)
+
+    def member(db,user,bid):
+        return db.execute('SELECT card FROM kt_members WHERE client=? AND business_id=?',(user[0],bid)).fetchone() if user else None
+
+    @app.post('/api/club/{slug}/receipt')
+    def customer_receipt(slug:str,body:Receipt,request:Request):
+        bid=public_business(slug)['id']
+        with connection() as db:
+            db.execute('BEGIN IMMEDIATE')
+            user=identity(db,request,True)
+            m=member(db,user,bid)
+            return credit(db,bid,body,key,m[0] if m else None,now)
+
+    @app.post('/api/club/{slug}/join')
+    def subscribe(slug:str,body:JoinProgram,request:Request):
+        bid=public_business(slug)['id']
+        with connection() as db:
+            db.execute('BEGIN IMMEDIATE')
+            user=identity(db,request)
+            if not policy(db,bid)['active']:raise HTTPException(409,'Programa inactivo.')
+            m=member(db,user,bid)
+            card=m[0] if m else secrets.token_hex(32)
+            if not m:db.execute('INSERT INTO kt_members VALUES(?,?,?,?)',(user[0],bid,card,now()))
+            if body.previous:
+                old=digest(body.previous.secret)
+                if not db.execute('SELECT 1 FROM kt_credits WHERE business_id=? AND card=? LIMIT 1',(bid,old)).fetchone():
+                    raise HTTPException(409,'La tarjeta anterior está vacía o ya fue vinculada.')
+                db.execute('DELETE FROM kt_codes WHERE business_id=? AND card IN (?,?)',(bid,old,card))
+                for table in ('kt_credits','kt_rewards'):
+                    db.execute(f'UPDATE {table} SET card=? WHERE business_id=? AND card=?',(card,bid,old))
+            if body.proof:return credit(db,bid,body.proof,key,card,now)
+            return {'message':'Tarjeta vinculada a tu perfil.'}
+
+    @app.post('/api/club/{slug}/code')
+    def customer_code(slug:str,body:Benefit,request:Request):
+        bid=public_business(slug)['id']
+        with connection() as db:
+            db.execute('BEGIN IMMEDIATE')
+            m=member(db,identity(db,request),bid)
+            if not m:raise HTTPException(403,'Únete primero al programa.')
+            return issue(db,bid,m[0],body.reward)

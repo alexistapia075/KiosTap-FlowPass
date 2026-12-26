@@ -1,19 +1,59 @@
 (()=>{'use strict';
 let current;
+const pending=new Map();
+async function apply(shop,proof){
+ const k=shop+':'+proof.kind+':'+proof.receipt;
+ if(!pending.has(k))pending.set(k,(async()=>{
+  const r=await fetch('/api/club/'+encodeURIComponent(shop)+'/receipt',{method:'POST',headers:{'Content-Type':'application/json','X-KT-Client':'1'},body:JSON.stringify(proof)});
+  const data=await r.json();
+  if(!r.ok){pending.delete(k);throw Error(typeof data.detail==='string'?data.detail:'Vuelve a intentar en un momento.')}
+  return data
+ })().catch(e=>{pending.delete(k);throw e}));
+ return pending.get(k)
+}
 class ClubLink extends HTMLElement {
  connectedCallback(){
+  if(this.shadowRoot)return;
   const shop=decodeURIComponent(location.pathname.split('/').filter(Boolean).pop()||'');
   current??=fetch('/api/loyalty/'+encodeURIComponent(shop),{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
-  current.then(info=>{
+  current.then(async info=>{
    if(!info?.program||!this.isConnected||this.shadowRoot)return;
    const root=this.attachShadow({mode:'open'});
-   root.innerHTML='<style>:host{display:block;margin:12px auto}a{display:inline-flex;background:#0b5848;color:white;font:650 14px system-ui;padding:13px 17px;border-radius:14px;text-decoration:none}</style><a>Mi tarjeta de lealtad →</a>';
-   const a=root.querySelector('a');a.href='/tarjeta?negocio='+encodeURIComponent(shop);
-   if(this.proof){
-    a.textContent='Sumar compra a mi tarjeta →';
-    const ref=encodeURIComponent(this.proof.kind+'-'+this.proof.receipt);
-    a.href+='&ref='+encodeURIComponent(ref);
-    a.onclick=e=>{try{sessionStorage.setItem('kt-club:'+shop+':receipt:'+ref,JSON.stringify(this.proof))}catch{e.preventDefault();a.textContent='Activa el almacenamiento del navegador para continuar.'}}
+   root.innerHTML='<style>:host{display:block;margin:12px auto;font:15px/1.45 system-ui}section{padding:18px;border-radius:18px;background:linear-gradient(115deg,#103731,#00614e);color:white;margin-bottom:16px;text-align:left}strong{font-size:21px;letter-spacing:-.5px}p{color:#dbfff3;margin:5px 0 13px}a{display:inline-flex;background:#0b5848;color:white;font-weight:650;padding:12px 15px;border-radius:13px;text-decoration:none;overflow-wrap:anywhere}section a{background:#caf7d8;color:#093e31}</style><a>Mi programa de lealtad →</a>';
+   const a=root.querySelector('a');a.href='/cliente?negocio='+encodeURIComponent(shop);
+   if(!this.proof)return;
+   const section=document.createElement('section');
+   section.innerHTML='<strong>Tu programa de lealtad</strong><p role="status">Comprobando tu compra…</p>';
+   root.append(section);section.append(a);a.hidden=true;a.style.display='none';
+   const title=section.querySelector('strong'),line=section.querySelector('p');
+   const run=async()=>{
+    a.style.display='none';a.onclick=null;
+    try{
+     const d=await apply(shop,this.proof);
+     if(d.state==='invite'){
+      title.textContent='¡Felicidades!';line.textContent='Con esta compra puedes sumar '+d.gains+'.';
+      a.textContent='Unirme a '+info.program.title;
+      const ref=encodeURIComponent(this.proof.kind+'-'+this.proof.receipt);
+      a.href='/cliente?negocio='+encodeURIComponent(shop)+'&ref='+ref;
+      a.onclick=e=>{try{sessionStorage.setItem('kt-invite:'+shop+':'+decodeURIComponent(ref),JSON.stringify(this.proof))}catch{e.preventDefault();line.textContent='Activa el almacenamiento del navegador para continuar.'}}
+     }else{
+      title.textContent=d.state==='credited'?'¡Felicidades!':'Compra registrada';
+      line.textContent=d.state==='credited'?'Sumaste '+d.gains+' en '+info.program.title+'.':d.message;
+      a.textContent='Ver mi perfil de cliente →';a.href='/cliente'
+     }
+    }catch(err){
+     title.textContent=info.program.title;line.textContent=err.message;
+     a.textContent='Volver a comprobar';a.onclick=e=>{e.preventDefault();run()}
+    }finally{a.hidden=false;a.style.display='inline-flex'}
+   };
+   await run()
+   if(this.proof.kind!=='order'&&a.textContent==='Volver a comprobar'){
+    let tries=0;
+    const retry=setInterval(async()=>{
+     if(!this.isConnected||a.textContent!=='Volver a comprobar'||++tries>20){clearInterval(retry);return}
+     if(!document.hidden&&line.textContent.includes('finalizada y pagada'))await run()
+     else if(!document.hidden)clearInterval(retry)
+    },30000)
    }
   })
  }
