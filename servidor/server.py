@@ -135,7 +135,7 @@ async def limit_abuse(req:Request,call_next):
     path=req.url.path
     is_queue_join = path.startswith('/api/flowpass/public/') and path.endswith('/join')
     is_public_booking = path.startswith('/api/flowpass/public/') and path.endswith('/booking/reservations')
-    if req.method=='POST' and (path in ('/api/register','/api/login') or (path.startswith('/api/public/') and path.endswith('/orders')) or is_queue_join or is_public_booking or (path.startswith('/api/flowpass/businesses/') and path.endswith('/redeem-code'))):
+    if req.method=='POST' and (path in ('/api/register','/api/login') or (path.startswith('/api/public/') and path.endswith('/orders')) or path.startswith('/api/loyalty/') or path.endswith(('/loyalty/inspect','/loyalty/redeem')) or is_queue_join or is_public_booking or (path.startswith('/api/flowpass/businesses/') and path.endswith('/redeem-code'))):
         ip = req.client.host if req.client else 'unknown'
         limit,window = ((6,3600) if path=='/api/register' else (18,60) if path=='/api/login' else (12,60) if is_queue_join else (8,3600) if is_public_booking else (15,900) if path.endswith('/redeem-code') else (35,60))
         key = (ip,path.rsplit('/',2)[0] if '/public/' in path else path)
@@ -2326,5 +2326,7 @@ import sys as _sys
 from service_workflow import attach as attach_service_workflow
 attach_service_workflow(_sys.modules[__name__])
 
+from loyalty import attach_loyalty
+attach_loyalty(app,connection,require_business,public_business,audit,now,TRACK_KEY,WEB)
 from places import attach_places
 attach_places(app,connection,require_business,public_business,audit,now,TRACK_KEY,WEB)

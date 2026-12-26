@@ -1,0 +1,133 @@
+<!doctype html><html lang="es-MX"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lealtad · KiosTap</title>
+<script src="/cookie_auth_v044.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f5f4;color:#172e2b;font:15px/1.48 system-ui,sans-serif}main{max-width:800px;margin:auto;padding:20px clamp(14px,4vw,32px) 70px}header,.row{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}header{margin-bottom:24px}a{color:#096451;text-decoration:none;font-weight:650}h1,h2,h3,p{margin:0 0 8px}h1{font-size:clamp(26px,5vw,36px);letter-spacing:-.045em}h2{font-size:20px;letter-spacing:-.03em}p,small{color:#536a65}section,details,.hero{background:white;border:1px solid #dce6e3;border-radius:21px;padding:clamp(16px,4vw,24px);margin:14px 0;overflow-wrap:anywhere}summary{font-weight:680;cursor:pointer}details p{margin-top:12px}.hero{background:radial-gradient(ellipse at right top,#128269,transparent 68%),#103b36;color:white;border:0}.hero p,.hero small{color:#c8f3df}.nums{display:flex;gap:8px;margin-top:20px}.nums div{flex:1}.nums b{display:block;font-size:26px}.cap{font-size:11px;font-weight:760;letter-spacing:.15em;text-transform:uppercase;color:#abf5d6}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:12px;margin:15px 0}label{display:block;font-size:14px;font-weight:620}input,button{font:inherit;font-size:16px;border:1px solid #cddcd7;border-radius:12px;background:white;color:inherit;min-height:46px;padding:10px 12px;width:100%;margin-top:6px}input[type=checkbox]{width:22px;height:22px;min-height:0;margin:0;vertical-align:middle;accent-color:#08745b}button{background:#08634f;color:white;font-weight:670;cursor:pointer;border:0}button:disabled{opacity:.56;cursor:wait}.pale{background:#e4f5ed;color:#075944}.tier{display:grid;grid-template-columns:1.2fr 1fr 1fr 42px;gap:6px;align-items:end;margin:12px 0}.tier input{padding:8px;min-width:0}.tier label{min-width:0;font-size:12px}.dots{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}.dots i{display:grid;place-items:center;border-radius:50%;width:36px;height:36px;border:1px dashed #92b0a6;color:#617c72;font-style:normal}.dots .on{background:#0b705a;color:white;border:0}progress{accent-color:#07775b;width:100%;height:16px}#notice:not(:empty){position:sticky;top:8px;background:#fff2cd;color:#694315;border-radius:14px;padding:12px;z-index:2;margin:12px 0}#ticket{background:#dcfaed;text-align:center}#pin{font:700 clamp(22px,6vw,34px) monospace;letter-spacing:.09em}#save{position:sticky;bottom:10px;box-shadow:0 5px 22px #113f3333}#wallet{max-width:520px;margin:auto}[hidden]{display:none!important}
+</style><main>
+<header><a id="back" href="/explorar">‹ Explorar</a><b>KiosTap · FlowPass</b></header>
+<div id="notice" role="status">Consultando el programa…</div>
+<div id="admin" hidden>
+<div class="hero"><small class="cap" id="shop"></small><h1>Programa de lealtad</h1><p id="live"></p><div class="nums" id="stats"></div></div>
+<details id="cash"><summary>Validar un beneficio en caja</summary>
+<p>Solicita el código de la tarjeta del cliente. Entrégale el premio o aplica el descuento manualmente al cobrar.</p>
+<label>Código de 10 caracteres<input id="code" autocomplete="off" maxlength="11" placeholder="ABCDE 12345"></label><button id="check">Consultar beneficio</button>
+<div id="confirm" hidden><h2 id="benefit"></h2><p id="cost"></p><label id="calc">Importe antes del descuento en MXN<input id="amount" type="number" min="0" step="0.01"></label><p id="result"></p><button id="use">Confirmar canje</button></div></details>
+<form id="rules">
+<section><div class="row"><h2>Tu tarjeta</h2><label><input id="active" type="checkbox"> Activar programa</label></div><label>Nombre<input id="title" required maxlength="50"></label><p>Combina las modalidades que quieras. Cada negocio conserva su propio saldo. Las compras se suman desde el comprobante de un pedido público, turno o cita pagada. Los canjes los valida el propietario.</p></section>
+<section><h2><input id="stamps" type="checkbox" aria-label="Activar sellos"> Sellos por compra</h2><p>Un sello por cada compra que alcance el mínimo.</p><div class="grid"><label>Mínimo en MXN<input id="minimum" type="number" min="0" max="1000000" required></label><label>Sellos por premio<input id="visits" type="number" min="1" max="100" required></label></div><label>Premio<input id="gift" required maxlength="90"></label></section>
+<section><h2><input id="points" type="checkbox" aria-label="Activar puntos"> Puntos por consumo</h2><p>Se cuentan bloques completos por compra, sin propinas.</p><div class="grid"><label>Por cada MXN<input id="pesos" type="number" min="1" max="1000000" required></label><label>Puntos obtenidos<input id="units" type="number" min="1" max="10000" required></label><label>Puntos por premio<input id="goal" type="number" min="1" max="10000000" required></label></div><label>Premio<input id="bonus" required maxlength="90"></label></section>
+<section><h2><input id="levels" type="checkbox" aria-label="Activar niveles"> Descuentos por nivel</h2><p>De 1 a 5 niveles en orden ascendente. El gasto acumulado se conserva al canjear.</p><div id="tiers"></div><button class="pale" type="button" id="add">+ Añadir nivel</button></section>
+<p>Las compras se acumulan con las reglas vigentes al pagar. Al guardar, las metas y los premios nuevos se aplican al saldo existente y los códigos pendientes caducan. Pausar conserva el saldo y suspende los canjes.</p>
+<button id="save">Guardar programa</button></form></div>
+<div id="wallet" hidden>
+<div class="hero"><small class="cap" id="brand"></small><h1 id="club"></h1><p>Mi tarjeta de lealtad</p><button hidden class="pale" id="claim">Sumar esta compra</button></div>
+<section id="ticket" hidden><h2 id="prize"></h2><div id="pin"></div><p>Muéstralo al encargado. Válido 5 minutos y una sola vez. Generar otro lo sustituye.</p></section>
+<div id="blocks"></div><button class="pale" id="refresh">Actualizar saldo</button>
+<details><summary>Guardar o recuperar mi tarjeta</summary><p>Solo se acumulan compras desde un pedido público, turno o cita con comprobante. Tu tarjeta se guarda en este navegador. Copia tu clave antes de cambiar de dispositivo o borrar datos. Quien tenga la clave puede gastar tu saldo. No la muestres en caja.</p><button class="pale" id="copy">Copiar clave privada</button><label>Recuperar con clave<input type="password" autocomplete="off" id="restore"></label><button id="recover">Abrir tarjeta guardada</button></details>
+</div></main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),q=new URLSearchParams(location.search),id=q.get('negocio'),admin=location.pathname==='/lealtad',base=(admin?'/api/businesses/':'/api/loyalty/')+encodeURIComponent(id)+(admin?'/loyalty':'');
+const money=n=>new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN'}).format(n/100);
+const msg=t=>$('notice').textContent=t;
+async function api(url,data,method=data?'POST':'GET'){
+ const r=await fetch(url,{method,cache:'no-store',headers:{'Content-Type':'application/json'},body:data?JSON.stringify(data):undefined});
+ const obj=await r.json();
+ if(!r.ok)throw Error(typeof obj.detail==='string'?obj.detail:'Revisa los datos ingresados.');
+ return obj;
+}
+function bind(id,fn){$(id).onclick=async e=>{e.preventDefault();$(id).disabled=true;msg('');try{await fn()}catch(err){msg(err.message)}finally{$(id).disabled=false}}}
+const defaults={version:0,active:false,title:'Club de la casa',stamps:true,minimum:50,visits:8,gift:'Una bebida de cortesía',points:false,pesos:10,units:1,goal:100,bonus:'Un producto de cortesía',levels:false,tiers:[{name:'Plata',spend:500,percent:5},{name:'Oro',spend:1500,percent:10}]};
+let version,discount=0,verified='';
+function tier(t){
+ const box=document.createElement('div');box.className='tier';
+ box.innerHTML='<label>Nivel<input maxlength="28" required></label><label>Desde MXN<input type="number" min="1" max="10000000" required></label><label>Desc. %<input type="number" min="1" max="100" required></label><button class="pale" type="button" aria-label="Eliminar nivel">×</button>';
+ const [name,spend,percent]=box.querySelectorAll('input');name.value=t.name;spend.value=t.spend;percent.value=t.percent;
+ box.querySelector('button').onclick=()=>{if($('tiers').children.length>1)box.remove();else msg('Conserva un nivel o desactiva la modalidad.')};
+ $('tiers').append(box)
+}
+async function settings(){
+ const data=await api(base),p={...defaults,...data.program};version=p.version;
+ $('live').textContent=p.active?'Activo · KiosTap y FlowPass':'Inactivo · Elige tus reglas para empezar';
+ $('stats').innerHTML='<div><b>'+data.cards+'</b>Tarjetas</div><div><b>'+data.claims+'</b>Compras</div><div><b>'+data.rewards+'</b>Canjes</div>';
+ for(const k of Object.keys(defaults))if($(k)&&k!=='tiers'){const x=$(k);if(x.type==='checkbox')x.checked=p[k];else x.value=p[k]}
+ $('tiers').replaceChildren();p.tiers.forEach(tier);$('admin').hidden=false;
+ $('confirm').hidden=true;
+}
+$('add').onclick=()=>{if($('tiers').children.length<5)tier({name:'',spend:'',percent:''});else msg('Puedes crear hasta cinco niveles.')};
+$('rules').onsubmit=async e=>{
+ e.preventDefault();const data={version};
+ for(const k of Object.keys(defaults))if($(k)&&k!=='tiers'){const x=$(k);data[k]=x.type==='checkbox'?x.checked:x.type==='number'?Number(x.value):x.value.trim()}
+ data.tiers=[...document.querySelectorAll('.tier')].map(row=>{const [a,b,c]=row.querySelectorAll('input');return {name:a.value.trim(),spend:+b.value,percent:+c.value}});
+ $('save').disabled=true;
+ try{await api(base,data,'PUT');await settings();msg('Programa guardado.');window.scrollTo(0,0)}catch(err){msg(err.message)}finally{$('save').disabled=false}
+};
+const code=()=>$('code').value.toUpperCase().replace(/\s/g,'');
+$('code').oninput=()=>{verified='';$('confirm').hidden=true};
+$('amount').oninput=()=>{const c=Math.round(100*Number($('amount').value)),d=Math.round(c*discount/100);$('result').textContent=c>0?'Descuento de '+money(d)+' · Total '+money(c-d):''};
+bind('check',async()=>{
+ $('confirm').hidden=true;const value=code(),r=await api(base+'/inspect',{code:value});if(value!==code())return;
+ $('benefit').textContent=r.label;$('cost').textContent=r.stamps?r.stamps+' sellos':r.points?r.points+' puntos':'Beneficio de nivel · Conserva su saldo';
+ verified=value;discount=r.percent;$('calc').hidden=!discount;$('amount').value='';$('result').textContent='';$('confirm').hidden=false;
+});
+bind('use',async()=>{if(!verified||verified!==code())throw Error('Vuelve a consultar el beneficio.');const r=await api(base+'/redeem',{code:verified});verified='';$('confirm').hidden=true;$('code').value='';msg('Canje registrado · '+r.label);$('stats').lastElementChild.firstElementChild.textContent=Number($('stats').lastElementChild.firstElementChild.textContent)+1});
+const key='kt-club:'+id,ref=key+':receipt:'+q.get('ref');
+let secret,receipt,p;
+function section(name,detail,label,mode,can){
+ const el=document.createElement('section');el.innerHTML='<h2></h2><p></p><div></div><button></button>';
+ el.children[0].textContent=name;el.children[1].textContent=detail;
+ const btn=el.lastElementChild;btn.textContent=label;btn.hidden=!can;btn.id='get-'+mode;
+ $('blocks').append(el);
+ bind(btn.id,async()=>{
+ const r=await api(base+'/code',{secret,reward:mode});
+ $('prize').textContent=r.label;$('pin').textContent=r.code.slice(0,5)+' '+r.code.slice(5);$('ticket').hidden=false;$('ticket').scrollIntoView({block:'center'})
+ });
+ return el.children[2]
+}
+async function wallet(){
+ const info=await api(base);p=info.program;
+ if(!p){$('wallet').hidden=true;msg('Este programa está inactivo.');return}
+ $('brand').textContent=info.name;$('club').textContent=p.title;
+ const b=await api(base+'/card',{secret});
+ $('blocks').replaceChildren();$('wallet').hidden=false;$('ticket').hidden=true;$('claim').hidden=!receipt;
+ if(p.stamps){
+ const box=section(b.stamps+' sellos · Meta de '+p.visits,p.gift+' · Un sello por compra desde '+money(100*p.minimum),'Canjear sellos','stamps',b.stamps>=p.visits);
+ box.className='dots';
+ for(let i=0;i<p.visits;i++){const dot=document.createElement('i');dot.textContent=i<b.stamps?'✓':i+1;if(i<b.stamps)dot.className='on';box.append(dot)}
+ }
+ if(p.points){
+ const box=section(b.points+' puntos · Meta de '+p.goal,p.bonus+' · Sumas '+p.units+' por cada '+money(100*p.pesos)+' completos por compra.','Canjear puntos','points',b.points>=p.goal);
+ const bar=document.createElement('progress');bar.max=p.goal;bar.value=b.points;box.append(bar)
+ }
+ if(p.levels){
+ const box=section(b.level?b.level.name+' · '+b.level.percent+'% de descuento':'Tu próximo nivel',money(b.spend)+' de consumo acumulado, sin propinas.','Usar descuento','levels',!!b.level);
+ for(const t of p.tiers){const line=document.createElement('p');line.textContent=(b.spend>=t.spend*100?'✓ ':'')+t.name+' · '+t.percent+'% desde '+money(t.spend*100);box.append(line)}
+ }
+}
+bind('claim',async()=>{const r=await api(base+'/claim',{...receipt,secret});receipt=null;sessionStorage.removeItem(ref);$('claim').hidden=true;msg(r.message);await wallet()});
+bind('refresh',async()=>{await wallet();window.scrollTo(0,0)});
+bind('copy',async()=>{await navigator.clipboard.writeText(secret);msg('Clave copiada. Guárdala en un lugar privado.')});
+bind('recover',async()=>{
+ const saved=$('restore').value.trim();
+ if(!/^[a-f0-9]{64}$/.test(saved))throw Error('Clave inválida.');
+ const b=await api(base+'/card',{secret:saved});
+ if(!b.found)throw Error('No encontramos compras con esta clave en este negocio.');
+ if(!confirm('Se sustituirá la tarjeta de este navegador. Guarda tu clave actual antes de continuar. ¿Abrir la otra tarjeta?'))return;
+ localStorage.setItem(key,saved);secret=saved;$('restore').value='';await wallet();msg('Tarjeta recuperada.')
+});
+async function start(){
+ if(!id)throw Error('Abre el programa desde tu negocio.');
+ if(admin){
+ $('back').href=q.get('origen')==='fp'?'/flowpass-panel':'/simple';$('back').textContent='‹ Volver al panel';
+ const me=await api('/api/me'),b=me.businesses.find(x=>x.id===id&&x.role==='owner');
+ if(!b)throw Error('Se requiere acceso de propietario.');
+ $('shop').textContent=b.name;await settings()
+ }else{
+ if(document.referrer&&new URL(document.referrer).origin===location.origin){$('back').textContent='‹ Volver';$('back').onclick=e=>{e.preventDefault();history.back()}}
+ secret=localStorage.getItem(key);
+ if(!secret){secret=Array.from(crypto.getRandomValues(new Uint8Array(32)),n=>n.toString(16).padStart(2,'0')).join('');localStorage.setItem(key,secret)}
+ receipt=JSON.parse(sessionStorage.getItem(ref)||'null');msg('');await wallet();return
+ }
+ msg('')
+}
+start().catch(err=>msg(err.message));
+</script></html>
