@@ -1,0 +1,149 @@
+<!doctype html><html lang="es-MX"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Explorar · KiosTap</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
+<script src="/cookie_auth_v044.js"></script>
+<script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f7f4;color:#1b2926;font:15px/1.45 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;--green:#105a46;--line:#dce4df}
+header,main{max-width:1480px;margin:auto}header,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:10px}header{padding:16px 26px}header b{font-size:22px;letter-spacing:-1px}header span{color:var(--green)}header small{font-size:13px;color:#596b65;letter-spacing:0;font-weight:500}
+main{display:grid;grid-template-columns:minmax(340px,400px) 1fr;gap:16px;padding:0 22px 20px;height:calc(100dvh - 65px)}
+aside,.mapwrap{background:white;border:1px solid var(--line);border-radius:24px;min-width:0;overflow:auto}aside{padding:22px}.mapwrap{position:relative;isolation:isolate;overflow:hidden;background:#e6ede9}
+#map{position:absolute;inset:0;z-index:0}#near{position:absolute;z-index:1;right:14px;top:14px;box-shadow:0 2px 10px #14252424}
+h1,h2,p{margin:0}h1{font-size:27px;line-height:1.12;letter-spacing:-1px}h2{font-size:18px;letter-spacing:-.5px}p,small,#status{color:#53665e}p{margin:8px 0 16px;font-size:14px}input,select,button,a{font:inherit;color:inherit}input,select{border:1px solid #cbd8d0;border-radius:13px;padding:12px;width:100%;font-size:16px;min-width:0}input[type=checkbox]{width:18px;height:18px;vertical-align:middle;accent-color:var(--green)}
+button,.link{background:white;border:1px solid var(--line);padding:10px 13px;border-radius:13px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;font-size:14px;font-weight:620}button:disabled{opacity:.5}button:hover,.link:hover{border-color:var(--green)}nav{justify-content:start;flex-wrap:wrap;gap:6px;margin:11px 0}nav button{border-radius:40px;font-size:13px;padding:8px 12px}button[aria-pressed=true],.primary{background:var(--green);color:white;border-color:transparent}
+#status{font-size:13px;margin:12px 0;min-height:1em}article{border-top:1px solid var(--line);padding:16px 0}article.active{border-left:4px solid var(--green);padding-left:12px}article button{border:0;padding:0;font-size:18px;text-align:left}article p{margin:4px 0 10px}article,.mapwrap,.leaflet-popup-content{overflow-wrap:anywhere}
+.pin{border:3px solid #fff;border-radius:50% 50% 50% 8px;transform:rotate(-45deg);background:var(--green);box-shadow:0 2px 7px #132e2960;color:white;display:grid;place-items:center;width:36px;height:36px}.pin b{transform:rotate(45deg);font-size:14px}.pin.fp{background:#594b91}
+#list:empty{display:none}.badge{color:#27614e;font-size:12px;letter-spacing:.6px;font-weight:700;text-transform:uppercase}.rating{display:block;font-size:13px;margin:6px 0;color:#785412}
+details{margin:14px 0}summary{cursor:pointer;font-weight:600}form label{display:block;font-weight:570;margin:12px 0}form label input:not([type=checkbox]){display:block;margin-top:5px}fieldset{border:0;padding:0;margin:16px 0}#remove{color:#a23e30}#notice{position:absolute;bottom:32px;left:12px;right:12px;z-index:2;padding:12px;background:#fff;border-radius:12px;color:#743612}#linkbox input{margin:10px 0}#empty{background:#f2f6f3;padding:16px;border-radius:16px}#empty p{margin-bottom:0}[hidden]{display:none!important}
+@media(max-width:780px){header{padding:12px 15px}header small{display:none}main{height:auto;display:flex;flex-direction:column;padding:0 12px 36px;gap:12px}.mapwrap{height:36dvh;min-height:240px;order:-1}aside{padding:17px;overflow:visible}h1{font-size:24px}#near{font-size:13px;padding:9px}.leaflet-control-attribution{font-size:10px}}
+</style></head><body>
+<header><b>Kios<span>Tap</span> <small>  /  FlowPass</small></b><a class="link" id="back" href="/">Volver al inicio</a></header>
+<main><aside>
+<section id="browse"><h1>Encuentra tu lugar</h1><p>Elige dónde comer o reserva un servicio.</p>
+<input id="query" type="search" placeholder="Nombre, giro o localidad" aria-label="Buscar establecimientos">
+<nav aria-label="Tipo de servicio"><button data-filter="all" aria-pressed="true">Todos</button><button data-filter="menu">Menú</button><button data-filter="queue">Turnos</button><button data-filter="booking">Reservas</button></nav></section>
+<div id="status" role="status">Cargando…</div>
+<div id="empty" hidden><h2>Aún no hay locales publicados</h2><p>Si tienes un código QR, escanéalo con la cámara de tu celular o pega el enlace aquí.</p></div>
+<div id="list"></div>
+<details id="linkbox"><summary>Ya tengo un enlace QR</summary><form id="qr"><input id="direct" type="url" placeholder="Pega el enlace del negocio" aria-label="Enlace del negocio" required><button>Abrir enlace</button></form></details>
+<form id="owner" hidden>
+<div class="badge" id="state"></div><h1 id="name"></h1><p>Coloca el pin en la entrada del local. La dirección, el punto exacto, el giro, los servicios y las calificaciones serán públicos.</p>
+<label>Giro<input id="category" placeholder="Cafetería, barbería…" minlength="2" maxlength="48" required></label>
+<label>Dirección pública<input id="address" placeholder="Calle, número, localidad y estado" minlength="3" maxlength="160" required></label>
+<div class="row"><label>Latitud<input id="lat" type="number" step="any" min="-85" max="85" required></label><label>Longitud<input id="lng" type="number" step="any" min="-180" max="180" required></label></div>
+<small>Toca el mapa, arrastra el pin o escribe las coordenadas. Usar tu ubicación solo centra la vista.</small>
+<fieldset><legend>Accesos para clientes</legend>
+<label><input id="menu" type="checkbox"> Ver menú</label><label><input id="queue" type="checkbox"> Tomar turno</label><label><input id="booking" type="checkbox"> Reservar cita</label></fieldset>
+<div class="row"><button type="submit" class="primary" id="save">Publicar en el mapa</button><button id="remove" type="button" hidden>Retirar ficha</button></div>
+<p id="feedback" role="status"></p><a href="/explorar">Ver mapa público</a><div id="summary"></div></form></aside>
+<div class="mapwrap"><div id="map" aria-label="Mapa de establecimientos"></div><button id="near" type="button">◎ Usar mi ubicación</button><div id="notice" role="status" hidden></div></div></main>
+<script>
+'use strict';
+const el=id=>document.getElementById(id),edit=location.pathname==='/mi-local',params=new URLSearchParams(location.search);
+let map,layer,pin,origin,items=[],filter='all',endpoint,selected,ready=false;
+const actions={menu:['Ver menú','pedido'],queue:['Tomar turno','flowpass'],booking:['Reservar','flowpass-reservar']};
+const norm=v=>v.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+function note(msg){el('notice').hidden=!msg;el('notice').textContent=msg}
+function tag(parent,type,value,cls=''){const t=document.createElement(type);t.textContent=value;t.className=cls;parent.append(t);return t}
+async function api(path,method='GET',data){
+ const r=await fetch(path,{method,headers:{'Content-Type':'application/json'},body:data?JSON.stringify(data):undefined,cache:'no-store'});
+ const j=await r.json();if(!r.ok)throw Error(typeof j.detail==='string'?j.detail:'Revisa los datos e inténtalo otra vez.');return j
+}
+function review(box,rows){
+ if(!rows.length){tag(box,'small','Sin valoraciones aún');return}
+ for(const r of rows){
+  const food=r.kind==='order',avg=(r.quality+r.attention+r.speed)/3;
+  const d=tag(box,'details','');tag(d,'summary','★ '+avg.toFixed(1)+' · '+(food?'Comida':'Servicio')+' ('+r.n+')','rating');
+  tag(d,'small','Atención '+r.attention.toFixed(1)+' · '+(food?'Sabor':'Calidad')+' '+r.quality.toFixed(1)+' · Rapidez '+r.speed.toFixed(1))
+ }
+}
+function links(box,p){
+ const nav=tag(box,'nav','');
+ for(const [k,[label,path]] of Object.entries(actions))if(p[k]){
+  const a=tag(nav,'a',label,'link primary');a.href='/'+path+'/'+encodeURIComponent(p.slug)
+ }
+ const a=tag(nav,'a','Cómo llegar','link');a.href='https://www.google.com/maps/dir/?api=1&destination='+p.lat+','+p.lng;a.target='_blank';a.rel='noopener noreferrer'
+}
+function draw(fit=true){
+ if(!ready)return;
+ const q=norm(el('query').value).split(/\s+/);
+ const found=items.filter(p=>(filter==='all'||p[filter])&&q.every(w=>norm([p.name,p.address,p.category].join(' ')).includes(w)));
+ if(origin)found.sort((a,b)=>origin.distanceTo(a)-origin.distanceTo(b));
+ el('status').textContent=found.length?found.length+(found.length===1?' establecimiento':' establecimientos')+(origin?' · por distancia':''):items.length?'Sin coincidencias. Prueba otro nombre o categoría.':'';
+ el('empty').hidden=!!items.length;el('list').replaceChildren();layer?.clearLayers();
+ for(const [i,p] of found.entries()){
+  const card=tag(el('list'),'article','');const pt=[p.lat,p.lng];
+  tag(card,'div',(i+1)+' · '+p.category+(origin?' · '+(origin.distanceTo(pt)/1000).toFixed(1)+' km':''),'badge');
+  const title=tag(card,'button',p.name);tag(card,'p',p.address);review(card,p.ratings);links(card,p);
+  if(!map){title.disabled=true;continue}
+  const icon=L.divIcon({className:'',html:'<div class="pin '+(p.menu?'':'fp')+'"><b>'+(i+1)+'</b></div>',iconSize:[36,36],iconAnchor:[18,38]});
+  const marker=L.marker(pt,{icon,title:p.name,alt:p.name}).addTo(layer);
+  const popup=document.createElement('div');tag(popup,'h2',p.name);tag(popup,'p',p.address);links(popup,p);marker.bindPopup(popup);
+  marker.on('click',()=>{selected?.classList.remove('active');selected=card;card.classList.add('active');if(innerWidth>780)card.scrollIntoView({block:'nearest'})});
+  title.onclick=()=>{map.setView(pt,16);marker.openPopup();if(innerWidth<=780)el('map').scrollIntoView({block:'center'})};
+ }
+ if(map&&fit&&found.length)map.fitBounds(found.map(p=>[p.lat,p.lng]),{padding:[42,42],maxZoom:16})
+}
+function place(lat,lng,focus=false){
+ if(!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>85||Math.abs(lng)>180)return;
+ el('lat').value=lat.toFixed(6);el('lng').value=lng.toFixed(6);
+ if(!map)return;
+ if(!pin){pin=L.marker([lat,lng],{draggable:true,alt:'Ubicación del local'}).addTo(map);pin.on('dragend',()=>{const p=pin.getLatLng();place(p.lat,p.lng)})}
+ pin.setLatLng([lat,lng]);if(focus)map.setView([lat,lng],17)
+}
+async function setup(){
+ const me=await api('/api/me');
+ const b=me.businesses.find(x=>x.id===params.get('negocio')&&x.role==='owner');
+ if(!b)throw Error('Abre esta página desde la configuración del negocio con la cuenta del propietario.');
+ endpoint='/api/businesses/'+encodeURIComponent(b.id)+'/place';
+ const data=await api(endpoint),p=data.place;
+ el('name').textContent=b.name;el('owner').hidden=false;el('status').textContent='';
+ el('state').textContent=p?'Ficha publicada':'Sin publicar';el('remove').hidden=!p;el('save').textContent=p?'Actualizar ficha':'Publicar en el mapa';
+ for(const k of Object.keys(actions)){el(k).disabled=!data.allowed[k];el(k).checked=data.allowed[k]&&(p?!!p[k]:false)}
+ el('category').value=p?.category||'';el('address').value=p?.address||'';
+ if(p)place(p.lat,p.lng,true);
+ el('summary').replaceChildren();review(el('summary'),data.ratings)
+}
+el('owner').onsubmit=async e=>{
+ e.preventDefault();if(!endpoint)return;
+ const body={category:el('category').value.trim(),address:el('address').value.trim(),lat:el('lat').valueAsNumber,lng:el('lng').valueAsNumber};
+ for(const k of Object.keys(actions))body[k]=el(k).checked;
+ if(!Object.keys(actions).some(k=>body[k])){el('feedback').textContent='Selecciona al menos un acceso.';return}
+ if(!confirm('¿Publicar esta ubicación y los datos de la ficha en el mapa de clientes?'))return;
+ el('save').disabled=true;try{await api(endpoint,'PUT',body);await setup();el('feedback').textContent='Ficha publicada.'}catch(err){el('feedback').textContent=err.message}finally{el('save').disabled=false}
+};
+el('remove').onclick=async()=>{
+ if(!confirm('¿Retirar el local del mapa público? Se conservarán sus valoraciones.'))return;
+ try{await api(endpoint,'DELETE');pin?.remove();pin=null;el('lat').value=el('lng').value='';await setup();el('feedback').textContent='Tu local ya no aparece en el mapa.'}catch(err){el('feedback').textContent=err.message}
+};
+for(const id of ['lat','lng'])el(id).onchange=()=>place(el('lat').valueAsNumber,el('lng').valueAsNumber,true);
+el('near').onclick=()=>{
+ if(!navigator.geolocation||!map)return note('Ubicación no disponible. Puedes desplazarte manualmente.');
+ navigator.geolocation.getCurrentPosition(pos=>{
+  origin=L.latLng(pos.coords.latitude,pos.coords.longitude);map.setView(origin,15);note('');
+  if(!edit)draw(false)
+ },()=>note('No se pudo obtener tu ubicación. Puedes seguir usando el mapa.'),{timeout:9000})
+};
+el('query').oninput=()=>draw();
+document.querySelectorAll('[data-filter]').forEach(btn=>btn.onclick=()=>{
+ filter=btn.dataset.filter;document.querySelectorAll('[data-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));draw()
+});
+el('qr').onsubmit=e=>{
+ e.preventDefault();try{const u=new URL(el('direct').value);
+ if(u.origin===location.origin&&/^\/(pedido|flowpass|flowpass-reservar)\/[a-z0-9_-]+$/i.test(u.pathname)){location.assign(u.pathname+u.search);return}
+ }catch{}el('status').textContent='Usa un enlace del menú, fila o reservas de KiosTap.'
+};
+if(edit){el('browse').hidden=el('linkbox').hidden=true;el('back').textContent='Volver al panel';el('back').href=params.get('origen')==='fp'?'/flowpass-panel':'/simple';document.title='Mi local · KiosTap'}
+async function boot(){
+ if(window.L){
+  map=L.map('map',{zoomControl:false}).setView([23.4,-102],5);
+  L.control.zoom({position:'bottomleft'}).addTo(map);
+  const tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
+  let loaded=false;tiles.on('tileload',()=>{if(!loaded)note('');loaded=true});tiles.on('tileerror',()=>{if(!loaded)note('No se pudo cargar el mapa base. Revisa tu conexión.')});
+  layer=L.layerGroup().addTo(map);if(edit)map.on('click',e=>place(e.latlng.lat,e.latlng.wrap().lng))
+ }else{note('Mapa no disponible. Puedes usar '+(edit?'las coordenadas.':'el buscador y la lista.'));el('near').hidden=true}
+ try{if(edit)await setup();else{items=await api('/api/places');ready=true;draw()}}catch(e){el('status').textContent=e.message}
+}
+document.addEventListener('DOMContentLoaded',boot);
+</script></body></html>

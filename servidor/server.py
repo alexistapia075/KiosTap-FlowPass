@@ -2325,3 +2325,6 @@ def restaurant_ui():return FileResponse(WEB/"restaurant_ui.js",media_type="appli
 import sys as _sys
 from service_workflow import attach as attach_service_workflow
 attach_service_workflow(_sys.modules[__name__])
+
+from places import attach_places
+attach_places(app,connection,require_business,public_business,audit,now,TRACK_KEY,WEB)

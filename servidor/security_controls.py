@@ -25,7 +25,8 @@ async def apply_security_policy(request: Request, call_next, production: bool):
     embedded_admin = request.url.path in EMBEDDED_ADMIN_PATHS and request.query_params.get('embed') == '1'
     ancestor = "'self'" if embedded_admin else "'none'"
     response.headers['X-Frame-Options'] = 'SAMEORIGIN' if embedded_admin else 'DENY'
-    response.headers['Permissions-Policy'] = 'camera=(), microphone=(), geolocation=(), payment=()'
+    geo = '(self)' if request.url.path in ('/explorar','/mi-local') else '()'
+    response.headers['Permissions-Policy'] = f'camera=(), microphone=(), geolocation={geo}, payment=()'
     # Minimal enforceable CSP; inline styles and scripts require a separate future migration
     # to nonce/hash CSP. Do NOT claim strict XSS prevention from this directive alone.
     response.headers['Content-Security-Policy'] = f'frame-ancestors {ancestor}; {CONTENT_RESTRICTIONS}'
