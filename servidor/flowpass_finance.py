@@ -5,7 +5,9 @@ module does NOT use or modify KiosTap's orders, cash_events, or shifts tables.
 """
 from __future__ import annotations
 import json
-from datetime import datetime, date
+from datetime import datetime, date, timezone
+from os import getenv
+from zoneinfo import ZoneInfo
 from uuid import uuid4
 from fastapi import HTTPException, Request
 from pydantic import BaseModel, Field
@@ -306,12 +308,24 @@ def attach_flowpass_finance(app, connection, require_business, require_license, 
         if (from_day and to_day and from_day>to_day):raise HTTPException(422,'Fechas inválidas')
         with connection() as con:
             where=['business_id=?'];args=[bid]
-            if from_day:where.append('date(created_at)>=?');args.append(from_day.isoformat())
-            if to_day:where.append('date(created_at)<=?');args.append(to_day.isoformat())
-            rows=[dict(r) for r in con.execute('SELECT * FROM fp_sales WHERE '+' AND '.join(where)+' ORDER BY created_at DESC',args)]
+            zone = ZoneInfo(getenv('MESA_BUSINESS_TIMEZONE', 'America/Mexico_City'))
+            # Narrow by UTC date, then apply exact business dates before aggregation.
+            if from_day:
+                where.append("date(created_at)>=date(?, '-1 day')")
+                args.append(from_day.isoformat())
+            if to_day:
+                where.append("date(created_at)<=date(?, '+1 day')")
+                args.append(to_day.isoformat())
+            rows = con.execute('SELECT * FROM fp_sales WHERE '+' AND '.join(where)+' ORDER BY created_at DESC', args)
             daily={}
             for sale in rows:
-                day=sale['created_at'][:10]
+                stamp = datetime.fromisoformat(sale['created_at'])
+                if stamp.tzinfo is None:
+                    stamp = stamp.replace(tzinfo=timezone.utc)
+                local_day = stamp.astimezone(zone).date()
+                if (from_day and local_day < from_day) or (to_day and local_day > to_day):
+                    continue
+                day = local_day.isoformat()
                 d=daily.setdefault(day,{'day':day,'net_cents':0,'count':0,'tips_cents':0,'discounts_cents':0,'refunded_cents':0,'cash_cents':0,'card_cents':0,'transfer_cents':0,'commissions_cents':0})
                 if sale['status']=='paid':
                     d['net_cents']+=sale['amount_cents'];d['count']+=1;d['tips_cents']+=sale['tip_cents'];d['discounts_cents']+=sale['discount_cents'];d['commissions_cents']+=sale['commission_cents'];d[sale['method']+'_cents']+=sale['amount_cents']
