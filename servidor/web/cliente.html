@@ -36,7 +36,7 @@ summary{cursor:pointer;font-weight:650}label{display:block;font-weight:620;font-
 <section id="reward" hidden><h2 id="label"></h2><div id="pin"></div><p>Muéstralo en caja. Válido una vez por cinco minutos. Un código nuevo sustituye al anterior de este negocio.</p></section>
 <div id="cards"></div>
 <button id="refresh" hidden class="alt">Actualizar mis saldos</button>
-<details id="transfer" hidden><summary>Vincular una tarjeta anterior</summary><p>Usa la clave privada de una tarjeta guardada antes de crear tu cuenta. El saldo se moverá a este perfil y la clave anterior dejará de funcionar.</p><label>Negocio<input id="slug" placeholder="Identificador del enlace del negocio"></label><label>Clave de la tarjeta<input id="secret" autocomplete="off" type="password"></label><button id="import">Vincular saldo a mi cuenta</button></details>
+<details id="transfer" hidden><summary>Recuperar saldo de una tarjeta sin cuenta</summary><p>Solo para tarjetas que usabas antes de crear tu perfil. Si siempre has usado tu cuenta, tus beneficios ya están aquí.</p><p>En el dispositivo y navegador originales, abre tu tarjeta y elige <b>Guardar o recuperar mi tarjeta → Copiar clave privada</b>. Es una clave de 64 caracteres, distinta del código de canje. Nunca la compartas con el negocio.</p><label>Enlace del menú, turno o tarjeta<input id="slug" placeholder="Pega el enlace o escribe la-providencia"></label><p id="localHelp" hidden>Encontramos tu tarjeta en este navegador. Puedes vincularla sin copiar la clave.</p><label id="keyField">Clave privada de la tarjeta<input id="secret" autocomplete="off" type="password"></label><button id="import">Vincular saldo a mi cuenta</button></details>
 </main>
 <script>
 'use strict';
@@ -127,11 +127,35 @@ $('access').onsubmit=e=>{
 };
 $('out').onclick=()=>run($('out'),async()=>{await api('/api/club/logout',{});location.replace('/cliente')});
 $('refresh').onclick=()=>run($('refresh'),load);
+function shopId(){
+ const raw=$('slug').value.trim();
+ try{
+  if(!raw.includes('/'))return raw;
+  const u=new URL(raw,location.origin);
+  if(u.origin!==location.origin)return '';
+  return u.searchParams.get('negocio')||decodeURIComponent(u.pathname.split('/').filter(Boolean).pop()||'')
+ }catch{return ''}
+}
+let foundKey=null,lookup=0;
+async function detectPrevious(){
+ const slug=shopId(),seq=++lookup;foundKey=null;
+ $('localHelp').hidden=true;$('keyField').hidden=false;
+ if(!slug)return;
+ try{
+  const secret=localStorage.getItem('kt-club:'+slug);
+  if(!secret)return;
+  const b=await api('/api/loyalty/'+encodeURIComponent(slug)+'/card',{secret});
+  if(seq!==lookup||!b.found)return;
+  foundKey=secret;$('localHelp').hidden=false;$('keyField').hidden=true;
+ }catch{}
+}
+$('slug').oninput=detectPrevious;
+$('transfer').ontoggle=()=>{if($('transfer').open)detectPrevious()};
 $('import').onclick=()=>run($('import'),async()=>{
- const s=$('slug').value.trim(),secret=$('secret').value.trim();
+ const s=shopId(),secret=foundKey||$('secret').value.trim();
  if(!s||!/^[a-f0-9]{64}$/.test(secret))throw Error('Revisa el identificador y la clave.');
  if(!confirm('¿Mover el saldo de esta tarjeta a '+profile.username+'?'))return;
- await api(route(s,'join'),{previous:{secret}});$('secret').value='';await load();tell('Tarjeta vinculada.')
+ await api(route(s,'join'),{previous:{secret}});$('secret').value='';try{if(localStorage.getItem('kt-club:'+s)===secret)localStorage.removeItem('kt-club:'+s)}catch{}$('transfer').open=false;await load();tell('Tarjeta vinculada.')
 });
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 tell('');load().catch(e=>tell(e.message));

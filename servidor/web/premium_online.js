@@ -583,7 +583,7 @@ async function refresh(renderIt=false){if(!state.token||!state.bid||state.switch
       orderStamp(nextOrders)!==orderStamp(state.orders)||
       tableStamp(nextTables)!==tableStamp(state.tables)||
       JSON.stringify(shift.shift||null)!==JSON.stringify(state.shift||null);
-    state.tables=nextTables;state.products=nextProducts;state.orders=nextOrders;state.shift=shift.shift;
+    state.tables=nextTables;state.products=nextProducts;state.orders=nextOrders;state.shift=shift.shift;updateOrderCounts();
     state.lastSync=new Date().toISOString();
     if(offlineCanTakeOrders()&&navigator.onLine&&
        (offlineAutoLastScope!==offlineScopeStamp()||Date.now()-offlineAutoLastCheck>=OFFLINE_AUTO_CHECK_MS))
@@ -1095,6 +1095,44 @@ document.addEventListener('keydown',e=>{
 const mobileCartBreakpoint=window.matchMedia('(max-width: 760px)');
 if(mobileCartBreakpoint.addEventListener)mobileCartBreakpoint.addEventListener('change',()=>{if(state.token&&state.page==='orders')render()});
 else if(mobileCartBreakpoint.addListener)mobileCartBreakpoint.addListener(()=>{if(state.token&&state.page==='orders')render()});
+function orderLanes(orders){
+ const pending=[],preparing=[],ready=[];
+ for(const o of orders){
+  if(o.refunded_at||o.split_at||['cancelled','refunded','split','delivered'].includes(o.status))continue;
+  if(o.status==='pending'&&!o.paid_at)pending.push(o);
+  const stage=o.kitchen_stage||(o.status==='paid'?'preparing':o.status);
+  if(stage==='preparing')preparing.push(o);
+  if(stage==='ready')ready.push(o);
+ }
+ return {pending,preparing,ready}
+}
+function updateOrderCounts(){
+ const host=document.getElementById('kt-business-sidebar');
+ if(!host)return;
+ const {pending,preparing,ready}=orderLanes(state.orders);
+ const cash=host.querySelector('.nav-item[data-page="cashier"]'),kitchen=host.querySelector('.nav-item[data-page="kitchen"]');
+ function paint(btn,n,detail){
+  if(!btn)return;
+  paintOne(btn,n,detail);
+  const quick=document.querySelector('.mobile-bottom button[data-page="'+btn.dataset.page+'"]');
+  if(quick){
+   paintOne(quick,n,detail);
+   const name=quick.querySelector('.kt-dock-label')?.textContent;
+   if(name)quick.setAttribute('aria-label',n?name+', '+detail:name)
+  }
+ }
+ function paintOne(btn,n,detail){
+  if(!btn)return;
+  let badge=btn.querySelector('.kt-order-count');
+  if(!n){badge?.remove();return}
+  if(!badge){badge=document.createElement('span');badge.className='nav-count kt-order-count';btn.append(badge)}
+  if(badge.textContent!==String(n))badge.textContent=String(n);
+  badge.title=detail;badge.setAttribute('aria-label',detail)
+ }
+ const pickup=ready.filter(o=>!pending.includes(o));
+ paint(cash,pending.length+pickup.length,pending.length+' por cobrar · '+pickup.length+' para entregar');
+ paint(kitchen,preparing.length+(cash?0:ready.length),preparing.length+' en preparación'+(cash?'':' · '+ready.length+' para entregar'))
+}
 function render(){document.body.classList.toggle('kt-simple-v32',SIMPLE_MODE);if(SIMPLE_MODE)document.body.dataset.ktTheme=readOperatorTheme();document.body.classList.toggle('kt-drawer-visible',state.mobile);
  const simpleMoreOpen=SIMPLE_MODE&&state.page==='services'&&!!document.querySelector('.kt32-more[open]');
  const simpleLicenseOpen=SIMPLE_MODE&&state.page==='settings'&&!!document.querySelector('#kt-license-section[open]');
@@ -1105,7 +1143,7 @@ function render(){document.body.classList.toggle('kt-simple-v32',SIMPLE_MODE);if
     <div class="logo"><img class="logo-mark" src="/kiostap-logo-official-64.png?v=2" alt="Logo oficial de KiosTap" width="42" height="42" style="object-fit:cover;border-radius:13px"><div><div class="logo-title">KiosTap</div><div class="logo-sub">${SIMPLE_MODE?'Operación':'Business Studio · Clásico'}</div></div><button type="button" class="kt-drawer-close" data-op="hide-menu" aria-label="Cerrar menú" title="Cerrar menú">×</button></div>
     <div class="sb-cap">${can('platform')?'CONTROL GLOBAL':'ESTABLECIMIENTO'}</div>
     <button class="business-select" data-op="business-picker"><span class="biz-avatar">${uiIcon('store',22)}</span><span style="min-width:0;flex:1"><strong>${esc(b.name)}</strong><small>${esc(can('platform')?'Todos tus establecimientos':'Espacio seguro')}</small></span>${state.businesses.length>1?'⌄':''}</button>
-    <div class="sb-cap" style="margin-top:24px">Tu espacio</div><nav class="nav">${ns.map(([id,icon,name])=>`<button class="nav-item ${state.page===id?'active':''}" data-op="nav" data-page="${id}"><span class="ico">${simpleIcon(id)}</span><span>${esc(name)}</span>${id==='cashier'&&state.orders.filter(x=>x.status==='pending').length?`<span class="nav-count">${state.orders.filter(x=>x.status==='pending').length}</span>`:''}${id==='messages'&&state.messagesUnread?`<span class="nav-count">${state.messagesUnread}</span>`:''}</button>`).join('')}</nav>
+    <div class="sb-cap" style="margin-top:24px">Tu espacio</div><nav class="nav">${ns.map(([id,icon,name])=>`<button class="nav-item ${state.page===id?'active':''}" data-op="nav" data-page="${id}"><span class="ico">${simpleIcon(id)}</span><span>${esc(name)}</span>${id==='messages'&&state.messagesUnread?`<span class="nav-count">${state.messagesUnread}</span>`:''}</button>`).join('')}</nav>
     ${!SIMPLE_MODE&&state.modules?.orders?.enabled&&(can('owner','platform')||allowedPages().includes('orders')||allowedPages().includes('cashier'))?`<a class="nav-item" href="/mesas?business=${encodeURIComponent(state.bid)}" style="margin:10px 8px;display:flex;gap:9px;text-decoration:none"><span class="ico">▦</span><span>Mesas y cuentas ↗</span></a><a class="nav-item" href="/instalar">Instalar aplicación ↗</a>${state.role==='owner'?`<button class="nav-item" data-op="offline-prepare">Preparar este dispositivo</button>`:''}`:''}
     ${!SIMPLE_MODE&&state.modules?.orders?.enabled&&canWatchOrders()?`<a class="nav-item" href="/servicio?business=${encodeURIComponent(state.bid)}" style="margin:10px 8px;display:flex;text-decoration:none">Cuentas y cobros ↗</a>`:''}
     ${!SIMPLE_MODE&&state.modules?.orders?.enabled&&can('owner','platform')?`<a class="nav-item" href="/inventario?business=${encodeURIComponent(state.bid)}" style="margin:10px 8px;display:flex;align-items:center;gap:9px;text-decoration:none"><span class="ico">▤</span><span>Inventario y costos ↗</span></a>`:''}
@@ -1120,6 +1158,7 @@ function render(){document.body.classList.toggle('kt-simple-v32',SIMPLE_MODE);if
   if(simpleMoreOpen)document.querySelector('.kt32-more')?.setAttribute('open','');
   if(simpleLicenseOpen)document.getElementById('kt-license-section')?.setAttribute('open','');
   if(simpleSettingsOpen)document.querySelector('.kt33-settings')?.setAttribute('open','');
+  updateOrderCounts();
   syncMobileCartPortal();
   if(orderScroll!==null)window.scrollTo(0,orderScroll);
   connectionIndicator();
@@ -1371,7 +1410,7 @@ function financePage(){
  '<section class="card cloud-pane" style="margin-top:18px"><h2>Productos más vendidos</h2>'+bars+'<div class="table-wrap"><table class="cloud-table"><thead><tr><th>Producto</th><th>Unidades</th><th>Venta</th></tr></thead><tbody>'+top+'</tbody></table></div><p class="cloud-head-note">Clasificación de pedidos cobrados en el día seleccionado, sin ventas rápidas anónimas. Las ventas netas no descuentan costos de inventario.</p></section>';
 }
 
-function cashierPage(){if(!can('owner','cashier','platform'))return pageHeader('CAJA · CONSULTA','Control de caja','Consulta los pedidos sin permisos para realizar cobros.')+'<div class="cloud-card-list">'+state.orders.filter(o=>o.status==='pending').map(o=>orderCard(o,'read')).join('')+'</div>';const pending=state.orders.filter(o=>o.status==='pending');const ready=state.orders.filter(o=>o.status==='ready');return pageHeader('COBRO Y ENTREGA','Control de caja','Puedes enviar a cocina antes del pago desde Cuentas y cobros.','<button class="btn btn-light" data-op="refresh">↻ Actualizar</button>')+
+function cashierPage(){if(!can('owner','cashier','platform'))return pageHeader('CAJA · CONSULTA','Control de caja','Consulta los pedidos sin permisos para realizar cobros.')+'<div class="cloud-card-list">'+state.orders.filter(o=>o.status==='pending').map(o=>orderCard(o,'read')).join('')+'</div>';const {pending,ready}=orderLanes(state.orders);return pageHeader('COBRO Y ENTREGA','Control de caja','Puedes enviar a cocina antes del pago desde Cuentas y cobros.','<button class="btn btn-light" data-op="refresh">↻ Actualizar</button>')+
  cashShift()+`<div class="cloud-grid cloud-stats"><div class="card cloud-stat"><span>Pedidos sin pagar</span><strong>${pending.length}</strong></div><div class="card cloud-stat"><span>Listos para entregar</span><strong>${ready.length}</strong></div><div class="card cloud-stat"><span>Pedidos del día</span><strong>${state.orders.length}</strong></div></div>
  <div class="two-cols cloud-cash-panel"><section><h2 class="section-title">Pendientes de cobro</h2><div class="cloud-card-list">${pending.map(o=>orderCard(o,'cash')).join('')||blank('✓','Caja al día','No hay órdenes pendientes de pago.')}</div></section><section><h2 class="section-title">Listos para entregar</h2><div class="cloud-card-list">${ready.map(o=>orderCard(o,'pickup')).join('')||blank('chef-hat','Sin pedidos listos','Cocina aún no ha marcado pedidos listos.')}</div></section></div>`}
 function printLinks(o){
@@ -1388,9 +1427,9 @@ function orderCard(o,kind){if(o.service_managed)return `<article class="cloud-ca
     <div class="cloud-lines">${(o.items||[]).map(item=>`<div><strong>${item.quantity} × ${esc(item.name)}</strong>${item.extras?.length?' · '+esc(item.extras.map(x=>x.name).join(', ')):''}${item.note?`<p class="cloud-note">✎ ${esc(item.note)}</p>`:''}</div>`).join('')}</div>${o.kitchen_note?`<p class="cloud-note kt-order-kitchen-note">Indicaciones para cocina: ${esc(o.kitchen_note)}</p>`:''}
     ${isCash&&actionable?`<div class="cloud-pay-row"><label>Efectivo recibido (MXN)<input type="number" min="0" step="0.01" inputmode="decimal" data-cash-input="${esc(o.id)}" value="${(o.total_cents/100).toFixed(2)}"></label><button class="btn" data-op="paid" data-id="${esc(o.id)}" ${!state.shift||state.shift.closed_at?'disabled':''}>Cobrar</button></div><small class="cloud-card-meta" id="change-${esc(o.id)}">Cambio: ${mxn(0)}</small>`:''}
     ${!isCash&&actionable?`<div class="cloud-actions"><button class="btn" data-op="status" data-id="${esc(o.id)}" data-status="${action}">${title}</button></div>`:''}
-    ${isCash&&can('owner','platform')?`<button class="link-btn red" data-op="status" data-id="${esc(o.id)}" data-status="cancelled">Cancelar pendiente</button>`:''}
+    ${isCash&&can('owner','platform')?`<div class="kt-cancel-row"><button type="button" class="kt-cancel-pending" data-op="status" data-id="${esc(o.id)}" data-status="cancelled">Cancelar pendiente</button></div>`:''}
     ${!actionable?'<div class="cloud-card-meta">Solo lectura: este perfil no puede cambiar el estado.</div>':''}${printLinks(o)}</article>`}
-function kitchenPage(){const preparing=state.orders.filter(o=>!['cancelled','refunded','split'].includes(o.status)&&(o.kitchen_stage==='preparing'||!o.kitchen_stage&&o.status==='paid'));const ready=state.orders.filter(o=>!['cancelled','refunded','split'].includes(o.status)&&(o.kitchen_stage==='ready'||!o.kitchen_stage&&o.status==='ready'));return pageHeader('OPERACIÓN DE COCINA','Tablero de preparación','Pedidos enviados a cocina, con pago confirmado o saldo pendiente.',`<button class="btn btn-light" data-op="refresh">↻ Actualizar</button>`)+
+function kitchenPage(){const {preparing,ready}=orderLanes(state.orders);return pageHeader('OPERACIÓN DE COCINA','Tablero de preparación','Pedidos enviados a cocina, con pago confirmado o saldo pendiente.',`<button class="btn btn-light" data-op="refresh">↻ Actualizar</button>`)+
  `<div class="cloud-grid cloud-stats"><div class="card cloud-stat"><span>Por preparar</span><strong>${preparing.length}</strong></div><div class="card cloud-stat"><span>Listos</span><strong>${ready.length}</strong></div><div class="card cloud-stat"><span>Entregados</span><strong>${state.orders.filter(o=>o.status==='delivered').length}</strong></div></div>
  <div class="two-cols cloud-cash-panel"><section><h2 class="section-title">${uiIcon("chef-hat",19)} En preparación</h2><div class="cloud-card-list">${preparing.map(o=>orderCard(o,'kitchen')).join('')||blank('chef-hat','Cocina al día','Los pedidos enviados a cocina aparecerán automáticamente.')}</div></section><section><h2 class="section-title">✓ Pedidos listos</h2><div class="cloud-card-list">${ready.map(o=>orderCard(o,'pickup')).join('')||blank('package','Todo entregado','Todavía no hay órdenes listas.')}</div></section></div>`}
 function openRefund(id){

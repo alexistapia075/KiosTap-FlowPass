@@ -22,7 +22,7 @@
 <div class="hero"><small class="cap" id="brand"></small><h1 id="club"></h1><p>Mi tarjeta de lealtad</p><button hidden class="pale" id="claim">Sumar esta compra</button></div>
 <section id="ticket" hidden><h2 id="prize"></h2><div id="pin"></div><p>Muéstralo al encargado. Válido 5 minutos y una sola vez. Generar otro lo sustituye.</p></section>
 <div id="blocks"></div><p><a href="/cliente" id="profile">Vincular a mi perfil de cliente →</a></p><button class="pale" id="refresh">Actualizar saldo</button>
-<details><summary>Guardar o recuperar mi tarjeta</summary><p>Solo se acumulan compras desde un pedido público, turno o cita con comprobante. Tu tarjeta se guarda en este navegador. Copia tu clave antes de cambiar de dispositivo o borrar datos. Quien tenga la clave puede gastar tu saldo. No la muestres en caja.</p><button class="pale" id="copy">Copiar clave privada</button><label>Recuperar con clave<input type="password" autocomplete="off" id="restore"></label><button id="recover">Abrir tarjeta guardada</button></details>
+<details><summary>Guardar o recuperar mi tarjeta</summary><p>Solo se acumulan compras desde un pedido público, turno o cita con comprobante. Tu tarjeta se guarda en este navegador. Copia tu clave antes de cambiar de dispositivo o borrar datos. Quien tenga la clave puede gastar tu saldo. No la muestres en caja.</p><p id="legacyInfo"></p><button class="pale" id="copy">Copiar clave privada</button><label>Recuperar con clave<input type="password" autocomplete="off" id="restore"></label><button id="recover">Abrir tarjeta guardada</button></details>
 </div></main>
 <script>
 'use strict';
@@ -88,7 +88,7 @@ async function wallet(){
  if(!p){$('wallet').hidden=true;msg('Este programa está inactivo.');return}
  $('brand').textContent=info.name;$('club').textContent=p.title;
  const b=await api(base+'/card',{secret});
- $('blocks').replaceChildren();$('wallet').hidden=false;$('ticket').hidden=true;$('claim').hidden=!receipt;
+ $('copy').hidden=!b.found;$('legacyInfo').textContent=b.found?'Para mover el saldo a tu perfil usa el identificador '+id+' y esta clave de 64 caracteres.':'Este navegador no tiene compras en una tarjeta anterior para vincular.';$('blocks').replaceChildren();$('wallet').hidden=false;$('ticket').hidden=true;$('claim').hidden=!receipt;
  if(p.stamps){
  const box=section(b.stamps+' sellos · Meta de '+p.visits,p.gift+' · Un sello por compra desde '+money(100*p.minimum),'Canjear sellos','stamps',b.stamps>=p.visits);
  box.className='dots';
