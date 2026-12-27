@@ -420,7 +420,7 @@ async function api(path,method='GET',payload){
  }
  finally{clearTimeout(timeout)}
 }
-function displayAuth(){document.body.dataset.role='locked';state.page='login';$('#overlay').innerHTML='';$('#app').innerHTML=`<main class="kt38-auth-page"><div class="kt38-auth-shell"><section class="kt38-auth-form-column"><div class="kt38-brand"><span class="kt38-brand-icon"><img src="/kiostap-logo-official-64.png?v=40" alt="Logotipo oficial de KiosTap" width="42" height="42" decoding="async"></span><strong>KiosTap</strong><span class="kt38-brand-dot" aria-hidden="true"></span><small>FlowPass</small></div><div class="kt38-form-box"><p class="kt38-eyebrow">${state.registration?'COMIENZA CON KIOSTAP':'TU ESPACIO DE TRABAJO'}</p><h1>${state.registration?'Crea tu negocio':'Bienvenido'}</h1><p class="kt38-subtitle">${state.registration?'Prepara tu espacio para empezar.':'Accede a tu negocio'}</p>
+function displayAuth(){operatorLive.reset();document.body.dataset.role='locked';state.page='login';$('#overlay').innerHTML='';$('#app').innerHTML=`<main class="kt38-auth-page"><div class="kt38-auth-shell"><section class="kt38-auth-form-column"><div class="kt38-brand"><span class="kt38-brand-icon"><img src="/kiostap-logo-official-64.png?v=40" alt="Logotipo oficial de KiosTap" width="42" height="42" decoding="async"></span><strong>KiosTap</strong><span class="kt38-brand-dot" aria-hidden="true"></span><small>FlowPass</small></div><div class="kt38-form-box"><p class="kt38-eyebrow">${state.registration?'COMIENZA CON KIOSTAP':'TU ESPACIO DE TRABAJO'}</p><h1>${state.registration?'Crea tu negocio':'Bienvenido'}</h1><p class="kt38-subtitle">${state.registration?'Prepara tu espacio para empezar.':'Accede a tu negocio'}</p>
     <form id="login-form" class="cloud-form">
       ${state.registration?`<label>Nombre del negocio<input class="auth-input" name="business_name" required minlength="2" maxlength="100" placeholder="Ej. Café Aurora"></label><label>Enlace del negocio<input class="auth-input" name="slug" pattern="[a-z0-9][a-z0-9-]{2,50}" required placeholder="cafe-aurora"></label><label>Tu nombre<input class="auth-input" name="name" required minlength="2" placeholder="Nombre del dueño"></label>`:''}
       <label>Correo electrónico<input class="auth-input" type="email" name="email" required autocomplete="username" placeholder="tu@negocio.com"></label>
@@ -460,6 +460,113 @@ function stopLive(){
  if(state.poll)clearInterval(state.poll);state.poll=null;
  state.connected=false;state.onlineCount=0;
 }
+// KiosTap Live: one visual queue per signed-in business, independent of page renders.
+const operatorLive=(()=>{
+ let baseline=null,scope='',queue=[],current=null,timer,host,enabled=true;
+ try{enabled=localStorage.getItem('kt-live-operator')!=='off'}catch{}
+ const labels={unpaid:'Por cobrar',preparing:'En cocina',ready:'Listo para entregar'};
+ const colors={unpaid:'#ffce81',preparing:'#99ceff',ready:'#86efb3'};
+ function allowed(stage){
+  return stage==='unpaid'?can('owner','platform','cashier','waiter'):
+   stage==='preparing'?can('owner','platform','kitchen'):can('owner','platform','cashier','waiter','kitchen');
+ }
+ function setting(cls){
+  if(!SIMPLE_MODE||!state.modules?.orders?.enabled||!canWatchOrders())return '';
+  return '<button type="button" class="'+cls+'" data-op="toggle-live" aria-pressed="'+enabled+'">KiosTap Live · '+(enabled?'Activado':'Desactivado')+'</button>';
+ }
+ function dismiss(){
+  clearTimeout(timer);current=null;host?.remove();
+ }
+ function reset(){
+  dismiss();queue=[];baseline=null;scope='';
+ }
+ function toggle(){
+  enabled=!enabled;reset();
+  try{localStorage.setItem('kt-live-operator',enabled?'on':'off')}catch{}
+  document.querySelectorAll('[data-op="toggle-live"]').forEach(btn=>{
+   btn.textContent='KiosTap Live · '+(enabled?'Activado':'Desactivado');
+   btn.setAttribute('aria-pressed',String(enabled));
+  });
+  if(enabled)sync(state.orders);
+ }
+ function build(){
+  const style=document.createElement('style');
+  style.textContent=`
+   #kt-live-island{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);
+    box-sizing:border-box;width:min(382px,calc(100vw - 24px));display:flex;align-items:center;z-index:99990;
+    background:#101513f5;border:1px solid #ffffff26;border-radius:36px;box-shadow:0 12px 36px #001d1933,0 2px 6px #0002;
+    padding:7px;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+   #kt-live-island button{all:unset;display:flex;align-items:center;cursor:pointer;min-height:44px;
+    font:600 15px/1.3 system-ui;color:white;border-radius:28px;box-sizing:border-box;touch-action:manipulation}
+   #kt-live-island button:focus-visible{outline:2px solid white}
+   #kt-live-island button:first-child{flex:1;gap:11px;min-width:0;overflow-wrap:anywhere}
+   #kt-live-island button:last-child{justify-content:center;width:44px;color:#cbd5d1;font-size:23px}
+   #kt-live-island small{display:block;font:650 12px/1.5 system-ui;color:var(--signal)}
+   #kt-live-island i{display:grid;place-items:center;width:44px;height:44px;flex:none;
+    border-radius:50%;background:var(--signal);color:#102118;font:700 21px system-ui}
+   #kt-live-island button:hover{background:#ffffff0e}
+   .kt-run-order.kt-live-focus{outline:3px solid #22b877;outline-offset:3px}
+   @media(prefers-reduced-motion:no-preference){
+    #kt-live-island{animation:ktLiveIn .28s ease-out}
+    @keyframes ktLiveIn{from{opacity:0;transform:translate(-50%,-30%) scale(.91)}}}
+  `;
+  document.head.append(style);
+  const el=document.createElement('aside');
+  el.id='kt-live-island';el.setAttribute('aria-label','KiosTap Live');
+  el.innerHTML='<button type="button"><i aria-hidden="true"></i><span role="status" aria-atomic="true"><small></small><span></span></span></button><button type="button" aria-label="Cerrar aviso">×</button>';
+  el.lastElementChild.onclick=advance;
+  el.firstElementChild.onclick=()=>{
+   if(!current)return;
+   if(shouldProtectView()){notice('Termina la acción actual para abrir el pedido.');return}
+   const {id,stage}=current;
+   if(!valid()||!state.orders.some(o=>o.id===id&&homeStage(o)===stage)){advance();return}
+   state.simpleFilter=null;
+   advance();
+   navigate('services').catch(e=>notice(errText(e),true));
+   const card=Array.from(document.querySelectorAll('.kt-run-order')).find(x=>x.dataset.ticket===String(id));
+   if(card){
+    card.scrollIntoView({block:'center'});card.classList.add('kt-live-focus');
+    setTimeout(()=>card.classList.remove('kt-live-focus'),3500);
+   }
+  };
+  return el;
+ }
+ function valid(){
+  return SIMPLE_MODE&&state.token&&state.bid&&!state.offline&&state.modules?.orders?.enabled&&canWatchOrders();
+ }
+ function advance(){dismiss();show()}
+ function show(){
+  if(current||!queue.length||document.hidden||!valid())return;
+  current=queue.shift();
+  if(!host)host=build();
+  const {stage,folio}=current;
+  host.style.setProperty('--signal',colors[stage]);
+  host.querySelector('i').textContent=({unpaid:'$',preparing:'◷',ready:'✓'})[stage];
+  host.querySelector('small').textContent='KiosTap Live · '+labels[stage];
+  host.querySelector('span span').textContent='Pedido #'+String(folio).padStart(3,'0')+'  ›';
+  document.body.append(host);
+  timer=setTimeout(advance,6000);
+ }
+ function sync(orders){
+  if(!enabled||!valid()){reset();return}
+  const key=JSON.stringify([state.bid,state.me?.user?.id,state.role]);
+  if(scope!==key){reset();scope=key}
+  const stages=new Map();
+  for(const o of orders){
+   const stage=homeStage(o);
+   if(!stage||!allowed(stage))continue;
+   stages.set(o.id,stage);
+   if(baseline&&baseline.get(o.id)!==stage)queue.push({id:o.id,stage,folio:o.folio});
+  }
+  baseline=stages;
+  const relevant=item=>stages.get(item.id)===item.stage;
+  queue=queue.filter(relevant);
+  if(current&&!relevant(current))dismiss();
+  show();
+ }
+ return {reset,sync,setting,toggle,active:()=>enabled&&!!baseline&&valid()&&!document.hidden};
+})();
+
 function sound(){
  if(!state.alertsEnabled)return;
  try{
@@ -517,13 +624,13 @@ function connect(){
      connectionIndicator();return;
    }
    if(data.type==='order_created'&&can('cashier','owner','platform')){
-     notice('Nueva orden recibida · Caja');sound();
+     if(!operatorLive.active())notice('Nueva orden recibida · Caja');sound();
    }
    if(data.type==='status_changed'&&data.payload?.status==='paid'&&can('kitchen','owner','platform')){
-     notice('Orden #'+String(data.payload?.folio||'')+' pagada: entra a Cocina');sound();
+     if(!operatorLive.active())notice('Orden #'+String(data.payload?.folio||'')+' pagada: entra a Cocina');sound();
    }
    if(data.type==='status_changed'&&data.payload?.status==='ready'&&can('cashier','owner','platform')){
-     notice('Orden #'+String(data.payload?.folio||'')+' lista para entregar');sound();
+     if(!operatorLive.active())notice('Orden #'+String(data.payload?.folio||'')+' lista para entregar');sound();
    }
    refresh(false);
   };
@@ -596,7 +703,7 @@ async function refresh(renderIt=false){
       orderStamp(nextOrders)!==orderStamp(state.orders)||
       tableStamp(nextTables)!==tableStamp(state.tables)||
       JSON.stringify(shift.shift||null)!==JSON.stringify(state.shift||null);
-    state.tables=nextTables;state.products=nextProducts;state.orders=nextOrders;state.shift=shift.shift;updateOrderCounts();
+    state.tables=nextTables;state.products=nextProducts;state.orders=nextOrders;state.shift=shift.shift;updateOrderCounts();operatorLive.sync(nextOrders);
     state.lastSync=new Date().toISOString();
     if(offlineCanTakeOrders()&&navigator.onLine&&
        (offlineAutoLastScope!==offlineScopeStamp()||Date.now()-offlineAutoLastCheck>=OFFLINE_AUTO_CHECK_MS))
@@ -649,7 +756,7 @@ async function navigate(page,{fromBack=false}={}){
  // open menus remain protected by shouldProtectView().
  await refresh(false);
 }
-function clearBusinessData(){state.homeDraft=false;state.runCash=null;clearRunDrag();pageTrail.length=0;state.products=[];state.tables=[];state.tableId='';state.orders=[];state.staff=[];state.audit=[];state.shift=null;state.modules=null;state.financeSummary=null;state.financeSettings=null;state.offlineReady=false;state.offlinePreparing=false;state.offlinePreparationError='';state.financeTrends=null;state.financeInsights=null;state.financeTrendDays=7;state.financeDate='';state.cart=[];state.orderKey=null;state.pendingSubmission=null;state.customer='';state.kitchenNote='';state.mode='here';state.expanded='';state.cartOpen=false;state.orderCategory='';state.simpleFilter=null;state.autoProductPhotosEnabled=false;state.autoPhotoProgress=null;}
+function clearBusinessData(){operatorLive.reset();state.homeDraft=false;state.runCash=null;clearRunDrag();pageTrail.length=0;state.products=[];state.tables=[];state.tableId='';state.orders=[];state.staff=[];state.audit=[];state.shift=null;state.modules=null;state.financeSummary=null;state.financeSettings=null;state.offlineReady=false;state.offlinePreparing=false;state.offlinePreparationError='';state.financeTrends=null;state.financeInsights=null;state.financeTrendDays=7;state.financeDate='';state.cart=[];state.orderKey=null;state.pendingSubmission=null;state.customer='';state.kitchenNote='';state.mode='here';state.expanded='';state.cartOpen=false;state.orderCategory='';state.simpleFilter=null;state.autoProductPhotosEnabled=false;state.autoPhotoProgress=null;}
 async function setBusiness(id){
  if(!state.businesses.some(b=>b.id===id))return;
  // Re-selecting the SAME establishment must not erase its local offline grant.
@@ -1249,7 +1356,7 @@ function render(){clearRunDrag();document.body.classList.toggle('kt-simple-v32',
     ${!SIMPLE_MODE&&state.modules?.orders?.enabled&&can('owner','platform')?`<a class="nav-item" href="/inventario?business=${encodeURIComponent(state.bid)}" style="margin:10px 8px;display:flex;align-items:center;gap:9px;text-decoration:none"><span class="ico">▤</span><span>Inventario y costos ↗</span></a>`:''}
     ${SIMPLE_MODE&&!!state.modules?.flowpass?.enabled&&can('owner','cashier','platform')?'<a class="nav-item kt-flowpass-side '+(location.pathname==='/flowpass-panel'?'active':'')+'" href="/flowpass-panel?business='+encodeURIComponent(state.bid)+'" style="margin:8px 8px;display:flex;align-items:center;gap:9px;text-decoration:none"><span class="ico">'+uiIcon('calendar-days')+'</span><span>FlowPass</span><span style="margin-left:auto;font-size:10px;opacity:.7">↗</span></a>':''}${SIMPLE_MODE&&allowedPages().includes('licenses')?'<button type="button" class="nav-item '+(state.page==='licenses'?'active':'')+'" data-op="nav" data-page="licenses"><span class="ico">'+uiIcon('shield')+'</span><span>Licencias</span></button>':''}${SIMPLE_MODE&&allowedPages().includes('settings')?`<button type="button" class="nav-item kt44-settings-side" data-op="nav" data-page="settings"><span class="ico">${uiIcon("settings")}</span><span>Configuración</span></button>`:''}${!SIMPLE_MODE&&state.modules?.flowpass?.enabled&&can('owner','cashier','platform')?`<button class="nav-item" data-op="flowpass-open" style="margin:16px 8px 0;border:1px solid #b8e4c64d;border-radius:12px"><span class="ico">${uiIcon("calendar-days")}</span><span>FlowPass · Turnos</span><span style="font-size:9px;opacity:.7">↗</span></button>`:''}<button type="button" class="nav-item kt-v23-mobile-alerts" data-op="enable-alerts" ${state.alertsEnabled?'disabled':''}><span class="ico">${uiIcon("bell-ring")}</span><span>${state.alertsEnabled?'Avisos activos':'Activar avisos de pedidos'}</span></button><button type="button" class="nav-item kt-v23-mobile-logout" data-op="logout"><span class="ico">${uiIcon("log-out")}</span><span>Salir de mi cuenta</span></button><div class="sb-bottom"><div class="local-badge ${state.offline?'offline':''}"><span class="dot"></span>${state.offline?'Sin conexión':state.connected?'Conectado':'Actualizando…'}</div><p>La sesión y los permisos se verifican en el servidor, no en este navegador. Guarda tus contraseñas en un lugar seguro.</p></div>
     </aside><div class="main"><header class="topbar"><div style="display:flex;align-items:center;gap:12px">${SIMPLE_MODE?operatorHeaderNav():''}${desktopSidebar?'':'<button class="icon-btn mobile-toggle" data-op="show-menu" aria-label="Abrir menú" aria-expanded="'+state.mobile+'" aria-controls="kt-business-sidebar">'+uiIcon("menu")+'</button>'}<div><span class="crumb">${SIMPLE_MODE?esc(b.name):'KiosTap Clásico / '+esc(b.name)}</span><div class="topbar-title">${esc(SIMPLE_MODE&&state.page==='services'?'Inicio':titles[state.page])}</div></div></div>
-    <div class="topbar-actions">${SIMPLE_MODE?`<div class="kt39-sound-slot" aria-label="Sonidos de la interfaz"></div><details class="kt33-settings"><summary aria-label="Ajustes, avisos y sesión" title="Ajustes rápidos">${uiIcon("settings")}</summary><div class="kt33-settings-panel"><strong>Ajustes rápidos</strong><span id="connection" class="cloud-status">● Conectando…</span><button type="button" class="kt33-setting-row" data-op="enable-alerts" ${state.alertsEnabled?'disabled':''}>${state.alertsEnabled?'✓ Avisos de pedidos activos':'♫ Activar avisos de pedidos'}</button><p class="kt39-sound-help">Activa o silencia los sonidos desde el botón de bocina del encabezado.</p><button type="button" class="kt33-setting-row kt33-logout" data-op="logout">Cerrar sesión</button></div></details>`:`<span id="connection" class="cloud-status">● Conectando…</span><span id="online-peers" class="cloud-peers" title="Sesiones conectadas a este establecimiento">—</span><button class="btn btn-light btn-small cloud-alert-toggle" data-op="enable-alerts" ${state.alertsEnabled?'disabled':''} title="Activar notificaciones sonoras en esta pantalla">${state.alertsEnabled?'♫ Avisos activos':'♫ Activar avisos'}</button><span class="premium-role" title="${esc(roles[state.role])}">${esc(state.me?.user?.display_name||'Usuario')} · ${esc(roles[state.role])}</span><button class="btn btn-light btn-small" data-op="logout">Salir</button>`}</div></header>
+    <div class="topbar-actions">${SIMPLE_MODE?`<div class="kt39-sound-slot" aria-label="Sonidos de la interfaz"></div><details class="kt33-settings"><summary aria-label="Ajustes, avisos y sesión" title="Ajustes rápidos">${uiIcon("settings")}</summary><div class="kt33-settings-panel"><strong>Ajustes rápidos</strong>${operatorLive.setting('kt33-setting-row')}<span id="connection" class="cloud-status">● Conectando…</span><button type="button" class="kt33-setting-row" data-op="enable-alerts" ${state.alertsEnabled?'disabled':''}>${state.alertsEnabled?'✓ Avisos de pedidos activos':'♫ Activar avisos de pedidos'}</button><p class="kt39-sound-help">Activa o silencia los sonidos desde el botón de bocina del encabezado.</p><button type="button" class="kt33-setting-row kt33-logout" data-op="logout">Cerrar sesión</button></div></details>`:`<span id="connection" class="cloud-status">● Conectando…</span><span id="online-peers" class="cloud-peers" title="Sesiones conectadas a este establecimiento">—</span><button class="btn btn-light btn-small cloud-alert-toggle" data-op="enable-alerts" ${state.alertsEnabled?'disabled':''} title="Activar notificaciones sonoras en esta pantalla">${state.alertsEnabled?'♫ Avisos activos':'♫ Activar avisos'}</button><span class="premium-role" title="${esc(roles[state.role])}">${esc(state.me?.user?.display_name||'Usuario')} · ${esc(roles[state.role])}</span><button class="btn btn-light btn-small" data-op="logout">Salir</button>`}</div></header>
     <main class="container" id="page-content">${state.offline?'<div class="cloud-alert" role="alert">${uiIcon("alert-triangle",18)} Se perdió la conexión con el servidor. Puedes consultar los últimos datos visibles, pero los cambios no se enviarán. Conserva esta pestaña abierta.</div>':''}${location.protocol==='http:'&&!['localhost','127.0.0.1'].includes(location.hostname)?'<div class="cloud-alert" role="alert">${uiIcon("alert-triangle",18)} Modo LAN de pruebas sin cifrar: usa cuentas y datos ficticios. No introduzcas contraseñas reales. Para uso comercial necesitas HTTPS.</div>':''}${!state.draftPersisted?'<div class="cloud-alert" role="alert">${uiIcon("alert-triangle",18)} El navegador no pudo guardar el borrador en este dispositivo. No cierres esta pestaña con pedidos pendientes.</div>':''}${content()}</main></div></div>
     <nav class="mobile-bottom ${state.mobile?'is-drawer-open':''}" aria-label="Navegación rápida" aria-hidden="${state.mobile}" ${state.mobile?'inert':''} style="--kt-dock-items:${SIMPLE_MODE?Math.min(5,ns.length+1):Math.max(1,Math.min(ns.length,5))}">${ns.slice(0,SIMPLE_MODE?4:5).map(([id,icon,name])=>`<button type="button" data-op="nav" data-page="${id}" class="${state.page===id?'active':''}" aria-label="${esc(name)}" ${state.page===id?'aria-current="page"':''}><span class="ico" aria-hidden="true">${simpleIcon(id)}</span><span class="kt-dock-label">${esc(name)}</span></button>`).join('')}${SIMPLE_MODE?`<button type="button" data-op="operator-more" class="${ns.slice(0,4).some(([id])=>id===state.page)?'':'active'}" aria-label="Más herramientas" aria-haspopup="dialog"><span class="ico" aria-hidden="true">${simpleIcon('more')}</span><span class="kt-dock-label">Más</span></button>`:''}</nav>`;
   // Rebuilding a desktop page must not jump the independent sidebar back to the top.
@@ -1663,7 +1770,7 @@ function operatorMoreSheet(){
  const external=(granted.has('orders')?'<a class="kt62-more-item" href="/mesas?business='+base+'"><span><strong>Mesas y cuentas</strong><small>Mesas, QR y pedidos compartidos</small></span><span aria-hidden="true">›</span></a>':'')+
  (granted.has('products')?'<a class="kt62-more-item" href="/inventario?business='+base+'"><span><strong>Inventario</strong><small>Ingredientes y costos</small></span><span aria-hidden="true">›</span></a>':'');
  const gestureAccess='<button type="button" class="kt62-more-item" data-op="show-menu"><span><strong>Menú lateral</strong><small>Desliza hacia la derecha para abrirlo</small></span>'+uiIcon('menu',21)+'</button>';
- const account=(state.businesses.length>1?
+ const account=operatorLive.setting('kt62-more-item')+(state.businesses.length>1?
    '<button type="button" data-op="business-picker" class="kt62-more-item"><span><strong>Cambiar negocio</strong><small>Seleccionar establecimiento</small></span><span aria-hidden="true">›</span></button>':'')+
    '<button type="button" data-op="set-theme" data-theme="'+(readOperatorTheme()==='dark'?'light':'dark')+'" class="kt62-more-item"><span><strong>Apariencia</strong><small>'+ (readOperatorTheme()==='dark'?'Cambiar a modo claro':'Cambiar a modo oscuro') +'</small></span><span aria-hidden="true">›</span></button>'+
    '<button type="button" data-op="logout" class="kt62-more-item"><span><strong>Cerrar sesión</strong><small>Salir de KiosTap</small></span><span aria-hidden="true">›</span></button>';
@@ -2451,6 +2558,7 @@ if(op==='offline-open'){window.location.assign('/sin-conexion');return;}
   if(op==='set-effects'&&SIMPLE_MODE){const quality=node.dataset.quality;if(!['light','full'].includes(quality))return;document.documentElement.dataset.glassQuality=quality;try{localStorage.setItem('kt_prismatic_quality_operator_v62',quality)}catch{}render();return}
   if(op==='operator-more'&&SIMPLE_MODE){operatorMoreSheet();return}
   if(op==='logout'){if(state.modal==='operator-more')closeModal();await logout();return}
+ if(op==='toggle-live'){operatorLive.toggle();return}
  if(op==='enable-alerts'){await activateAlerts();return}
  if(op==='nav'){if(state.modal==='operator-more')closeModal();await navigate(node.dataset.page);return}
  if(op==='operator-back'&&SIMPLE_MODE){await operatorBack();return}
