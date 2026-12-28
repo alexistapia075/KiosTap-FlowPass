@@ -49,9 +49,9 @@ def test_v65_navigation_and_visual_contract():
     assert '.kt65-back-btn' in css
     assert 'display:none!important' in css  # hamburger removed from Simple
     assert 'body.kt-simple-v32' in css
-    assert 'kiostap_operator_v65.css?v=65' in html
-    assert 'premium_online.js?v=67.3-dark' in html
-    assert 'data-ui-revision="67"' in html
+    assert 'kiostap_operator_v65.css?v=68-no-bottom-nav' in html
+    assert 'premium_online.js?v=123-inicio&amp;live=124' in html
+    assert 'data-ui-revision="68"' in html
     assert css.count('{')==css.count('}')
 
     assert 'kiostap_public_board_v65.css?v=65' in board
@@ -87,7 +87,7 @@ with TestClient(app) as client:
         assert term in r.text,(url,term)
     page=client.get('/simple')
     assert page.status_code==200
-    assert 'kiostap_operator_v65.css?v=65' in page.text
+    assert 'kiostap_operator_v65.css?v=68-no-bottom-nav' in page.text
     board=client.get('/espera/test-negocio')
     assert board.status_code==200
     assert 'kiostap_public_board_v65.js?v=66' in board.text

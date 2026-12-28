@@ -30,10 +30,10 @@ const simple=js.indexOf('function simpleHomePage(){',middle);
 const services=js.indexOf('function servicesPage(){',simple);
 const classic=js.indexOf('const mod=state.modules||{},flow=mod.flowpass',services);
 assert(first>=0&&middle>first&&simple>middle&&services>simple&&classic>services);
-const source="function nfcCardPanel(){return '';}function uiIcon(){return '';}function offlineCanTakeOrders(){return false;}"+js.slice(first,middle)+'\n'+js.slice(simple,services)+'\n'+js.slice(services,classic)+"return 'classic';}\nreturn servicesPage();";
+const source="function nfcCardPanel(){return '';}function uiIcon(){return '';}function offlineCanTakeOrders(){return false;}"+js.slice(first,middle)+'\n'+js.slice(js.indexOf('function homeDraftOpen(){'),js.indexOf('function runCents('))+js.slice(simple,services)+'\n'+js.slice(services,classic)+"return 'classic';}\nreturn servicesPage();";
 const build=new Function('SIMPLE_MODE','state','can','business','esc','allowedPages','canWatchOrders','mxn',source);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const test=(name,role,modules,simpleMode=true)=>build(simpleMode,{modules,bid:'business-new',orders:[],simpleFilter:null},
+const test=(name,role,modules,simpleMode=true)=>build(simpleMode,{modules,bid:'business-new',orders:[],cart:[],simpleFilter:null},
  (...roles)=>roles.includes(role),()=>({name:'Café <script>injection</script>'}),esc,
  ()=>['services','dashboard','orders','cashier','products','staff','settings'],
  ()=>!!modules?.orders?.enabled,n=>String(n));

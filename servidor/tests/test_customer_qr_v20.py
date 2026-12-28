@@ -56,7 +56,7 @@ for page,css in [('/pedido/guest-a','/customer_qr_v20.css'),('/platform/console'
     assert style.status_code==200,style.text
     assert 'text/css' in style.headers['content-type']
 qr=pub.get('/pedido/guest-a').text
-assert 'kt-guest-hero' in qr and 'kt-cart-fab' in qr
+assert 'kt-v2-menu-intro' in qr and 'safeAsset(b.logo' in qr and 'esc(b.name)' in qr and 'kt-cart-fab' in qr
 assert 'data-action="cart-close"' in qr
 assert 'kt-mode-dialog' in qr and 'data-action="mode-select"' in qr
 assert 'data-mode="here"' in qr and 'data-mode="takeout"' in qr

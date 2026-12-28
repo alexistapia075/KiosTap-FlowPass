@@ -44,5 +44,5 @@ jobs:
           node tests/cash_movement_retry.cjs
       - name: Check service and offline forms without a browser
         run: |
-          npm install --prefix /tmp/kiostap-dom-check jsdom@31.0.1 --no-audit --no-fund
-          JSDOM_MODULE=/tmp/kiostap-dom-check/node_modules/jsdom node servidor/tests/service_dom.cjs
+          npm install --prefix /tmp/kiostap-dom-check jsdom@31.0.1 fake-indexeddb@6.2.4 --no-audit --no-fund
+          FAKE_IDB_MODULE=/tmp/kiostap-dom-check/node_modules/fake-indexeddb JSDOM_MODULE=/tmp/kiostap-dom-check/node_modules/jsdom node servidor/tests/service_dom.cjs

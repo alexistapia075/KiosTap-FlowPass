@@ -11,7 +11,7 @@ const sounds=load('visual_feedback_v4.js');
 const css=load('admin_contrast_v46.css');
 new Function(enhancer);
 new Function(sounds);
-assert(enhancer.includes("if(body.dataset.ktSurface==='business-control') return;"),'Admin must opt out of global glass');
+assert(enhancer.includes("if(body.dataset.ktSurface==='business-control'||body.dataset.ktSurface==='customer-order') return;"),'Admin must opt out of global glass');
 assert(enhancer.includes("const targets='button,.btn"),'Other KiosTap screens retain their glass enhancer');
 assert(sounds.includes("document.body.dataset.ktSurface==='business-control'"),'Admin should not have overlaying sound toggle');
 const admin={documentElement:{},body:{dataset:{ktSurface:'business-control'},hasAttribute:()=>true}};
