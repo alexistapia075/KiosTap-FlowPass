@@ -1,4 +1,4 @@
-<!doctype html><html lang="es-MX"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mi perfil de cliente · KiosTap</title>
+<!doctype html><html lang="es-MX"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mi cartera · KiosTap</title>
 <script src="/cookie_auth_v044.js"></script>
 <style>
 *{box-sizing:border-box}body{margin:0;color:#173d36;background:#f2f6f4;font:15px/1.48 system-ui,sans-serif}
@@ -18,10 +18,54 @@ progress{display:block;accent-color:#0b815f;width:100%;height:14px;margin:6px 0}
 summary{cursor:pointer;font-weight:650}label{display:block;font-weight:620;font-size:14px;margin:12px 0}label input[type=checkbox]{display:inline-block;width:19px;height:19px;vertical-align:middle}
 [hidden]{display:none!important}
 </style><link rel="stylesheet" href="/loyalty-cards.css?v=1"><script src="/loyalty-cards.js?v=1"></script>
-<main>
-<nav><a href="/explorar">‹ Explorar negocios</a><b>KiosTap · FlowPass</b><button class="alt" id="out" hidden>Salir</button></nav>
+<style>
+body{background:#f5f6f3;color:#122e26;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{max-width:1120px;padding-bottom:calc(50px + env(safe-area-inset-bottom))}
+nav{border-bottom:1px solid #d8e0da;padding:0 0 18px;margin-bottom:30px}
+nav b{letter-spacing:-.04em;font-size:21px;order:-1}nav a{margin-left:auto;font-size:14px}
+#welcome{background:none;color:#102c23;border:0;padding:0;margin:28px 0}
+#welcome small{color:#127457;letter-spacing:.16em}#welcome h1{font-size:clamp(34px,5.1vw,54px);line-height:1.08;letter-spacing:-.052em;overflow-wrap:anywhere}
+#welcome p{color:#567065;max-width:54ch;font-size:16px}
+#auth,#cards article,#tools,#invite,#reward{border-radius:26px;box-shadow:0 10px 32px #16362b08}
+#guest{border-radius:32px;background:linear-gradient(125deg,#d6e9df,#e8ede9 55%,#dae6e3);padding:clamp(14px,3vw,36px)}
+#guest #auth{padding:clamp(18px,3vw,34px);border:none}
+#guest #showcase{padding:16px}#showcase .lc-slot{transform:rotate(-5deg)}
+#auth button,#cards button,#join{min-height:48px}
+#auth h2{font-size:26px}#auth .passrow{position:relative}
+#pass{padding-right:82px}#reveal{position:absolute;right:4px;top:0;width:auto;background:none;color:#065b44;font-size:13px;margin:0}
+#wallet{display:grid;grid-template-columns:minmax(260px, .85fr) minmax(340px,1.15fr);align-items:start;gap:28px}
+#tools{background:white;border:1px solid #dfe6df;padding:18px;min-width:0}
+#tools h2{margin:0}#refresh{width:auto;margin:0;font-size:13px;padding:10px 12px}
+#search{background:#f5f7f5;border:1px solid #e0e7e2;font-size:16px;margin:16px 0}
+#picks{max-height:55vh;overflow:auto}
+#picks button{display:flex;align-items:center;gap:12px;background:white;text-align:left;margin:3px 0;
+ color:#16372c;min-height:68px;padding:10px;border-radius:16px}
+#picks button[aria-pressed=true]{background:#e6f4eb;box-shadow:inset 0 0 0 1px #bed9cc}
+#picks button:hover{background:#edf4ef}
+#picks i{width:48px;height:32px;border-radius:7px;flex:none;background:linear-gradient(135deg,#ffffff40,transparent 55%),var(--tint);box-shadow:inset 0 0 0 1px #0001;display:grid;place-items:center;color:white;font-style:normal}
+#picks span{overflow-wrap:anywhere;min-width:0}#picks small{font-size:13px;letter-spacing:0;text-transform:none;font-weight:500;margin:3px 0 0}
+#picks .claim{color:#086345;font-weight:700}
+#picks em{margin-left:auto;font:22px system-ui;color:#598072}
+#filters{display:flex;gap:8px;margin-bottom:12px}
+#filters button{margin:0;border-radius:22px;background:#f1f4f2;color:#345349;padding:10px 13px;width:auto;font-size:14px}
+#filters [aria-pressed=true]{background:#123c30;color:white}
+#cards{display:block;min-width:0}#cards article{padding:clamp(14px,2vw,24px);max-width:560px}
+#cards progress{height:9px;margin:12px 0}#cards .line button{border-radius:30px;margin-top:14px}
+#cards .line{margin:15px 2px 0}#cards .line p{margin:8px 0}
+#reward{border:1px solid #a6dac2}#pin{background:white;border-radius:16px;padding:18px 4px;margin:12px 0;user-select:all}
+#empty{padding:26px;border-radius:24px;background:#e1efe6;text-align:center}
+#transfer{background:transparent;font-size:14px}#transfer p{margin-top:12px}
+button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #389777;outline-offset:2px}
+@media(max-width:849px){
+ #wallet{grid-template-columns:100%;gap:16px}#tools{padding:14px}#picks{max-height:198px}
+ #welcome{margin:18px 0}#welcome p{font-size:14px}nav{margin-bottom:16px}
+ nav b{font-size:18px}nav a{font-size:13px}#out{padding:9px 10px}
+ #guest{gap:10px}#guest #showcase{grid-row:2}
+}
+</style><main>
+<nav><a href="/explorar">Explorar negocios ↗</a><b>KiosTap</b><button class="alt" id="out" hidden>Salir</button></nav>
 <div id="note" role="status">Cargando tu perfil…</div>
-<section class="hero" id="welcome"><small>Perfil de cliente</small><h1 id="headline">Mis programas de lealtad</h1><p id="lead">Una cuenta para todas tus tarjetas. Cada negocio conserva su propio saldo.</p></section>
+<section class="hero" id="welcome"><small>Mi cartera</small><h1 id="headline">Tus tarjetas, en un solo lugar</h1><p id="lead">Acumula sellos y puntos en cada negocio. Consulta tus beneficios y canjéalos en caja.</p></section>
 <section id="invite" hidden><div class="lc-slot" id="invitedCard"></div><small id="shop" hidden></small><h2 id="club" hidden></h2><p id="offer"></p><p id="proof"></p><label id="old" hidden><input type="checkbox" id="migrate"> Vincular mi tarjeta anterior de este navegador</label><button hidden id="join">Unirme</button></section>
 <div id="guest"><div id="showcase"><div id="example" class="lc-slot"></div><div class="lc-caption">Tarjeta de ejemplo · <span id="sampleName"></span></div><div class="lc-swatches" id="samples" role="group" aria-label="Probar acabados"></div></div>
 <section id="auth" hidden>
@@ -29,14 +73,23 @@ summary{cursor:pointer;font-weight:650}label{display:block;font-weight:620;font-
 <form id="access">
 <label>Nombre de usuario<input id="user" required autocomplete="username" autocapitalize="none" spellcheck="false" minlength="4" maxlength="36" pattern="[a-zA-Z0-9_.\-]{4,36}" placeholder="Ej. alex_24"></label>
 <p>De 4 a 36 caracteres. Usa letras sin acentos, números, punto, guion o guion bajo.</p>
-<label>Contraseña<input id="pass" type="password" autocomplete="current-password" minlength="10" maxlength="128" required placeholder="Mínimo 10 caracteres"></label>
+<label>Contraseña<div class="passrow"><input id="pass" type="password" autocomplete="current-password" minlength="10" maxlength="128" required placeholder="Mínimo 10 caracteres"><button id="reveal" type="button">Mostrar</button></div></label>
 <label hidden id="repeat">Confirmar contraseña<input type="password" id="again" autocomplete="new-password"></label>
 <p id="hint" hidden>Guarda tu usuario y contraseña. Por ahora no hay recuperación por correo.</p>
 <button id="enter">Entrar</button></form><button id="switch" class="alt">Crear mi cuenta</button>
 </section></div>
 <section id="reward" hidden><h2 id="label"></h2><div id="pin"></div><p>Muéstralo en caja. Válido una vez por cinco minutos. Un código nuevo sustituye al anterior de este negocio.</p></section>
-<div id="cards"></div>
-<button id="refresh" hidden class="alt">Actualizar mis saldos</button>
+
+<div id="wallet" hidden>
+ <div id="tools">
+  <div class="row"><h2>Mis tarjetas</h2><button id="refresh" hidden class="alt" aria-label="Actualizar mis saldos">↻ Actualizar</button></div>
+  <input id="search" aria-label="Buscar por negocio o programa" type="search" placeholder="Buscar negocio o programa">
+  <div id="filters"><button id="all" aria-pressed="true">Todas</button><button id="available" aria-pressed="false">Con beneficios</button></div>
+  <div id="picks" aria-label="Elegir tarjeta"></div>
+ </div>
+ <div id="cards"></div>
+</div>
+<div id="empty" hidden><h2>Tu primera tarjeta</h2><p>Escanea el QR de un negocio o abre tu comprobante para unirte.</p><a href="/explorar">Explorar negocios cercanos →</a></div>
 <details id="transfer" hidden><summary>Recuperar saldo de una tarjeta sin cuenta</summary><p>Solo para tarjetas que usabas antes de crear tu perfil. Si siempre has usado tu cuenta, tus beneficios ya están aquí.</p><p>En el dispositivo y navegador originales, abre tu tarjeta y elige <b>Guardar o recuperar mi tarjeta → Copiar clave privada</b>. Es una clave de 64 caracteres, distinta del código de canje. Nunca la compartas con el negocio.</p><label>Enlace del menú, turno o tarjeta<input id="slug" placeholder="Pega el enlace o escribe la-providencia"></label><p id="localHelp" hidden>Encontramos tu tarjeta en este navegador. Puedes vincularla sin copiar la clave.</p><label id="keyField">Clave privada de la tarjeta<input id="secret" autocomplete="off" type="password"></label><button id="import">Vincular saldo a mi cuenta</button></details>
 </main>
 <script>
@@ -65,6 +118,52 @@ function mode(){
 }
 $('switch').onclick=()=>{signup=!signup;mode();tell('')};
 function elem(parent,tag,text){const x=document.createElement(tag);x.textContent=text;parent.append(x);return x}
+
+let selected=shop,onlyReady=false,pinTimer,pinDeadline=0;
+document.addEventListener('visibilitychange',()=>{if(Date.now()>=pinDeadline)clearPin()});
+$('reveal').onclick=()=>{
+ const show=$('pass').type==='password';
+ $('pass').type=show?'text':'password';
+ $('reveal').textContent=show?'Ocultar':'Mostrar'
+};
+function clearPin(){
+ clearTimeout(pinTimer);$('reward').hidden=true;$('pin').textContent=''
+}
+function claimable(b){
+ const p=b.program;
+ return !!(p.active&&((p.stamps&&b.stamps>=p.visits)||(p.points&&b.points>=p.goal)||(p.levels&&b.level)))
+}
+const clean=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+function showCards(){
+ const phrase=clean($('search').value);
+ const rows=profile.cards.filter(b=>(!onlyReady||claimable(b))&&clean(b.name+' '+b.program.title).includes(phrase));
+ const current=rows.find(b=>b.slug===selected)||rows[0];
+ selected=current?.slug;
+ $('all').setAttribute('aria-pressed',String(!onlyReady));
+ $('available').setAttribute('aria-pressed',String(onlyReady));
+ $('picks').replaceChildren();$('cards').replaceChildren();clearPin();
+ if(!current){elem($('picks'),'p',phrase?'Sin coincidencias. Prueba otro nombre.':'Aún no tienes beneficios disponibles.');return}
+ for(const b of rows){
+  const item=elem($('picks'),'button',''),p=b.program;
+  item.setAttribute('aria-pressed',String(current===b));
+  const icon=elem(item,'i','✦');icon.setAttribute('aria-hidden','true');
+  icon.style.setProperty('--tint',({pine:'#135644',berry:'#7c294a',ink:'#24262b',ocean:'#204a86',clay:'#a35b37'})[p.finish]||'#135644');
+  const block=elem(item,'span',b.name);
+  const status=elem(block,'small',claimable(b)?'Beneficio disponible':p.active?p.title:'Programa pausado');
+  if(claimable(b))status.className='claim';
+  elem(item,'em','›').setAttribute('aria-hidden','true');
+  item.onclick=()=>{
+   selected=b.slug;clearPin();
+   for(const btn of $('picks').children)btn.setAttribute('aria-pressed',String(btn===item));
+   $('cards').replaceChildren();card(b);
+   if(matchMedia('(max-width:849px)').matches)$('cards').scrollIntoView({block:'start'})
+  }
+ }
+ card(current)
+}
+$('all').onclick=()=>{onlyReady=false;showCards()};
+$('available').onclick=()=>{onlyReady=true;showCards()};
+$('search').oninput=showCards;
 function card(b){
  const p=b.program,box=elem($('cards'),'article','');
  const front=elem(box,'div','');front.className='lc-slot';KTCard.draw(front,b);box.setAttribute('aria-label',b.name+' · '+p.title);
@@ -76,8 +175,8 @@ function card(b){
   if(action&&p.active){
    const btn=elem(row,'button',action);
    btn.onclick=()=>run(btn,async()=>{
-    const r=await api(route(b.slug,'code'),{reward});
-    $('label').textContent=b.name+' · '+r.label;$('pin').textContent=r.code.slice(0,5)+' '+r.code.slice(5);
+    const issuedAt=Date.now();const r=await api(route(b.slug,'code'),{reward});
+    if(selected!==b.slug||!btn.isConnected)return;clearPin();pinDeadline=issuedAt+300000;pinTimer=setTimeout(clearPin,Math.max(0,pinDeadline-Date.now()));$('label').textContent=b.name+' · '+r.label;$('pin').textContent=r.code.slice(0,5)+' '+r.code.slice(5);
     $('reward').hidden=false;$('reward').scrollIntoView({block:'center'})
    })
   }
@@ -91,13 +190,20 @@ function card(b){
 }
 async function load(){
  profile=await api('/api/club/me');const logged=!!profile.username;
- $('showcase').hidden=!!shop;
+ $('guest').hidden=logged;
+ if(!logged){
+  $('headline').textContent='Tus tarjetas, en un solo lugar';
+  $('lead').textContent='Inicia sesión para ver tus beneficios.';
+  $('search').value='';onlyReady=false;selected=shop;
+ }$('showcase').hidden=!!shop;
+ $('wallet').hidden=!logged||!profile.cards.length;$('empty').hidden=!logged||!!profile.cards.length;
  $('auth').hidden=logged;$('out').hidden=$('refresh').hidden=$('transfer').hidden=!logged;
- $('reward').hidden=true;$('cards').replaceChildren();
+ clearPin();$('cards').replaceChildren();$('picks').replaceChildren();
  if(logged){
   $('headline').textContent='Hola, '+profile.username;
   $('lead').textContent=profile.cards.length?'Mis programas · '+profile.cards.length:'Todavía no tienes tarjetas. Únete desde tu comprobante o visita un negocio en el mapa.';
-  profile.cards.forEach(card)
+  const n=profile.cards.filter(claimable).length;
+  if(profile.cards.length){$('lead').textContent=profile.cards.length+(profile.cards.length===1?' tarjeta':' tarjetas')+' · '+(n?n+' con beneficios disponibles':'Consulta tu avance en cada negocio');showCards()}
  }
  if(shop){
   info=await api('/api/loyalty/'+encodeURIComponent(shop));$('slug').value=shop;
@@ -118,14 +224,14 @@ async function join(){
  const d=await api(route(shop,'join'),{proof,previous:move?{secret:old}:null});
  try{sessionStorage.removeItem(key);if(move)localStorage.removeItem(legacy)}catch{}
  proof=null;old=null;history.replaceState(null,'','/cliente');
- $('invite').hidden=true;await load();tell(d.message);window.scrollTo(0,0)
+ $('invite').hidden=true;selected=shop;onlyReady=false;$('search').value='';await load();tell(d.message);window.scrollTo(0,0)
 }
 $('join').onclick=()=>run($('join'),join);
 $('access').onsubmit=e=>{
  e.preventDefault();run($('enter'),async()=>{
   if(signup&&$('pass').value!==$('again').value)throw Error('Las contraseñas no coinciden.');
   await api('/api/club/'+(signup?'signup':'login'),{username:$('user').value.trim(),password:$('pass').value});
-  $('access').reset();await load();if(proof&&info?.program)await join();else window.scrollTo(0,0)
+  $('access').reset();$('pass').type='password';$('reveal').textContent='Mostrar';await load();if(proof&&info?.program)await join();else window.scrollTo(0,0)
  })
 };
 $('out').onclick=()=>run($('out'),async()=>{await api('/api/club/logout',{});location.replace('/cliente')});
@@ -158,7 +264,7 @@ $('import').onclick=()=>run($('import'),async()=>{
  const s=shopId(),secret=foundKey||$('secret').value.trim();
  if(!s||!/^[a-f0-9]{64}$/.test(secret))throw Error('Revisa el identificador y la clave.');
  if(!confirm('¿Mover el saldo de esta tarjeta a '+profile.username+'?'))return;
- await api(route(s,'join'),{previous:{secret}});$('secret').value='';try{if(localStorage.getItem('kt-club:'+s)===secret)localStorage.removeItem('kt-club:'+s)}catch{}$('transfer').open=false;await load();tell('Tarjeta vinculada.')
+ await api(route(s,'join'),{previous:{secret}});$('secret').value='';try{if(localStorage.getItem('kt-club:'+s)===secret)localStorage.removeItem('kt-club:'+s)}catch{}$('transfer').open=false;selected=s;onlyReady=false;$('search').value='';await load();tell('Tarjeta vinculada.')
 });
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 function previewSample(finish){

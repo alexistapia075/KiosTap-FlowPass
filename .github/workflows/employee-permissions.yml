@@ -3,6 +3,13 @@ on:
   pull_request:
     paths:
       - 'servidor/server.py'
+      - 'servidor/kt_connect.py'
+      - 'servidor/commercial_plans.py'
+      - 'servidor/web/cliente.html'
+      - 'servidor/web/connect.html'
+      - 'servidor/web/kt-connect.js'
+      - 'servidor/tests/test_connect.py'
+      - 'servidor/tests/wallet_connect.cjs'
       - 'servidor/web/premium_online.js'
       - 'servidor/web/premium.css'
       - 'servidor/tests/test_employee_permissions.py'
@@ -28,3 +35,8 @@ jobs:
           node --check servidor/web/premium_online.js
       - name: Test permissions, existing employees and tenant isolation
         run: PYTHONPATH=servidor python -m unittest discover -s servidor/tests -p 'test_employee_permissions.py' -v
+      - name: Connect authorization, licensing and wallet
+        run: |
+          node --check servidor/web/kt-connect.js
+          node servidor/tests/wallet_connect.cjs
+          PYTHONPATH=servidor python -m unittest discover -s servidor/tests -p 'test_connect.py' -v

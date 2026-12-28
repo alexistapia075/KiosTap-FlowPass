@@ -49,7 +49,7 @@ class SeatRole(BaseModel):
     role: str = Field(pattern="^(reception|cashier|manager)$")
 
 
-def attach_commercial_plans(app, connection, require_business, platform_auth, audit, now, release_nfc_orders=None):
+def attach_commercial_plans(app, connection, require_business, platform_auth, audit, now, release_nfc_orders=None, connect_login=None):
     with connection() as c:
         c.executescript('''
         CREATE TABLE IF NOT EXISTS commercial_licenses(
@@ -303,9 +303,21 @@ def attach_commercial_plans(app, connection, require_business, platform_auth, au
     @app.post('/api/businesses/{bid}/activate-plan')
     def redeem(bid:str,body:Redeem,request:Request):
         user,_=require_business(request,bid,('owner',))
+        return apply_code(bid,body,user,False)
+
+    @app.post('/api/connect/{bid}/activate')
+    def assisted_activation(bid:str,body:Redeem,request:Request):
+        if not connect_login:
+            raise HTTPException(403,'Connect no disponible')
+        return apply_code(bid,body,connect_login(request),True)
+
+    def apply_code(bid,body,user,assisted):
         value=normalize(body.code)
         with connection() as c:
             c.execute('BEGIN IMMEDIATE')
+            if assisted:
+                from kt_connect import authorize,event
+                authorize(c,user,'activate',bid)
             ts=int(time.time());bucket=c.execute('SELECT window,failures FROM commercial_attempts WHERE business_id=?',(bid,)).fetchone()
             count=bucket['failures'] if bucket and ts-bucket['window']<900 else 0
             if count>=8:raise HTTPException(429,'Demasiados intentos. Espera 15 minutos')
@@ -346,10 +358,14 @@ def attach_commercial_plans(app, connection, require_business, platform_auth, au
             sync_kiosk_seats(c,bid,new,grant_unassigned=True)
             c.execute('DELETE FROM commercial_attempts WHERE business_id=?',(bid,))
             audit(c,bid,user['id'],'commercial_plan_activated',{'code_id':code['id'],'plan':code['plan'],'expires':expiry})
+            if assisted:
+                event(c,user['id'],'activate',bid,now)
             # Release the saved two-card NFC gift order in the same transaction.
             # Only KiosTap-capable plans qualify; duplicate activation calls cannot duplicate the order.
             if release_nfc_orders and PLANS[code['plan']]['orders']:
                 release_nfc_orders(c,bid)
+        if assisted:
+            return {'plan':PLANS[code['plan']]['name'],'paid_until':expiry}
         return read(bid)
     @app.post('/api/platform/businesses/{bid}/plan-license/revoke')
     def revoke_plan(bid:str,request:Request):
