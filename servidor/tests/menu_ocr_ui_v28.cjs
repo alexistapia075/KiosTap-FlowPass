@@ -41,7 +41,7 @@ const engine={async scanFile(file,{signal,existing,onProgress}){
  return preview;
 }};
 const scan=new Function('state','window','document','can','prepareVisualMenuFile','showVisualMenuPreview','AbortController',
- 'let menuImportPreview=null,menuOCRAbortController=null;'+getSrc+
+ 'function uiIcon(name){return name} let menuImportPreview=null,menuOCRAbortController=null;'+getSrc+
  ';return {run:analyzeFreeMenu,active:()=>menuOCRAbortController}')(
  state,{KiosTapMenuOCR:engine},document,()=>true,async f=>f,
  data=>{showCount++;assert.equal(data,preview)},AbortController

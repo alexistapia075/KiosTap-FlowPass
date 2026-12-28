@@ -44,11 +44,8 @@ async function run(engine,viewport){
     return json({},200);
   });
   await page.goto(BASE,{waitUntil:'domcontentloaded'});
-  const staffNav=page.locator('#app .nav-item[data-page="staff"]');
-  await staffNav.waitFor({state:'attached',timeout:15000});
-  // On iPhone the sidebar is a drawer: open it before selecting a section.
-  await page.locator('#app .mobile-toggle').click();
-  await staffNav.click();
+  await page.locator('.kt32-more > summary').click();
+  await page.locator('.kt32-more [data-page="staff"]').click();
   await page.locator('[data-op="staff-add"]').waitFor({state:'visible'});
   await page.locator('[data-op="staff-add"]').click();
   const modal=page.locator('.cloud-modal');
@@ -73,11 +70,13 @@ async function run(engine,viewport){
   assert.deepEqual(new Set(modified?.modules),new Set(['kitchen','catalog']));
   employeeMode=true;
   await page.reload({waitUntil:'domcontentloaded'});
-  await page.locator('#app .nav-item[data-page="dashboard"]').waitFor({state:'attached',timeout:12000});
-  assert.equal(await page.locator('#app .nav-item[data-page="staff"]').count(),0);
-  assert.equal(await page.locator('#app .nav-item[data-page="cashier"]').count(),0);
-  assert.equal(await page.locator('#app .nav-item[data-page="kitchen"]').count(),0);
-  assert.equal(await page.locator('#app .nav-item[data-page="catalog"]').count(),1);
+  await page.locator('.kt32-more > summary').click();
+  for(const id of ['staff','cashier','kitchen']){
+    assert.equal(await page.locator('#app [data-page="'+id+'"]').count(),0);
+  }
+  for(const id of ['dashboard','catalog']){
+    assert(await page.locator('.kt32-more [data-page="'+id+'"]').isVisible());
+  }
   console.log(engine.name(),viewport.width,'PASS');
  } finally{await browser.close()}
 }

@@ -64,7 +64,7 @@ async function check(browserType){
   // Add a plain item with one touch and merge successive touches into one line.
   await page.locator('.product[data-id="coffee"] [data-op="quick-add"]').click();
   await page.locator('.product[data-id="coffee"] [data-op="quick-add"]').click();
-  assert.match(await page.locator('.quick-order-bar').innerText(),/🛒\s*2\b/);
+  assert.match(await page.locator('.quick-order-bar > span').innerText(),/^\s*2\s*$/);
   assert.match(await page.locator('.quick-order-bar').innerText(),/\$90/);
   await page.locator('.quick-order-bar').click();
   assert.equal(await page.locator('.quick-order-cart').evaluate(el=>el.classList.contains('is-open')),true,'Mobile cart opens on first tap');
@@ -84,7 +84,7 @@ async function check(browserType){
   // Reopening the application must preserve the unsubmitted ticket.
   await page.reload({waitUntil:'domcontentloaded'});
   await enterOrders();
-  assert.match(await page.locator('.quick-order-bar').innerText(),/🛒\s*3\b/,'Local draft survives refresh');
+  assert.match(await page.locator('.quick-order-bar > span').innerText(),/^\s*3\s*$/,'Local draft survives refresh');
   assert.match(await page.locator('.quick-order-bar').innerText(),/\$135/,'Draft total survives refresh');
 
   // Customize a different product with a chosen extra and free-text note.
@@ -93,7 +93,7 @@ async function check(browserType){
   await page.locator('#cloud-note').fill('Sin azúcar');
   await page.locator('.product[data-id="latte"] [data-op="qty-up"]').click();
   await page.locator('.product[data-id="latte"] [data-op="cart-add"]').click();
-  assert.match(await page.locator('.quick-order-bar').innerText(),/🛒\s*5\b/);
+  assert.match(await page.locator('.quick-order-bar > span').innerText(),/^\s*5\s*$/);
   assert.match(await page.locator('.quick-order-bar').innerText(),/\$275/);
 
   // Check the same cart and order metadata are submitted to existing secure endpoints.
@@ -101,7 +101,7 @@ async function check(browserType){
   await page.locator('#order-table').selectOption('t1');
   await page.locator('#order-customer').fill('Laura');
   await page.locator('#quick-order-cart [data-op="checkout"]').click();
-  await page.waitForFunction(()=>/🛒\s*0\b/.test(document.querySelector('.quick-order-bar')?.textContent||''));
+  await page.waitForFunction(()=>/^\s*0\s*$/.test(document.querySelector('.quick-order-bar > span')?.textContent||''));
   assert.equal(postBodies.length,1,'Must submit precisely one order');
   assert.equal(postBodies[0].table_id,'t1');
   assert.equal(postBodies[0].customer,'Laura');

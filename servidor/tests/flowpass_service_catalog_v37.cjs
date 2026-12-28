@@ -14,7 +14,7 @@ scripts.forEach(src=>new Function(src));
 assert(html.includes('FLOWPASS · SIMPLE V37'));
 assert(html.includes('data-ui-revision="37"'));
 assert(html.includes('<style>/* flowpass_simple_v34.css */'));
-assert(html.includes('Motivos de atención para turnos (uno por línea)'));
+assert(html.includes('Servicios de fila (uno por línea)'));
 assert(html.includes('Servicios cobrables'));
 assert(html.includes('Atención general» es una categoría de turnos'));
 assert(html.includes('data-fin-edit="\${esc(s.id)}"'));
