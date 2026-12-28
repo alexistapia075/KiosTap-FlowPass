@@ -42,8 +42,8 @@ for(const requirement of [
 }
 const prodSrc=extract(premium,'function productsPage(){','function staffPage(){');
 const p={id:'test-product',name:'Café',description:'Bebidas',category:'Café',price_cents:5000,available:false};
-function renderCards(canEdit){
- const state={products:[p]};
+function renderCards(canEdit,productLayout="grid3"){
+ const state={products:[p],productLayout};
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const can=()=>canEdit;
  const pageHeader=()=>'';
@@ -52,7 +52,12 @@ function renderCards(canEdit){
 }
 const owner=renderCards(true),readonly=renderCards(false);
 assert(owner.includes('kt-v23-catalog-cards'));
-assert(owner.includes('kt-v23-catalog-table'));
+for(const layout of ['list','grid2','grid3','grid4']){
+ const view=renderCards(true,layout);
+ assert(view.includes('kt-v23-layout-'+layout+'"'));
+ assert(view.includes('data-layout="'+layout+'" class="selected" aria-pressed="true"'));
+ assert.equal((view.match(/class="kt-v23-product-card"/g)||[]).length,1);
+}
 assert(owner.includes('data-op="availability"'));
 assert(owner.includes('data-op="edit-product"'));
 assert(owner.includes('aria-checked="false"'));

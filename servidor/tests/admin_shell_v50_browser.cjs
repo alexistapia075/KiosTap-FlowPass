@@ -69,8 +69,18 @@ async function verify(engine,viewport){
     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())));
     if(typeof el.onclick!=='function')throw Error('Registro sin inicializar');
   });
-  await licenses.locator('#new-business').click();
-  await licenses.locator('#register-modal').waitFor({state:'visible',timeout:12000});
+  // Wait for the parent drawer to finish closing before computing frame coordinates.
+  await page.locator('#kt-control-sidebar').evaluate(async el=>{
+    await Promise.allSettled(el.getAnimations().filter(a=>a.effect.getTiming().iterations===1).map(a=>a.finished));
+  });
+  const registration=licenses.locator('#new-business');
+  await registration.scrollIntoViewIfNeeded();
+  await registration.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+  await registration.click();
+  await licenses.locator('#register-modal').waitFor({state:'visible',timeout:12000}).catch(async error=>{
+    console.error(engine.name(),viewport,logs,await registration.evaluate(el=>({focused:document.activeElement===el,top:el.getBoundingClientRect().top})));
+    throw error;
+  });
   await page.locator('#kt-control-toggle').click();
   await page.locator('#nav [data-page="plans"]').click();
   const planning=page.frameLocator('#kt50-admin-frame');
