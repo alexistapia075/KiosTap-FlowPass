@@ -17,14 +17,14 @@ const extract=(content,a,b)=>{
  return content.slice(start,end);
 };
 for(const page of [premiumHtml,flow,plans]){
- assert(page.includes('/iphone_layout_v23.css?v=23'),'Mobile CSS not linked');
+ assert(page===flow?page.includes('<style>/* iphone_layout_v23.css */'):page.includes('/iphone_layout_v23.css?v=24'),'Mobile CSS not linked');
  for(const m of page.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)){
   if(m[1])new Function(m[1]);
  }
 }
 new Function(premium);
 new Function(audio);
-const planPath=plans.indexOf('<body data-kt-surface="operator" class="kt-v23-plans">');
+const planPath=plans.search(/<body\b(?=[^>]*data-kt-surface="operator")(?=[^>]*class="kt-v23-plans")[^>]*>/);
 assert(planPath>=0,'Pricing surface not scoped');
 for(const requirement of [
  'position:relative!important;top:auto!important','kt-v23-catalog-cards',
@@ -48,7 +48,7 @@ function renderCards(canEdit){
  const can=()=>canEdit;
  const pageHeader=()=>'';
  const mxn=v=>'$'+(v/100).toFixed(2);
- return new Function('state','can','pageHeader','mxn','esc',prodSrc+'return productsPage();')(state,can,pageHeader,mxn,esc);
+ return new Function('state','can','pageHeader','mxn','esc','function uiIcon(name){return name}'+prodSrc+'return productsPage();')(state,can,pageHeader,mxn,esc);
 }
 const owner=renderCards(true),readonly=renderCards(false);
 assert(owner.includes('kt-v23-catalog-cards'));

@@ -31,9 +31,9 @@ const nav=extract('function nav(){','function readOperatorTheme(');
 const home=extract('function simpleHomePage(){','function servicesPage(){');
 const make=(role,granted,flow=false,simple=true)=>{
  const state={role,cart:[],bid:'tenant-test',orders:[
-  {id:'1',status:'pending',service_managed:false},
-  {id:'2',status:'paid',service_managed:false},
-  {id:'3',status:'ready',service_managed:false}
+  {id:'1',status:'pending',total_cents:5000,service_managed:false},
+  {id:'2',status:'paid',total_cents:5000,service_managed:false},
+  {id:'3',status:'ready',total_cents:5000,service_managed:false}
  ],offline:false,connected:true,modules:{orders:{enabled:true},flowpass:{enabled:flow}}};
  const titles={services:'Mis servicios',orders:'Tomar pedidos',cashier:'Caja',products:'Menú',settings:'Negocio',kitchen:'Cocina',catalog:'Catálogo',history:'Historial'};
  const symbols=Object.fromEntries(Object.keys(titles).map(k=>[k,'●']));
