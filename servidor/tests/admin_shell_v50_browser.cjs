@@ -98,6 +98,8 @@ async function verify(engine,viewport){
   assert(labels.width>45,'Sidebar label should not be constrained to icon width');
   assert.equal(labels.text,'Licencias');
   await page.locator('#nav [data-page="home"]').click();
+  await page.locator('#home-alert-count').waitFor({state:'attached'});
+  await page.locator('#kt50-admin-frame').waitFor({state:'detached'});
   assert.equal(await page.locator('#kt50-admin-frame').count(),0);
   // Smoke-test all remaining destinations in the shared app.
   for(const [section,locator] of [

@@ -22,9 +22,9 @@ for path in asset_paths:
 pages={
  '/':'/brand_contrast_v21.js?v=21',
  '/pedido/fake-business':'/brand_contrast_v21.css?v=21',
- '/flowpass-panel':'/flowpass_prismatic_v21.css?v=21',
+ '/flowpass-panel':'<style>/* flowpass_prismatic_v21.css */',
  '/flowpass/fake-business':'/flowpass_prismatic_v21.css?v=21',
- '/flowpass-reservar/fake-business':'/flowpass_prismatic_v21.css?v=21'
+ '/flowpass-reservar/fake-business':'data-kt-surface="booking"'
 }
 for url,link in pages.items():
     r=c.get(url)

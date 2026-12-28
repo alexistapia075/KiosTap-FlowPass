@@ -22,7 +22,10 @@ async function check(browserType){
    if(pathname==='/api/businesses/test-business/orders')return reply({orders:[]});
    return reply({});
   });
-  await page.goto(BASE,{waitUntil:'domcontentloaded'});
+  // The module hero and glass service cards belong to the classic workspace.
+  const classic=new URL('/classic',BASE).href;
+  await page.route(classic,route=>route.fulfill({path:require('node:path').join(__dirname,'../web/premium_online.html'),contentType:'text/html'}));
+  await page.goto(classic,{waitUntil:'domcontentloaded'});
   await page.locator('.auth-form-box').waitFor();
   assert.equal(await page.locator('link[href*="kiostap_prismatic_phase1.css"]').count(),1);
   const login=await page.locator('.auth-form-box').evaluate(el=>{

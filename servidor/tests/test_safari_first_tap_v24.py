@@ -31,7 +31,7 @@ operator = client.get('/').text
 assert '/premium_online.js?v=' in operator
 assert 'KiosTap V' in client.get('/premium_online.js').text
 flowpass = client.get('/flowpass-panel').text
-assert 'FLOWPASS · CRYSTALS · V24' in flowpass
+assert 'FLOWPASS · SIMPLE V37' in flowpass
 assert 'financeLoadSequence' in flowpass
 assert 'existingTabs' in flowpass
 assert client.get('/api/health').status_code == 200

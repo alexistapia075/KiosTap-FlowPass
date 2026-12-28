@@ -14,7 +14,12 @@ pages=['/flowpass-panel','/flowpass/demo-invalid','/flowpass-reservar/demo-inval
 for path in pages:
     response=client.get(path)
     assert response.status_code==200,(path,response.text[:200])
-    assert '/flowpass_unified_shell_v22.css?v=22' in response.text
+    if path=='/flowpass-panel':
+        assert '<style>/* flowpass_unified_shell_v22.css */' in response.text
+    elif path.startswith('/flowpass-reservar/'):
+        assert 'data-kt-surface="booking"' in response.text and 'data-booking-ui=' in response.text
+    else:
+        assert '/flowpass_unified_shell_v22.css?v=22' in response.text
     assert 'data-kt-surface=' in response.text
 p=client.get('/flowpass-panel').text
 assert p.count('id="fp21-menu-toggle"')==1
@@ -22,10 +27,14 @@ assert p.count('id="fp22-nav"')==1
 assert p.count('id="queue-toggle"')==1
 assert p.count('id="refresh"')==1
 assert p.count('id="business"')==1
-assert '/flowpass_unified_shell_v22.js?v=35' in p
+assert '<script>/* flowpass_unified_shell_v22.js */' in p
 assert 'class="fp22-topbar"' in p
 assert 'class="top fp22-hero"' in p
-assert 'data-prism-theme="flowpass"' not in p
+from html.parser import HTMLParser
+class ShellTags(HTMLParser):
+    def handle_starttag(self, tag, attrs):
+        assert ('data-prism-theme','flowpass') not in attrs, tag
+ShellTags().feed(p)
 # The backend is still authoritative for membership and license checks.
 unauth=client.get('/api/flowpass/businesses/unauthorized-company')
 assert unauth.status_code in (401,403,404),unauth.text

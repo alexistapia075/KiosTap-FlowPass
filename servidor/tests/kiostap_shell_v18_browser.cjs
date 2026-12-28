@@ -25,7 +25,10 @@ async function run(browserType){
    if(pathname==='/api/businesses/shell-biz/shift')return reply({shift:null});
    return reply({});
   });
-  await page.goto(BASE,{waitUntil:'domcontentloaded'});
+  // The module hero and glass service cards belong to the classic workspace.
+  const classic=new URL('/classic',BASE).href;
+  await page.route(classic,route=>route.fulfill({path:require('node:path').join(__dirname,'../web/premium_online.html'),contentType:'text/html'}));
+  await page.goto(classic,{waitUntil:'domcontentloaded'});
   const toggle=page.locator('.mobile-toggle'),sidebar=page.locator('#kt-business-sidebar');
   await toggle.waitFor({state:'visible',timeout:12000});
   assert.equal(await sidebar.getAttribute('aria-hidden'),'true','Drawer closed initially');

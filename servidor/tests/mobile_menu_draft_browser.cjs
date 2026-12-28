@@ -68,6 +68,11 @@ async function run(engine){
     assert.equal(await page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('kt-product-draft-v1-')).length),0,'Draft should clear only after successful save');
     // On desktop, a forced background redraw must preserve the independent sidebar scroll.
     await page.setViewportSize({width:1280,height:420});
+    await page.waitForFunction(()=>{
+      const el=document.getElementById('kt-business-sidebar');
+      return innerWidth===1280 && el && el.clientHeight>0 && el.scrollHeight>el.clientHeight &&
+        ['scroll','auto'].includes(getComputedStyle(el).overflowY);
+    });
     await page.locator('#kt-business-sidebar').evaluate(el=>{el.scrollTop=160;window.__desktopDrawer=el;window.__desktopScroll=el.scrollTop;});
     const desktopScroll=await page.evaluate(()=>window.__desktopScroll);
     assert.ok(desktopScroll>0,'Desktop sidebar was not scrollable at narrow viewport height');

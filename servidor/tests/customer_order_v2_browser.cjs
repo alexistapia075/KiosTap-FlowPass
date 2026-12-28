@@ -30,6 +30,7 @@ async function run(browserType,name){
  assert.equal(await page.locator('[data-kt49-menu-section]').count(),2,'Todo should group products by category');
  assert.deepEqual(await page.locator('.kt-v2-category-title').allTextContents(),['Bebidas','Café'],'Category headings should be visible under Todo');
  const indicator=page.locator('.kt49-category-indicator');
+ await indicator.waitFor({state:'visible'});
  assert((await indicator.evaluate(el=>parseFloat(getComputedStyle(el).width)))>0,'Category indicator should have a measurable active width');
  await page.locator('[data-action="menu-category"][data-category="Bebidas"]').click();
  assert.equal(await page.locator('[data-kt49-menu-item]:visible').count(),1,'Category filter should show only matching products');

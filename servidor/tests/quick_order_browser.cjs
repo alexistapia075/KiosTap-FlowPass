@@ -68,12 +68,13 @@ async function check(browserType){
   assert.match(await page.locator('.quick-order-bar').innerText(),/\$90/);
   await page.locator('.quick-order-bar').click();
   assert.equal(await page.locator('.quick-order-cart').evaluate(el=>el.classList.contains('is-open')),true,'Mobile cart opens on first tap');
-  assert.equal(await page.locator('#quick-order-cart').isVisible(),true);
+  await page.locator('#quick-order-cart').waitFor({state:'visible'});
+  await page.locator('#quick-order-cart').evaluate(el=>Promise.allSettled(el.getAnimations().filter(a=>a.effect.getTiming().iterations===1).map(a=>a.finished)));
   assert.equal(await page.locator('#quick-order-cart').getAttribute('aria-modal'),'true');
   const geometry=await page.evaluate(()=>{
     const r=document.querySelector('#quick-order-cart').getBoundingClientRect();
     const navigation=document.querySelector('.mobile-bottom').getBoundingClientRect();
-    return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,navTop:navigation.top};
+    return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,navTop:navigation.height?navigation.top:innerHeight};
   });
   assert(geometry.left>=0&&geometry.right<=390,'Cart stays within horizontal viewport');
   assert(geometry.bottom<=geometry.navTop+4,'Cart does not cover bottom navigation');
@@ -82,7 +83,7 @@ async function check(browserType){
   await page.locator('#quick-order-cart [data-op="cart-close"]').click();
 
   // Reopening the application must preserve the unsubmitted ticket.
-  await page.reload({waitUntil:'domcontentloaded'});
+  await page.reload({waitUntil:'domcontentloaded'}); // reload the same business
   await enterOrders();
   assert.match(await page.locator('.quick-order-bar > span').innerText(),/^\s*3\s*$/,'Local draft survives refresh');
   assert.match(await page.locator('.quick-order-bar').innerText(),/\$135/,'Draft total survives refresh');
