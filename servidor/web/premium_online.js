@@ -1034,7 +1034,7 @@ function flowPassOnlyHomePage(){
  '<div class="kt44-flow-hero"><span class="kt44-flow-eyebrow">FLOWPASS · SERVICIOS Y RESERVACIONES</span>'+
  '<h1>'+esc(business().name)+'</h1>'+
  '<p>Organiza turnos, agenda, clientes y servicios desde tu espacio FlowPass.</p>'+
- (hasAccess?'<a class="kt44-flow-open" href="'+esc(href)+'">Abrir FlowPass <span aria-hidden="true">↗</span></a>':
+ (hasAccess?'<a class="kt44-flow-open" href="'+esc(href)+'">Abrir FlowPass <span aria-hidden="true">›</span></a>':
   '<p class="kt44-flow-restricted">Solicita al propietario acceso a FlowPass para administrar los servicios.</p>')+
  '</div>'+
  '<div class="kt44-flow-details"><div><span aria-hidden="true">'+uiIcon("calendar-days",21)+'</span><strong>FlowPass activo</strong><p>Tu plan incluye el centro de atención y reservaciones. No necesitas contratar KiosTap Pedidos.</p></div>'+
@@ -1062,9 +1062,11 @@ function homeBoard(orders,cash,kitchen,create,service){
  const filter=state.simpleFilter;
  const visible=active.filter(o=>!filter||homeStage(o)===filter);
  const tabs=Object.keys(stages).filter(k=>k!=='unpaid'||!can('kitchen')).map(k=>
-  `<button type="button" data-op="simple-filter" data-filter="${k}" aria-pressed="${filter===k}">${stages[k]} <b>${active.filter(o=>homeStage(o)===k).length}</b></button>`).join('');
+  `<button type="button" data-op="simple-filter" aria-controls="kt33-live-list" data-filter="${k}" aria-pressed="${filter===k}">${stages[k]} <b>${active.filter(o=>homeStage(o)===k).length}</b></button>`).join('');
  const item=o=>{
-  const stage=homeStage(o),due=stage==='unpaid',amount=o.total_cents;
+  const stage=homeStage(o),due=stage==='unpaid';
+  const balanceDue=due&&o.service_managed;
+  const amount=balanceDue?Math.max(0,o.total_cents-(o.settled_cents||0)):o.total_cents;
   const sale=state.shift&&!state.shift.closed_at;
   const desc=[o.table_name,o.customer,o.mode==='takeout'?'Para llevar':'Aquí'].filter(Boolean).join(' · ');
   const lines=(o.items||[]).map(x=>`<li><b>${esc(x.quantity)} × ${esc(x.name)}</b>${x.extras?.length?'<small>'+esc(x.extras.map(y=>y.name).join(', '))+'</small>':''}${x.note?'<small>'+esc(x.note)+'</small>':''}</li>`).join('');
@@ -1077,8 +1079,8 @@ function homeBoard(orders,cash,kitchen,create,service){
    control=`<label class="kt-run-cash">Recibido en efectivo<input type="text" inputmode="decimal" autocomplete="off" aria-label="Efectivo recibido para pedido ${esc(o.folio)}" data-run-cash="${esc(o.id)}" data-rev="${esc(o.revision)}" value="${esc(value)}"></label><div class="kt-run-change" aria-live="polite">${runChange(value,amount)}</div>`+homeRail('paid','cobrar',o);
   }else if(!due&&kitchen&&can('owner','platform','kitchen'))control=stage==='preparing'?homeRail('ready','marcar listo',o):homeRail('delivered','entregar',o);
   else control='<small>'+(due?'Pendiente de Caja':'Pendiente de Cocina')+'</small>';
-  return `<article class="kt-run-order" data-ticket="${esc(o.id)}" data-stage="${stage}">
-   <div class="kt-run-head"><strong>#${esc(String(o.folio).padStart(3,'0'))}</strong><span>${stage==='ready'?'Listo para entregar':stages[stage]}</span>${can('owner','platform','cashier')?'<b>'+mxn(amount)+'</b>':''}</div>
+  return `<article class="kt-run-order" aria-label="Pedido #${esc(o.folio)}" data-ticket="${esc(o.id)}" data-stage="${stage}">
+   <div class="kt-run-head"><strong>#${esc(String(o.folio).padStart(3,'0'))}</strong><span>${stage==='ready'?'Listo para entregar':stages[stage]}</span>${can('owner','platform','cashier')?'<b>'+(balanceDue?'Saldo ':'')+mxn(amount)+'</b>':''}</div>
    <small>${esc(desc)} · ${esc(stamp(o.created_at))}</small>
    <div class="kt-run-progress" aria-hidden="true"><i></i><i></i><i></i></div>
    <ul>${lines}</ul>${o.kitchen_note?'<p>'+esc(o.kitchen_note)+'</p>':''}
@@ -1086,7 +1088,7 @@ function homeBoard(orders,cash,kitchen,create,service){
  };
  return `<section class="kt-run" aria-label="Pedidos en curso">
  <div class="kt-run-title"><h2>Pedidos</h2>${create?'<button type="button" data-op="run-new">＋ '+(state.cart.length?'Continuar pedido':'Nuevo pedido')+'</button>':''}</div>
- <div class="kt-run-tabs"><button type="button" data-op="simple-filter" data-filter="all" aria-pressed="${!filter}">Todos <b>${active.length}</b></button>${tabs}</div>
+ <div class="kt-run-tabs"><button type="button" data-op="simple-filter" aria-controls="kt33-live-list" data-filter="all" aria-pressed="${!filter}">Todos <b>${active.length}</b></button>${tabs}</div>
  <div id="kt33-live-list" class="kt-run-grid">${visible.map(item).join('')||'<div class="kt-run-empty">'+(filter?'Sin pedidos en esta etapa.':'Aquí aparecerán los pedidos que tomes y los que lleguen por QR.')+'</div>'}</div>
  </section>`;
 }
@@ -1235,6 +1237,7 @@ function simpleHomePage(){
    '<section class="kt62-quick"><h2 class="kt62-section-label">Acciones rápidas</h2><div class="kt32-actions kt33-actions">'+
       (primary||'<p class="kt62-empty">Este perfil no tiene acciones habilitadas.</p>')+'</div></section>'+
    offlineSetup+
+   (flowLink?'<div class="kt62-flow-secondary">'+flowLink+'</div>':'')+
    (secondary||granted.has('finance')?'<details class="kt32-more kt62-more"><summary>Más herramientas <span aria-hidden="true">⌄</span></summary><div class="kt32-more-grid">'+secondary+
       (granted.has('finance')?action('Finanzas','Gráficas y ventas','◫','page','finance'):'')+'</div></details>':'')+
    '</section>';

@@ -56,9 +56,9 @@ assert(!css.slice(css.indexOf('/* V40 — Mobile contrast')).includes('.kt-integ
     'The bottom nav is a sibling of the shell, not a child');
 let braces=0;for(const x of css+loginCSS){if(x==='{')braces++;else if(x==='}')braces--;assert(braces>=0);}assert.equal(braces,0);
 const loginStart=js.indexOf('function displayAuth(){'),loginEnd=js.indexOf('\nasync function login(',loginStart);
-const renderLogin=new Function('state','$','document',js.slice(loginStart,loginEnd)+'\nreturn displayAuth');
+const renderLogin=new Function('state','$','document','operatorLive',js.slice(loginStart,loginEnd)+'\nreturn displayAuth');
 const app={innerHTML:''},overlay={innerHTML:''};
 renderLogin({registration:false,production:true,page:'login'},
-  sel=>sel==='#app'?app:overlay,{body:{dataset:{}}})();
+  sel=>sel==='#app'?app:overlay,{body:{dataset:{}}},{reset(){}})();
 assert(app.innerHTML.includes('<img src="/kiostap-logo-official-64.png?v=40"'));
 console.log('KIOSTAP_V40_BRAND_AND_MOBILE_CONTRAST_OK');

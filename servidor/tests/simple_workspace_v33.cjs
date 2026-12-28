@@ -7,14 +7,14 @@ const read=p=>fs.readFileSync(path.join(web,p),'utf8');
 const js=read('premium_online.js'),html=read('premium_online.html'),css=read('kiostap_simple_v32.css');
 const sound=read('visual_feedback_v4.js'),service=read('service_workflow.js'),servicePage=read('service_workflow.html');
 new Function(js);new Function(sound);new Function(service);
-assert(html.includes('/premium_online.js?v=20261116-brand-v40'));
-assert(html.includes('/kiostap_simple_v32.css?v=40'));
-assert(html.includes('/visual_feedback_v4.js?v=39'));
+assert(html.includes('/premium_online.js?v=125-saldo'));
+assert(html.includes('/kiostap_simple_v32.css?v=45-nfc'));
+assert(html.includes('/visual_feedback_v4.js?v=65-board'));
 assert(sound.includes("document.querySelector('.kt39-sound-slot')"));
 assert(js.includes('class="kt33-settings-panel"'));
 assert(js.includes('class="kt39-sound-slot"'));
 assert(js.includes("data-op=\"simple-filter\""));
-assert(js.includes("state.simpleFilter=state.simpleFilter===filter?null:filter"));
+assert(js.includes("state.simpleFilter=filter===\"all\"||state.simpleFilter===filter?null:filter"));
 assert(css.includes('.kt33-settings-panel #connection'));
 assert(css.includes('.kt33-stats button.kt33-metric'));
 assert(css.includes('.kt33-live-list'));
@@ -26,10 +26,12 @@ assert(service.includes("view==='unpaid'?remaining(o)>0"));
 assert(service.includes("params.get('from')==='simple'"));
 const i=js.indexOf('function simpleHomePage(){'),j=js.indexOf('function servicesPage(){',i);
 assert(i>0&&j>i);
-const code=js.slice(i,j);
+const fixture=js.slice(js.indexOf('function homeDraftOpen(){'),js.indexOf('function runCents('))+
+ "function uiIcon(name){return name}function offlineCanTakeOrders(){return false}function stamp(x){return x||''}";
+const code="const SIMPLE_MODE=true;"+fixture+js.slice(i,j);
 const esc=x=>String(x??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function create(role,permissions,filter=null){
- const state={role,bid:'test-biz',simpleFilter:filter,modules:{orders:{enabled:true},flowpass:{enabled:true}},
+ const state={role,cart:[],bid:'test-biz',simpleFilter:filter,modules:{orders:{enabled:true},flowpass:{enabled:true}},
   offline:false,connected:true,orders:[
    {id:'a',folio:101,status:'pending',table_name:'Mesa A',total_cents:12500},
    {id:'b',folio:102,status:'paid',paid_at:'2026-11-16T13:00:00',kitchen_stage:'preparing',total_cents:8000},
@@ -43,22 +45,23 @@ function create(role,permissions,filter=null){
 const ownerPermissions=['services','orders','cashier','kitchen','products','staff','settings','history','audit','catalog'];
 const home=create('owner',ownerPermissions);
 const main=home.split('<div class="kt32-actions kt33-actions">')[1].split('</div>')[0];
-assert(main.includes('Nuevo pedido'));
+assert(home.includes('data-op="run-new"')&&home.indexOf('Nuevo pedido')<home.indexOf('Acciones rápidas'));
 assert(main.includes('Cobrar'));
 assert(main.includes('Cocina'));
 assert(!main.includes('Servicio y cobros'),'one charge entry, no duplicate');
 assert(!main.includes('Editar menú'),'catalog is secondary');
-assert(!main.includes('Turnos FlowPass'),'FlowPass is secondary');
+assert(!main.includes('Abrir FlowPass'),'FlowPass is secondary');
 assert(!main.includes('↗'),'in-app actions use a chevron, not external-link arrow');
-assert(home.includes('<details class="kt32-more">'));
+assert(home.includes('<details class="kt32-more kt62-more">'));
 assert(home.includes('Editar menú'));
-assert(home.includes('Turnos FlowPass'));
-assert(home.includes('href="/servicio?business=test-biz&amp;from=simple&amp;view=unpaid"'));
-assert.equal((home.match(/data-op="simple-filter"/g)||[]).length,3);
+assert(home.includes('Abrir FlowPass'));
+assert(home.includes('href="/servicio?business=test-biz&amp;from=simple"'));
+assert.equal((home.match(/data-op="simple-filter"/g)||[]).length,4);
+assert(home.includes('data-filter="all"'));
 assert(home.includes('aria-controls="kt33-live-list"'));
-assert(home.includes('Por cobrar: 2 pedidos'));
-assert(home.includes('En cocina: 1 pedidos'));
-assert(home.includes('Listos: 1 pedidos'));
+assert(home.includes('Por cobrar <b>2</b>'));
+assert(home.includes('En cocina <b>1</b>'));
+assert(home.includes('Listos <b>1</b>'));
 assert(home.includes('La &lt;Providencia&gt;'));
 assert(!home.includes('Conectando al servidor'),'the sticky topbar should not overlap connection text');
 const debts=create('owner',ownerPermissions,'unpaid');
@@ -66,7 +69,7 @@ assert(debts.includes('Pedido #101'));
 assert(debts.includes('Pedido #105'));
 assert(!debts.includes('Pedido #104'));
 assert(debts.includes('$70.00'),'partial payment should show only outstanding balance');
-assert.equal((debts.match(/class="kt33-ticket"/g)||[]).length,2);
+assert.equal((debts.match(/class="kt-run-order"/g)||[]).length,2);
 const prep=create('owner',ownerPermissions,'preparing');
 assert(prep.includes('Pedido #102'));
 assert(!prep.includes('Pedido #103'));
