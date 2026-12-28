@@ -9,7 +9,10 @@ const booking=read('flowpass_reservar.html');
 const css=read('flowpass_unified_shell_v22.css');
 const js=read('flowpass_unified_shell_v22.js');
 for(const html of [panel,customer,booking]){
- assert(html.includes('/flowpass_unified_shell_v22.css?v=22')||html.includes('<style>/* flowpass_unified_shell_v22.css */'),'New theme not linked');
+ if(html===booking){
+  assert(html.includes('data-kt-surface="booking"')&&html.includes('data-booking-ui='));
+  assert(html.includes("encodeURIComponent(slug)+'/booking'"));
+ }else assert(html.includes('/flowpass_unified_shell_v22.css?v=22')||html.includes('<style>/* flowpass_unified_shell_v22.css */'),'New theme not linked');
  assert.strictEqual((html.match(/<style\b/g)||[]).length,(html.match(/<\/style>/g)||[]).length);
  for(const m of html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)){
   if(m[1])new Function(m[1]);

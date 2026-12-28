@@ -31,6 +31,14 @@ with tempfile.TemporaryDirectory() as tmp:
   });
   const base='http://127.0.0.1:'+port;
   browser=await chromium.launch();
+  const invalid=await fetch(base+'/api/connect/enroll',{
+   method:'POST',headers:{'Content-Type':'application/json','X-KT-Connect':'1'},
+   body:JSON.stringify({invitation:'test-secret',password:'test-pass'})
+  });
+  assert.equal(invalid.status,422);
+  const errorsBody=await invalid.text();
+  assert(!errorsBody.includes('test-secret')&&!errorsBody.includes('test-pass'));
+  assert(JSON.parse(errorsBody).detail.some(err=>err.loc.includes('password')));
   const errors=[];
   for(const width of [390,1280]){
    const page=await browser.newPage({viewport:{width,height:900}});

@@ -63,6 +63,12 @@ async function verify(engine,viewport){
   await licenses.locator('#app').waitFor({state:'visible',timeout:12000});
   assert.match(page.url(),/\/platform\/control#licenses$/);
   assert.equal(await licenses.locator('.sidebar').isVisible(),false);
+  await licenses.locator('#num-businesses').filter({hasText:/^1$/}).waitFor({state:'visible'});
+  await licenses.locator('#new-business').evaluate(async el=>{
+    await document.fonts.ready;
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())));
+    if(typeof el.onclick!=='function')throw Error('Registro sin inicializar');
+  });
   await licenses.locator('#new-business').click();
   await licenses.locator('#register-modal').waitFor({state:'visible',timeout:12000});
   await page.locator('#kt-control-toggle').click();

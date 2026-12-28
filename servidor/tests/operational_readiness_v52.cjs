@@ -59,3 +59,15 @@ assert(guest.includes("status==='pending'?(approved?"),'Tracking explanation mis
 assert(guest.includes("const d=await api('/orders'"),'Checkout endpoint must remain');
 assert(guest.includes('client_key:S.clientKey'),'Idempotency must remain');
 console.log('OPERATIONAL_READINESS_V52_QR_PRINT_SAFETY_UI_OK');
+const boardSource=operator.slice(operator.indexOf('function homeStage('),operator.indexOf('function runCents('));
+function renderBalance(role,orders){
+ const board=new Function('state','can','esc','mxn','stamp',boardSource+';return homeBoard;')({cart:[]},(...roles)=>roles.includes(role),String,cents=>'$'+(cents/100).toFixed(2),()=> '');
+ return board(orders,true,false,false,'/servicio');
+}
+const partialBill={id:'partial-1',status:'pending',folio:105,service_managed:true,settled_cents:3000,total_cents:10000};
+for(const role of ['owner','cashier']){
+ const ticket=renderBalance(role,[partialBill]);
+ assert(ticket.includes('Saldo $70.00'));
+ assert(!ticket.includes('$100.00'));
+}
+assert(!renderBalance('kitchen',[partialBill]).includes('data-ticket="partial-1"'));

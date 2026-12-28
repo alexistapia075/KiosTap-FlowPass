@@ -55,6 +55,22 @@ BUSINESS_TIMEZONE=ZoneInfo(os.getenv('MESA_BUSINESS_TIMEZONE','America/Mexico_Ci
 app = FastAPI(title='KiosTap + FlowPass — API', docs_url='/api/docs' if operating_mode() != 'production' else None, openapi_url='/openapi.json' if operating_mode() != 'production' else None)
 app.mount('/uploads', StaticFiles(directory=str(MEDIA)), name='uploads')
 from security_controls import apply_security_policy
+from fastapi.exceptions import RequestValidationError
+from fastapi.exception_handlers import request_validation_exception_handler
+
+@app.exception_handler(RequestValidationError)
+async def safe_validation_error(request: Request, exc: RequestValidationError):
+    # Pydantic can include the submitted body (including credentials) in input
+    # and ctx. Preserve the standard error locations without echoing the input.
+    path=request.url.path
+    if (path.startswith(('/api/connect/','/api/club/','/api/loyalty/')) or
+            path in ('/api/login','/api/register') or
+            path.endswith(('/activate-plan','/redeem-code','/reset-password','/change-password'))):
+        details=[{'loc':list(err.get('loc',())), 'type':err.get('type','validation_error'),
+                  'msg':'Revisa el valor de este campo.'} for err in exc.errors()]
+        return JSONResponse(status_code=422,content={'detail':details},headers={'Cache-Control':'private, no-store'})
+    return await request_validation_exception_handler(request,exc)
+
 from cookie_session import csrf_proof, issue as issue_session_cookies, revoke as revoke_session_cookies
 
 @app.middleware('http')

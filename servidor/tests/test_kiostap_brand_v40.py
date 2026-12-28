@@ -14,7 +14,7 @@ assert home.status_code==200
 assert '/kiostap-icon-32.png?v=40' in home.text
 assert '/apple-touch-icon.png?v=40' in home.text
 assert '/favicon.ico?v=40' in home.text
-assert '/kiostap_login_v38.css?v=40' in home.text
+assert '/kiostap_login_v38.css?v=41-nfc' in home.text
 manifest=client.get('/manifest.webmanifest')
 assert manifest.status_code==200
 m=manifest.json()
