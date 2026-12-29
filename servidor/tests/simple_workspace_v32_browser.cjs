@@ -30,7 +30,11 @@ async function run(type){
    ]});
    return reply({});
   });
+  const initialOrders=page.waitForResponse(r=>r.url().endsWith('/simple-tenant/orders')&&r.ok());
   await page.goto(BASE+'/simple',{waitUntil:'domcontentloaded'});
+  await initialOrders;
+  await page.waitForLoadState('networkidle');
+  await page.evaluate(()=>document.fonts.ready.then(()=>true));
   await page.locator('.kt32-home').waitFor({state:'visible',timeout:16000});
   assert(await page.locator('body').evaluate(el=>el.classList.contains('kt-simple-v32')));
   assert.equal(await page.locator('.mobile-bottom').isVisible(),false,'No duplicate mobile dock');
