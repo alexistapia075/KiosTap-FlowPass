@@ -8,7 +8,7 @@ const html=fs.readFileSync(path.join(__dirname,'../web/premium_online.html'),'ut
 async function run(type){
  const browser=await type.launch({headless:true});
  try{
-  const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
+  const context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,serviceWorkers:'block'});
   await context.addCookies([{name:'kt_csrf',value:'test-cookie-only',url:BASE}]);
   const page=await context.newPage();
   await page.addInitScript(()=>sessionStorage.setItem('mesa-v093-token','test-session'));
@@ -43,11 +43,14 @@ async function run(type){
    assert(await page.locator('.kt33-actions').innerText().then(t=>t.includes(label)));
   assert(await page.locator('.kt32-home [data-op="run-new"]').isVisible());
   assert.equal(await page.locator('.kt-run-tabs button').count(),4,'Todos and three active stages');
-  await page.locator('[data-op="simple-filter"][data-filter="unpaid"]').click();
-  await page.locator('[data-filter="unpaid"][aria-pressed="true"]').waitFor({state:'visible'});
+  await page.locator('[data-op="simple-filter"][data-filter="unpaid"]').tap();
+  await page.locator('[data-filter="unpaid"][aria-pressed="true"]').waitFor({state:'visible',timeout:5000}).catch(async err=>{
+   console.error(await page.locator('.kt-run-tabs').innerText(),await page.locator('#kt33-live-list').innerText());
+   throw err;
+  });
   await page.locator('#kt33-live-list .kt-run-empty').waitFor({state:'visible'});
   assert(await page.locator('#kt33-live-list').innerText().then(t=>t.includes('Sin pedidos en esta etapa.')));
-  await page.locator('[data-op="simple-filter"][data-filter="unpaid"]').click();
+  await page.locator('[data-op="simple-filter"][data-filter="unpaid"]').tap();
   await page.locator('.kt33-settings > summary').click();
   await page.locator('.kt33-settings-panel #connection').waitFor({state:'visible'});
   await page.locator('.topbar-actions > .kt39-sound-slot #kt-v4-sound-toggle').waitFor({state:'visible'});
