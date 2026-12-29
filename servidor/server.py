@@ -156,6 +156,12 @@ async def restrict_orders_addon(req: Request, call_next):
 @app.middleware('http')
 async def limit_abuse(req:Request,call_next):
     path=req.url.path
+    if req.method=='POST' and path in ('/api/account/security/setup','/api/account/security/confirm','/api/account/security/disable'):
+        from starlette.concurrency import run_in_threadpool
+        ip=req.client.host if req.client else 'unknown'
+        if not await run_in_threadpool(admit_auth_request,ip,path,10,300,int(time.time())):
+            return JSONResponse({'detail':'Espera cinco minutos antes de volver a intentar.'},status_code=429,
+                                headers={'Cache-Control':'no-store'})
     is_queue_join = path.startswith('/api/flowpass/public/') and path.endswith('/join')
     is_public_booking = path.startswith('/api/flowpass/public/') and path.endswith('/booking/reservations')
     if req.method=='POST' and (path in ('/api/register','/api/login') or (path.startswith('/api/public/') and path.endswith('/orders')) or path.startswith(('/api/loyalty/','/api/club/','/api/connect/')) or path.endswith(('/loyalty/inspect','/loyalty/redeem')) or is_queue_join or is_public_booking or (path.startswith('/api/flowpass/businesses/') and path.endswith('/redeem-code'))):
@@ -257,6 +263,12 @@ def setup():
         finance_schema(con)
         qr_schema(con)
 setup()
+import account_shield
+account_shield.install(connection)
+
+def shield_key():
+    from admin_mfa import encryption_key
+    return encryption_key(TRACK_KEY,operating_mode()=='production')
 
 def now(): return datetime.now(timezone.utc).isoformat()
 def tid(): return str(uuid4())
@@ -422,7 +434,7 @@ class Register(BaseModel):
 class Login(BaseModel):
     email:str
     password:str
-    otp:str=Field(default='',max_length=6)
+    otp:str=Field(default='',max_length=20)
 class ChangePassword(BaseModel):
     current_password:str=Field(min_length=1,max_length=128)
     new_password:str=Field(min_length=12,max_length=128)
@@ -511,6 +523,7 @@ def register(data:Register, response:Response, request:Request):
         audit(con,bid,user_id,'business_created',{'template':data.template})
         token=secrets.token_urlsafe(36)
         con.execute('INSERT INTO sessions(token_hash,user_id,expires_at,mfa_verified) VALUES(?,?,?,0)',(digest(token),user_id,int(time.time())+12*3600))
+        account_shield.record(con,user_id,digest(token),request)
     set_session_cookies(response,request,token)
     return {'token': ('cookie-session' if request.headers.get('X-KiosTap-Cookie-Auth') == '1' or operating_mode() == 'production' else token), 'business_id':bid}
 
@@ -533,9 +546,14 @@ def login(data:Login, response:Response, request:Request):
                 if not validate_and_consume(con,user['id'],data.otp,key):
                     fail(401,'Credenciales o código de autenticación incorrectos')
                 verified=1
+        elif con.execute('SELECT 1 FROM shield_factor WHERE uid=?',(user['id'],)).fetchone():
+            if not account_shield.verify(con,user['id'],data.otp.strip(),shield_key()):
+                fail(401,'Ingresa un código nuevo del autenticador o un código de recuperación.')
+            verified=1
         token=secrets.token_urlsafe(36)
         con.execute('INSERT INTO sessions(token_hash,user_id,expires_at,mfa_verified) VALUES(?,?,?,?)',
                     (digest(token),user['id'],int(time.time())+12*3600,verified))
+        account_shield.record(con,user['id'],digest(token),request)
         con.execute('DELETE FROM sessions WHERE expires_at<?',(int(time.time()),))
     set_session_cookies(response,request,token)
     return {'token': ('cookie-session' if request.headers.get('X-KiosTap-Cookie-Auth') == '1' or operating_mode() == 'production' else token)}
@@ -555,6 +573,7 @@ def change_own_password(req:Request,data:ChangePassword):
     with connection() as con:
         row=con.execute('SELECT password_hash FROM users WHERE id=?',(u['id'],)).fetchone()
         if not row or not check_hash(data.current_password,row['password_hash']):fail(403,'Contraseña actual incorrecta')
+        con.execute('DELETE FROM shield_setup WHERE uid=?',(u['id'],))
         con.execute('UPDATE users SET password_hash=? WHERE id=?',(new_hash(data.new_password),u['id']))
         token=session_token(req)
         con.execute('DELETE FROM sessions WHERE user_id=? AND token_hash!=?',(u['id'],digest(token)))
@@ -2301,6 +2320,7 @@ from messages import attach_messages
 attach_messages(app,connection,require_business,platform_auth,now)
 from kt_connect import attach_connect
 attach_connect(app,connection,require_login,platform_auth,audit,now,WEB,new_hash,digest)
+account_shield.attach(app,connection,require_login,session_token,digest,check_hash,shield_key,WEB)
 
 # FlowPass se integra sin modificar rutas existentes de pedidos/caja/cocina.
 from commercial_plans import attach_commercial_plans
