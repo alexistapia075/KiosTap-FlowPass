@@ -41,7 +41,8 @@ with tempfile.TemporaryDirectory() as tmp:
   assert(JSON.parse(errorsBody).detail.some(err=>err.loc.includes('password')));
   const errors=[];
   for(const width of [390,1280]){
-   const page=await browser.newPage({viewport:{width,height:900}});
+   const context=await browser.newContext({viewport:{width,height:900}});
+   const page=await context.newPage();
    page.setDefaultTimeout(8000);
    page.on('pageerror',e=>errors.push(e.message));
    await page.goto(base+'/seguridad');
@@ -108,7 +109,7 @@ with tempfile.TemporaryDirectory() as tmp:
    assert(await page.locator('#cards').getByText('Canjear sellos').isVisible());
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
    console.log('Connect and wallet OK',width);
-   await page.close();
+   await context.close();
    const owner=await browser.newPage({viewport:{width,height:900}});
    owner.setDefaultTimeout(9000);
    owner.on('pageerror',e=>errors.push(e.message));
