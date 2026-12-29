@@ -30,6 +30,11 @@ async def apply_security_policy(request: Request, call_next, production: bool):
     # Minimal enforceable CSP; inline styles and scripts require a separate future migration
     # to nonce/hash CSP. Do NOT claim strict XSS prevention from this directive alone.
     response.headers['Content-Security-Policy'] = f'frame-ancestors {ancestor}; {CONTENT_RESTRICTIONS}'
+    if request.url.path in ('/connect','/cliente'):
+        response.headers['Referrer-Policy']='no-referrer'
+        response.headers['Cache-Control']='private, no-store'
+    if request.url.path=='/connect':
+        response.headers['Content-Security-Policy'] += "; default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self'"
     if request.url.scheme == 'https':
         response.headers['Strict-Transport-Security'] = 'max-age=31536000' if production else 'max-age=300'
     if requires_private_response(request.url.path):

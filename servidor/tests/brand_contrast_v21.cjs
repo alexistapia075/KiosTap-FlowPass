@@ -33,8 +33,10 @@ assert(operator.includes('id="fp21-menu-toggle"'));
 assert(operator.includes('id="fp21-sidebar"'));
 assert(operator.includes('id="fp21-close"'));
 assert(operator.includes('id="fp21-scrim"'));
-for(const page of [operator,turn,booking])assert(page.includes('/flowpass_prismatic_v21.css?v=21'));
-assert(operator.includes('/flowpass_prismatic_v21.js?v=21'));
+assert(turn.includes('/flowpass_prismatic_v21.css?v=21'));
+assert(operator.includes('<style>/* flowpass_prismatic_v21.css */'));
+assert(operator.includes("openBtn.addEventListener('click',()=>toggle(!isOpen(),true))"));
+assert(booking.includes('data-kt-surface="booking"')&&booking.includes('data-booking-ui='));
 assert.strictEqual((operator.match(/<style\b/g)||[]).length,(operator.match(/<\/style>/g)||[]).length);
 for(const page of [operator,turn,booking,premium,qr]){
  for(const match of page.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)){

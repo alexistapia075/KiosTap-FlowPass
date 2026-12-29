@@ -55,6 +55,22 @@ BUSINESS_TIMEZONE=ZoneInfo(os.getenv('MESA_BUSINESS_TIMEZONE','America/Mexico_Ci
 app = FastAPI(title='KiosTap + FlowPass — API', docs_url='/api/docs' if operating_mode() != 'production' else None, openapi_url='/openapi.json' if operating_mode() != 'production' else None)
 app.mount('/uploads', StaticFiles(directory=str(MEDIA)), name='uploads')
 from security_controls import apply_security_policy
+from fastapi.exceptions import RequestValidationError
+from fastapi.exception_handlers import request_validation_exception_handler
+
+@app.exception_handler(RequestValidationError)
+async def safe_validation_error(request: Request, exc: RequestValidationError):
+    # Pydantic can include the submitted body (including credentials) in input
+    # and ctx. Preserve the standard error locations without echoing the input.
+    path=request.url.path
+    if (path.startswith(('/api/connect/','/api/club/','/api/loyalty/')) or
+            path in ('/api/login','/api/register') or
+            path.endswith(('/activate-plan','/redeem-code','/reset-password','/change-password'))):
+        details=[{'loc':list(err.get('loc',())), 'type':err.get('type','validation_error'),
+                  'msg':'Revisa el valor de este campo.'} for err in exc.errors()]
+        return JSONResponse(status_code=422,content={'detail':details},headers={'Cache-Control':'private, no-store'})
+    return await request_validation_exception_handler(request,exc)
+
 from cookie_session import csrf_proof, issue as issue_session_cookies, revoke as revoke_session_cookies
 
 @app.middleware('http')
@@ -135,10 +151,10 @@ async def limit_abuse(req:Request,call_next):
     path=req.url.path
     is_queue_join = path.startswith('/api/flowpass/public/') and path.endswith('/join')
     is_public_booking = path.startswith('/api/flowpass/public/') and path.endswith('/booking/reservations')
-    if req.method=='POST' and (path in ('/api/register','/api/login') or (path.startswith('/api/public/') and path.endswith('/orders')) or path.startswith(('/api/loyalty/','/api/club/')) or path.endswith(('/loyalty/inspect','/loyalty/redeem')) or is_queue_join or is_public_booking or (path.startswith('/api/flowpass/businesses/') and path.endswith('/redeem-code'))):
+    if req.method=='POST' and (path in ('/api/register','/api/login') or (path.startswith('/api/public/') and path.endswith('/orders')) or path.startswith(('/api/loyalty/','/api/club/','/api/connect/')) or path.endswith(('/loyalty/inspect','/loyalty/redeem')) or is_queue_join or is_public_booking or (path.startswith('/api/flowpass/businesses/') and path.endswith('/redeem-code'))):
         ip = req.client.host if req.client else 'unknown'
         limit,window = ((6,3600) if path=='/api/register' else (18,60) if path in ('/api/login','/api/club/signup','/api/club/login') else (12,60) if is_queue_join else (8,3600) if is_public_booking else (15,900) if path.endswith('/redeem-code') else (35,60))
-        key = (ip,path.rsplit('/',2)[0] if '/public/' in path else path)
+        key = (ip,'/api/connect' if path.startswith('/api/connect/') else path.rsplit('/',2)[0] if '/public/' in path else path)
         with _RATE_LOCK:
             series=_RATE[key];current=time.time()
             while series and series[0]<current-window:series.popleft()
@@ -2266,13 +2282,15 @@ from nfc_orders import attach_nfc_orders
 release_pending_nfc_orders = attach_nfc_orders(app,connection,require_business,platform_auth,audit,now,PUBLIC_BASE_URL)
 from messages import attach_messages
 attach_messages(app,connection,require_business,platform_auth,now)
+from kt_connect import attach_connect
+attach_connect(app,connection,require_login,platform_auth,audit,now,WEB,new_hash,digest)
 
 # FlowPass se integra sin modificar rutas existentes de pedidos/caja/cocina.
 from commercial_plans import attach_commercial_plans
 (read_commercial_plan, require_flowpass_member, require_flowpass_tier,
  verify_flowpass_staff_add, assign_flowpass_staff, sync_flowpass_seats,
  verify_kiosk_staff_add,assign_kiosk_staff,sync_kiosk_seats) = attach_commercial_plans(
- app,connection,require_business,platform_auth,audit,now,release_nfc_orders=release_pending_nfc_orders)
+ app,connection,require_business,platform_auth,audit,now,release_nfc_orders=release_pending_nfc_orders,connect_login=require_login)
 from feature_access import attach_feature_access
 require_flowpass_license, flowpass_license_status = attach_feature_access(app,connection,require_business,platform_auth,audit,now)
 from activation_codes import attach_activation_codes

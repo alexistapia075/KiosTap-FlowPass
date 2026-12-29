@@ -9,13 +9,16 @@ const booking=read('flowpass_reservar.html');
 const css=read('flowpass_unified_shell_v22.css');
 const js=read('flowpass_unified_shell_v22.js');
 for(const html of [panel,customer,booking]){
- assert(html.includes('/flowpass_unified_shell_v22.css?v=22'),'New theme not linked');
+ if(html===booking){
+  assert(html.includes('data-kt-surface="booking"')&&html.includes('data-booking-ui='));
+  assert(html.includes("encodeURIComponent(slug)+'/booking'"));
+ }else assert(html.includes('/flowpass_unified_shell_v22.css?v=22')||html.includes('<style>/* flowpass_unified_shell_v22.css */'),'New theme not linked');
  assert.strictEqual((html.match(/<style\b/g)||[]).length,(html.match(/<\/style>/g)||[]).length);
  for(const m of html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)){
   if(m[1])new Function(m[1]);
  }
 }
-assert(panel.includes('/flowpass_unified_shell_v22.js?v=35'));
+assert(panel.includes('<script>/* flowpass_unified_shell_v22.js */'));
 assert(!panel.includes('/flowpass_prismatic_v21.js?v=21'),'Old drawer script double binds click');
 assert(panel.includes('class="fp22-topbar"'));
 assert(panel.includes('class="top fp22-hero"'));

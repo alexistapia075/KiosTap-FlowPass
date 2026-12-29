@@ -31,7 +31,10 @@ assert(css.includes('.kt-v2-product-row')&&css.includes('.kt-v2-category-section
 assert(css.includes('@media(max-width:800px)')&&css.includes('.kt-guest-cart.is-open'),'Responsive cart sheet missing');
 assert(server.includes("@app.get('/api/public/{slug}')")&&server.includes("@app.post('/api/public/{slug}/orders',status_code=201)"),'Public API routes missing');
 assert(server.includes("filename=tid()+'.webp'"),'Product photos should be UUID.webp');
-const helper=script.replace(/^<script>|<\/script>$/g,'').slice(script.indexOf('function normalizeSearch('),script.indexOf('function photoMarkup('));
+const source=script.replace(/^<script>|<\/script>$/g,'');
+const start=source.indexOf('function normalizeSearch('),end=source.indexOf('function photoMarkup(',start);
+assert(start>=0&&end>start);
+const helper=source.slice(start,end);
 const h=new Function(helper+'return {normalizeSearch,safeAsset};')();
 assert.equal(h.normalizeSearch('Café Americano'),'cafe americano');
 assert(h.safeAsset('/uploads/biz/11111111-1111-4111-8111-111111111111.webp','product'));

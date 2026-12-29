@@ -31,7 +31,7 @@ const document={
 };
 const esc=s=>String(s??'').replace(/</g,'&lt;');
 const fns=new Function('state','can','showModal','document','esc','mxn','api','refresh','notice','closeModal','fetch','FormData','AbortController','URL','Blob','setTimeout','clearTimeout',
- 'let menuImportPreview=null;'+code+
+ 'function uiIcon(name){return name} let menuImportPreview=null;'+code+
  ';return {openMenuImporter,showMenuImportPreview,commitMenuImport,getPreview:()=>menuImportPreview}')(
  state,()=>true,html=>captured=html,document,esc,
  amount=>'$'+(amount/100).toFixed(2),

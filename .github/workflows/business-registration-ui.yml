@@ -58,8 +58,12 @@ jobs:
       - name: Verify registration errors on desktop and iPhone viewport
         run: |
           (cd servidor/web && python -m http.server 8765 --bind 127.0.0.1) &
+          trap 'kill "$!" 2>/dev/null || true' EXIT
+          curl -fsS --retry 6 --retry-connrefused --retry-delay 1 http://127.0.0.1:8765/commercial_console.html -o /dev/null
           node servidor/tests/business_registration_browser.cjs
       - name: Verify one shared admin app on desktop and iPhone Safari
         run: |
           (cd servidor/web && python -m http.server 8766 --bind 127.0.0.1) &
+          trap 'kill "$!" 2>/dev/null || true' EXIT
+          curl -fsS --retry 6 --retry-connrefused --retry-delay 1 http://127.0.0.1:8766/commercial_console.html -o /dev/null
           node servidor/tests/admin_shell_v50_browser.cjs

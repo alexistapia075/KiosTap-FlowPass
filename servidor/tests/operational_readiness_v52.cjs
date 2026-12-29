@@ -7,9 +7,9 @@ const page=file=>fs.readFileSync(path.join(web,file),'utf8');
 const server=read('server.py'),qr=read('qr_settings_v52.py'),printer=read('operational_print_v52.py'),serviceBackend=read('service_workflow.py');
 const ticket=page('imprimir.html'),guest=page('pedido.html'),mesas=page('mesas.html');
 const restaurant=page('restaurant_ui.js'),service=page('service_workflow.js'),operator=page('premium_online.js');
-assert(page('premium_online.html').includes('/premium_online.js?v=52-operational'),'Operator must load new script');
+assert(page('premium_online.html').includes('/premium_online.js?v=125-saldo'),'Operator must load new script');
 assert(page('mesas.html').includes('/restaurant_ui.js?v=52'),'Tables must load new QR settings');
-assert(page('service_workflow.html').includes('/service_workflow.js?v=52'),'Service must load QR approval action');
+assert(page('service_workflow.html').includes('/service_workflow.js?v=53'),'Service must load QR approval action');
 for(const [name,code] of [
  ['guest',guest.match(/<script>\s*('use strict';[\s\S]*?)<\/script>/)?.[1]],
  ['restaurant',restaurant],['service',service],['operator',operator],
@@ -21,7 +21,7 @@ assert(server.includes('attach_operational_print(app,connection,require_business
 assert(qr.includes("DEFAULT 'pay_first'")&&qr.includes("Literal['pay_first', 'staff_approval']"),'Safe default and mode validation required');
 assert(qr.includes("require_business(req, bid, ('owner',))"),'Owner-only settings required');
 assert(qr.includes("'qr_mode_changed'"),'Mode changes must be audited');
-assert(server.includes("if public and table and data.mode=='here'"),'Staff approval must require a real table');
+assert(server.includes("if not table or data.mode!='here':")&&server.includes("if table and data.mode=='here' and settings"),'Staff approval must require a real table');
 assert(serviceBackend.includes("o['public_order'] and o['qr_mode']=='pay_first' and not o['paid_at']"),'Pay-first QR must not authorize unpaid kitchen work');
 assert(server.includes("UPDATE orders SET table_id=?,table_name=?,qr_mode=?"),'Per-order QR mode snapshot required');
 assert(server.includes("'qr_mode':order['qr_mode']"),'Public tracking should reveal original QR mode');
@@ -45,9 +45,29 @@ assert(service.includes("o.public_order&&o.qr_mode!=='staff_approval'&&!o.paid_a
 assert(service.includes("o.public_order&&o.qr_mode==='staff_approval'"),'Only opted-in QR gets approval label');
 assert(service.includes('function printActions(o)'),'Service ticket links missing');
 assert(operator.includes('function printLinks(o)'),'KiosTap kitchen and cash ticket links missing');
-assert(guest.includes("qrApproval=b.qr_mode==='staff_approval'&&Boolean(S.table)"),'Guest copy should require QR table');
+assert(guest.includes("const qrApproval=qrApprovalChoice()==='after'")&&guest.includes('payment_timing:qrApprovalChoice()'));
+const choice=guest.match(/function qrApprovalChoice\(\)\{[\s\S]*?\n\}/)[0];
+const timing=new Function('S',choice+';return qrApprovalChoice()');
+for(const [mode,table,timingChoice,pref,expected] of [
+ ['here',{},'before','before','before'],['here',{},'after','flexible','after'],
+ ['here',{},'before','flexible','before'],['here',{},'before','after','after'],
+ ['here',null,'after','after','before'],['takeout',{},'after','after','before'],
+ ['here',{},'before',undefined,'after']
+])assert.equal(timing({mode,table,paymentTiming:timingChoice,business:{payment_mode:pref,qr_mode:'staff_approval'}}),expected);
 assert(guest.includes('El personal debe autorizarlo')&&guest.includes('Esperando autorización'),'Guest copy missing');
 assert(guest.includes("status==='pending'?(approved?"),'Tracking explanation missing');
 assert(guest.includes("const d=await api('/orders'"),'Checkout endpoint must remain');
 assert(guest.includes('client_key:S.clientKey'),'Idempotency must remain');
 console.log('OPERATIONAL_READINESS_V52_QR_PRINT_SAFETY_UI_OK');
+const boardSource=operator.slice(operator.indexOf('function homeStage('),operator.indexOf('function runCents('));
+function renderBalance(role,orders){
+ const board=new Function('state','can','esc','mxn','stamp',boardSource+';return homeBoard;')({cart:[]},(...roles)=>roles.includes(role),String,cents=>'$'+(cents/100).toFixed(2),()=> '');
+ return board(orders,true,false,false,'/servicio');
+}
+const partialBill={id:'partial-1',status:'pending',folio:105,service_managed:true,settled_cents:3000,total_cents:10000};
+for(const role of ['owner','cashier']){
+ const ticket=renderBalance(role,[partialBill]);
+ assert(ticket.includes('Saldo $70.00'));
+ assert(!ticket.includes('$100.00'));
+}
+assert(!renderBalance('kitchen',[partialBill]).includes('data-ticket="partial-1"'));

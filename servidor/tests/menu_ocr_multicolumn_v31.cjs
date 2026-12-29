@@ -8,11 +8,11 @@ const ui=fs.readFileSync(path.join(rootPath,'premium_online.js'),'utf8');
 const html=fs.readFileSync(path.join(rootPath,'premium_online.html'),'utf8');
 new Function('window',core);new Function(ui);
 assert(html.includes('/menu_ocr_free_v28.js?v=31-1'));
-assert(html.includes('/premium_online.js?v=20261116-brand-v40'));
-assert(html.includes('data-ui-revision="39"'));
+assert(html.includes('/premium_online.js?v=125-saldo'));
+assert(html.includes('data-ui-revision="68"'));
 assert(ui.includes('name="layout"'));
 assert(ui.includes("layout:form.elements.namedItem('layout')?.value||'auto'"));
-assert(ui.includes("SIMPLE_MODE?'Simple V39':'Clásico'"));
+assert(ui.includes("SIMPLE_MODE?'Operación':'Business Studio · Clásico'"));
 const LEFT1=[
  ['ENTRADAS',[
   ['Guacamole con totopos',9500],['Queso fundido con chistorra',13500],

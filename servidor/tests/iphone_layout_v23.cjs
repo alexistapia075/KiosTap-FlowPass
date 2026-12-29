@@ -17,14 +17,14 @@ const extract=(content,a,b)=>{
  return content.slice(start,end);
 };
 for(const page of [premiumHtml,flow,plans]){
- assert(page.includes('/iphone_layout_v23.css?v=23'),'Mobile CSS not linked');
+ assert(page===flow?page.includes('<style>/* iphone_layout_v23.css */'):page.includes('/iphone_layout_v23.css?v=24'),'Mobile CSS not linked');
  for(const m of page.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)){
   if(m[1])new Function(m[1]);
  }
 }
 new Function(premium);
 new Function(audio);
-const planPath=plans.indexOf('<body data-kt-surface="operator" class="kt-v23-plans">');
+const planPath=plans.search(/<body\b(?=[^>]*data-kt-surface="operator")(?=[^>]*class="kt-v23-plans")[^>]*>/);
 assert(planPath>=0,'Pricing surface not scoped');
 for(const requirement of [
  'position:relative!important;top:auto!important','kt-v23-catalog-cards',
@@ -42,17 +42,22 @@ for(const requirement of [
 }
 const prodSrc=extract(premium,'function productsPage(){','function staffPage(){');
 const p={id:'test-product',name:'Café',description:'Bebidas',category:'Café',price_cents:5000,available:false};
-function renderCards(canEdit){
- const state={products:[p]};
+function renderCards(canEdit,productLayout="grid3"){
+ const state={products:[p],productLayout};
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const can=()=>canEdit;
  const pageHeader=()=>'';
  const mxn=v=>'$'+(v/100).toFixed(2);
- return new Function('state','can','pageHeader','mxn','esc',prodSrc+'return productsPage();')(state,can,pageHeader,mxn,esc);
+ return new Function('state','can','pageHeader','mxn','esc','function uiIcon(name){return name}'+prodSrc+'return productsPage();')(state,can,pageHeader,mxn,esc);
 }
 const owner=renderCards(true),readonly=renderCards(false);
 assert(owner.includes('kt-v23-catalog-cards'));
-assert(owner.includes('kt-v23-catalog-table'));
+for(const layout of ['list','grid2','grid3','grid4']){
+ const view=renderCards(true,layout);
+ assert(view.includes('kt-v23-layout-'+layout+'"'));
+ assert(view.includes('data-layout="'+layout+'" class="selected" aria-pressed="true"'));
+ assert.equal((view.match(/class="kt-v23-product-card"/g)||[]).length,1);
+}
 assert(owner.includes('data-op="availability"'));
 assert(owner.includes('data-op="edit-product"'));
 assert(owner.includes('aria-checked="false"'));

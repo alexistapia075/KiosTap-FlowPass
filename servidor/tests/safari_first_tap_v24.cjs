@@ -101,7 +101,7 @@ const between=(s,a,b)=>{const i=s.indexOf(a),j=s.indexOf(b,i+a.length);assert(i>
  assert(flow.includes('sequence!==financeLoadSequence||requestedBid!==bid'));
  // Parallel finance loading: a slower, older Agenda response must never
  // replace the Caja screen selected with a newer first tap.
- const financeSource=between(flow,'let financeLoadSequence=0;','function chargeFromTicket(');
+ const financeSource='let financeLoadSequence=0;'+between(flow,'async function reloadFinance(){','function chargeFromTicket(');
  const calls=[];let financeRenders=0;
  const api=url=>new Promise(resolve=>calls.push({url,resolve}));
  const finance=new Function('api','finRender',

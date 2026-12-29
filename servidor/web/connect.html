@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="es-MX"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KiosTap Connect · Equipo</title>
+<script src="/cookie_auth_v044.js"></script><script src="/kt-connect.js" defer></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f3;color:#132f2a;font:15px/1.45 system-ui,sans-serif}
+main{max-width:1100px;margin:auto;padding:0 clamp(14px,4vw,42px) 70px}
+header,nav,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{padding:22px 0;border-bottom:1px solid #d9e2de;margin-bottom:24px}
+header b{font-size:21px;letter-spacing:-1px;margin-right:auto}header b span{font-weight:450;color:#367667}
+h1,h2,h3,p{margin:0 0 10px}h1{font-size:clamp(30px,5vw,44px);letter-spacing:-.055em;line-height:1.12}
+h2{letter-spacing:-.04em;font-size:23px}p,small{color:#506a62}a{color:#13634d;font-weight:650}
+button,input,select,textarea{font:inherit;color:inherit;padding:11px 14px;min-height:44px;border-radius:13px;border:1px solid #cfded8;background:white}
+input,select,textarea{display:block;width:100%;font-size:16px;margin:5px 0 12px;min-width:0}
+textarea{resize:vertical}label{font-weight:600;font-size:14px;display:block}
+button{font-weight:650;cursor:pointer;border-color:transparent;background:#105846;color:white}
+button:hover{filter:brightness(.93)}button:disabled{opacity:.55;cursor:wait}
+button.sub,nav button{background:#e1ebe6;color:#184c40}button.warn{color:#962e28;background:#fee8e5}
+nav{margin:16px 0 20px;gap:6px}nav button[aria-pressed=true]{background:#112f28;color:white}
+.panel,dialog{background:white;border:1px solid #dbe5df;border-radius:24px;padding:clamp(17px,3vw,30px);box-shadow:0 10px 26px #062a1a05;margin-bottom:16px;overflow-wrap:anywhere;min-width:0}
+dialog{margin:auto;max-width:min(470px,95vw)}dialog::backdrop{background:#071b17a6}
+#entry{max-width:460px;margin:5vh auto}#entry form>button,dialog form>button{width:100%}
+#entry summary{cursor:pointer;font-weight:650;margin:20px 0 12px}
+#note:not(:empty){position:sticky;top:10px;z-index:4;padding:14px 18px;border-radius:16px;margin:12px auto;background:#12392f;color:white}
+.eyebrow{font-weight:700;letter-spacing:.13em;text-transform:uppercase;color:#457466;font-size:12px;margin-bottom:12px}
+#thread{max-height:46vh;overflow:auto;padding:6px 0;margin-bottom:14px}
+.bubble{background:#f1f5f3;border-radius:16px 16px 16px 3px;max-width:86%;width:fit-content;padding:12px 16px;margin:8px 0;white-space:pre-wrap}
+.bubble.sent{background:#dff5e9;margin-left:auto;border-radius:16px 16px 3px 16px}
+.bubble small{display:block;margin-bottom:5px;font-size:12px}
+.entry{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:16px 0;border-top:1px solid #e8ede9;flex-wrap:wrap}
+.entry span{min-width:0}.entry small{display:block}
+input[type=checkbox]{width:19px;min-height:19px;display:inline-block;vertical-align:middle;margin:7px 8px 7px 0;accent-color:#10614d}
+#assignment{max-height:180px;overflow:auto;margin-bottom:14px}
+fieldset{border:1px solid #dbe5df;border-radius:15px;margin:14px 0;padding:12px;min-width:0}
+legend{font-weight:700}#key{font:15px monospace;background:#eff5f0;padding:16px;display:block;user-select:all;border-radius:12px;margin:14px 0}
+[hidden]{display:none!important}
+@media(min-width:800px){#space{display:grid;grid-template-columns:280px minmax(0,1fr);gap:22px;align-items:start}#space aside{position:sticky;top:16px}.cols{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}}
+</style></head><body><main>
+<header><b>KiosTap <span>Connect</span></b><a href="/">Ir a KiosTap</a><button class="sub" id="out" hidden>Salir</button></header>
+<div id="note" role="status"></div>
+<section id="entry" class="panel" hidden>
+<p class="eyebrow">Acceso del equipo</p><h1>Iniciar sesión</h1><p>Usa tu cuenta interna de KiosTap.</p>
+<form id="login" method="post"><label>Correo<input type="email" name="email" autocomplete="username" required></label>
+<label>Contraseña<input type="password" name="password" autocomplete="current-password" required></label>
+<label>Código de administrador, si aplica<input name="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
+<button>Entrar a Connect</button></form>
+<details id="invite"><summary>Tengo una invitación</summary>
+<p>Para trabajadores y dueños de negocios. Tu clave vence en 24 horas y funciona una sola vez.</p>
+<form id="enroll" method="post"><label>Clave de invitación<input name="invitation" autocomplete="off" required></label>
+<label>Elige una contraseña<input name="password" type="password" minlength="12" maxlength="128" placeholder="Mínimo 12 caracteres" autocomplete="new-password" required></label>
+<button>Crear mi cuenta</button></form></details></section>
+<div id="app" hidden>
+<p class="eyebrow">Espacio de trabajo</p><h1 id="greeting"></h1>
+<nav id="tabs" aria-label="Secciones"></nav>
+<div id="space">
+<aside class="panel"><label>Negocio seleccionado<select id="business"></select></label>
+<p id="hint"></p><button class="sub" id="refresh">Actualizar</button></aside>
+<div>
+<section class="panel" id="messages" hidden><h2>Conversación</h2><p>Últimos 60 mensajes con el negocio.</p><div id="thread"></div>
+<form id="send" method="post"><label>Mensaje<textarea name="body" rows="3" maxlength="4000" required></textarea></label><button>Enviar al negocio</button></form></section>
+<section class="panel" id="licenses" hidden><h2>Activar licencia</h2><p>Utiliza un código de plan emitido para el negocio seleccionado. La activación se aplica de inmediato.</p>
+<form id="activate" method="post"><label>Código comercial<input required name="code" autocomplete="off" placeholder="KT-PLAN-…" maxlength="100"></label><button>Activar plan</button></form></section>
+<section class="panel" id="accounts" hidden><h2>Dar de alta un negocio</h2><p>El dueño elige su contraseña al aceptar la invitación. En ese momento se crea el negocio.</p>
+<form id="owner" method="post"><div class="cols"><label>Negocio<input name="business_name" required minlength="2" maxlength="100"></label>
+<label>Identificador público<input name="slug" required placeholder="la-providencia" pattern="[a-z0-9][a-z0-9\-]{2,50}"></label>
+<label>Nombre del dueño<input name="name" required minlength="2" maxlength="100"></label><label>Correo del dueño<input type="email" name="email" required></label></div><button>Generar invitación</button></form></section>
+<section class="panel" id="team" hidden><h2>Equipo interno</h2><p>El acceso a Connect es independiente de los empleados de cada negocio.</p>
+<button id="add">Invitar trabajador</button><div id="members"></div></section>
+<section class="panel" id="pending" hidden><h2>Invitaciones pendientes</h2><div id="invites"></div></section>
+<section class="panel" id="history" hidden><h2>Actividad reciente</h2><div id="events"></div></section>
+<section class="panel" id="empty" hidden><h2>Sin operaciones disponibles</h2><p>Solicita permisos o la asignación de un negocio al administrador.</p></section>
+</div></div></div>
+<dialog id="editor"><h2 id="editorTitle"></h2><form id="worker" method="post">
+<div id="contact"><label>Nombre<input name="name" required minlength="2" maxlength="100"></label><label>Correo<input name="email" type="email" required></label></div>
+<fieldset><legend>Permisos</legend>
+<label><input type="checkbox" name="create">Crear cuentas de negocio</label>
+<label><input type="checkbox" name="message">Leer y enviar mensajes</label>
+<label><input type="checkbox" name="activate">Activar códigos de plan</label></fieldset>
+<fieldset><legend>Negocios asignados</legend><div id="assignment"></div></fieldset>
+<p id="editorError" role="alert"></p><button>Guardar</button></form>
+<button class="sub" id="cancel">Cancelar</button></dialog>
+<dialog id="share"><h2>Invitación de un solo uso</h2><p>Verifica la identidad del destinatario y comparte esta clave en privado. Caduca en 24 horas y no podrás consultarla de nuevo.</p>
+<code id="key"></code><div class="row"><button id="copy">Copiar instrucciones</button><button class="sub" id="done">Cerrar</button></div></dialog>
+</main></body></html>

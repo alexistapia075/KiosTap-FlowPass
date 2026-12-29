@@ -30,6 +30,7 @@ async function run(browserType,name){
  assert.equal(await page.locator('[data-kt49-menu-section]').count(),2,'Todo should group products by category');
  assert.deepEqual(await page.locator('.kt-v2-category-title').allTextContents(),['Bebidas','Café'],'Category headings should be visible under Todo');
  const indicator=page.locator('.kt49-category-indicator');
+ await indicator.waitFor({state:'visible'});
  assert((await indicator.evaluate(el=>parseFloat(getComputedStyle(el).width)))>0,'Category indicator should have a measurable active width');
  await page.locator('[data-action="menu-category"][data-category="Bebidas"]').click();
  assert.equal(await page.locator('[data-kt49-menu-item]:visible').count(),1,'Category filter should show only matching products');
@@ -43,7 +44,7 @@ async function run(browserType,name){
  assert.equal(await page.locator('[data-kt49-menu-item]:visible').count(),2,'Accent-insensitive search should match Café');
  await page.locator('#kt49-menu-search').fill('');
  await page.locator('img[src="'+photoGood+'"]').waitFor();
- await page.waitForFunction(()=>{const i=document.querySelector('img[src="'+photoGood+'"]');return i&&i.complete&&i.naturalWidth>0});
+ await page.waitForFunction(src=>{const i=document.querySelector('img[src="'+src+'"]');return i&&i.complete&&i.naturalWidth>0},photoGood);
  await page.waitForSelector('.kt-v2-photo-fallback');
  assert.equal(await page.locator('.kt-v2-photo-fallback').count(),1,'Broken catalog photo should get a neutral fallback');
  assert.equal(await page.locator('.kt-v2-product[data-id="water"] img,.kt-v2-product[data-id="water"] .kt-v2-photo-fallback').count(),0,'Photo-less products should not leave empty image spaces');

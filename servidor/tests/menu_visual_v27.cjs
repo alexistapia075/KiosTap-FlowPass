@@ -33,7 +33,7 @@ const document={
  querySelectorAll:()=>[],createElement:()=>({}),body:{},
 };
 const fn=new Function('state','document','esc','mxn','pesos','api','can','fetch','FormData','AbortController','URL','Blob','Image','File','setTimeout','clearTimeout','notice','closeModal','refresh',
- 'let menuImportPreview=null;'+src+
+ 'function uiIcon(name){return name} let menuImportPreview=null;'+src+
  ';return {showVisualMenuPreview,visualMenuRowMarkup,collectVisualMenuRows,prepareVisualMenuFile,checkMenuVisionCapabilities,getPreview:()=>menuImportPreview}')(
  state,document,esc,number=>'$'+(number/100).toFixed(2),
  value=>Math.round(Number(String(value).replace(',','.'))*100),

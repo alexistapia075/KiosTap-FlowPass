@@ -20,7 +20,7 @@ def test_apple_operator_files_and_role_safety():
     css=(WEB/'kiostap_apple_operator_v62.css').read_text(encoding='utf-8')
 
     assert 'kiostap_apple_operator_v62.css?v=62' in template
-    assert 'premium_online.js?v=67.3-dark' in template
+    assert 'premium_online.js?v=125-saldo' in template
     assert 'body.kt-simple-v32' in css
     assert 'kiostap_apple_operator_v63.css?v=63' in template
     assert "Interfaz V67" in source
@@ -35,22 +35,24 @@ def test_apple_operator_files_and_role_safety():
     end=source.index('function servicesPage()',start)
     home=source[start:end]
     layout=home[home.index("return '<section class=\"kt32-home"):]
-    assert layout.index('class="kt62-quick"') < layout.index('class="kt62-status"')
-    assert layout.index('class="kt62-status"') < layout.index('activeList+offlineSetup')
-    assert home.index('activeList+offlineSetup') < home.index('kt62-flow-secondary')
+    assert layout.index('activeList+') < layout.index('class="kt62-quick"') < layout.index('offlineSetup+')
+    assert 'protectedOrders?homeBoard(state.orders' in home
+    assert 'if(!enabled&&state.modules?.flowpass?.enabled)return flowPassOnlyHomePage()' in home
     assert 'kt57-offline-prep' not in home
     assert 'dashboardHero()' not in home
     assert 'financeTrendChart' not in home
-    assert 'state.simpleFilter' in home
-    assert 'visibleMetrics.map(metric)' in home
+    board=source[source.index('function homeBoard('):source.index('function runCents(')]
+    assert 'state.simpleFilter' in board and 'homeStage(o)===filter' in board
+    assert "can('kitchen')||homeStage(o)!=='unpaid'" in board
     assert 'new Set(allowedPages())' in home
-    assert "can('kitchen')" in home and "can('owner','cashier','platform')" in home
+    assert "can('kitchen')" in board and "can('owner','cashier','platform')" in home
 
     nav=source[source.index('function nav(){'):source.index('function moduleCheckboxes')]
-    assert "can('kitchen')?['services','kitchen']" in nav
-    assert "can('waiter')?['services','orders','history']" in nav
-    assert "can('cashier')?['services','cashier','history']" in nav
-    assert "['services','orders','kitchen','cashier','finance']" in nav
+    assert "can('kitchen')?['services','kitchen','messages']" in nav
+    assert "can('waiter')?['services','orders','history','messages']" in nav
+    assert "can('cashier')?['services','cashier','history','messages']" in nav
+    assert "['services','orders','kitchen','cashier','finance','nfc','messages']" in nav
+    assert 'priority.filter(k=>granted.has(k))' in nav
     assert "k==='services'||staffModuleChoices.includes(k)" not in nav
 
     # Important: changes to the operator home must not alter server-side access
@@ -87,7 +89,7 @@ with TestClient(app) as client:
     page=client.get('/simple')
     assert page.status_code==200
     assert '/kiostap_apple_operator_v62.css?v=62' in page.text
-    assert 'premium_online.js?v=67.3-dark' in page.text
+    assert 'premium_online.js?v=125-saldo' in page.text
     classic=client.get('/classic')
     assert classic.status_code==200
 print('KIOSTAP_V62_SHELL_OK')

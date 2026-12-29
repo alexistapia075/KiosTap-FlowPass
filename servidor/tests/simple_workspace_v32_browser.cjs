@@ -8,11 +8,13 @@ const html=fs.readFileSync(path.join(__dirname,'../web/premium_online.html'),'ut
 async function run(type){
  const browser=await type.launch({headless:true});
  try{
-  const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
+  const context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,serviceWorkers:'block'});
   await context.addCookies([{name:'kt_csrf',value:'test-cookie-only',url:BASE}]);
   const page=await context.newPage();
   await page.addInitScript(()=>sessionStorage.setItem('mesa-v093-token','test-session'));
-  await page.route('**/simple',r=>r.fulfill({contentType:'text/html',body:html}));
+  // Mirror the FastAPI routes when running under python -m http.server.
+  for(const path of ['/','/simple','/classic'])
+   await page.route(BASE+path,r=>r.fulfill({contentType:'text/html',body:html}));
   await page.route('**/api/**',async route=>{
    const req=route.request(),url=new URL(req.url()),p=url.pathname;
    const reply=(data,status=200)=>route.fulfill({status,contentType:'application/json',body:JSON.stringify(data)});
@@ -28,17 +30,27 @@ async function run(type){
    ]});
    return reply({});
   });
+  const initialOrders=page.waitForResponse(r=>r.url().endsWith('/simple-tenant/orders')&&r.ok());
   await page.goto(BASE+'/simple',{waitUntil:'domcontentloaded'});
+  await initialOrders;
+  await page.waitForLoadState('networkidle');
+  await page.evaluate(()=>document.fonts.ready.then(()=>true));
   await page.locator('.kt32-home').waitFor({state:'visible',timeout:16000});
   assert(await page.locator('body').evaluate(el=>el.classList.contains('kt-simple-v32')));
-  assert.equal(await page.locator('.mobile-bottom button').count(),4,'Only four operational tabs');
-  assert.equal(await page.locator('.kt33-actions > .kt32-action').count(),3,'Three daily actions only');
-  assert(await page.locator('.kt33-actions').innerText().then(t=>t.includes('Nuevo pedido')&&t.includes('Cobrar')&&t.includes('Cocina')));
-  assert.equal(await page.locator('.kt33-metric').count(),3,'Three live metrics');
-  await page.locator('[data-op="simple-filter"][data-filter="unpaid"]').click();
-  await page.locator('#kt33-live-list').waitFor({state:'visible'});
-  assert(await page.locator('#kt33-live-list').innerText().then(t=>t.includes('No hay pedidos')));
-  await page.locator('[data-op="simple-filter"][data-filter="unpaid"]').click();
+  assert.equal(await page.locator('.mobile-bottom').isVisible(),false,'No duplicate mobile dock');
+  assert.equal(await page.locator('.kt33-actions > .kt32-action').count(),4);
+  for(const label of ['Cobrar','Cocina','Venta rápida','Gasto rápido'])
+   assert(await page.locator('.kt33-actions').innerText().then(t=>t.includes(label)));
+  assert(await page.locator('.kt32-home [data-op="run-new"]').isVisible());
+  assert.equal(await page.locator('.kt-run-tabs button').count(),4,'Todos and three active stages');
+  await page.locator('[data-op="simple-filter"][data-filter="unpaid"]').tap();
+  await page.locator('[data-filter="unpaid"][aria-pressed="true"]').waitFor({state:'visible',timeout:5000}).catch(async err=>{
+   console.error(await page.locator('.kt-run-tabs').innerText(),await page.locator('#kt33-live-list').innerText());
+   throw err;
+  });
+  await page.locator('#kt33-live-list .kt-run-empty').waitFor({state:'visible'});
+  assert(await page.locator('#kt33-live-list').innerText().then(t=>t.includes('Sin pedidos en esta etapa.')));
+  await page.locator('[data-op="simple-filter"][data-filter="unpaid"]').tap();
   await page.locator('.kt33-settings > summary').click();
   await page.locator('.kt33-settings-panel #connection').waitFor({state:'visible'});
   await page.locator('.topbar-actions > .kt39-sound-slot #kt-v4-sound-toggle').waitFor({state:'visible'});
@@ -46,18 +58,18 @@ async function run(type){
   assert.equal(await page.locator('.topbar-actions > .kt33-settings').count(),1,'One settings icon in header');
   await page.locator('.kt33-settings > summary').click();
   assert.equal(await page.locator('.kt32-home a[href="/"]').count(),0,'The daily dashboard must not link back to legacy');
-  assert(await page.locator('.kt32-home').innerText().then(t=>t.includes('Modo Simple activo')));
+  assert(await page.locator('.kt32-home').innerText().then(t=>t.includes('Negocio Simple')));
   assert.equal(await page.locator('.kt32-home [data-page="staff"]').count(),1,'Admin access remains in More');
   const noOverflow=await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1);
   assert(noOverflow,'Simple home must fit a mobile viewport');
-  await page.locator('.kt32-home [data-page="orders"]').click();
+  await page.locator('.kt32-home [data-op="run-new"]').click();
   await page.locator('#quick-order-products .product').first().waitFor({state:'visible'});
   assert.equal(await page.locator('#quick-order-products .product').count(),2);
   const preserved=await page.locator('#quick-order-products').elementHandle();
   const search=await page.locator('#product-search').elementHandle();
   await page.locator('.product[data-id="cafe"] [data-op="quick-add"]').click();
   await page.locator('.product[data-id="cafe"] [data-op="quick-add"]').click();
-  assert.match(await page.locator('.quick-order-bar').innerText(),/🛒\s*2\b/);
+  assert.match(await page.locator('.quick-order-bar > span').innerText(),/^\s*2\s*$/);
   assert.equal(await preserved.evaluate(el=>el===document.getElementById('quick-order-products')),true,'Products must not be rerendered on quick add');
   assert.equal(await search.evaluate(el=>el===document.getElementById('product-search')),true,'Search input must preserve identity/focus');
   await page.locator('.quick-order-bar').click();
@@ -66,7 +78,7 @@ async function run(type){
   assert.match(await page.locator('.quick-cart-qty span').first().innerText(),/3/);
   assert.equal(await preserved.evaluate(el=>el===document.getElementById('quick-order-products')),true,'Quantity update must not rerender catalog');
   await page.locator('#quick-order-cart [data-op="cart-close"]').click();
-  await page.locator('.mobile-bottom [data-page="services"]').click();
+  await page.locator('[data-op="run-back"]').click();
   await page.locator('.kt32-home').waitFor({state:'visible'});
   await page.setViewportSize({width:1280,height:780});
   assert.equal(await page.locator('.kt32-action').first().isVisible(),true);
@@ -74,7 +86,7 @@ async function run(type){
   await page.goto(BASE+'/',{waitUntil:'domcontentloaded'});
   await page.locator('.kt32-home').waitFor({state:'visible',timeout:16000});
   assert(await page.locator('body').evaluate(el=>el.classList.contains('kt-simple-v32')),'Root must load Simple');
-  assert.match(await page.locator('.topbar .crumb').innerText(),/Simple V39/);
+  assert.match(await page.locator('.topbar .crumb').innerText(),/Negocio Simple/);
   assert.equal(await page.locator('.kt32-home a[href="/"]').count(),0,'No return-to-legacy link');
   await page.locator('.topbar-actions .kt39-sound-slot #kt-v4-sound-toggle').waitFor({state:'visible'});
   await page.goto(BASE+'/classic',{waitUntil:'domcontentloaded'});

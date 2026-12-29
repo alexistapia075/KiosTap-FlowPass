@@ -1,20 +1,7 @@
 name: FlowPass Clinicas standalone administration
+# Archived project. KiosTap changes must not trigger standalone clinic tests.
 on:
-  pull_request:
-    paths:
-      - 'flowpass_clinicas/**'
-      - '.github/workflows/flowpass-clinicas.yml'
-      - 'servidor/web/premium_online.js'
-      - 'servidor/web/premium_online.html'
-      - 'servidor/web/instalar.html'
-  push:
-    branches: [main]
-    paths:
-      - 'flowpass_clinicas/**'
-      - '.github/workflows/flowpass-clinicas.yml'
-      - 'servidor/web/premium_online.js'
-      - 'servidor/web/premium_online.html'
-      - 'servidor/web/instalar.html'
+  workflow_dispatch:
 jobs:
   administrative-backend:
     runs-on: ubuntu-latest

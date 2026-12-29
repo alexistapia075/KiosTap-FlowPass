@@ -13,10 +13,10 @@ new Function(js);
 assert(server.includes("@app.get('/simple')"));
 assert(server.includes("@app.get('/classic')"));
 assert(!js.includes('<a href="/">Interfaz clásica</a>'));
-assert(js.includes('Modo Simple activo'));
+assert(js.includes("class=\"kt32-home kt33-home kt62-home\""));
 assert(server.includes("@app.get('/kiostap_simple_v32.css')"));
-assert(html.includes('/kiostap_simple_v32.css?v=40'));
-assert(html.includes('/premium_online.js?v=20261116-brand-v40'));
+assert(html.includes('/kiostap_simple_v32.css?v=45-nfc'));
+assert(html.includes('/premium_online.js?v=125-saldo'));
 assert(js.includes("const SIMPLE_MODE=location.pathname!=='/classic'"));
 assert(css.includes('body.kt-simple-v32 .kt32-home'));
 assert(!css.includes('\n#app {'),'Simple stylesheet must not affect classic page');
@@ -25,41 +25,44 @@ const extract=(a,b)=>{
  assert(start>=0&&end>start,'Missing '+a);
  return js.slice(start,end);
 };
-const nav=extract('function nav(){','function moduleCheckboxes(');
+const fixture=js.slice(js.indexOf('function homeDraftOpen(){'),js.indexOf('function runCents('))+
+ "function uiIcon(name){return name}function offlineCanTakeOrders(){return false}function stamp(x){return x||''}";
+const nav=extract('function nav(){','function readOperatorTheme(');
 const home=extract('function simpleHomePage(){','function servicesPage(){');
 const make=(role,granted,flow=false,simple=true)=>{
- const state={role,bid:'tenant-test',orders:[
-  {id:'1',status:'pending',service_managed:false},
-  {id:'2',status:'paid',service_managed:false},
-  {id:'3',status:'ready',service_managed:false}
+ const state={role,cart:[],bid:'tenant-test',orders:[
+  {id:'1',status:'pending',total_cents:5000,service_managed:false},
+  {id:'2',status:'paid',total_cents:5000,service_managed:false},
+  {id:'3',status:'ready',total_cents:5000,service_managed:false}
  ],offline:false,connected:true,modules:{orders:{enabled:true},flowpass:{enabled:flow}}};
  const titles={services:'Mis servicios',orders:'Tomar pedidos',cashier:'Caja',products:'Menú',settings:'Negocio',kitchen:'Cocina',catalog:'Catálogo',history:'Historial'};
  const symbols=Object.fromEntries(Object.keys(titles).map(k=>[k,'●']));
  const esc=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  return new Function('state','SIMPLE_MODE','allowedPages','can','titles','symbols','esc','business','canWatchOrders',
-  nav+home+'return {nav,simpleHomePage};')(
+  fixture+"function mxn(v){return String(v)}"+nav+home+'return {nav,simpleHomePage};')(
    state,simple,()=>granted,(...r)=>r.includes(role),titles,symbols,esc,
    ()=>({name:'Negocio <prueba>'}),()=>granted.some(k=>['orders','cashier','kitchen'].includes(k))
   );
 };
 const owner=make('owner',['services','dashboard','orders','catalog','cashier','kitchen','history','products','staff','settings','audit'],true);
-assert.deepEqual(owner.nav().map(x=>x[0]),['services','orders','cashier','kitchen']);
+assert.deepEqual(owner.nav().map(x=>x[0]),['services','orders','kitchen','cashier']);
 const ownerHome=owner.simpleHomePage();
 assert(ownerHome.includes('Nuevo pedido'));
 assert(!ownerHome.includes('Servicio y cobros'));
-assert(ownerHome.includes('href="/servicio?business=tenant-test&amp;from=simple&amp;view=unpaid"'));
+assert(ownerHome.includes('data-filter="unpaid"'));
 assert(ownerHome.includes('data-op="simple-filter"'));
 assert(ownerHome.includes('Más herramientas'));
 assert(ownerHome.includes('Editar menú'));
-assert(ownerHome.includes('Turnos FlowPass'));
-assert(!ownerHome.includes('↗'));
-assert(!ownerHome.includes('data-page="products"')||ownerHome.indexOf('data-page="products"')>ownerHome.indexOf('<details class="kt32-more">'));
+assert(ownerHome.includes('Abrir FlowPass'));
+assert.equal((ownerHome.match(/↗/g)||[]).length,1);
+assert(ownerHome.includes('Abrir FlowPass <span aria-hidden="true">↗</span>'));
+assert(!ownerHome.includes('data-page="products"')||ownerHome.indexOf('data-page="products"')>ownerHome.indexOf('<details class="kt32-more kt62-more">'));
 assert(ownerHome.includes('Cobrar'));
-assert(ownerHome.includes('Turnos FlowPass'));
-assert(ownerHome.includes('/servicio?business=tenant-test'));
+assert(ownerHome.includes('Abrir FlowPass'));
+assert(ownerHome.includes('/flowpass-panel?business=tenant-test'));
 assert(ownerHome.includes('Negocio &lt;prueba&gt;'));
 assert(!ownerHome.includes('Negocio <prueba>'));
-assert(ownerHome.includes('<details class="kt32-more">'));
+assert(ownerHome.includes('<details class="kt32-more kt62-more">'));
 const waiter=make('waiter',['services','orders','history']);
 assert.deepEqual(waiter.nav().map(x=>x[0]),['services','orders','history']);
 assert(!waiter.simpleHomePage().includes('data-page="cashier"'));
@@ -82,14 +85,14 @@ const bar={attrs:{},querySelector:s=>({'span':badge,'strong':amount})[s]||null,s
 const doc={getElementById:id=>id==='quick-order-cart'?cart:null,querySelector:s=>s==='.quick-order-bar'?bar:null};
 let fullRenders=0;
 const factory=new Function('state','SIMPLE_MODE','document','render','mxn','totalCart','esc','blank',
- cartPart+'return {refreshCartUI,cartLinesHTML};');
+ "function uiIcon(name){return name}"+cartPart+'return {refreshCartUI,cartLinesHTML};');
 const mount=(simple)=>factory(state,simple,doc,()=>fullRenders++,v=>'$'+(v/100).toFixed(2),
  ()=>state.cart.reduce((a,b)=>a+b.subtotal,0),x=>String(x),()=>'<div>Vacío</div>');
 mount(true).refreshCartUI();
 assert.equal(fullRenders,0,'Fast update must not rebuild all product cards');
 assert.match(lineBox.innerHTML,/Café/);
 assert.match(lineBox.innerHTML,/data-op="cart-qty"/);
-assert.equal(badge.textContent,'🛒 2');
+assert.equal(badge.innerHTML,'shopping-cart 2');
 assert.equal(amount.textContent,'$90.00 · Ver carrito ↑');
 assert.equal(total.textContent,'$90.00');
 assert.equal(checkout.disabled,false);

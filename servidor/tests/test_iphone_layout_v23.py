@@ -17,7 +17,8 @@ assert asset.headers['content-type'].startswith('text/css')
 for url in ['/', '/planes', '/flowpass-panel']:
     r=client.get(url)
     assert r.status_code==200,(url,r.text[:150])
-    assert '/iphone_layout_v23.css?v=23' in r.text,url
+    marker='<style>/* iphone_layout_v23.css */' if url=='/flowpass-panel' else '/iphone_layout_v23.css?v=24'
+    assert marker in r.text,url
 panel=client.get('/flowpass-panel').text
 assert 'finNav.after(planLink)' in panel
 assert 'id="fp21-menu-toggle"' in panel

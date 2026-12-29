@@ -63,8 +63,24 @@ async function verify(engine,viewport){
   await licenses.locator('#app').waitFor({state:'visible',timeout:12000});
   assert.match(page.url(),/\/platform\/control#licenses$/);
   assert.equal(await licenses.locator('.sidebar').isVisible(),false);
-  await licenses.locator('#new-business').click();
-  await licenses.locator('#register-modal').waitFor({state:'visible',timeout:12000});
+  await licenses.locator('#num-businesses').filter({hasText:/^1$/}).waitFor({state:'visible'});
+  await licenses.locator('#new-business').evaluate(async el=>{
+    await document.fonts.ready;
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())));
+    if(typeof el.onclick!=='function')throw Error('Registro sin inicializar');
+  });
+  // Wait for the parent drawer to finish closing before computing frame coordinates.
+  await page.locator('#kt-control-sidebar').evaluate(async el=>{
+    await Promise.allSettled(el.getAnimations().filter(a=>a.effect.getTiming().iterations===1).map(a=>a.finished));
+  });
+  const registration=licenses.locator('#new-business');
+  await registration.scrollIntoViewIfNeeded();
+  await registration.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+  await registration.click();
+  await licenses.locator('#register-modal').waitFor({state:'visible',timeout:12000}).catch(async error=>{
+    console.error(engine.name(),viewport,logs,await registration.evaluate(el=>({focused:document.activeElement===el,top:el.getBoundingClientRect().top})));
+    throw error;
+  });
   await page.locator('#kt-control-toggle').click();
   await page.locator('#nav [data-page="plans"]').click();
   const planning=page.frameLocator('#kt50-admin-frame');
@@ -82,6 +98,8 @@ async function verify(engine,viewport){
   assert(labels.width>45,'Sidebar label should not be constrained to icon width');
   assert.equal(labels.text,'Licencias');
   await page.locator('#nav [data-page="home"]').click();
+  await page.locator('#home-alert-count').waitFor({state:'attached'});
+  await page.locator('#kt50-admin-frame').waitFor({state:'detached'});
   assert.equal(await page.locator('#kt50-admin-frame').count(),0);
   // Smoke-test all remaining destinations in the shared app.
   for(const [section,locator] of [

@@ -7,9 +7,9 @@ const css=fs.readFileSync(path.join(web,'mobile_cart_v25.css'),'utf8');
 const html=fs.readFileSync(path.join(web,'premium_online.html'),'utf8');
 new Function(js);
 assert(html.includes('/mobile_cart_v25.css?v=25'));
-assert(html.includes('/premium_online.js?v=20261116-brand-v40'));
-assert(html.includes('data-ui-revision="39"'));
-assert(js.includes("SIMPLE_MODE?'Simple V39':'Clásico'"));
+assert(html.includes('/premium_online.js?v=125-saldo'));
+assert(html.includes('data-ui-revision="68"'));
+assert(js.includes("SIMPLE_MODE?'Operación':'Business Studio · Clásico'"));
 assert(css.includes('position:fixed!important'));
 assert(css.includes('#kt-mobile-cart-portal-v25 .quick-order-cart'));
 assert(css.includes('body[data-kt-surface="operator"].kt-mobile-cart-open-v25'));
@@ -25,7 +25,7 @@ let depth=0,min=0;for(const c of css){depth+=c==='{'?1:c==='}'?-1:0;min=Math.min
 assert.equal(depth,0);assert.equal(min,0);
 const start=js.indexOf('/* V25: Safari positions'),end=js.indexOf('function render(){',start);
 assert(start>=0&&end>start);
-const snippet=js.slice(start,end);
+const snippet="const SIMPLE_MODE=true;"+js.slice(js.indexOf('function homeDraftOpen(){'),js.indexOf('function homeStage('))+js.slice(start,end);
 let focused='';
 function element(initialId,name=''){
  let id=initialId;const classes=new Set(name.split(/\s+/).filter(Boolean));
