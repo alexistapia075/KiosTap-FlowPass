@@ -56,20 +56,14 @@ app = FastAPI(title='KiosTap + FlowPass — API', docs_url='/api/docs' if operat
 app.mount('/uploads', StaticFiles(directory=str(MEDIA)), name='uploads')
 from security_controls import apply_security_policy
 from fastapi.exceptions import RequestValidationError
-from fastapi.exception_handlers import request_validation_exception_handler
 
 @app.exception_handler(RequestValidationError)
 async def safe_validation_error(request: Request, exc: RequestValidationError):
     # Pydantic can include the submitted body (including credentials) in input
     # and ctx. Preserve the standard error locations without echoing the input.
-    path=request.url.path
-    if (path.startswith(('/api/connect/','/api/club/','/api/loyalty/')) or
-            path in ('/api/login','/api/register') or
-            path.endswith(('/activate-plan','/redeem-code','/reset-password','/change-password'))):
-        details=[{'loc':list(err.get('loc',())), 'type':err.get('type','validation_error'),
-                  'msg':'Revisa el valor de este campo.'} for err in exc.errors()]
-        return JSONResponse(status_code=422,content={'detail':details},headers={'Cache-Control':'private, no-store'})
-    return await request_validation_exception_handler(request,exc)
+    details=[{'loc':list(err.get('loc',())), 'type':err.get('type','validation_error'),
+              'msg':'Revisa el valor de este campo.'} for err in exc.errors()]
+    return JSONResponse(status_code=422,content={'detail':details},headers={'Cache-Control':'private, no-store'})
 
 from cookie_session import csrf_proof, issue as issue_session_cookies, revoke as revoke_session_cookies
 
@@ -102,6 +96,19 @@ async def enforce_cookie_csrf(req:Request, call_next):
             if url.scheme not in ('http','https') or url.netloc.lower()!=req.url.netloc.lower() or url.scheme!=req.url.scheme:
                 return JSONResponse({'detail':'Origen de solicitud no permitido'},status_code=403)
     return await call_next(req)
+
+def admit_auth_request(ip,path,limit,window,ts):
+    # Shared across worker processes and restarts. Store no raw network address.
+    bucket=hmac.digest(TRACK_KEY,('auth-rate:'+path+':'+ip).encode(),'sha256').hex()
+    with connection() as db:
+        db.execute('BEGIN IMMEDIATE')
+        db.execute('DELETE FROM auth_request_window WHERE seen<=?',(ts-3600,))
+        used=db.execute('SELECT count(*) FROM auth_request_window WHERE bucket=? AND seen>?',
+                        (bucket,ts-window)).fetchone()[0]
+        if used>=limit:
+            return False
+        db.execute('INSERT INTO auth_request_window(bucket,seen) VALUES(?,?)',(bucket,ts))
+        return True
 
 _RATE = defaultdict(deque)
 _RATE_LOCK = threading.Lock()
@@ -154,6 +161,11 @@ async def limit_abuse(req:Request,call_next):
     if req.method=='POST' and (path in ('/api/register','/api/login') or (path.startswith('/api/public/') and path.endswith('/orders')) or path.startswith(('/api/loyalty/','/api/club/','/api/connect/')) or path.endswith(('/loyalty/inspect','/loyalty/redeem')) or is_queue_join or is_public_booking or (path.startswith('/api/flowpass/businesses/') and path.endswith('/redeem-code'))):
         ip = req.client.host if req.client else 'unknown'
         limit,window = ((6,3600) if path=='/api/register' else (18,60) if path in ('/api/login','/api/club/signup','/api/club/login') else (12,60) if is_queue_join else (8,3600) if is_public_booking else (15,900) if path.endswith('/redeem-code') else (35,60))
+        if path in ('/api/login','/api/register','/api/club/login','/api/club/signup','/api/connect/enroll'):
+            from starlette.concurrency import run_in_threadpool
+            if not await run_in_threadpool(admit_auth_request,ip,path,limit,window,int(time.time())):
+                return JSONResponse({'detail':'Demasiados intentos, inténtalo más tarde'},status_code=429,
+                                    headers={'Cache-Control':'no-store'})
         key = (ip,'/api/connect' if path.startswith('/api/connect/') else path.rsplit('/',2)[0] if '/public/' in path else path)
         with _RATE_LOCK:
             series=_RATE[key];current=time.time()
@@ -188,6 +200,9 @@ def setup():
             updated_at TEXT NOT NULL,PRIMARY KEY(business_id,user_id),
             FOREIGN KEY(business_id,user_id) REFERENCES memberships(business_id,user_id));
 
+        CREATE TABLE IF NOT EXISTS auth_request_window(bucket TEXT NOT NULL, seen INTEGER NOT NULL);
+        CREATE INDEX IF NOT EXISTS auth_request_bucket ON auth_request_window(bucket,seen);
+        CREATE INDEX IF NOT EXISTS auth_request_expiry ON auth_request_window(seen);
         CREATE TABLE IF NOT EXISTS sessions(token_hash TEXT PRIMARY KEY,user_id TEXT NOT NULL,expires_at INTEGER NOT NULL,mfa_verified INTEGER NOT NULL DEFAULT 0,FOREIGN KEY(user_id) REFERENCES users(id));
         CREATE TABLE IF NOT EXISTS legal_acceptances(
           id TEXT PRIMARY KEY,user_id TEXT NOT NULL,terms_version TEXT NOT NULL,
@@ -294,7 +309,7 @@ def require_login(req:Request):
 
 # Secciones de la interfaz KiosTap: visibilidad separada de acciones con privilegios.
 # Los perfiles antiguos conservan sus secciones actuales si no tienen asignación.
-EMPLOYEE_SECTIONS=('dashboard','orders','catalog','cashier','kitchen','history','products','settings')
+EMPLOYEE_SECTIONS=('dashboard','orders','catalog','cashier','kitchen','history','products','settings','messages')
 EMPLOYEE_DEFAULTS={'cashier':('catalog','cashier','history'),'kitchen':('kitchen',),'waiter':('orders','catalog','history')}
 EMPLOYEE_PRODUCT_SECTIONS=frozenset(('dashboard','orders','catalog','cashier','kitchen','products'))
 EMPLOYEE_ORDER_SECTIONS=frozenset(('dashboard','orders','cashier','kitchen','history'))
@@ -337,7 +352,7 @@ def require_business(req:Request, business_id:str, roles=None):
     # editing buttons or keeping a stale token after a downgrade.
     path=req.url.path
     segment=path.split('/')[4] if path.startswith('/api/businesses/'+business_id+'/') and len(path.split('/'))>4 else ''
-    if role!='owner' and segment in ('products','orders','shift','reports','reports.xlsx','connections','audit','inventory','profitability','tables','qr-settings','finance'):
+    if role!='owner' and segment in ('products','orders','shift','reports','reports.xlsx','connections','audit','inventory','profitability','tables','qr-settings','finance','messages'):
         with connection() as gate:
             if gate.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='kiosk_staff_seats'").fetchone():
                 license=gate.execute('SELECT plan FROM commercial_licenses WHERE business_id=?',(business_id,)).fetchone()
@@ -349,6 +364,8 @@ def require_business(req:Request, business_id:str, roles=None):
     if role!='owner':
         with connection() as con:
             visible=set(employee_sections(con,business_id,user['id'],role))
+        if segment=='messages' and 'messages' not in visible:
+            fail(403,'El dueño no te ha autorizado para usar Mensajes')
         # La autorización de lectura ocurre en el servidor, no solo en el menú.
         if req.method=='GET':
             required=(
@@ -456,9 +473,9 @@ class StaffData(BaseModel):
     email:str=Field(min_length=6,max_length=254)
     password:str=Field(min_length=12,max_length=128)
     role:str=Field(pattern='^(cashier|kitchen|waiter)$')
-    modules:list[str]|None=Field(default=None,max_length=8)
+    modules:list[str]|None=Field(default=None,max_length=len(EMPLOYEE_SECTIONS))
 class StaffModulesUpdate(BaseModel):
-    modules:list[str]=Field(default_factory=list,max_length=8)
+    modules:list[str]=Field(default_factory=list,max_length=len(EMPLOYEE_SECTIONS))
 class BrandData(BaseModel):
     name:str=Field(min_length=2,max_length=100)
     color:str=Field(pattern=r'^#[0-9a-fA-F]{6}$')

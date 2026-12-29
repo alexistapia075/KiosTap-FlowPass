@@ -300,8 +300,13 @@ def attach_customers(app,connection,public_business,now,key,web,new_hash,check_h
         return row
 
     @app.get('/cliente')
-    def customer_page():
-        return FileResponse(web/'cliente.html',headers={'Cache-Control':'no-store, private','Referrer-Policy':'no-referrer'})
+    def customer_page(request: Request):
+        from fastapi.responses import HTMLResponse
+        nonce=secrets.token_urlsafe(24)
+        request.state.wallet_nonce=nonce
+        page=(web/'cliente.html').read_text(encoding='utf-8')
+        return HTMLResponse(page.replace('<script>',f'<script nonce="{nonce}">',1),
+                            headers={'Cache-Control':'no-store, private','Referrer-Policy':'no-referrer'})
 
     @app.post('/api/club/signup')
     @app.post('/api/club/login')
