@@ -82,4 +82,4 @@ async function run(engine){
     console.log(engine.name(),'mobile menu stable, product draft recovered, failed save retained, desktop scroll preserved');
   }finally{await browser.close();}
 }
-(async()=>{for(const engine of [chromium,webkit])await run(engine);})().catch(e=>{console.error(e);process.exitCode=1});
+(async()=>{await require('./wait_for_operator.cjs')();for(const engine of [chromium,webkit])await run(engine);})().catch(e=>{console.error(e);process.exitCode=1});

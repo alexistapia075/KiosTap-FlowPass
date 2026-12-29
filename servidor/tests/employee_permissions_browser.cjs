@@ -80,5 +80,5 @@ async function run(engine,viewport){
   console.log(engine.name(),viewport.width,'PASS');
  } finally{await browser.close()}
 }
-(async()=>{for(const engine of [chromium,webkit])await run(engine,{width:390,height:844})})()
+(async()=>{await require('./wait_for_operator.cjs')();for(const engine of [chromium,webkit])await run(engine,{width:390,height:844})})()
  .catch(err=>{console.error(err);process.exitCode=1});

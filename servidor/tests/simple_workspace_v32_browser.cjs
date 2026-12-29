@@ -12,7 +12,9 @@ async function run(type){
   await context.addCookies([{name:'kt_csrf',value:'test-cookie-only',url:BASE}]);
   const page=await context.newPage();
   await page.addInitScript(()=>sessionStorage.setItem('mesa-v093-token','test-session'));
-  await page.route('**/simple',r=>r.fulfill({contentType:'text/html',body:html}));
+  // Mirror the FastAPI routes when running under python -m http.server.
+  for(const path of ['/','/simple','/classic'])
+   await page.route(BASE+path,r=>r.fulfill({contentType:'text/html',body:html}));
   await page.route('**/api/**',async route=>{
    const req=route.request(),url=new URL(req.url()),p=url.pathname;
    const reply=(data,status=200)=>route.fulfill({status,contentType:'application/json',body:JSON.stringify(data)});
