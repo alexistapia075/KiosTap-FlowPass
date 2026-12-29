@@ -29,7 +29,7 @@ jobs:
         with:
           node-version: '22'
       - name: Install server dependencies
-        run: python -m pip install -r servidor/requirements.txt
+        run: python -m pip install -r servidor/requirements.txt -r servidor/requirements-test.txt
       - name: Syntax checks
         run: |
           python -m py_compile servidor/server.py servidor/tests/test_employee_permissions.py
