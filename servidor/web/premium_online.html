@@ -5,6 +5,51 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#176b50">
 <title>KiosTap · Pedidos y FlowPass</title>
+<style id="kt-finance-contrast">
+@layer ktContrast {
+@media screen {
+ html[data-kt-theme="dark"] body.kt-simple-v32 #app .topbar{
+  background:#171b20f5!important;border-bottom:1px solid #383f47!important;
+  box-shadow:0 4px 18px #0002!important;backdrop-filter:blur(16px)!important;
+  -webkit-backdrop-filter:blur(16px)!important;color:#f4f7fa!important
+ }
+ html[data-kt-theme="dark"] body.kt-simple-v32 #app .topbar :is(.crumb,.topbar-title){
+  color:#f4f7fa!important;-webkit-text-fill-color:currentColor!important;opacity:1!important
+ }
+ html[data-kt-theme="dark"] body.kt-simple-v32 #app .topbar .crumb{color:#c7d2da!important}
+ html[data-kt-theme="dark"] #app :is(.kt56-method-label,.kt56-method-label strong,.kt56-chart-legend span,.kt58-week-row strong,.kt58-compare-card strong,.kt58-cost-stats strong,.kt58-highlight strong,.kt56-chart-totals strong){
+  color:#f4f7fa!important;-webkit-text-fill-color:currentColor!important
+ }
+ html[data-kt-theme="dark"] #app :is(.kt56-method-label span,.kt56-chart-totals span,.kt58-week-row,.kt58-week-row span,.kt58-hour-item small,.kt58-disclaimer,.kt58-highlight,.kt58-cost-stats span,.kt58-compare-card span,.kt58-compare-card em,.kt58-compare-card small){
+  color:#c4cfd8!important;-webkit-text-fill-color:currentColor!important;opacity:1!important
+ }
+ html[data-kt-theme="dark"] #app :is(.kt56-chart-totals,.kt56-chart-head,.kt58-dashboard-head){border-color:#424b53!important}
+ html[data-kt-theme="dark"] #app :is(.kt56-method-track,.kt58-week-track,.kt58-hour-track,.kt58-coverage-track){background:#39424b!important}
+ html[data-kt-theme="dark"] #app :is(.kt56-empty,.kt58-data-note,.kt58-empty,.kt58-contribution,.kt58-no-cost,.kt58-cost-stats>div,.kt56-range-group){
+  background:#292f36!important;color:#d6e1e7!important;-webkit-text-fill-color:currentColor!important;border-color:#414c55!important
+ }
+ html[data-kt-theme="dark"] #app :is(.kt58-eyebrow,.kt58-contribution strong){color:#88e7c5!important;-webkit-text-fill-color:currentColor!important}
+ html[data-kt-theme="dark"] #app .kt56-range{
+  background:transparent!important;color:#dbe5ec!important;-webkit-text-fill-color:currentColor!important;border:1px solid transparent!important;box-shadow:none!important
+ }
+ html[data-kt-theme="dark"] #app .kt56-range[aria-pressed="true"]{
+  background:#195b49!important;color:white!important;border-color:#52b596!important
+ }
+ #app .kt56-chart-svg text{font-size:13px!important}
+ #app .kt56-chart-svg text[text-anchor="middle"]:last-child{text-anchor:end!important}
+ html[data-kt-theme="dark"] #app .kt56-chart-svg{color:#d0dce4!important}
+ html[data-kt-theme="dark"] #app .kt56-chart-svg text{fill:#d0dce4!important;opacity:1!important}
+ html[data-kt-theme="dark"] #app .kt56-chart-svg path[stroke="#147c68"]{stroke:#58d8ae!important}
+ html[data-kt-theme="dark"] #app .kt56-chart-svg path[stroke="#d39b4e"]{stroke:#ffbf6c!important}
+ html[data-kt-theme="dark"] #app .kt56-chart-svg circle{fill:#58d8ae!important;stroke:#202328!important}
+ html[data-kt-theme="dark"] #app :is(.kt56-dot-net,.kt56-method-cash){background:#58d8ae!important}
+ html[data-kt-theme="dark"] #app .kt56-dot-expenses{background:#ffbf6c!important}
+ #app .kt56-chart-head{flex-wrap:wrap!important;gap:8px!important}
+ #app .kt56-range-group{max-width:100%!important}
+ #app .kt56-range{white-space:nowrap!important;min-width:0!important;padding:9px clamp(6px,1vw,12px)!important;font-size:13px!important}
+}
+}
+</style>
 <meta name="description" content="KiosTap — pedidos, caja, cocina y turnos FlowPass">
 <link rel="stylesheet" href="/premium.css?v=20261103-quick-order">
 <link rel="manifest" href="/manifest.webmanifest?v=40">
