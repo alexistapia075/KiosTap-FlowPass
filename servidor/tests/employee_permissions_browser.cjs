@@ -49,8 +49,16 @@ async function run(engine,viewport){
   await page.locator('.kh-sales').waitFor({state:'visible'});
   assert.equal(await page.locator('.kh-bars button').count(),2);
   await page.locator('.kh-primary').click();
-  await page.locator('.kt32-more > summary').click();
-  await page.locator('.kt32-more [data-page="staff"]').click();
+  await page.locator('.mobile-bottom [data-op="operator-more"]').click();
+  const sheet=page.locator('.kt62-more-sheet');
+  assert.equal(await sheet.locator('[data-page="finance"]').count(),0);
+  await sheet.locator('[data-op="logout"]').scrollIntoViewIfNeeded();
+  await sheet.locator('[aria-label="Cerrar Más"]').click({trial:true});
+  assert(await sheet.locator('.kt62-more-item strong').evaluateAll(labels=>labels.length>0&&labels.every(el=>{
+    const style=getComputedStyle(el);
+    return el.innerText.trim()&&style.opacity==='1'&&style.webkitTextFillColor!==getComputedStyle(el.closest('.kt62-more-item')).backgroundColor;
+  })));
+  await sheet.locator('[data-page="staff"]').click();
   await page.locator('[data-op="staff-add"]').waitFor({state:'visible'});
   await page.locator('[data-op="staff-add"]').click();
   const modal=page.locator('.cloud-modal');
@@ -77,13 +85,13 @@ async function run(engine,viewport){
   assert.deepEqual(new Set(modified?.modules),new Set(['kitchen','catalog','messages']));
   employeeMode=true;
   await page.reload({waitUntil:'domcontentloaded'});
-  await page.locator('.kt32-more > summary').click();
+  await page.locator('.mobile-bottom [data-page="catalog"]').waitFor({state:'visible'});
+  await page.locator('.mobile-bottom [data-op="operator-more"]').click();
   for(const id of ['staff','cashier','kitchen','messages']){
-    assert.equal(await page.locator('#app [data-page="'+id+'"]').count(),0);
+    assert.equal(await page.locator('#app [data-page="'+id+'"],.kt62-more-sheet [data-page="'+id+'"]').count(),0);
   }
-  for(const id of ['dashboard','catalog']){
-    assert(await page.locator('.kt32-more [data-page="'+id+'"]').isVisible());
-  }
+  assert.equal(await sheet.locator('[data-page="catalog"]').count(),0);
+  assert(await sheet.locator('[data-page="dashboard"]').isVisible());
   console.log(engine.name(),viewport.width,'PASS');
  } finally{await browser.close()}
 }

@@ -35,7 +35,7 @@ const build=new Function('SIMPLE_MODE','state','can','business','esc','allowedPa
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const test=(name,role,modules,simpleMode=true)=>build(simpleMode,{modules,bid:'business-new',orders:[],cart:[],simpleFilter:null},
  (...roles)=>roles.includes(role),()=>({name:'Café <script>injection</script>'}),esc,
- ()=>['services','dashboard','orders','cashier','products','staff','settings'],
+ ()=>['services','dashboard','orders','cashier','finance','products','staff','settings'],
  ()=>!!modules?.orders?.enabled,n=>String(n));
 const newAccount={orders:{enabled:false},flowpass:{enabled:false,status:'not_subscribed'}};
 const owner=test('new owner','owner',newAccount);
