@@ -66,17 +66,19 @@ async function run(engine){
   const hColor=await page.locator('.hero h1').evaluate(el=>getComputedStyle(el).color);
   assert(['rgb(21, 62, 50)','rgb(24, 59, 45)'].includes(hColor),'Unreadable plan heading: '+hColor);
   await page.goto(BASE+'/flowpass_panel.html',{waitUntil:'domcontentloaded'});
-  await page.waitForFunction(()=>!!document.querySelector('.fp22-topbar-actions .kt-v23-toolbar-sound'));
+  await page.locator('[data-fp40-nav="more"]:visible').first().click();
+  await page.locator('[data-fp43-more-action="settings"]:visible').first().click();
+  await page.locator('.fp34-sound-slot #kt-v4-sound-toggle').waitFor({state:'visible'});
   const position=await page.locator('.fp22-topbar').evaluate(el=>getComputedStyle(el).position);
   assert(['relative','sticky','static'].includes(position),'Header must occupy layout space: '+position);
   await page.locator('#fp-site-link[href="/planes?business=biz-mobile"]:not(.hidden)').waitFor({state:'attached',timeout:8000});
-  await page.locator('#fp21-menu-toggle').click();
-  await page.locator('#fp-site-link').waitFor({state:'visible'});
-  await page.locator('#fp21-close').click();
+
   assert.equal(await page.locator('.fp-fin-tabs #fp23-plan-link').count(),0,'Plans link must not be inside tab strip');
   await noOverflow(page,'FlowPass tabs');
   await page.setViewportSize({width:320,height:780});
   await noOverflow(page,'FlowPass 320px');
+  await page.setViewportSize({width:1280,height:840});
+  await page.locator('#fp21-sidebar #fp-site-link').waitFor({state:'visible'});
   assert.deepEqual(errs,[],'Unhandled JS errors: '+errs.join('; '));
   console.log(engine.name(),': V23 KiosTap/FlowPass iPhone visual layout checks passed');
   await ctx.close();
