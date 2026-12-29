@@ -117,7 +117,7 @@ async def restrict_orders_addon(req: Request, call_next):
     """FlowPass-only businesses cannot reach the ordering APIs by bypassing the UI."""
     parts = req.url.path.split('/')
     # /api/businesses/{bid}/orders|products|shift|reports...
-    if len(parts)>4 and parts[1:3]==['api','businesses'] and parts[4] in ('orders','products','shift','reports','reports.xlsx','inventory','profitability','tables','qr-settings','finance'):
+    if len(parts)>4 and parts[1:3]==['api','businesses'] and parts[4] in ('overview','orders','products','shift','reports','reports.xlsx','inventory','profitability','tables','qr-settings','finance'):
         with connection() as con:
             row=con.execute('SELECT subscription FROM businesses WHERE id=?',(parts[3],)).fetchone()
         if row and row['subscription']=='flowpass_only':
@@ -201,6 +201,14 @@ def setup():
         CREATE TABLE IF NOT EXISTS businesses(id TEXT PRIMARY KEY, slug TEXT UNIQUE NOT NULL, name TEXT NOT NULL, color TEXT NOT NULL DEFAULT '#177b62', logo TEXT, active INTEGER NOT NULL DEFAULT 1, subscription TEXT NOT NULL DEFAULT 'trial', created_at TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY,email TEXT UNIQUE NOT NULL,display_name TEXT NOT NULL,password_hash TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1, is_platform_admin INTEGER NOT NULL DEFAULT 0);
         CREATE TABLE IF NOT EXISTS memberships(business_id TEXT NOT NULL,user_id TEXT NOT NULL,role TEXT NOT NULL CHECK(role IN ('owner','cashier','kitchen')),active INTEGER NOT NULL DEFAULT 1, PRIMARY KEY(business_id,user_id),FOREIGN KEY(business_id) REFERENCES businesses(id),FOREIGN KEY(user_id) REFERENCES users(id));
+        CREATE TABLE IF NOT EXISTS kt_role_layout(
+            business_id TEXT NOT NULL, role TEXT NOT NULL, modules TEXT NOT NULL, dock TEXT NOT NULL,
+            PRIMARY KEY(business_id,role), FOREIGN KEY(business_id) REFERENCES businesses(id));
+        CREATE TABLE IF NOT EXISTS kt_home_notes(
+            id TEXT PRIMARY KEY, business_id TEXT NOT NULL, author TEXT NOT NULL, body TEXT NOT NULL,
+            shared INTEGER NOT NULL, pinned INTEGER NOT NULL, done INTEGER NOT NULL, created_at TEXT NOT NULL,
+            FOREIGN KEY(business_id) REFERENCES businesses(id), FOREIGN KEY(author) REFERENCES users(id));
+        CREATE INDEX IF NOT EXISTS kt_notes_scope ON kt_home_notes(business_id,author,shared);
         CREATE TABLE IF NOT EXISTS kiosk_staff_permissions(
             business_id TEXT NOT NULL,user_id TEXT NOT NULL,modules TEXT NOT NULL,
             updated_at TEXT NOT NULL,PRIMARY KEY(business_id,user_id),
@@ -321,7 +329,7 @@ def require_login(req:Request):
 
 # Secciones de la interfaz KiosTap: visibilidad separada de acciones con privilegios.
 # Los perfiles antiguos conservan sus secciones actuales si no tienen asignación.
-EMPLOYEE_SECTIONS=('dashboard','orders','catalog','cashier','kitchen','history','products','settings','messages')
+EMPLOYEE_SECTIONS=('overview','home_sales','home_notes','dashboard','orders','catalog','cashier','kitchen','history','products','settings','messages')
 EMPLOYEE_DEFAULTS={'cashier':('catalog','cashier','history'),'kitchen':('kitchen',),'waiter':('orders','catalog','history')}
 EMPLOYEE_PRODUCT_SECTIONS=frozenset(('dashboard','orders','catalog','cashier','kitchen','products'))
 EMPLOYEE_ORDER_SECTIONS=frozenset(('dashboard','orders','cashier','kitchen','history'))
@@ -334,7 +342,9 @@ def validate_employee_sections(modules:list[str]):
 def employee_sections(con,bid:str,uid:str,role:str):
     if role=='owner':return list(EMPLOYEE_SECTIONS)+['staff','audit']
     row=con.execute('SELECT modules FROM kiosk_staff_permissions WHERE business_id=? AND user_id=?',(bid,uid)).fetchone()
-    if row is None:return list(EMPLOYEE_DEFAULTS.get(role,()))
+    if row is None:
+        row=con.execute('SELECT modules FROM kt_role_layout WHERE business_id=? AND role=?',(bid,role)).fetchone()
+        if row is None:return list(EMPLOYEE_DEFAULTS.get(role,()))
     try:
         values=json.loads(row['modules'])
         if type(values) is not list:return []
@@ -364,7 +374,7 @@ def require_business(req:Request, business_id:str, roles=None):
     # editing buttons or keeping a stale token after a downgrade.
     path=req.url.path
     segment=path.split('/')[4] if path.startswith('/api/businesses/'+business_id+'/') and len(path.split('/'))>4 else ''
-    if role!='owner' and segment in ('products','orders','shift','reports','reports.xlsx','connections','audit','inventory','profitability','tables','qr-settings','finance','messages'):
+    if role!='owner' and segment in ('overview','products','orders','shift','reports','reports.xlsx','connections','audit','inventory','profitability','tables','qr-settings','finance','messages'):
         with connection() as gate:
             if gate.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='kiosk_staff_seats'").fetchone():
                 license=gate.execute('SELECT plan FROM commercial_licenses WHERE business_id=?',(business_id,)).fetchone()
@@ -487,6 +497,7 @@ class StaffData(BaseModel):
     role:str=Field(pattern='^(cashier|kitchen|waiter)$')
     modules:list[str]|None=Field(default=None,max_length=len(EMPLOYEE_SECTIONS))
 class StaffModulesUpdate(BaseModel):
+    inherit:bool=False
     modules:list[str]=Field(default_factory=list,max_length=len(EMPLOYEE_SECTIONS))
 class BrandData(BaseModel):
     name:str=Field(min_length=2,max_length=100)
@@ -620,6 +631,8 @@ def business_modules(bid: str, req: Request):
     user,member=require_business(req, bid)
     with connection() as con:
         nav=employee_sections(con,bid,user['id'],member['role'])
+        layout=con.execute('SELECT dock FROM kt_role_layout WHERE business_id=? AND role=?',(bid,member['role'])).fetchone()
+        dock=json.loads(layout['dock']) if layout else []
         if user.get('is_platform_admin'):nav.append('platform')
         if member['role']!='owner':
             commercial_seat=con.execute('SELECT 1 FROM commercial_licenses WHERE business_id=?',(bid,)).fetchone()
@@ -642,10 +655,10 @@ def business_modules(bid: str, req: Request):
         return {'business_id':bid,'orders':{'enabled':orders_ok,'subscription':plan['plan']},
                 'flowpass':{'enabled':flow_ok,'status':status,'paid_until':plan['paid_until'],
                             'tier':plan['flowpass_tier'],'employee_limit':plan['employee_limit']},
-                'plan':plan,'can_redeem':True,'navigation':nav}
+                'plan':plan,'can_redeem':True,'navigation':nav,'dock':dock}
     return {'business_id':bid,'orders':{'enabled':orders_ok,'subscription':b['subscription']},
             'flowpass':{'enabled':flow_ok,'status':status,'paid_until':ent['paid_until'] if ent else None},
-            'can_redeem':True,'navigation':nav}
+            'can_redeem':True,'navigation':nav,'dock':dock}
 
 
 _MENU_VISION_RECENT = defaultdict(deque)
@@ -1253,6 +1266,101 @@ def qr(slug:str,req:Request,table:str|None=None):
     stream=io.BytesIO();im.save(stream,format='PNG')
     return Response(stream.getvalue(),media_type='image/png',headers={'Cache-Control':'no-store'})
 
+class RoleLayout(BaseModel):
+    modules:list[str]
+    dock:list[str]=Field(max_length=4)
+
+@app.get('/api/businesses/{bid}/role-layout')
+def role_layout(req:Request,bid:str):
+    require_business(req,bid,('owner',))
+    result={role:{'modules':list(keys),'dock':[]} for role,keys in EMPLOYEE_DEFAULTS.items()}
+    result['owner']={'modules':[],'dock':[]}
+    with connection() as con:
+        for r in con.execute('SELECT * FROM kt_role_layout WHERE business_id=?',(bid,)):
+            result[r['role']]={'modules':json.loads(r['modules']),'dock':json.loads(r['dock'])}
+    return result
+
+@app.put('/api/businesses/{bid}/role-layout/{role}')
+def set_role_layout(req:Request,bid:str,role:str,data:RoleLayout):
+    actor,_=require_business(req,bid,('owner',))
+    if role not in (*EMPLOYEE_DEFAULTS,'owner'):fail(422,'Perfil desconocido')
+    modules=validate_employee_sections(data.modules)
+    available={'services','overview','orders','cashier','kitchen','history','messages','catalog','finance','nfc'}
+    if role!='owner':available.intersection_update(['services',*modules])
+    if len(set(data.dock))!=len(data.dock) or set(data.dock)-available:fail(422,'Revisa los accesos de la barra')
+    with connection() as con:
+        con.execute('INSERT OR REPLACE INTO kt_role_layout VALUES(?,?,?,?)',(bid,role,json.dumps(modules),json.dumps(data.dock)))
+        audit(con,bid,actor['id'],'role_layout_updated',{'role':role,'modules':modules,'dock':data.dock})
+    return {'ok':True}
+
+class HomeNote(BaseModel):
+    body:str=Field(min_length=1,max_length=500)
+    shared:bool=False
+    pinned:bool=False
+
+def home_access(req,bid):
+    user,member=require_business(req,bid)
+    cfg=business_modules(bid,req)
+    grants=set(cfg['navigation'])
+    if not cfg['orders']['enabled'] or 'overview' not in grants:fail(403,'Inicio no disponible')
+    return user['id'],member['role']=='owner',grants
+
+@app.get('/api/businesses/{bid}/overview')
+def overview(req:Request,bid:str,days:int=7):
+    uid,owner,grants=home_access(req,bid)
+    result={}
+    with connection() as con:
+        if 'home_notes' in grants:
+            result['notes']=[dict(r) for r in con.execute("""SELECT id,body,shared,pinned,done,author=? AS mine
+                FROM kt_home_notes WHERE business_id=? AND (author=? OR shared=1)
+                ORDER BY done,pinned DESC,created_at DESC""",(uid,bid,uid))]
+        if owner:
+            result['low']=[r['name'] for r in con.execute('SELECT name FROM inventory_ingredients WHERE business_id=? AND stock_milli<=alert_milli ORDER BY name',(bid,))]
+    if 'home_sales' in grants:
+        trend=home_trends(bid,days)
+        result['sales']=[{'date':x['date'],'net':x['net_sales_cents']} for x in trend['series']]
+        if owner:
+            result['expenses']=[x['expenses_cents'] for x in trend['series']]
+            day=trend['until']
+            start=datetime.fromisoformat(day).replace(tzinfo=BUSINESS_TIMEZONE)
+            from datetime import timezone as utc_clock, timedelta as delta
+            bounds=(bid,start.astimezone(utc_clock.utc).isoformat(),(start+delta(days=1)).astimezone(utc_clock.utc).isoformat())
+            with connection() as con:
+                totals=con.execute("""SELECT COUNT(*) AS qty,SUM(o.total_cents) AS gross,
+                    SUM(CASE WHEN c.complete=1 THEN c.estimated_cost_cents END) AS costs,
+                    COUNT(CASE WHEN c.complete=1 THEN c.estimated_cost_cents END) AS known
+                    FROM orders o LEFT JOIN inventory_order_costs c
+                    ON c.business_id=o.business_id AND c.order_id=o.id
+                    WHERE o.business_id=? AND o.paid_at>=? AND o.paid_at<? AND o.refunded_at IS NULL
+                    AND o.status IN ('paid','ready','delivered')""",bounds).fetchone()
+            day_values=trend['series'][-1]
+            qty=totals['qty']
+            complete=(qty and totals['known']==qty and not day_values['refunded_cents']
+                      and totals['gross']==day_values['gross_cents'])
+            result['today']={'count':qty,'average':round(totals['gross']/qty) if qty else None,
+                'profit':day_values['cashflow_after_expenses_cents']-totals['costs'] if complete else None}
+    return result
+
+@app.post('/api/businesses/{bid}/overview/notes')
+def add_home_note(req:Request,bid:str,data:HomeNote):
+    uid,owner,grants=home_access(req,bid)
+    if 'home_notes' not in grants:fail(403,'Notas no disponibles')
+    if not data.body.strip():fail(422,'Escribe una nota')
+    with connection() as con:
+        con.execute('INSERT INTO kt_home_notes VALUES(?,?,?,?,?,?,0,?)',(tid(),bid,uid,data.body.strip(),data.shared,data.pinned,now()))
+    return {'ok':True}
+
+@app.post('/api/businesses/{bid}/overview/notes/{nid}/{action}')
+def update_home_note(req:Request,bid:str,nid:str,action:str):
+    uid,owner,grants=home_access(req,bid)
+    if 'home_notes' not in grants:fail(403,'Notas no disponibles')
+    query={'done':'UPDATE kt_home_notes SET done=1-done','pin':'UPDATE kt_home_notes SET pinned=1-pinned','remove':'DELETE FROM kt_home_notes'}.get(action)
+    if not query:fail(422,'Acción desconocida')
+    with connection() as con:
+        changed=con.execute(query+' WHERE business_id=? AND id=? AND (author=? OR (shared=1 AND ?))',(bid,nid,uid,owner or action=='done'))
+        if not changed.rowcount:fail(404,'Nota no disponible')
+    return {'ok':True}
+
 @app.get('/api/businesses/{bid}/staff')
 def staff(req:Request,bid:str):
     require_business(req,bid,('owner',))
@@ -1268,6 +1376,7 @@ def staff(req:Request,bid:str):
         result=[]
         for row in rows:
             item=serialize(row)
+            item['custom']=bool(con.execute('SELECT 1 FROM kiosk_staff_permissions WHERE business_id=? AND user_id=?',(bid,row['id'])).fetchone())
             item['modules']=employee_sections(con,bid,row['id'],row['role'])
             result.append(item)
     return {'staff':result}
@@ -1280,7 +1389,12 @@ def update_staff_modules(req:Request,bid:str,user_id:str,data:StaffModulesUpdate
         row=con.execute('SELECT role FROM memberships WHERE business_id=? AND user_id=?',(bid,user_id)).fetchone()
         if not row:fail(404,'Empleado no encontrado en este negocio')
         if row['role']=='owner':fail(403,'Los permisos del propietario no se pueden restringir')
-        modules=save_employee_sections(con,bid,user_id,data.modules)
+        if data.inherit:
+            con.execute('DELETE FROM kiosk_staff_permissions WHERE business_id=? AND user_id=?',(bid,user_id))
+            role=con.execute(f'SELECT {ROLE_SQL} AS role FROM memberships m WHERE m.business_id=? AND m.user_id=?',(bid,user_id)).fetchone()['role']
+            modules=employee_sections(con,bid,user_id,role)
+        else:
+            modules=save_employee_sections(con,bid,user_id,data.modules)
         audit(con,bid,actor['id'],'staff_modules_updated',{'user_id':user_id,'modules':modules})
     return {'ok':True,'modules':modules}
 
@@ -1302,7 +1416,7 @@ def add_staff(req:Request,bid:str,data:StaffData):
         con.execute('INSERT INTO users(id,email,display_name,password_hash,active) VALUES(?,?,?,?,1)',(uid,email,data.name.strip(),new_hash(data.password)))
         con.execute('INSERT INTO memberships VALUES(?,?,?,1)',(bid,uid,'kitchen' if data.role=='waiter' else data.role))
         if data.role=='waiter':con.execute("INSERT INTO restaurant_staff_roles VALUES(?,?,'waiter')",(bid,uid))
-        modules=save_employee_sections(con,bid,uid,data.modules if data.modules is not None else list(EMPLOYEE_DEFAULTS[data.role]))
+        modules=save_employee_sections(con,bid,uid,data.modules) if data.modules is not None else employee_sections(con,bid,uid,data.role)
         if add_to_flowpass:assign_flowpass_staff(con,bid,uid)
         if add_to_kiosk:assign_kiosk_staff(con,bid,uid)
         audit(con,bid,actor['id'],'staff_created',{'user_id':uid,'role':data.role,'flowpass':add_to_flowpass,'kiosk':add_to_kiosk,'modules':modules})
@@ -2369,7 +2483,7 @@ attach_business_control(app, connection, platform_auth, audit, now)
 
 attach_restaurant(app,connection,require_business,public_business,audit,now,order_json,snapshot_lines,OrderLine,send_live,TRACK_KEY,BUSINESS_TIMEZONE,WEB)
 attach_qr_settings(app,connection,require_business,audit)
-attach_finance(app,connection,require_business,audit,now,BUSINESS_TIMEZONE,TRACK_KEY)
+home_trends=attach_finance(app,connection,require_business,audit,now,BUSINESS_TIMEZONE,TRACK_KEY)
 attach_finance_insights(app,connection,require_business,BUSINESS_TIMEZONE)
 attach_operational_print(app,connection,require_business,employee_sections,order_json,WEB)
 

@@ -52,7 +52,7 @@ def test_apple_operator_files_and_role_safety():
     assert "can('waiter')?['services','orders','history','messages']" in nav
     assert "can('cashier')?['services','cashier','history','messages']" in nav
     assert "['services','orders','kitchen','cashier','finance','nfc','messages']" in nav
-    assert 'priority.filter(k=>granted.has(k))' in nav
+    assert 'all.filter(k=>granted.has(k)&&Object.hasOwn(dockLabels,k))' in nav
     assert "k==='services'||staffModuleChoices.includes(k)" not in nav
 
     # Important: changes to the operator home must not alter server-side access

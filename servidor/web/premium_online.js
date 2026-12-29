@@ -12,7 +12,7 @@ let menuOCRAbortController=null;
 /* KiosTap Simple is the default operator experience. The former dashboard
    stays available only at /classic for emergency compatibility and review. */
 const SIMPLE_MODE=location.pathname!=='/classic';
-const titles={services:'Mis servicios',licenses:'Mis licencias',nfc:'Tarjetas NFC',dashboard:'Vista general',orders:'Tomar pedidos',catalog:'Menú en consulta',cashier:'Control de caja',finance:'Finanzas y análisis',kitchen:'Pantalla de cocina',history:'Historial de órdenes',products:'Administración del catálogo',staff:'Usuarios y contraseñas',settings:'Configuración del negocio',audit:'Registro de movimientos',platform:'Panel general',messages:'Mensajes'};
+const titles={overview:'Inicio',home_sales:'Inicio · ver ventas',home_notes:'Inicio · notas personales y de equipo',services:'Mis servicios',licenses:'Mis licencias',nfc:'Tarjetas NFC',dashboard:'Vista general',orders:'Tomar pedidos',catalog:'Menú en consulta',cashier:'Control de caja',finance:'Finanzas y análisis',kitchen:'Pantalla de cocina',history:'Historial de órdenes',products:'Administración del catálogo',staff:'Usuarios y contraseñas',settings:'Configuración del negocio',audit:'Registro de movimientos',platform:'Panel general',messages:'Mensajes'};
 const roles={platform:'Administrador general',owner:'Dueño del negocio',cashier:'Cajero · consulta y cobro',kitchen:'Personal de cocina',waiter:'Mesero'};
 const pages={platform:['services','platform','dashboard','orders','catalog','cashier','kitchen','history','products','staff','settings','audit'],owner:['services','dashboard','orders','catalog','cashier','kitchen','history','products','staff','settings','audit'],cashier:['services','catalog','cashier','history'],kitchen:['services','kitchen'],waiter:['services','orders','catalog','history']};
 const symbols={services:'◈',nfc:'⌁',dashboard:'◫',orders:'✚',catalog:'☷',cashier:'▣',finance:'◫',kitchen:'♨',history:'▤',products:'⚙',staff:'♙',settings:'◈',audit:'≡',platform:'⌘',messages:'✉'};
@@ -474,7 +474,7 @@ if(state.role==='platform' && location.protocol!=='file:'){try{sessionStorage.se
 if(!state.businesses.length){throw Error('Tu cuenta no tiene negocios activos. Pide acceso al dueño.');}
 state.bid=state.businesses.some(b=>b.id===previousBid)?previousBid:state.businesses[0].id;
 state.role=me.user?.is_platform_admin?'platform':business().role;
-state.page=state.role==='platform'?'platform':can('owner')&&new URLSearchParams(location.search).get('view')==='licenses'?'licenses':'services';state.cart=[];draftLoad();await loadModules();if(can('owner','platform'))await loadNfcOrder().catch(()=>{state.nfcOrder=null});await refresh(true);if(state.modules?.orders?.enabled&&canWatchOrders())connect();
+state.page=state.role==='platform'?'platform':can('owner')&&new URLSearchParams(location.search).get('view')==='licenses'?'licenses':'services';state.cart=[];draftLoad();await loadModules();if(state.page==='services')state.page=initialSection();if(state.page==='overview')loadHome(true);if(can('owner','platform'))await loadNfcOrder().catch(()=>{state.nfcOrder=null});await refresh(true);if(state.modules?.orders?.enabled&&canWatchOrders())connect();
  verifyOfflineReady().then(ready=>{if(state.me?.user?.id===me.user.id){state.offlineReady=ready;paintOfflineStatus();scheduleOfflineAuto('login')}}).catch(()=>scheduleOfflineAuto('login'));if(state.pendingSubmission)notice('Recuperamos un envío sin confirmar. Revísalo en Pedidos.',true);}
 async function logout(server=true){try{localStorage.removeItem('kt-offline-session');localStorage.removeItem('kt-offline-context-v53');sessionStorage.removeItem('kt-offline-context')}catch{};const old=state.token;stopLive();clearBusinessData();state.token=null;state.me=null;state.businesses=[];state.bid='';state.cart=[];state.role='';state.offlineReady=false;state.offlinePreparing=false;state.offlinePreparationError='';state.orderKey=null;state.pendingSubmission=null;state.shift=null;state.modules=null;try{sessionStorage.removeItem('mesa-v093-token');sessionStorage.removeItem('ml-cloud-token')}catch{}if(server&&old){try{await fetch('/api/logout',{method:'POST',headers:{Authorization:'Bearer '+old}})}catch{}}displayAuth()}
 function stopLive(){
@@ -728,6 +728,7 @@ async function refresh(renderIt=false){
       tableStamp(nextTables)!==tableStamp(state.tables)||
       JSON.stringify(shift.shift||null)!==JSON.stringify(state.shift||null);
     state.tables=nextTables;state.products=nextProducts;state.orders=nextOrders;state.shift=shift.shift;updateOrderCounts();operatorLive.sync(nextOrders);
+    if(state.page==='overview'&&SIMPLE_MODE)loadHome(changed&&Date.now()-homeUpdated>2500);
     state.lastSync=new Date().toISOString();
     if(offlineCanTakeOrders()&&navigator.onLine&&
        (offlineAutoLastScope!==offlineScopeStamp()||Date.now()-offlineAutoLastCheck>=OFFLINE_AUTO_CHECK_MS))
@@ -774,13 +775,15 @@ async function navigate(page,{fromBack=false}={}){
  if(!allowedPages().includes(page)){notice('Este módulo no está contratado o tu perfil no tiene permiso.',true);return;}
  const bid=state.bid;
  if(SIMPLE_MODE&&!fromBack&&page!==state.page&&allowedPages().includes(state.page)){
-  if(page==='services')pageTrail.length=0;
+  if(page==='overview'||(page==='services'&&!allowedPages().includes('overview')))pageTrail.length=0;
   else{pageTrail.push(state.page);if(pageTrail.length>15)pageTrail.shift();}
  }
  state.homeDraft=false; state.page=page;state.search='';if(page==='history')state.historyPageIndex=0;state.orderCategory='';state.cartOpen=false;state.mobile=false;
+ if(page==='overview')homeData=null;
  // Safari must paint the requested page on the FIRST tap, even if a fetch
  // is still in flight. Do not block the UI on the roundtrip to Render.
  render();window.scrollTo(0,0);
+ if(page==='overview')await loadHome(true);
  if(page==='finance'){
    try{await loadFinance();if(state.page===page&&state.bid===bid)render()}catch(e){notice(errText(e),true)}
   }
@@ -791,36 +794,37 @@ async function navigate(page,{fromBack=false}={}){
  // open menus remain protected by shouldProtectView().
  await refresh(false);
 }
-function clearBusinessData(){state.messages=[];state.messagesUnread=0;state.platformMessages=[];operatorLive.reset();state.homeDraft=false;state.runCash=null;clearRunDrag();pageTrail.length=0;state.products=[];state.tables=[];state.tableId='';state.orders=[];state.staff=[];state.audit=[];state.shift=null;state.modules=null;state.financeSummary=null;state.financeSettings=null;state.offlineReady=false;state.offlinePreparing=false;state.offlinePreparationError='';state.financeTrends=null;state.financeInsights=null;state.financeTrendDays=7;state.financeDate='';state.cart=[];state.orderKey=null;state.pendingSubmission=null;state.customer='';state.kitchenNote='';state.mode='here';state.expanded='';state.cartOpen=false;state.orderCategory='';state.simpleFilter=null;state.autoProductPhotosEnabled=false;state.autoPhotoProgress=null;}
+function clearBusinessData(){homeRequest++;homeData=null;homeUpdated=0;roleConfig=null;homePeriod=1;pageTrail.length=0;state.messages=[];state.messagesUnread=0;state.platformMessages=[];operatorLive.reset();state.homeDraft=false;state.runCash=null;clearRunDrag();pageTrail.length=0;state.products=[];state.tables=[];state.tableId='';state.orders=[];state.staff=[];state.audit=[];state.shift=null;state.modules=null;state.financeSummary=null;state.financeSettings=null;state.offlineReady=false;state.offlinePreparing=false;state.offlinePreparationError='';state.financeTrends=null;state.financeInsights=null;state.financeTrendDays=7;state.financeDate='';state.cart=[];state.orderKey=null;state.pendingSubmission=null;state.customer='';state.kitchenNote='';state.mode='here';state.expanded='';state.cartOpen=false;state.orderCategory='';state.simpleFilter=null;state.autoProductPhotosEnabled=false;state.autoPhotoProgress=null;}
 async function setBusiness(id){
  if(!state.businesses.some(b=>b.id===id))return;
  // Re-selecting the SAME establishment must not erase its local offline grant.
  // Changing establishments invalidates the local grant to prevent cross-tenant use.
  if(id!==state.bid){try{sessionStorage.removeItem('kt-offline-context');localStorage.removeItem('kt-offline-context-v53')}catch{}}
- stopLive();clearBusinessData();state.bid=id;state.role=state.me?.user?.is_platform_admin?'platform':business().role;state.cart=[];draftLoad();state.page=state.role==='platform'?'platform':'services';state.simpleFilter=null;state.modules=null;render();await loadModules();if(can('owner','platform'))await loadAutoPhotoSettings();if(state.modules?.orders?.enabled&&canWatchOrders())connect();await refresh(true);state.offlineReady=await verifyOfflineReady();if(state.page==='services')render();scheduleOfflineAuto('business-switch');}
+ stopLive();clearBusinessData();state.bid=id;state.role=state.me?.user?.is_platform_admin?'platform':business().role;state.cart=[];draftLoad();state.page=state.role==='platform'?'platform':'services';state.simpleFilter=null;state.modules=null;render();await loadModules();if(state.page==='services')state.page=initialSection();if(state.page==='overview')loadHome(true);if(can('owner','platform'))await loadAutoPhotoSettings();if(state.modules?.orders?.enabled&&canWatchOrders())connect();await refresh(true);state.offlineReady=await verifyOfflineReady();if(state.page==='services')render();scheduleOfflineAuto('business-switch');}
 async function operatorBack(){
- if(!SIMPLE_MODE||state.page==='services')return;
+ if(!SIMPLE_MODE||state.page==='overview'||(state.page==='services'&&!allowedPages().includes('overview')))return;
  let dest;
  while(pageTrail.length&&!dest){
   const prior=pageTrail.pop();
   if(prior!==state.page&&allowedPages().includes(prior))dest=prior;
  }
+ if(!dest&&allowedPages().includes('overview'))dest='overview';
  await navigate(dest||'services',{fromBack:true});
 }
 function operatorHeaderNav(){
- if(!SIMPLE_MODE||state.page==='services')return '';
+ if(!SIMPLE_MODE||state.page==='overview'||(state.page==='services'&&!allowedPages().includes('overview')))return '';
  return '<button type="button" class="kt65-back-btn" data-op="operator-back" aria-label="Volver a la pantalla anterior" title="Volver">'+uiIcon('arrow-left',21)+'<span>Volver</span></button>';
 }
 function pageHeader(kicker,title,description,actions=''){return `<header class="page-head"><div><p class="eyebrow">${esc(kicker)}</p><h1 class="page-title">${esc(title)}</h1><p class="page-desc">${esc(description)}</p></div>${actions?`<div class="page-actions">${actions}</div>`:''}</header>`}
 function blank(icon,title,description){const map={'shopping-cart':'shopping-cart','🔒':'lock-keyhole','🍽️':'utensils','🧾':'receipt','🍳':'chef-hat','🍲':'chef-hat','🥡':'package','🏬':'store','✓':'circle-check','◌':'clipboard-list','lock-keyhole':'lock-keyhole','utensils':'utensils','receipt':'receipt','chef-hat':'chef-hat','package':'package','store':'store'};return `<div class="cloud-empty"><span class="emoji">${uiIcon(map[icon]||'clipboard-list',28)}</span><strong>${title}</strong><p>${description}</p></div>`}
 async function loadModules(){const bid=state.bid;if(!bid)return;const modules=await api('/businesses/'+encodeURIComponent(bid)+'/modules');if(state.bid===bid)state.modules=modules;}
 const sharedPages=new Set(['services','licenses','staff','settings','audit','platform','nfc','messages']);
-const staffModuleChoices=['dashboard','orders','catalog','cashier','kitchen','history','products','settings','messages'];
+const staffModuleChoices=['overview','home_sales','home_notes','dashboard','orders','catalog','cashier','kitchen','history','products','settings','messages'];
 const staffModuleDefaults={cashier:['catalog','cashier','history'],kitchen:['kitchen'],waiter:['orders','catalog','history']};
 const staffOrderModules=['dashboard','orders','cashier','kitchen','history'];
 const staffProductModules=['dashboard','orders','catalog','cashier','kitchen','products'];
 function allowedPages(){
- const selected=Array.isArray(state.modules?.navigation)?state.modules.navigation:(pages[state.role]||[]);
+ const selected=Array.isArray(state.modules?.navigation)?state.modules.navigation.filter(k=>!['home_sales','home_notes'].includes(k)&&(SIMPLE_MODE||k!=='overview')):(pages[state.role]||[]);
  return [...new Set(['services',...(state.role==='owner'?['messages']:[]),...selected.filter(k=>k!=='messages'||state.role!=='platform'),...(state.role==='owner'||state.role==='platform'?['finance','licenses','nfc']:[])])].filter(k=>
    (state.modules?.orders?.enabled||sharedPages.has(k)) &&
    (state.role==='owner'||state.role==='platform'||k==='services'||staffModuleChoices.includes(k))
@@ -834,8 +838,10 @@ function nav(){
   can('waiter')?['services','orders','history','messages']:
   can('cashier')?['services','cashier','history','messages']:
   can('kitchen')?['services','kitchen','messages']:['services','messages'];
- const names={services:'Inicio',orders:'Pedidos',cashier:'Caja',kitchen:'Cocina',finance:'Finanzas',nfc:'NFC',history:'Historial',messages:'Mensajes'};
- return priority.filter(k=>granted.has(k)).map(k=>[k,symbols[k],names[k]]);
+ const first=can('owner','platform')?['overview','services','cashier','finance']:[initialSection(),'overview','services'];
+ const all=[...new Set([...(state.modules?.dock||[]),...first,...priority,'kitchen','cashier','orders','history','messages','catalog'])];
+ return all.filter(k=>granted.has(k)&&Object.hasOwn(dockLabels,k)).map(k=>[k,symbols[k],k==='services'&&!state.modules?.orders?.enabled?'Inicio':dockLabels[k]]);
+
 }
 function readOperatorTheme(){if(window.KiosTapTheme)return window.KiosTapTheme.read();try{return localStorage.getItem('kiostap-operator-theme')==='dark'?'dark':'light'}catch{return 'light'}}
 function readableOperatorAccent(hex){
@@ -850,12 +856,12 @@ function uiIcon(name,size=22){
  if(window.KiosTapIcons?.svg)return window.KiosTapIcons.svg(name,size);
  return '<svg class="kt-ui-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" aria-hidden="true"><circle cx="12" cy="12" r="8"/></svg>';
 }
-function simpleIcon(kind){if(kind==='nfc')return '<svg class="kt-ui-icon kt-nfc-hand-icon" width="22" height="22" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.2 13.1V6.8a1.8 1.8 0 0 1 3.6 0v5.1-7a1.8 1.8 0 0 1 3.6 0v7.2-5.3a1.8 1.8 0 0 1 3.6 0v7.1-3.2a1.8 1.8 0 0 1 3.6 0v9.1c0 5.1-3.6 8.7-8.7 8.7h-2.2c-2.6 0-4.7-1.1-6.1-3.1l-4.1-5.6a2 2 0 0 1 3.1-2.5l2.4 2.6V13.1a1.8 1.8 0 0 1 3.6 0"/><path d="M10.2 4.1a8 8 0 0 1 0 11.3M6.7 1.8a12.8 12.8 0 0 1 0 16.1"/></svg>';return window.KiosTapIcons?.page?.(kind,22)||uiIcon('circle-check')}
+function simpleIcon(kind){if(kind==='overview')return uiIcon('home');if(kind==='services')return uiIcon('clipboard-list');if(kind==='nfc')return '<svg class="kt-ui-icon kt-nfc-hand-icon" width="22" height="22" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.2 13.1V6.8a1.8 1.8 0 0 1 3.6 0v5.1-7a1.8 1.8 0 0 1 3.6 0v7.2-5.3a1.8 1.8 0 0 1 3.6 0v7.1-3.2a1.8 1.8 0 0 1 3.6 0v9.1c0 5.1-3.6 8.7-8.7 8.7h-2.2c-2.6 0-4.7-1.1-6.1-3.1l-4.1-5.6a2 2 0 0 1 3.1-2.5l2.4 2.6V13.1a1.8 1.8 0 0 1 3.6 0"/><path d="M10.2 4.1a8 8 0 0 1 0 11.3M6.7 1.8a12.8 12.8 0 0 1 0 16.1"/></svg>';return window.KiosTapIcons?.page?.(kind,22)||uiIcon('circle-check')}
 function moduleCheckboxes(selected=[]){
  const chosen=new Set(selected);
- return '<fieldset class="kt-staff-module-list"><legend>Secciones visibles para este empleado</legend>'+
- staffModuleChoices.map(k=>'<label class="kt-staff-module-item"><input type="checkbox" name="modules" value="'+k+'" '+(chosen.has(k)?'checked':'')+'><span>'+esc(titles[k])+'</span></label>').join('')+
- '</fieldset><p class="cloud-head-note">Mensajes permite leer y responder en nombre del negocio. Las opciones controlan la visibilidad; el cobro y los cambios en Cocina dependen del rol y la licencia. «Mis servicios» siempre está disponible.</p>';
+ return '<fieldset class="kt-staff-module-list"><legend>Secciones disponibles</legend>'+
+ staffModuleChoices.map(k=>'<label class="kt-staff-module-item"><input type="checkbox" name="modules" value="'+k+'" '+(chosen.has(k)?'checked':'')+'><span>'+esc(k==='dashboard'?'Vista clásica con ventas':titles[k])+'</span></label>').join('')+
+ '</fieldset><p class="cloud-head-note">Mensajes permite leer y responder en nombre del negocio. Las opciones controlan la visibilidad; el cobro y los cambios en Cocina dependen del rol y la licencia. Operación conserva el acceso a tus herramientas autorizadas.</p>';
 }
 function serviceCard(active,icon,title,desc,action,button,detail=''){
 icon=uiIcon(title==='KiosTap'?'store':title.includes('FlowPass')?'calendar-days':'package');
@@ -1243,10 +1249,11 @@ function simpleHomePage(){
   granted.has('dashboard')&&!can('owner','platform')?action('Vista general','Resumen del negocio','◫','page','dashboard'):'',
   granted.has('products')?action('Editar menú','Precios, productos y disponibilidad','☷','page','products'):'',
   granted.has('history')?action('Historial','Pedidos anteriores','▤','page','history'):'',
+  granted.has('dashboard')&&!can('owner','platform')?action('Vista general','Resumen operativo','☷','page','dashboard'):'',
   granted.has('catalog')?action('Consultar menú','Productos disponibles','☷','page','catalog'):'',
     granted.has('staff')?action('Equipo y permisos','Accesos del personal','♙','page','staff'):'',
     granted.has('audit')?action('Auditoría','Movimientos del negocio','≡','page','audit'):'',
-  granted.has('products')?action('Inventario y costos','Existencias y costos','boxes','link','/inventario?business='+encodeURIComponent(state.bid)):'',
+  can('owner','platform')&&granted.has('products')?action('Inventario y costos','Existencias y costos','boxes','link','/inventario?business='+encodeURIComponent(state.bid)):'',
   granted.has('orders')?action('Mesas y cuentas','Administrar mesas y cuentas','table','link','/mesas?business='+encodeURIComponent(state.bid)):''
  ].filter(Boolean).join('');
 
@@ -1268,7 +1275,7 @@ function simpleHomePage(){
  const activeList=protectedOrders?homeBoard(state.orders,cashAllowed,kitchenAllowed,orderAllowed,service):"";
  // Operation counters belong on Inicio; financial analytics belong only in Finanzas.
  return '<section class="kt32-home kt33-home kt62-home">'+
-   '<header class="kt62-home-title"><p>'+esc(business().name)+'</p><h1>Inicio</h1></header>'+
+   '<header class="kt62-home-title"><p>'+esc(business().name)+'</p><h1>Operación</h1></header>'+
    activeList+
    '<section class="kt62-quick"><h2 class="kt62-section-label">Acciones rápidas</h2><div class="kt32-actions kt33-actions">'+
       (primary||'<p class="kt62-empty">Este perfil no tiene acciones habilitadas.</p>')+'</div></section>'+
@@ -1380,6 +1387,7 @@ function updateOrderCounts(){
  paint(kitchen,preparing.length+(cash?0:ready.length),preparing.length+' en preparación'+(cash?'':' · '+ready.length+' para entregar'))
 }
 function render(){clearRunDrag();document.body.classList.toggle('kt-simple-v32',SIMPLE_MODE);if(SIMPLE_MODE)document.body.dataset.ktTheme=readOperatorTheme();document.body.classList.toggle('kt-drawer-visible',state.mobile);
+ const rolesOpen=state.page==='staff'&&!!document.querySelector('.kh-roles[open]');
  const simpleMoreOpen=SIMPLE_MODE&&state.page==='services'&&!!document.querySelector('.kt32-more[open]');
  const simpleLicenseOpen=SIMPLE_MODE&&state.page==='settings'&&!!document.querySelector('#kt-license-section[open]');
  const simpleSettingsOpen=SIMPLE_MODE&&!!document.querySelector('.kt33-settings[open]');
@@ -1389,19 +1397,20 @@ function render(){clearRunDrag();document.body.classList.toggle('kt-simple-v32',
     <div class="logo"><img class="logo-mark" src="/kiostap-logo-official-64.png?v=2" alt="Logo oficial de KiosTap" width="42" height="42" style="object-fit:cover;border-radius:13px"><div><div class="logo-title">KiosTap</div><div class="logo-sub">${SIMPLE_MODE?'Operación':'Business Studio · Clásico'}</div></div><button type="button" class="kt-drawer-close" data-op="hide-menu" aria-label="Cerrar menú" title="Cerrar menú">×</button></div>
     <div class="sb-cap">${can('platform')?'CONTROL GLOBAL':'ESTABLECIMIENTO'}</div>
     <button class="business-select" data-op="business-picker"><span class="biz-avatar">${uiIcon('store',22)}</span><span style="min-width:0;flex:1"><strong>${esc(b.name)}</strong><small>${esc(can('platform')?'Todos tus establecimientos':'Espacio seguro')}</small></span>${state.businesses.length>1?'⌄':''}</button>
-    <div class="sb-cap" style="margin-top:24px">Tu espacio</div><nav class="nav">${ns.map(([id,icon,name])=>`<button class="nav-item ${state.page===id?'active':''}" data-op="nav" data-page="${id}"><span class="ico">${simpleIcon(id)}</span><span>${esc(name)}</span>${id==='messages'&&state.messagesUnread?`<span class="nav-count">${state.messagesUnread}</span>`:''}</button>`).join('')}</nav>
+    <div class="sb-cap" style="margin-top:24px">Tu espacio</div><nav class="nav">${(desktopSidebar?ns.slice(0,4):ns).map(([id,icon,name])=>`<button class="nav-item ${state.page===id?'active':''}" data-op="nav" data-page="${id}"><span class="ico">${simpleIcon(id)}</span><span>${esc(name)}</span>${id==='messages'&&state.messagesUnread?`<span class="nav-count">${state.messagesUnread}</span>`:''}</button>`).join('')}${desktopSidebar?'<button type="button" class="nav-item" data-op="operator-more"><span class="ico">'+uiIcon('settings')+'</span><span>Más</span></button>':''}</nav>
     ${!SIMPLE_MODE&&state.modules?.orders?.enabled&&(can('owner','platform')||allowedPages().includes('orders')||allowedPages().includes('cashier'))?`<a class="nav-item" href="/mesas?business=${encodeURIComponent(state.bid)}" style="margin:10px 8px;display:flex;gap:9px;text-decoration:none"><span class="ico">▦</span><span>Mesas y cuentas ↗</span></a><a class="nav-item" href="/instalar">Instalar aplicación ↗</a>${state.role==='owner'?`<button class="nav-item" data-op="offline-prepare">Preparar este dispositivo</button>`:''}`:''}
     ${!SIMPLE_MODE&&state.modules?.orders?.enabled&&canWatchOrders()?`<a class="nav-item" href="/servicio?business=${encodeURIComponent(state.bid)}" style="margin:10px 8px;display:flex;text-decoration:none">Cuentas y cobros ↗</a>`:''}
     ${!SIMPLE_MODE&&state.modules?.orders?.enabled&&can('owner','platform')?`<a class="nav-item" href="/inventario?business=${encodeURIComponent(state.bid)}" style="margin:10px 8px;display:flex;align-items:center;gap:9px;text-decoration:none"><span class="ico">▤</span><span>Inventario y costos ↗</span></a>`:''}
     ${SIMPLE_MODE&&!!state.modules?.flowpass?.enabled&&can('owner','cashier','platform')?'<a class="nav-item kt-flowpass-side '+(location.pathname==='/flowpass-panel'?'active':'')+'" href="/flowpass-panel?business='+encodeURIComponent(state.bid)+'" style="margin:8px 8px;display:flex;align-items:center;gap:9px;text-decoration:none"><span class="ico">'+uiIcon('calendar-days')+'</span><span>FlowPass</span><span style="margin-left:auto;font-size:10px;opacity:.7">↗</span></a>':''}${SIMPLE_MODE&&allowedPages().includes('products')?`<button type="button" class="nav-item ${state.page==='products'?'active':''}" data-op="nav" data-page="products"><span class="ico">${uiIcon("book-text")}</span><span>Editar menú</span></button>`:''}${SIMPLE_MODE&&allowedPages().includes('licenses')?'<button type="button" class="nav-item '+(state.page==='licenses'?'active':'')+'" data-op="nav" data-page="licenses"><span class="ico">'+uiIcon('shield')+'</span><span>Licencias</span></button>':''}${SIMPLE_MODE&&allowedPages().includes('settings')?`<button type="button" class="nav-item kt44-settings-side" data-op="nav" data-page="settings"><span class="ico">${uiIcon("settings")}</span><span>Configuración</span></button>`:''}${!SIMPLE_MODE&&state.modules?.flowpass?.enabled&&can('owner','cashier','platform')?`<button class="nav-item" data-op="flowpass-open" style="margin:16px 8px 0;border:1px solid #b8e4c64d;border-radius:12px"><span class="ico">${uiIcon("calendar-days")}</span><span>FlowPass · Turnos</span><span style="font-size:9px;opacity:.7">↗</span></button>`:''}<button type="button" class="nav-item kt-v23-mobile-alerts" data-op="enable-alerts" ${state.alertsEnabled?'disabled':''}><span class="ico">${uiIcon("bell-ring")}</span><span>${state.alertsEnabled?'Avisos activos':'Activar avisos de pedidos'}</span></button><button type="button" class="nav-item kt-v23-mobile-logout" data-op="logout"><span class="ico">${uiIcon("log-out")}</span><span>Salir de mi cuenta</span></button><div class="sb-bottom"><div class="local-badge ${state.offline?'offline':''}"><span class="dot"></span>${state.offline?'Sin conexión':state.connected?'Conectado':'Actualizando…'}</div><p>La sesión y los permisos se verifican en el servidor, no en este navegador. Guarda tus contraseñas en un lugar seguro.</p></div>
-    </aside><div class="main"><header class="topbar"><div style="display:flex;align-items:center;gap:12px">${SIMPLE_MODE?operatorHeaderNav():''}${desktopSidebar?'':'<button class="icon-btn mobile-toggle" data-op="show-menu" aria-label="Abrir menú" aria-expanded="'+state.mobile+'" aria-controls="kt-business-sidebar">'+uiIcon("menu")+'</button>'}<div><span class="crumb">${SIMPLE_MODE?esc(b.name):'KiosTap Clásico / '+esc(b.name)}</span><div class="topbar-title">${esc(SIMPLE_MODE&&state.page==='services'?'Inicio':titles[state.page])}</div></div></div>
+    </aside><div class="main"><header class="topbar"><div style="display:flex;align-items:center;gap:12px">${SIMPLE_MODE?operatorHeaderNav():''}${desktopSidebar?'':'<button class="icon-btn mobile-toggle" data-op="show-menu" aria-label="Abrir menú" aria-expanded="'+state.mobile+'" aria-controls="kt-business-sidebar">'+uiIcon("menu")+'</button>'}<div><span class="crumb">${SIMPLE_MODE?esc(b.name):'KiosTap Clásico / '+esc(b.name)}</span><div class="topbar-title">${esc(SIMPLE_MODE&&state.page==='services'?(state.modules?.orders?.enabled?'Operación':'Inicio'):titles[state.page])}</div></div></div>
     <div class="topbar-actions">${SIMPLE_MODE?`<div class="kt39-sound-slot" aria-label="Sonidos de la interfaz"></div><details class="kt33-settings"><summary aria-label="Ajustes, avisos y sesión" title="Ajustes rápidos">${uiIcon("settings")}</summary><div class="kt33-settings-panel"><strong>Ajustes rápidos</strong><a class="kt33-setting-row" href="/seguridad" style="text-decoration:none">Seguridad de la cuenta</a>${operatorLive.setting('kt33-setting-row')}<span id="connection" class="cloud-status">● Conectando…</span><button type="button" class="kt33-setting-row" data-op="enable-alerts" ${state.alertsEnabled?'disabled':''}>${state.alertsEnabled?'✓ Avisos de pedidos activos':'♫ Activar avisos de pedidos'}</button><p class="kt39-sound-help">Activa o silencia los sonidos desde el botón de bocina del encabezado.</p><button type="button" class="kt33-setting-row kt33-logout" data-op="logout">Cerrar sesión</button></div></details>`:`<span id="connection" class="cloud-status">● Conectando…</span><span id="online-peers" class="cloud-peers" title="Sesiones conectadas a este establecimiento">—</span><button class="btn btn-light btn-small cloud-alert-toggle" data-op="enable-alerts" ${state.alertsEnabled?'disabled':''} title="Activar notificaciones sonoras en esta pantalla">${state.alertsEnabled?'♫ Avisos activos':'♫ Activar avisos'}</button><span class="premium-role" title="${esc(roles[state.role])}">${esc(state.me?.user?.display_name||'Usuario')} · ${esc(roles[state.role])}</span><button class="btn btn-light btn-small" data-op="logout">Salir</button>`}</div></header>
     <main class="container" id="page-content">${state.offline?'<div class="cloud-alert" role="alert">${uiIcon("alert-triangle",18)} Se perdió la conexión con el servidor. Puedes consultar los últimos datos visibles, pero los cambios no se enviarán. Conserva esta pestaña abierta.</div>':''}${location.protocol==='http:'&&!['localhost','127.0.0.1'].includes(location.hostname)?'<div class="cloud-alert" role="alert">${uiIcon("alert-triangle",18)} Modo LAN de pruebas sin cifrar: usa cuentas y datos ficticios. No introduzcas contraseñas reales. Para uso comercial necesitas HTTPS.</div>':''}${!state.draftPersisted?'<div class="cloud-alert" role="alert">${uiIcon("alert-triangle",18)} El navegador no pudo guardar el borrador en este dispositivo. No cierres esta pestaña con pedidos pendientes.</div>':''}${content()}</main></div></div>
     <nav class="mobile-bottom ${state.mobile?'is-drawer-open':''}" aria-label="Navegación rápida" aria-hidden="${state.mobile}" ${state.mobile?'inert':''} style="--kt-dock-items:${SIMPLE_MODE?Math.min(5,ns.length+1):Math.max(1,Math.min(ns.length,5))}">${ns.slice(0,SIMPLE_MODE?4:5).map(([id,icon,name])=>`<button type="button" data-op="nav" data-page="${id}" class="${state.page===id?'active':''}" aria-label="${esc(name)}" ${state.page===id?'aria-current="page"':''}><span class="ico" aria-hidden="true">${simpleIcon(id)}</span><span class="kt-dock-label">${esc(name)}</span></button>`).join('')}${SIMPLE_MODE?`<button type="button" data-op="operator-more" class="${ns.slice(0,4).some(([id])=>id===state.page)?'':'active'}" aria-label="Más herramientas" aria-haspopup="dialog"><span class="ico" aria-hidden="true">${simpleIcon('more')}</span><span class="kt-dock-label">Más</span></button>`:''}</nav>`;
   // Rebuilding a desktop page must not jump the independent sidebar back to the top.
   const nextSidebar=$('#kt-business-sidebar');if(nextSidebar)nextSidebar.scrollTop=sidebarScroll;
   $('#app').dataset.page=homeDraftOpen()?'orders':state.page;
-  if(simpleMoreOpen)document.querySelector('.kt32-more')?.setAttribute('open','');
+  if(rolesOpen)document.querySelector('.kh-roles')?.setAttribute('open','');
+ if(simpleMoreOpen)document.querySelector('.kt32-more')?.setAttribute('open','');
   if(simpleLicenseOpen)document.getElementById('kt-license-section')?.setAttribute('open','');
   if(simpleSettingsOpen)document.querySelector('.kt33-settings')?.setAttribute('open','');
   updateOrderCounts();
@@ -1409,7 +1418,118 @@ function render(){clearRunDrag();document.body.classList.toggle('kt-simple-v32',
   if(orderScroll!==null)window.scrollTo(0,orderScroll);
   connectionIndicator();
 }
-function content(){switch(state.page){case 'services':return servicesPage();case 'licenses':return businessLicensePage();case 'nfc':return nfcCardsSection();case 'platform':return platformPage();case 'messages':return messagesPage();case 'dashboard':return dashboardPage();case 'orders':return ordersPage();case 'catalog':return catalogPage();case 'cashier':return cashierPage();case 'finance':return financePage();case 'kitchen':return kitchenPage();case 'history':return historyPage();case 'products':return productsPage();case 'staff':return staffPage();case 'settings':return settingsPage();case 'audit':return auditPage();default:return dashboardPage()}}
+const homeCards={sales:'Ventas',activity:'Actividad',attention:'Requiere tu atención',notes:'Notas y pendientes',ranking:'Más vendidos hoy'};
+const roleLabels={owner:'Propietario',cashier:'Caja',waiter:'Mesero',kitchen:'Cocina'};
+const dockLabels={overview:'Inicio',services:'Operación',cashier:'Caja',finance:'Finanzas',kitchen:'Cocina',orders:'Pedidos',history:'Historial',messages:'Mensajes',catalog:'Menú',nfc:'NFC'};
+let homeData=null,homeRequest=0,homePeriod=1,homeUpdated=0,roleConfig=null;
+function homeScope(){return 'kt-layout-v1:'+state.me?.user?.id+':'+state.bid}
+function initialSection(){
+ if(!SIMPLE_MODE||!state.modules?.orders?.enabled)return 'services';
+ const granted=allowedPages();
+ const target=state.modules.dock?.[0]||({owner:'overview',kitchen:'kitchen',cashier:'cashier'})[state.role];
+ return granted.includes(target)?target:'services'
+}
+async function loadHome(force=false){
+ if(state.page!=='overview'||!allowedPages().includes('overview'))return;
+ if(!force&&Date.now()-homeUpdated<30000)return;
+ const seq=++homeRequest,scope=homeScope(),path='/businesses/'+encodeURIComponent(state.bid);
+ homeUpdated=Date.now();
+ try{
+  const [data,summary]=await Promise.all([api(path+'/overview?days='+Math.max(7,homePeriod)),
+    can('owner','platform')?api(path+'/finance/summary').catch(()=>null):null]);
+  if(seq!==homeRequest||scope!==homeScope())return;
+  homeData={...data,summary};
+ }catch(e){
+  if(seq!==homeRequest||scope!==homeScope())return;
+  homeData={error:errText(e)};
+  if(e.httpStatus===403)await loadModules().catch(()=>{});
+ }
+ if(scope===homeScope()&&state.page==='overview'&&!state.modal&&!state.mobile)render()
+}
+function homeLayout(){
+ try{const saved=JSON.parse(localStorage.getItem(homeScope()));if(Array.isArray(saved))return saved.filter(k=>Object.hasOwn(homeCards,k))}catch{}
+ return Object.keys(homeCards)
+}
+function salesCard(data){
+ const series=data.sales,rows=series.slice(-homePeriod),sum=rows.reduce((n,x)=>n+x.net,0);
+ const bars=homePeriod===1?series:rows;
+ const groups=[],step=Math.ceil(bars.length/31);
+ const dayLabel=date=>date.slice(5).split('-').reverse().join('/');
+ for(let i=0;i<bars.length;i+=step){
+  const chunk=bars.slice(i,i+step);
+  groups.push({label:dayLabel(chunk[0].date)+(chunk.length>1?' – '+dayLabel(chunk.at(-1).date):''),value:chunk.reduce((n,x)=>n+x.net,0)})
+ }
+ const max=Math.max(1,...groups.map(g=>Math.abs(g.value)));
+ const diff=sum-(series.at(-2)?.net||0);
+ const expense=data.expenses?.slice(-homePeriod).reduce((a,b)=>a+b,0);
+ return '<div class="kh-flex"><h2>'+(homePeriod===1?'Ventas de hoy':'Ventas netas')+'</h2><select aria-label="Periodo de ventas" id="kh-period">'+[1,7,30,90,365].map(n=>'<option value="'+n+'" '+(homePeriod===n?'selected':'')+'>'+(n===1?'Hoy':'Últimos '+n+' días')+'</option>').join('')+'</select></div>'+
+ '<strong class="kh-total">'+mxn(sum)+'</strong><small>'+(homePeriod===1?(diff>0?'+':'')+mxn(diff)+' frente a ayer':rows[0].date+' — '+rows.at(-1).date)+'</small>'+
+ '<div class="kh-bars">'+groups.map((g,i)=>'<button type="button" data-op="kh-bar" aria-label="'+g.label+' · '+mxn(g.value)+'" title="'+g.label+' · '+mxn(g.value)+'" style="height:'+Math.max(3,Math.abs(g.value)/max*100)+'%;background:'+(g.value<0?'#c35b43':i===groups.length-1?'#17845e':'#77bba4')+'!important"></button>').join('')+'</div>'+
+ '<div class="kh-axis">'+(groups.length<=7?groups.map(g=>'<small>'+g.label+'</small>').join(''):'<small>'+dayLabel(bars[0].date)+'</small><small>'+dayLabel(bars.at(-1).date)+'</small>')+'</div>'+
+ '<small id="kh-caption" aria-live="polite">'+(homePeriod===1?'Últimos 7 días':step>1?'Por bloques de '+step+' días':'Por día')+' · Selecciona una barra</small>'+
+ (expense!=null?'<div class="kh-flex kh-line"><span>Gastos <b>'+mxn(expense)+'</b></span><span>Flujo tras gastos <b>'+mxn(sum-expense)+'</b></span></div>':'')
+}
+function homeView(){
+ const data=homeData||{},parts={},owner=can('owner','platform');
+ if(data.sales?.length)parts.sales=salesCard(data);
+ const active=state.orders.filter(o=>homeStage(o)&&(!can('kitchen')||homeStage(o)!=='unpaid'));
+ const open=(label,page='services',filter='')=>'<button type="button" class="kh-row" data-filter="'+filter+'" data-op="nav" data-page="'+page+'">'+label+' <span>›</span></button>';
+ if(canWatchOrders()){
+  parts.activity='<h2>Actividad</h2>'+open(active.length+' pedidos activos')+open(active.filter(o=>homeStage(o)==='ready').length+' listos para entregar','services','ready');
+  if(allowedPages().includes('cashier')&&can('owner','cashier','platform'))parts.activity+=open(state.shift&&!state.shift.closed_at?'Caja abierta':'Caja cerrada','cashier');
+ }
+ const due=active.filter(o=>homeStage(o)==='unpaid').length;
+ const delayed=active.filter(o=>homeStage(o)==='preparing'&&Date.now()-Date.parse(o.created_at)>1200000).length;
+ const alerts=(due?open(due+' por cobrar','services','unpaid'):'')+(delayed?open(delayed+' en cocina · recibidos hace más de 20 min','services','preparing'):'')+
+ (data.low?.length?'<a class="kh-row" href="/inventario?business='+encodeURIComponent(state.bid)+'">Existencias bajas · '+esc(data.low.slice(0,3).join(', '))+' ›</a>':'');
+ if(data.today){
+  const t=data.today;
+  parts.activity=(parts.activity||'<h2>Actividad</h2>')+'<div class="kh-flex kh-line"><span>Cobrados hoy <b>'+t.count+'</b></span><span>Ticket promedio <b>'+(t.count?mxn(t.average):'—')+'</b></span></div>';
+  if(t.profit!=null&&homePeriod===1&&parts.sales)parts.sales+='<div class="kh-line">Ganancia estimada <b>'+mxn(t.profit)+'</b></div><small>Después de insumos y gastos registrados. Antes de impuestos.</small>';
+ }
+ const difference=data.summary?.cash_reconciliation?.difference_cents;
+ if(difference)parts.attention='<h2>Requiere tu atención</h2>'+open('Diferencia de caja · '+mxn(difference),'finance');
+ if(alerts)parts.attention=(parts.attention||'<h2>Requiere tu atención</h2>')+alerts;
+
+ if(data.notes)parts.notes='<div class="kh-flex"><h2>Notas y pendientes</h2><button data-op="kh-note">＋ Nota</button></div>'+
+ (data.notes.map(n=>'<div class="kh-note"><button data-op="kh-done" data-id="'+n.id+'" aria-label="Cambiar estado" aria-pressed="'+!!n.done+'">'+(n.done?'✓':'○')+'</button><span '+(n.done?'style="text-decoration:line-through"':'')+'>'+esc(n.body)+'<small>'+(n.shared?'Equipo':'Personal')+(n.pinned?' · Fijada':'')+'</small></span>'+(n.mine||owner?'<button data-op="kh-pin" data-id="'+n.id+'">'+(n.pinned?'Soltar':'Fijar')+'</button><button data-op="kh-remove" aria-label="Eliminar nota" data-id="'+n.id+'">×</button>':'')+'</div>').join('')||'<small>Añade una nota personal o para el equipo.</small>');
+ if(data.summary?.top_products?.length)parts.ranking='<h2>Más vendidos hoy</h2>'+data.summary.top_products.slice(0,5).map(x=>'<div class="kh-flex kh-line"><span>'+esc(x.name)+'</span><b>'+x.quantity+' uds.</b></div>').join('')+open('Ver Finanzas','finance');
+ const cards=homeLayout().filter(k=>parts[k]).map(k=>'<section class="kh-card kh-'+k+'">'+parts[k]+'</section>').join('');
+ return '<div class="kh"><header class="kh-flex"><div><h1>Inicio</h1></div><button data-op="kh-layout">Personalizar</button><button class="kh-primary" data-op="nav" data-page="services">Operación ›</button></header>'+
+ (data.error?'<p role="alert">'+esc(data.error)+' <button data-op="kh-refresh">Reintentar</button></p>':'')+
+ '<div class="kh-grid">'+(cards||(!homeData?'Cargando…':'Sin tarjetas visibles. Revisa Personalizar o los permisos de tu perfil.'))+'</div></div>'
+}
+function roleButtons(){
+ return '<details class="kh-roles"><summary>Secciones y barra por rol</summary><p>Las excepciones individuales se conservan. Los cambios aplican al volver a entrar.</p>'+Object.entries(roleLabels).map(([k,v])=>'<button class="btn btn-light" data-op="kh-role" data-id="'+k+'">'+v+'</button>').join(' ')+'</details>'
+}
+async function homeAction(node,op,id){
+ const bid=encodeURIComponent(state.bid);
+ if(op==='kh-bar'){document.getElementById('kh-caption').textContent=node.title;return}
+ if(op==='kh-refresh')return loadHome(true);
+ if(op==='kh-layout'){
+  state.modal='home-layout';
+  const shown=homeLayout(),keys=[...new Set([...shown,...Object.keys(homeCards)])];
+  modalForm('Personalizar Inicio','Elige las tarjetas y su orden en este dispositivo. Solo aparecen con datos y permisos.',keys.map(k=>'<div class="kh-flex"><label><input type="checkbox" name="cards" value="'+k+'" '+(shown.includes(k)?'checked':'')+'> '+homeCards[k]+'</label><button class="btn btn-light" type="button" data-op="kh-up" aria-label="Subir '+homeCards[k]+'">↑</button></div>').join(''));return
+ }
+ if(op==='kh-up'){const row=node.parentElement,prev=row.previousElementSibling;if(prev?.classList.contains('kh-flex'))row.parentNode.insertBefore(row,prev);return}
+ if(op==='kh-role'){
+  const cfg=await api('/businesses/'+bid+'/role-layout');
+  if(bid!==encodeURIComponent(state.bid)||state.page!=='staff')return;
+  roleConfig=cfg;state.editing=id;state.modal='role-layout';
+  const current=cfg[id];
+  modalForm(roleLabels[id],'El primer acceso abre al entrar. Deja los cuatro en automático para usar el orden recomendado. Inicio es necesario para ver ventas o notas. Las acciones siguen limitadas por el perfil.',
+   (id==='owner'?'':moduleCheckboxes(current.modules))+
+   [0,1,2,3].map(i=>'<label>Acceso '+(i+1)+'<select class="field" name="dock"><option value="">Automático</option>'+Object.entries(dockLabels).filter(([k])=>id==='owner'||!['finance','nfc'].includes(k)).map(([k,v])=>'<option value="'+k+'" '+(current.dock[i]===k?'selected':'')+'>'+v+'</option>').join('')+'</select></label>').join(''));return
+ }
+ if(op==='kh-note'){
+  state.modal='home-note';modalForm('Nueva nota','Solo tú puedes ver las notas personales.','<textarea class="field" name="body" required maxlength="500" placeholder="Escribe aquí"></textarea><label><input type="checkbox" name="shared"> Compartir con el equipo autorizado</label><label><input type="checkbox" name="pinned"> Fijar arriba</label>');return
+ }
+ if(op==='kh-remove'&&!confirm('¿Eliminar esta nota?'))return;
+ await api('/businesses/'+bid+'/overview/notes/'+encodeURIComponent(id)+'/'+op.slice(3),'POST',{});
+ await loadHome(true)
+}
+
+function content(){switch(state.page){case 'overview':return homeView();case 'services':return servicesPage();case 'licenses':return businessLicensePage();case 'nfc':return nfcCardsSection();case 'platform':return platformPage();case 'messages':return messagesPage();case 'dashboard':return dashboardPage();case 'orders':return ordersPage();case 'catalog':return catalogPage();case 'cashier':return cashierPage();case 'finance':return financePage();case 'kitchen':return kitchenPage();case 'history':return historyPage();case 'products':return productsPage();case 'staff':return staffPage();case 'settings':return settingsPage();case 'audit':return auditPage();default:return dashboardPage()}}
 function messagesPage(){
  const rows=state.messages||[];
  return pageHeader('CENTRO DE COMUNICACIÓN','Mensajes','Comunícate directamente con el equipo de KiosTap. Aquí recibirás avisos y podrás responder.')+
@@ -1784,7 +1904,7 @@ function staffPage(){
  return pageHeader('PERSONAL Y SEGURIDAD','Equipo y accesos',
    `${used} / ${cap??'sin licencia'} lugares KiosTap ocupados · ${regular.filter(x=>x.role!=='owner'&&x.active).length} empleados activos. El dueño no consume cupo. FlowPass tiene cupos independientes.`,
    !full?'<button class="btn" data-op="staff-add">＋ Añadir empleado</button>':'<span class="cloud-alert">Cupo KiosTap completo. Puedes retirar o quitar acceso a un empleado para liberar un lugar.</span>')+
- `<div class="cloud-alert">No borres las ventas: «Retirar del negocio» quita el acceso y oculta a la persona de la lista normal, pero conserva su historial de operaciones.</div>
+ `${roleButtons()}<div class="cloud-alert">No borres las ventas: «Retirar del negocio» quita el acceso y oculta a la persona de la lista normal, pero conserva su historial de operaciones.</div>
  <div class="cloud-actionbar" style="gap:8px;flex-wrap:wrap">
  <button class="btn ${state.showArchivedStaff?'btn-light':''}" data-op="staff-tab-active">Personal (${regular.length})</button>
  <button class="btn ${state.showArchivedStaff?'':'btn-light'}" data-op="staff-tab-archived">Retirados (${archived.length})</button></div>
@@ -1794,6 +1914,7 @@ function operatorMoreSheet(){
  if(!SIMPLE_MODE)return;
  const granted=new Set(allowedPages());
  const options=[
+  ...nav().slice(4).filter(([key])=>!['finance','history','catalog'].includes(key)).map(([k,icon,label])=>[k,label,'']),
   ['finance','Finanzas','Análisis de ventas'],
   ['history','Historial','Pedidos anteriores'],
   ['products','Editar menú','Productos y precios'],
@@ -1804,11 +1925,15 @@ function operatorMoreSheet(){
   ['audit','Auditoría','Cambios del negocio'],
   ['platform','Administración','Panel general']
  ].filter(([page])=>granted.has(page));
- const links=options.map(([page,title,desc])=>'<button type="button" data-op="nav" data-page="'+page+'" class="kt62-more-item"><span><strong>'+esc(title)+'</strong><small>'+esc(desc)+'</small></span><span aria-hidden="true">›</span></button>').join('');
+ const groups={'Operación':['services','orders','cashier','kitchen','history','overview'],'Mi negocio':['catalog','products','nfc','finance'],'Equipo':['staff','messages','audit'],'Sistema':['settings','licenses','platform']};
+ const links=Object.entries(groups).map(([name,keys])=>{
+ const items=options.filter(([key])=>keys.includes(key));
+ return !items.length?'':'<h3 class="kh-group">'+name+'</h3>'+items.map(([page,title,desc])=>'<button type="button" data-op="nav" data-page="'+page+'" class="kt62-more-item"><span><strong>'+esc(title)+'</strong><small>'+esc(desc)+'</small></span><span aria-hidden="true">›</span></button>').join('');
+ }).join('');
  const base=encodeURIComponent(state.bid);
  const external=(granted.has('orders')?'<a class="kt62-more-item" href="/mesas?business='+base+'"><span><strong>Mesas y cuentas</strong><small>Mesas, QR y pedidos compartidos</small></span><span aria-hidden="true">›</span></a>':'')+
- (granted.has('products')?'<a class="kt62-more-item" href="/inventario?business='+base+'"><span><strong>Inventario</strong><small>Ingredientes y costos</small></span><span aria-hidden="true">›</span></a>':'');
- const gestureAccess='<button type="button" class="kt62-more-item" data-op="show-menu"><span><strong>Menú lateral</strong><small>Desliza hacia la derecha para abrirlo</small></span>'+uiIcon('menu',21)+'</button>';
+ (can('owner','platform')&&granted.has('products')?'<a class="kt62-more-item" href="/inventario?business='+base+'"><span><strong>Inventario</strong><small>Ingredientes y costos</small></span><span aria-hidden="true">›</span></a>':'');
+ const gestureAccess=window.matchMedia('(min-width:1024px)').matches?'':'<button type="button" class="kt62-more-item" data-op="show-menu"><span><strong>Menú lateral</strong><small>Desliza hacia la derecha para abrirlo</small></span>'+uiIcon('menu',21)+'</button>';
  const account=operatorLive.setting('kt62-more-item')+(state.businesses.length>1?
    '<button type="button" data-op="business-picker" class="kt62-more-item"><span><strong>Cambiar negocio</strong><small>Seleccionar establecimiento</small></span><span aria-hidden="true">›</span></button>':'')+
    '<button type="button" data-op="set-theme" data-theme="'+(readOperatorTheme()==='dark'?'light':'dark')+'" class="kt62-more-item"><span><strong>Apariencia</strong><small>'+ (readOperatorTheme()==='dark'?'Cambiar a modo claro':'Cambiar a modo oscuro') +'</small></span><span aria-hidden="true">›</span></button>'+
@@ -2299,17 +2424,21 @@ function productEditor(p=null){
  updateProductPhotoPreview(null);
  if(draft)notice('Recuperamos los datos que estabas escribiendo en el producto.');
 }
-function staffEditor(){
+async function staffEditor(){
+ const bid=state.bid;
+ const cfg=await api('/businesses/'+encodeURIComponent(bid)+'/role-layout');
+ if(state.bid!==bid||state.page!=='staff')return;
+ roleConfig=cfg;
  state.modal='staff-add';
  modalForm('Nuevo empleado','Elige el rol operativo y marca las secciones que podrá ver. Contraseña de 12 caracteres como mínimo.',
- `<label>Nombre completo<input class="field" name="name" required maxlength="100"></label><label>Correo para iniciar sesión<input class="field" type="email" name="email" required maxlength="254"></label><label>Rol<select class="field" name="role"><option value="cashier">Cajero · puede cobrar</option><option value="kitchen">Cocina · puede preparar</option><option value="waiter">Mesero · pedidos y servicio</option></select></label><label>Contraseña inicial<input class="field" type="password" name="password" minlength="12" required autocomplete="new-password"></label>`+moduleCheckboxes(staffModuleDefaults.cashier),'Crear cuenta');
+ `<label>Nombre completo<input class="field" name="name" required maxlength="100"></label><label>Correo para iniciar sesión<input class="field" type="email" name="email" required maxlength="254"></label><label>Rol<select class="field" name="role"><option value="cashier">Cajero · puede cobrar</option><option value="kitchen">Cocina · puede preparar</option><option value="waiter">Mesero · pedidos y servicio</option></select></label><label>Contraseña inicial<input class="field" type="password" name="password" minlength="12" required autocomplete="new-password"></label>`+'<label><input type="checkbox" name="inherit" checked> Usar permisos del rol</label>'+moduleCheckboxes(roleConfig.cashier?.modules||staffModuleDefaults.cashier),'Crear cuenta');
 }
 function staffPermissions(id){
  const employee=state.staff.find(x=>x.id===id);
  if(!employee||employee.role==='owner')return notice('No se pueden modificar los permisos del propietario.',true);
  state.editing=id;state.modal='staff-permissions';
  modalForm('Secciones de '+employee.display_name,'Selecciona los módulos visibles; las operaciones siguen protegidas por el rol.',
- moduleCheckboxes(employee.modules||staffModuleDefaults[employee.role]||[]),'Guardar secciones');
+ '<label><input type="checkbox" name="inherit" '+(!employee.custom?'checked':'')+'> Usar permisos del rol</label>'+moduleCheckboxes(employee.modules||staffModuleDefaults[employee.role]||[]),'Guardar secciones');
 }
 function changePassword(){state.modal='change-password';modalForm('Cambiar mi contraseña','Tu nueva contraseña tendrá al menos 12 caracteres. Las demás sesiones de esta cuenta se cerrarán.',`<label>Contraseña actual<input type="password" name="current_password" class="field" required></label><label>Nueva contraseña<input type="password" name="new_password" class="field" minlength="12" required autocomplete="new-password"></label>`,'Actualizar contraseña')}
 function staffReset(id){state.editing=id;state.modal='staff-reset';modalForm('Restablecer contraseña','El empleado deberá usar la nueva clave y sus sesiones anteriores se cerrarán.',`<label>Nueva contraseña<input type="password" class="field" name="new_password" minlength="12" required autocomplete="new-password"></label>`,'Cambiar contraseña')}
@@ -2319,8 +2448,21 @@ function platformNew(){state.modal='platform-new';modalForm('Registrar estableci
 function businessPicker(){if(state.businesses.length===1)return notice('Solo tienes acceso a un negocio.');showModal(`<header><h3>Elegir establecimiento</h3><button class="icon-btn" data-op="close-modal">✕</button></header><div class="modal-body"><div class="cloud-card-list">${state.businesses.map(b=>`<button class="business-select" style="background:${b.id===state.bid?'#e4f2e7':'white'}" data-op="business-switch" data-id="${esc(b.id)}"><span class="biz-avatar">${uiIcon("store",21)}</span><span style="flex:1;text-align:left"><strong>${esc(b.name)}</strong><small>${esc(b.slug)}</small></span>${b.id===state.bid?'✓':''}</button>`).join('')}</div></div>`)}
 async function saveForm(form){const f=Object.fromEntries(new FormData(form));const bid=encodeURIComponent(state.bid);let productPhotoSaved=false,productPhotoAuto=false,productPhotoAutoFailed=false;switch(state.modal){
  case 'product':{saveProductDraft(form);const photoFile=form.elements.photo_file?.files?.[0]||null;const previousPhoto=state.products.find(x=>x.id===state.editing)?.photo||'';const price=pesos(f.price);if(!Number.isInteger(price)||price<0)throw Error('Precio no válido');const extras=String(f.extras||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean).map(x=>{const [name,...rest]=x.split('|');const amount=pesos(rest.join('|').trim());if(!name?.trim()||!Number.isInteger(amount)||amount<0)throw Error('Extras: escribe nombre | precio');return {name:name.trim(),price_cents:amount}});const payload={name:f.name.trim(),category:f.category.trim(),description:f.description?.trim()||'',price_cents:price,available:!!f.available,extras};let productId=state.editing;if(productId)await api('/businesses/'+bid+'/products/'+encodeURIComponent(productId),'PUT',payload);else{const created=await api('/businesses/'+bid+'/products','POST',payload);productId=created.id;if(!productId)throw Error('El producto se creó, pero no recibimos su identificador.');state.editing=productId;const title=$('#overlay .cloud-modal header h3');if(title)title.textContent='Editar producto';const submit=form.querySelector('button[type=submit]');if(submit)submit.textContent='Guardar cambios';saveProductDraft(form);}if(photoFile){const prepared=await compressProductPhoto(photoFile);await uploadProductPhoto(bid,productId,prepared);productPhotoSaved=true;}else if(state.autoProductPhotosEnabled&&!previousPhoto){try{const result=await api('/businesses/'+bid+'/products/'+encodeURIComponent(productId)+'/auto-photo','POST');productPhotoAuto=!!result.found;productPhotoSaved=productPhotoAuto;productPhotoAutoFailed=!result.found;}catch{productPhotoAutoFailed=true;}}clearProductDraft();break;}
- case 'staff-add':await api('/businesses/'+bid+'/staff','POST',{...f,modules:Array.from(form.querySelectorAll('input[name="modules"]:checked'),x=>x.value)});break;
- case 'staff-permissions':await api('/businesses/'+bid+'/staff/'+encodeURIComponent(state.editing)+'/modules','PUT',{modules:Array.from(form.querySelectorAll('input[name="modules"]:checked'),x=>x.value)});break;
+ case 'home-layout':{
+  const cards=new FormData(form).getAll('cards');
+  if(!cards.length)throw Error('Elige al menos una tarjeta');
+  localStorage.setItem(homeScope(),JSON.stringify(cards));closeModal();render();return
+ }
+ case 'role-layout':{
+  const values=new FormData(form);
+  await api('/businesses/'+bid+'/role-layout/'+state.editing,'PUT',{modules:values.getAll('modules'),dock:values.getAll('dock').filter(Boolean)});
+  await loadModules();roleConfig=null;break
+ }
+ case 'home-note':
+  await api('/businesses/'+bid+'/overview/notes','POST',{body:f.body,shared:!!f.shared,pinned:!!f.pinned});
+  closeModal();await loadHome(true);return;
+ case 'staff-add':await api('/businesses/'+bid+'/staff','POST',{...f,modules:f.inherit?null:Array.from(form.querySelectorAll('input[name="modules"]:checked'),x=>x.value)});break;
+ case 'staff-permissions':await api('/businesses/'+bid+'/staff/'+encodeURIComponent(state.editing)+'/modules','PUT',{inherit:!!f.inherit,modules:Array.from(form.querySelectorAll('input[name="modules"]:checked'),x=>x.value)});break;
  case 'staff-reset':await api('/businesses/'+bid+'/staff/'+encodeURIComponent(state.editing)+'/reset-password','POST',{new_password:f.new_password});break;
  case 'change-password':await api('/account/change-password','POST',f);break;
  case 'shift-open':{const amount=pesos(f.opening);if(!Number.isInteger(amount)||amount<0)throw Error('Monto no válido');await api('/businesses/'+bid+'/shift/open','POST',{opening_cents:amount});break;}
@@ -2508,6 +2650,7 @@ document.addEventListener('keydown',event=>{
  }
 });
 async function handler(node){const op=node.dataset.op,id=node.dataset.id;
+ if(op.startsWith('kh-'))return homeAction(node,op,id);
  if(op==='quick-finance'){
   if(!can('owner','platform')||!allowedPages().includes('finance'))throw Error('No tienes permiso para registrar movimientos financieros.');
   const bid=state.bid;
@@ -2599,7 +2742,7 @@ if(op==='offline-open'){window.location.assign('/sin-conexion');return;}
   if(op==='logout'){if(state.modal==='operator-more')closeModal();await logout();return}
  if(op==='toggle-live'){operatorLive.toggle();return}
  if(op==='enable-alerts'){await activateAlerts();return}
- if(op==='nav'){if(state.modal==='operator-more')closeModal();await navigate(node.dataset.page);return}
+ if(op==='nav'){if(state.page==='overview'&&node.dataset.page==='services')state.simpleFilter=node.dataset.filter||null;if(state.modal==='operator-more')closeModal();await navigate(node.dataset.page);return}
  if(op==='operator-back'&&SIMPLE_MODE){await operatorBack();return}
  if(op==='license-refresh'){
    if(!can('owner','platform'))throw Error('Solo el propietario puede consultar la licencia');
@@ -2665,7 +2808,7 @@ if(op==='offline-open'){window.location.assign('/sin-conexion');return;}
   await api('/businesses/'+encodeURIComponent(state.bid)+'/kiosk-seats/'+encodeURIComponent(id)+'/'+(op==='kiosk-seat-enable'?'enable':'disable'),'POST');
   await loadModules();await refresh(true);notice(op==='kiosk-seat-enable'?'Acceso KiosTap habilitado':'Acceso KiosTap retirado');return;
  }
- if(op==='staff-add'){staffEditor();return}
+ if(op==='staff-add'){await staffEditor();return}
  if(op==='staff-permissions'){staffPermissions(id);return}
  if(op==='staff-reset'){staffReset(id);return}
  if(op==='staff-active'){await staffActivate(id,node.dataset.active==='1');return}
@@ -2721,6 +2864,14 @@ document.addEventListener('click',async e=>{
  }
 });
 document.addEventListener('change',e=>{const input=e.target;
+ if(input.id==='kh-period'){homePeriod=Number(input.value);loadHome(true);return}
+ if(input.name==='modules'){
+  if(input.form?.elements.inherit)input.form.elements.inherit.checked=false;
+  const check=k=>input.form?.querySelector('input[name="modules"][value="'+k+'"]');
+  if(input.checked&&['home_sales','home_notes'].includes(input.value)&&check('overview'))check('overview').checked=true;
+  if(!input.checked&&input.value==='overview')for(const k of ['home_sales','home_notes'])if(check(k))check(k).checked=false;
+ }
+
  if(state.modal==='product'&&input.matches('#cloud-form input[name="photo_file"]')){updateProductPhotoPreview(input.files?.[0]||null);saveProductDraft(input.closest('#cloud-form'));return;}
  if(input.matches('#kt-menu-visual-rows [data-ai-field="include"]'))updateVisualMenuSelectionCount();
  if(state.modal==='menu-import'&&input.matches('#menu-free-ocr-form input[name="file"],#menu-visual-form input[name="file"]')){
@@ -2730,7 +2881,7 @@ document.addEventListener('change',e=>{const input=e.target;
  }
  if(state.modal==='menu-import'&&input.matches('#menu-import-form input[name="file"]')&&input.files?.length){const pasted=document.querySelector('#menu-import-form textarea[name="text"]');if(pasted)pasted.value='';menuImportPreview=null;const preview=document.getElementById('menu-import-preview');if(preview)preview.textContent='';return;}if(state.modal==='product'&&input.closest('#cloud-form'))saveProductDraft(input.closest('#cloud-form'));
  if(input.name==='role'&&state.modal==='staff-add'){
-  const defaults=new Set(staffModuleDefaults[input.value]||[]);
+  const defaults=new Set(roleConfig?.[input.value]?.modules||staffModuleDefaults[input.value]||[]);
   document.querySelectorAll('.kt-staff-module-list input[name="modules"]').forEach(el=>{el.checked=defaults.has(el.value)});
   return;
  }
@@ -2741,7 +2892,8 @@ function updateNfcLivePreview(target){
  const preview=form.querySelector('[data-nfc-preview="1"]');
  if(target.name==='card_finish'){const back=form.querySelector('[data-nfc-face=back]');[preview,back].forEach(face=>{face?.classList.remove('kt-nfc-verde','kt-nfc-negro','kt-nfc-crema','kt-nfc-prisma');face?.classList.add('kt-nfc-'+target.value);});return;}
  if(target.name==='card_title'||target.name==='card_subtitle'){const el=preview?.querySelector(target.name==='card_title'?'[data-preview-title]':'[data-preview-subtitle]');if(el)el.textContent=target.value;return;}if(target.name==='back_title'||target.name==='back_subtitle'){const el=form.querySelector(target.name==='back_title'?'[data-preview-back-title]':'[data-preview-back-subtitle]');if(el)el.textContent=target.value;}
-}document.addEventListener('change',e=>{const input=e.target;if(!(input instanceof Element)||!input.matches('#nfc-card-form input[type="file"][name="card_image"]')){updateNfcLivePreview(input);return;}const m=input.name.match(/^card_image$/);if(!m||!input.files?.[0])return;const file=input.files[0];if(!/^image\/(png|jpeg|webp)$/.test(file.type)||file.size>1048576){notice('Elige una imagen PNG, JPG o WebP de máximo 1 MB.',true);input.value='';return;}const editor=input.closest('.kt-nfc-ref-card')||input.closest('.kt-nfc-card-editor')||document.querySelector('#nfc-card-form .kt-nfc-ref-card'),preview=editor?.querySelector('[data-card-canvas="1"]');if(!preview)return;const reader=new FileReader();reader.onload=()=>{let img=preview.querySelector('[data-nfc-element="image"]');if(!img){img=document.createElement('img');img.className='kt-nfc-user-image kt-nfc-moveable';img.dataset.nfcElement='image';img.style.cssText='left:58%;top:7%;width:28%';preview.appendChild(img);}img.src=String(reader.result);const uploadName=(input.closest('.kt-nfc-inspector-extra')||input.closest('.kt-nfc-card-inputs'))?.querySelector('[data-nfc-upload-name]');if(uploadName)uploadName.textContent=file.name+' · imagen cargada';const zone=input.closest('[data-nfc-drop]');zone?.classList.remove('is-dragover');const box=input.closest('.kt-nfc-inspector-extra')||input.closest('.kt-nfc-card-inputs')||input.closest('#nfc-card-form');if(!box.querySelector('[data-remove-image]')){const b=document.createElement('button');b.type='button';b.className='kt-nfc-image-remove';b.dataset.removeImage='1';b.textContent='Quitar imagen';box.appendChild(b);}};reader.readAsDataURL(file);},true);
+}document.addEventListener('change',e=>{const input=e.target;
+if(!(input instanceof Element)||!input.matches('#nfc-card-form input[type="file"][name="card_image"]')){updateNfcLivePreview(input);return;}const m=input.name.match(/^card_image$/);if(!m||!input.files?.[0])return;const file=input.files[0];if(!/^image\/(png|jpeg|webp)$/.test(file.type)||file.size>1048576){notice('Elige una imagen PNG, JPG o WebP de máximo 1 MB.',true);input.value='';return;}const editor=input.closest('.kt-nfc-ref-card')||input.closest('.kt-nfc-card-editor')||document.querySelector('#nfc-card-form .kt-nfc-ref-card'),preview=editor?.querySelector('[data-card-canvas="1"]');if(!preview)return;const reader=new FileReader();reader.onload=()=>{let img=preview.querySelector('[data-nfc-element="image"]');if(!img){img=document.createElement('img');img.className='kt-nfc-user-image kt-nfc-moveable';img.dataset.nfcElement='image';img.style.cssText='left:58%;top:7%;width:28%';preview.appendChild(img);}img.src=String(reader.result);const uploadName=(input.closest('.kt-nfc-inspector-extra')||input.closest('.kt-nfc-card-inputs'))?.querySelector('[data-nfc-upload-name]');if(uploadName)uploadName.textContent=file.name+' · imagen cargada';const zone=input.closest('[data-nfc-drop]');zone?.classList.remove('is-dragover');const box=input.closest('.kt-nfc-inspector-extra')||input.closest('.kt-nfc-card-inputs')||input.closest('#nfc-card-form');if(!box.querySelector('[data-remove-image]')){const b=document.createElement('button');b.type='button';b.className='kt-nfc-image-remove';b.dataset.removeImage='1';b.textContent='Quitar imagen';box.appendChild(b);}};reader.readAsDataURL(file);},true);
 document.addEventListener('input',e=>updateNfcLivePreview(e.target),true);
 document.addEventListener('click',e=>{const b=e.target instanceof Element?e.target.closest('[data-remove-image]'):null;if(!b)return;const form=b.closest('#nfc-card-form'),editor=form?.querySelector('.kt-nfc-ref-card');if(editor)editor.querySelector('[data-nfc-element="image"]')?.remove();const file=form?.querySelector('input[type="file"]');if(file)file.value='';b.remove();},true);
 let nfcUndoStack=[],nfcRedoStack=[],nfcLastSnapshot='';function nfcSnapshot(){const f=document.querySelector('#nfc-card-form'),p=f?.querySelector('[data-card-canvas]');if(!f||!p)return null;return JSON.stringify({html:p.innerHTML,className:p.className,title:f.elements.card_title?.value||'',subtitle:f.elements.card_subtitle?.value||'',backTitle:f.elements.back_title?.value||'',backSubtitle:f.elements.back_subtitle?.value||'',finish:f.elements.card_finish?.value||'verde'});}function nfcPushHistory(){const s=nfcSnapshot();if(!s||s===nfcLastSnapshot)return;nfcUndoStack.push(s);if(nfcUndoStack.length>40)nfcUndoStack.shift();nfcRedoStack=[];nfcLastSnapshot=s;nfcUpdateHistoryButtons();}function nfcUpdateHistoryButtons(){const f=document.querySelector('#nfc-card-form');if(!f)return;const u=f.querySelector('[data-nfc-history=undo]'),r=f.querySelector('[data-nfc-history=redo]');if(u)u.disabled=!nfcUndoStack.length;if(r)r.disabled=!nfcRedoStack.length;}function nfcRestoreSnapshot(s){const d=JSON.parse(s),f=document.querySelector('#nfc-card-form'),p=f?.querySelector('[data-card-canvas]');if(!f||!p)return;p.innerHTML=d.html;p.className=d.className;f.elements.card_title.value=d.title;f.elements.card_subtitle.value=d.subtitle;if(f.elements.back_title)f.elements.back_title.value=d.backTitle||'';if(f.elements.back_subtitle)f.elements.back_subtitle.value=d.backSubtitle||'';f.elements.card_finish.value=d.finish;updateNfcLivePreview(f.elements.card_title);if(f.elements.back_title)updateNfcLivePreview(f.elements.back_title);if(f.elements.back_subtitle)updateNfcLivePreview(f.elements.back_subtitle);nfcSelected=null;nfcLastSnapshot=nfcSnapshot();const dirty=f.querySelector('[data-nfc-dirty]');if(dirty)dirty.textContent='Tienes cambios sin guardar';const save=f.querySelector('[data-nfc-save]');if(save)save.textContent='Guardar cambios';nfcUpdateHistoryButtons();}document.addEventListener('pointerdown',e=>{if(e.target instanceof Element&&e.target.closest('#nfc-card-form')&&!e.target.closest('[data-nfc-history],[data-nfc-template]'))nfcPushHistory();},true);document.addEventListener('keydown',e=>{if(e.target instanceof Element&&e.target.closest('#nfc-card-form')&&['INPUT','TEXTAREA'].includes(e.target.tagName)&&!['Shift','Control','Meta','Alt','Tab'].includes(e.key))nfcPushHistory();},true);let nfcDrag=null;
