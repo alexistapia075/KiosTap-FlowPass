@@ -28,6 +28,8 @@ async function run(type){
     {id:'cafe',name:'Café',category:'Bebidas',price_cents:4500,available:true,extras:[]},
     {id:'torta',name:'Torta',category:'Comidas',price_cents:8500,available:true,extras:[]}
    ]});
+   if(p.endsWith('/finance/summary'))return reply({date:'2026-12-29',current_date:'2026-12-29',by_method:[{method:'cash',gross_cents:5000}]});
+   if(p.endsWith('/finance/trends'))return reply({from:'2026-12-28',until:'2026-12-29',series:['2026-12-28','2026-12-29'].map(date=>({date,gross_cents:5000,net_sales_cents:5000,expenses_cents:0}))});
    return reply({});
   });
   const initialOrders=page.waitForResponse(r=>r.url().endsWith('/simple-tenant/orders')&&r.ok());
@@ -89,6 +91,31 @@ async function run(type){
   assert.match(await page.locator('.topbar .crumb').innerText(),/Negocio Simple/);
   assert.equal(await page.locator('.kt32-home a[href="/"]').count(),0,'No return-to-legacy link');
   await page.locator('.topbar-actions .kt39-sound-slot #kt-v4-sound-toggle').waitFor({state:'visible'});
+  // Follow the shared appearance setting from the operator to FlowPass.
+  await page.evaluate(()=>window.KiosTapTheme.set('dark'));
+  await page.locator('#kt-business-sidebar [data-page="finance"]').click();
+  await page.locator('.kt56-chart-svg text').first().waitFor({state:'attached',timeout:12000});
+  for(const width of [1280,390]){
+   await page.setViewportSize({width,height:800});
+   const colors=await page.evaluate(()=>{
+    const css=selector=>getComputedStyle(document.querySelector(selector));
+    return [css('#app .topbar').backgroundColor,css('.kt56-method-label strong').color,
+     css('.kt56-chart-svg text').fill,css('.kt56-method-track').backgroundColor];
+   });
+   assert.match(colors[0],/^rgba?\(23, 27, 32/);
+   assert.deepEqual(colors.slice(1),['rgb(244, 247, 250)','rgb(208, 220, 228)','rgb(57, 66, 75)']);
+  }
+  await page.goto(BASE+'/flowpass_panel.html?business=simple-tenant',{waitUntil:'domcontentloaded'});
+  const theme=page.locator('#fp43-preferences .fp39-theme-setting');
+  await theme.waitFor({state:'attached',timeout:12000});
+  assert.equal(await page.locator('html').getAttribute('data-kt-theme'),'dark');
+  for(const value of ['light','dark','light']){
+   const option=theme.locator('[data-theme="'+value+'"]');
+   await option.evaluate(button=>button.click());
+   assert.equal(await option.getAttribute('aria-pressed'),'true');
+   assert.equal(await page.locator('html').getAttribute('data-kt-theme'),value);
+  }
+  await page.setViewportSize({width:1280,height:780});
   await page.goto(BASE+'/classic',{waitUntil:'domcontentloaded'});
   await page.locator('.module-card').first().waitFor({state:'visible',timeout:16000});
   assert(!(await page.locator('body').evaluate(el=>el.classList.contains('kt-simple-v32'))),'Explicit classic fallback only');
