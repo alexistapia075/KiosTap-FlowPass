@@ -1,4 +1,5 @@
 <!doctype html><html lang="es-MX"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mi cartera · KiosTap</title>
+<link rel="manifest" href="/cliente.webmanifest"><script defer src="/install-client.js"></script>
 <script src="/cookie_auth_v044.js"></script>
 <style>
 *{box-sizing:border-box}body{margin:0;color:#173d36;background:#f2f6f4;font:15px/1.48 system-ui,sans-serif}
@@ -64,6 +65,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{o
 }
 </style><main>
 <nav><a href="/explorar">Explorar negocios ↗</a><b>KiosTap</b><button class="alt" id="out" hidden>Salir</button></nav>
+<div id="install-client"></div>
 <div id="note" role="status">Cargando tu perfil…</div>
 <section class="hero" id="welcome"><small>Mi cartera</small><h1 id="headline">Tus tarjetas, en un solo lugar</h1><p id="lead">Acumula sellos y puntos en cada negocio. Consulta tus beneficios y canjéalos en caja.</p></section>
 <section id="invite" hidden><div class="lc-slot" id="invitedCard"></div><small id="shop" hidden></small><h2 id="club" hidden></h2><p id="offer"></p><p id="proof"></p><label id="old" hidden><input type="checkbox" id="migrate"> Vincular mi tarjeta anterior de este navegador</label><button hidden id="join">Unirme</button></section>

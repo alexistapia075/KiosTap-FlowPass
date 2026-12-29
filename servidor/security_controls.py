@@ -36,7 +36,7 @@ async def apply_security_policy(request: Request, call_next, production: bool):
     if request.url.path=='/cliente':
         nonce=getattr(request.state,'wallet_nonce',None)
         scripts="'self'" + (f" 'nonce-{nonce}'" if nonce else "")
-        response.headers['Content-Security-Policy'] += f"; default-src 'none'; script-src {scripts}; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; font-src 'self'"
+        response.headers['Content-Security-Policy'] += f"; default-src 'none'; manifest-src 'self'; script-src {scripts}; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; font-src 'self'"
     if request.url.path=='/seguridad':
         response.headers['Referrer-Policy']='no-referrer'
         response.headers['Cache-Control']='private, no-store'
