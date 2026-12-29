@@ -719,17 +719,28 @@ async function refresh(renderIt=false){
       changed=changed||oldBusinesses!==JSON.stringify(state.platformBusinesses)||oldNfc!==JSON.stringify(state.platformNfcOrders)||oldMessages!==JSON.stringify(state.platformMessages);
       try{state.backupStatus=await api('/platform/backups/status')}catch{state.backupStatus={status:'Sin información'}}
     }
-    if(!can('platform')){
-      const oldUnread=state.messagesUnread;
-      try{state.messagesUnread=(await api('/businesses/'+bid+'/messages/unread-count')).unread||0}catch{state.messagesUnread=0}
-      changed=changed||oldUnread!==state.messagesUnread;
-    }
-    if(state.page==='messages'&&!can('platform')){
-      const oldMessages=JSON.stringify(state.messages);
-      try{state.messages=(await api('/businesses/'+bid+'/messages')).messages||[]}catch{state.messages=[]}
-      state.messagesUnread=0;
-      changed=changed||oldMessages!==JSON.stringify(state.messages);
-    }
+    if(visible.has('messages')&&!can('platform')){
+      const opened=state.page==='messages';
+      try{
+        const result=await api('/businesses/'+bid+'/messages'+(opened?'':'/unread-count'));
+        if(requestedBid!==state.bid)return;
+        if(opened && state.page==='messages'){
+          changed=changed||JSON.stringify(state.messages)!==JSON.stringify(result.messages);
+          state.messages=result.messages||[];
+        }
+        const unread=opened?0:result.unread||0;
+        changed=changed||state.messagesUnread!==unread;
+        state.messagesUnread=unread;
+      }catch(error){
+        if(requestedBid!==state.bid)return;
+        if(error.status===403||error.httpStatus===403){
+          state.messages=[];state.messagesUnread=0;
+          if(state.modules?.navigation)state.modules.navigation=state.modules.navigation.filter(k=>k!=='messages');
+          if(state.page==='messages'){state.page='services';render();return}
+          changed=true;
+        }
+      }
+    }else{state.messages=[];state.messagesUnread=0}
     // Background polling must never destroy an open drawer or an unsaved form.
     if(!shouldProtectView()&&(renderIt||changed||state.page==='staff'||state.page==='audit'))render();else connectionIndicator();
   }catch(e){if(!state.offline)notice(errText(e),true);connectionIndicator()}finally{state.refreshing=false}
@@ -756,7 +767,7 @@ async function navigate(page,{fromBack=false}={}){
  // open menus remain protected by shouldProtectView().
  await refresh(false);
 }
-function clearBusinessData(){operatorLive.reset();state.homeDraft=false;state.runCash=null;clearRunDrag();pageTrail.length=0;state.products=[];state.tables=[];state.tableId='';state.orders=[];state.staff=[];state.audit=[];state.shift=null;state.modules=null;state.financeSummary=null;state.financeSettings=null;state.offlineReady=false;state.offlinePreparing=false;state.offlinePreparationError='';state.financeTrends=null;state.financeInsights=null;state.financeTrendDays=7;state.financeDate='';state.cart=[];state.orderKey=null;state.pendingSubmission=null;state.customer='';state.kitchenNote='';state.mode='here';state.expanded='';state.cartOpen=false;state.orderCategory='';state.simpleFilter=null;state.autoProductPhotosEnabled=false;state.autoPhotoProgress=null;}
+function clearBusinessData(){state.messages=[];state.messagesUnread=0;state.platformMessages=[];operatorLive.reset();state.homeDraft=false;state.runCash=null;clearRunDrag();pageTrail.length=0;state.products=[];state.tables=[];state.tableId='';state.orders=[];state.staff=[];state.audit=[];state.shift=null;state.modules=null;state.financeSummary=null;state.financeSettings=null;state.offlineReady=false;state.offlinePreparing=false;state.offlinePreparationError='';state.financeTrends=null;state.financeInsights=null;state.financeTrendDays=7;state.financeDate='';state.cart=[];state.orderKey=null;state.pendingSubmission=null;state.customer='';state.kitchenNote='';state.mode='here';state.expanded='';state.cartOpen=false;state.orderCategory='';state.simpleFilter=null;state.autoProductPhotosEnabled=false;state.autoPhotoProgress=null;}
 async function setBusiness(id){
  if(!state.businesses.some(b=>b.id===id))return;
  // Re-selecting the SAME establishment must not erase its local offline grant.
@@ -780,13 +791,13 @@ function pageHeader(kicker,title,description,actions=''){return `<header class="
 function blank(icon,title,description){const map={'shopping-cart':'shopping-cart','🔒':'lock-keyhole','🍽️':'utensils','🧾':'receipt','🍳':'chef-hat','🍲':'chef-hat','🥡':'package','🏬':'store','✓':'circle-check','◌':'clipboard-list','lock-keyhole':'lock-keyhole','utensils':'utensils','receipt':'receipt','chef-hat':'chef-hat','package':'package','store':'store'};return `<div class="cloud-empty"><span class="emoji">${uiIcon(map[icon]||'clipboard-list',28)}</span><strong>${title}</strong><p>${description}</p></div>`}
 async function loadModules(){const bid=state.bid;if(!bid)return;const modules=await api('/businesses/'+encodeURIComponent(bid)+'/modules');if(state.bid===bid)state.modules=modules;}
 const sharedPages=new Set(['services','licenses','staff','settings','audit','platform','nfc','messages']);
-const staffModuleChoices=['dashboard','orders','catalog','cashier','kitchen','history','products','settings'];
+const staffModuleChoices=['dashboard','orders','catalog','cashier','kitchen','history','products','settings','messages'];
 const staffModuleDefaults={cashier:['catalog','cashier','history'],kitchen:['kitchen'],waiter:['orders','catalog','history']};
 const staffOrderModules=['dashboard','orders','cashier','kitchen','history'];
 const staffProductModules=['dashboard','orders','catalog','cashier','kitchen','products'];
 function allowedPages(){
  const selected=Array.isArray(state.modules?.navigation)?state.modules.navigation:(pages[state.role]||[]);
- return [...new Set(['services',...(state.role==='platform'?[]:['messages']),...selected,...(state.role==='owner'||state.role==='platform'?['finance','licenses','nfc']:[])])].filter(k=>
+ return [...new Set(['services',...(state.role==='owner'?['messages']:[]),...selected.filter(k=>k!=='messages'||state.role!=='platform'),...(state.role==='owner'||state.role==='platform'?['finance','licenses','nfc']:[])])].filter(k=>
    (state.modules?.orders?.enabled||sharedPages.has(k)) &&
    (state.role==='owner'||state.role==='platform'||k==='services'||staffModuleChoices.includes(k))
  );
@@ -820,7 +831,7 @@ function moduleCheckboxes(selected=[]){
  const chosen=new Set(selected);
  return '<fieldset class="kt-staff-module-list"><legend>Secciones visibles para este empleado</legend>'+
  staffModuleChoices.map(k=>'<label class="kt-staff-module-item"><input type="checkbox" name="modules" value="'+k+'" '+(chosen.has(k)?'checked':'')+'><span>'+esc(titles[k])+'</span></label>').join('')+
- '</fieldset><p class="cloud-head-note">Las opciones controlan la visibilidad; el cobro y los cambios en Cocina dependen del rol y la licencia. «Mis servicios» siempre está disponible.</p>';
+ '</fieldset><p class="cloud-head-note">Mensajes permite leer y responder en nombre del negocio. Las opciones controlan la visibilidad; el cobro y los cambios en Cocina dependen del rol y la licencia. «Mis servicios» siempre está disponible.</p>';
 }
 function serviceCard(active,icon,title,desc,action,button,detail=''){
 icon=uiIcon(title==='KiosTap'?'store':title.includes('FlowPass')?'calendar-days':'package');
@@ -1378,7 +1389,7 @@ function content(){switch(state.page){case 'services':return servicesPage();case
 function messagesPage(){
  const rows=state.messages||[];
  return pageHeader('CENTRO DE COMUNICACIÓN','Mensajes','Comunícate directamente con el equipo de KiosTap. Aquí recibirás avisos y podrás responder.')+
- `<section class="card panel kt-business-messages"><div class="kt-message-thread-head"><div><h2 class="section-title">Conversación con KiosTap</h2><p class="cloud-head-note">Tus mensajes son privados y solo los ve tu negocio y el equipo administrador.</p></div><button class="btn btn-light btn-small" data-op="messages-refresh">Actualizar</button></div><div class="kt-message-thread">${rows.map(m=>`<article class="kt-message-bubble ${m.sender_role==='platform'?'received':'sent'}"><div class="kt-message-bubble-meta"><strong>${m.sender_role==='platform'?'Equipo KiosTap': 'Tú · '+esc(state.me?.user?.display_name||'Usuario')}</strong><time>${esc(new Date(m.created_at).toLocaleString('es-MX'))}</time></div><p>${esc(m.body)}</p></article>`).join('')||blank('message-square','Tu bandeja está vacía','Cuando KiosTap te envíe un mensaje, aparecerá aquí.')}</div><form id="kt-business-message-form" class="kt-message-compose"><label>Escribe una respuesta<textarea name="body" class="field" rows="3" maxlength="4000" placeholder="Escribe tu mensaje..." required></textarea></label><button class="btn" type="button" data-op="business-message-send">Enviar mensaje</button></form></section>`;
+ `<section class="card panel kt-business-messages"><div class="kt-message-thread-head"><div><h2 class="section-title">Conversación con KiosTap</h2><p class="cloud-head-note">Pueden leer y responder el dueño, los empleados autorizados y el equipo de KiosTap.</p></div><button class="btn btn-light btn-small" data-op="messages-refresh">Actualizar</button></div><div class="kt-message-thread">${rows.map(m=>`<article class="kt-message-bubble ${m.sender_role==='platform'?'received':'sent'}"><div class="kt-message-bubble-meta"><strong>${m.sender_role==='platform'?'Equipo KiosTap': 'Tú · '+esc(state.me?.user?.display_name||'Usuario')}</strong><time>${esc(new Date(m.created_at).toLocaleString('es-MX'))}</time></div><p>${esc(m.body)}</p></article>`).join('')||blank('message-square','Tu bandeja está vacía','Cuando KiosTap te envíe un mensaje, aparecerá aquí.')}</div><form id="kt-business-message-form" class="kt-message-compose"><label>Escribe una respuesta<textarea name="body" class="field" rows="3" maxlength="4000" placeholder="Escribe tu mensaje..." required></textarea></label><button class="btn" type="button" data-op="business-message-send">Enviar mensaje</button></form></section>`;
 }
 function dashboardPage(){const day=new Date().toLocaleDateString('en-CA');const today=state.orders.filter(x=>x.business_day===day),sold=today.filter(x=>['paid','ready','delivered'].includes(x.status));
  const total=sold.reduce((s,o)=>s+o.total_cents,0),pending=today.filter(x=>x.status==='pending').length,ready=today.filter(x=>x.status==='ready').length;

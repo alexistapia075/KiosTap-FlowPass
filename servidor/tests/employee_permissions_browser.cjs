@@ -50,7 +50,8 @@ async function run(engine,viewport){
   await page.locator('[data-op="staff-add"]').click();
   const modal=page.locator('.cloud-modal');
   await modal.locator('.kt-staff-module-item').first().waitFor({state:'visible'});
-  assert.equal(await modal.locator('input[name="modules"]').count(),8);
+  assert.equal(await modal.locator('input[name="modules"]').count(),9);
+  assert.equal(await modal.locator('input[name="modules"][value="messages"]').isChecked(),false);
   assert.equal(await modal.locator('input[name="modules"][value="cashier"]').isChecked(),true);
   await modal.locator('[name="role"]').selectOption('kitchen');
   assert.equal(await modal.locator('input[name="modules"][value="kitchen"]').isChecked(),true);
@@ -65,13 +66,14 @@ async function run(engine,viewport){
   assert.deepEqual(new Set(created?.modules),new Set(['dashboard','kitchen']));
   await page.locator('[data-op="staff-permissions"][data-id="test-worker"]').click();
   await page.locator('.cloud-modal input[name="modules"][value="catalog"]').check();
+  await page.locator('.cloud-modal input[name="modules"][value="messages"]').check();
   await page.locator('.cloud-modal form button[type="submit"]').click();
   await page.waitForFunction(()=>!document.querySelector('.cloud-modal'),{timeout:10000});
-  assert.deepEqual(new Set(modified?.modules),new Set(['kitchen','catalog']));
+  assert.deepEqual(new Set(modified?.modules),new Set(['kitchen','catalog','messages']));
   employeeMode=true;
   await page.reload({waitUntil:'domcontentloaded'});
   await page.locator('.kt32-more > summary').click();
-  for(const id of ['staff','cashier','kitchen']){
+  for(const id of ['staff','cashier','kitchen','messages']){
     assert.equal(await page.locator('#app [data-page="'+id+'"]').count(),0);
   }
   for(const id of ['dashboard','catalog']){

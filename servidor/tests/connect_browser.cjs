@@ -75,7 +75,11 @@ with tempfile.TemporaryDirectory() as tmp:
    await page.click('#send button');
    await page.locator('#thread').getByText('Prueba de Connect '+width,{exact:false}).waitFor();
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
-   await page.goto(base+'/cliente');
+   const walletResponse=await page.goto(base+'/cliente');
+   const policy=walletResponse.headers()['content-security-policy'];
+   const nonce=await page.locator('script[nonce]').evaluate(el=>el.nonce);
+   assert(nonce&&policy.includes("script-src 'self' 'nonce-"+nonce+"'"));
+   assert(!/script-src[^;]*unsafe-inline/.test(policy));
    await page.waitForSelector('#auth');
    await page.click('#switch');
    await page.fill('#user','cliente'+width);

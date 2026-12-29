@@ -85,6 +85,31 @@ class EmployeePermissionsTest(unittest.TestCase):
                 server.save_employee_sections(c,self.a,self.staff,['staff'])
         self.assertEqual(error.exception.status_code,422)
 
+    def test_message_grant_and_revoke(self):
+        owner=Req(self.owner_token,self.a,"messages")
+        server.require_business(owner,self.a)
+        for sections in ([],['messages'],[]):
+            server.update_staff_modules(Req(self.owner_token,self.a,"staff","PUT"),self.a,self.staff,
+                                        server.StaffModulesUpdate(modules=sections))
+            for resource,method in [('messages','GET'),('messages/unread-count','GET'),('messages','POST')]:
+                req=Req(self.staff_token,self.a,resource,method)
+                if sections:
+                    server.require_business(req,self.a)
+                else:
+                    with self.assertRaises(HTTPException) as denial:
+                        server.require_business(req,self.a)
+                    self.assertEqual(denial.exception.status_code,403)
+                with self.assertRaises(HTTPException):
+                    server.require_business(Req(self.staff_token,self.b,resource,method),self.b)
+
+    def test_persistent_window(self):
+        args=('192.0.2.11','/api/login',2,60)
+        self.assertTrue(server.admit_auth_request(*args,1000))
+        self.assertTrue(server.admit_auth_request(*args,1001))
+        server._RATE.clear()
+        self.assertFalse(server.admit_auth_request(*args,1002))
+        self.assertTrue(server.admit_auth_request(*args,1060))
+
     def test_owner_navigation_never_disappears(self):
         result=server.business_modules(self.a,Req(self.owner_token,self.a,"modules"))
         self.assertIn('staff',result['navigation'])
