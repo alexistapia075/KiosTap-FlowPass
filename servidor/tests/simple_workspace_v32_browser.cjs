@@ -37,7 +37,7 @@ async function run(type){
   await page.evaluate(()=>document.fonts.ready.then(()=>true));
   await page.locator('.kt32-home').waitFor({state:'visible',timeout:16000});
   assert(await page.locator('body').evaluate(el=>el.classList.contains('kt-simple-v32')));
-  assert.equal(await page.locator('.mobile-bottom').isVisible(),false,'No duplicate mobile dock');
+  assert.equal(await page.locator('.mobile-bottom:visible').count(),1,'One mobile dock for operation');
   assert.equal(await page.locator('.kt33-actions > .kt32-action').count(),4);
   for(const label of ['Cobrar','Cocina','Venta rápida','Gasto rápido'])
    assert(await page.locator('.kt33-actions').innerText().then(t=>t.includes(label)));

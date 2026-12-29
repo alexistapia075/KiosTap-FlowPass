@@ -407,6 +407,28 @@ body.kt-drawer-visible:not(.kt-simple-v32) #app > .kt-integrated-shell > .backdr
 body.kt-drawer-visible:not(.kt-simple-v32) #app > .kt-integrated-shell > #kt-business-sidebar.open {z-index:80!important;pointer-events:auto!important}
 </style><style id="kt-overview">
 @layer ktOverview {
+@media(max-width:1023px){
+ body.kt-simple-v32:not(.kt-drawer-visible,.kt-mobile-cart-open-v25):not(:has(#overlay .cloud-modal)) #app[data-page]:not([data-page="orders"]):has(.kt-run,.kh,.mobile-bottom [data-page="cashier"],.mobile-bottom [data-page="kitchen"])>.mobile-bottom:not(.is-drawer-open){
+  display:grid!important;visibility:visible!important;pointer-events:auto!important;opacity:1!important;
+  grid-template-columns:repeat(var(--kt-dock-items,5),minmax(0,1fr))!important;
+  position:fixed!important;inset:auto 8px calc(8px + env(safe-area-inset-bottom)) 8px!important;
+  max-width:510px!important;width:auto!important;margin:auto!important;z-index:45!important;
+  padding:5px!important;gap:2px!important;border-radius:21px!important;min-height:0!important;
+  border:1px solid var(--kt65-border)!important;box-shadow:0 5px 22px #001e191c!important;
+ }
+ body.kt-simple-v32:has(#app>.mobile-bottom) #pilot-warning{bottom:calc(84px + env(safe-area-inset-bottom))!important;pointer-events:none!important}
+ body.kt-simple-v32 #app>.mobile-bottom button{
+  display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;
+  height:55px!important;min-height:55px!important;gap:4px!important;padding:2px!important;
+ }
+ body.kt-simple-v32 #app>.mobile-bottom .kt-dock-label{
+  display:block!important;font-size:clamp(9px,2.65vw,11px)!important;font-weight:600!important;
+  min-height:12px!important;line-height:13px!important;white-space:nowrap!important;letter-spacing:-.2px!important;
+ }
+ body.kt-simple-v32 #app>.mobile-bottom .ico{flex:0 0 21px!important;min-height:21px!important;height:21px!important}
+ body.kt-simple-v32 #app:not([data-page="orders"]) #page-content{padding-bottom:calc(106px + env(safe-area-inset-bottom))!important}
+}
+
 body.kt-simple-v32 .kh{color:var(--kt65-text)!important;max-width:1160px;margin:auto}
 .kh h1,.kh h2,.kh-group{color:var(--kt65-text)!important;margin:0!important;letter-spacing:-.035em!important}
 .kh h1{font-size:32px!important}
