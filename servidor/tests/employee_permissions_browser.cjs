@@ -17,12 +17,14 @@ async function run(engine,viewport){
     const path=new URL(route.request().url()).pathname;
     const method=route.request().method();
     const json=(body,status=200)=>route.fulfill({status,contentType:'application/json',body:JSON.stringify(body)});
+    if(path.endsWith('/role-layout'))return json({cashier:{modules:['catalog','cashier','history'],dock:[]},kitchen:{modules:['kitchen'],dock:[]}});
+    if(path.endsWith('/overview'))return json({sales:[{date:'2026-12-28',net:5000},{date:'2026-12-29',net:10000}],notes:[],expenses:[0,0]});
     if(path==='/api/health')return json({mode:'pilot'});
     if(path==='/api/me')return json({user:{id:employeeMode?'test-worker':'test-owner',display_name:employeeMode?'Empleado':'Dueño',is_platform_admin:false},businesses:[{id:'test-biz',name:'Negocio de prueba',slug:'negocio-de-prueba',color:'#177b62',role:employeeMode?'kitchen':'owner'}]});
     if(path==='/api/businesses/test-biz/modules')return json({
       orders:{enabled:true,subscription:'trial'},flowpass:{enabled:false},
       plan:{kiosk_employee_limit:6,kiosk_active_employees:1},
-      navigation:employeeMode?['dashboard','catalog']:['dashboard','orders','catalog','cashier','kitchen','history','products','staff','settings','audit']
+      navigation:employeeMode?['dashboard','catalog']:['overview','dashboard','orders','catalog','cashier','kitchen','history','products','staff','settings','audit']
     });
     if(path==='/api/businesses/test-biz/products')return json({products:[]});
     if(path==='/api/businesses/test-biz/orders')return json({orders:[]});
@@ -44,13 +46,16 @@ async function run(engine,viewport){
     return json({},200);
   });
   await page.goto(BASE,{waitUntil:'domcontentloaded'});
+  await page.locator('.kh-sales').waitFor({state:'visible'});
+  assert.equal(await page.locator('.kh-bars button').count(),2);
+  await page.locator('.kh-primary').click();
   await page.locator('.kt32-more > summary').click();
   await page.locator('.kt32-more [data-page="staff"]').click();
   await page.locator('[data-op="staff-add"]').waitFor({state:'visible'});
   await page.locator('[data-op="staff-add"]').click();
   const modal=page.locator('.cloud-modal');
   await modal.locator('.kt-staff-module-item').first().waitFor({state:'visible'});
-  assert.equal(await modal.locator('input[name="modules"]').count(),9);
+  assert.equal(await modal.locator('input[name="modules"]').count(),12);
   assert.equal(await modal.locator('input[name="modules"][value="messages"]').isChecked(),false);
   assert.equal(await modal.locator('input[name="modules"][value="cashier"]').isChecked(),true);
   await modal.locator('[name="role"]').selectOption('kitchen');

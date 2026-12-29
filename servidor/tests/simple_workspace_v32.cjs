@@ -27,7 +27,7 @@ const extract=(a,b)=>{
 };
 const fixture=js.slice(js.indexOf('function homeDraftOpen(){'),js.indexOf('function runCents('))+
  "function uiIcon(name){return name}function offlineCanTakeOrders(){return false}function stamp(x){return x||''}";
-const nav=extract('function nav(){','function readOperatorTheme(');
+const nav=extract('const dockLabels=', 'let homeData=')+extract('function initialSection()', 'async function loadHome(')+extract('function nav(){','function readOperatorTheme(');
 const home=extract('function simpleHomePage(){','function servicesPage(){');
 const make=(role,granted,flow=false,simple=true)=>{
  const state={role,cart:[],bid:'tenant-test',orders:[
@@ -44,8 +44,8 @@ const make=(role,granted,flow=false,simple=true)=>{
    ()=>({name:'Negocio <prueba>'}),()=>granted.some(k=>['orders','cashier','kitchen'].includes(k))
   );
 };
-const owner=make('owner',['services','dashboard','orders','catalog','cashier','kitchen','history','products','staff','settings','audit'],true);
-assert.deepEqual(owner.nav().map(x=>x[0]),['services','orders','kitchen','cashier']);
+const owner=make('owner',['overview','finance','services','dashboard','orders','catalog','cashier','kitchen','history','products','staff','settings','audit'],true);
+assert.deepEqual(owner.nav().map(x=>x[0]),['overview','services','cashier','finance','orders','kitchen','history','catalog']);
 const ownerHome=owner.simpleHomePage();
 assert(ownerHome.includes('Nuevo pedido'));
 assert(!ownerHome.includes('Servicio y cobros'));
@@ -68,7 +68,7 @@ assert.deepEqual(waiter.nav().map(x=>x[0]),['services','orders','history']);
 assert(!waiter.simpleHomePage().includes('data-page="cashier"'));
 assert(!waiter.simpleHomePage().includes('data-page="staff"'));
 const kitchen=make('kitchen',['services','kitchen']);
-assert.deepEqual(kitchen.nav().map(x=>x[0]),['services','kitchen']);
+assert.deepEqual(kitchen.nav().map(x=>x[0]),['kitchen','services']);
 assert(!kitchen.simpleHomePage().includes('data-page="orders"'));
 const cashier=make('cashier',['services','cashier','catalog','history']);
 assert(!cashier.simpleHomePage().includes('data-page="orders"'));

@@ -120,7 +120,11 @@ def attach(app, connection, require_business, audit, now, timezone, secret):
         used by the daily report. The range always uses business-local dates.
         """
         require_business(request,bid,('owner',))
-        if days not in (7,30,90):
+        if days not in (7,30,90):raise HTTPException(422,'Selecciona 7, 30 o 90 días')
+        return sales_series(bid,days,until)
+
+    def sales_series(bid,days,until=None):
+        if days not in (7,30,90,365):
             raise HTTPException(422,'Selecciona 7, 30 o 90 días')
         if until is None:
             end_date=datetime.now(timezone).date()
@@ -287,3 +291,5 @@ def attach(app, connection, require_business, audit, now, timezone, secret):
           'top_products':ranked[:10],'least_products':sorted(ranked+unseen,key=lambda p:(p['quantity'],p['name']))[:10],
           'manual_entries':selected[:100],
           'note':'Ingresos por ventas sin propinas; el efectivo esperado sí incluye propinas en caja. Flujo parcial, no utilidad contable.'}
+
+    return sales_series

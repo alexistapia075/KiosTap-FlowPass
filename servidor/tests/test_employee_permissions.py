@@ -38,6 +38,36 @@ class EmployeePermissionsTest(unittest.TestCase):
         with server.connection() as c:
             c.execute("DELETE FROM kiosk_staff_permissions WHERE business_id=? AND user_id=?",(self.a,self.staff))
 
+    def test_overview_role_exceptions_and_notes(self):
+        owner=Req(self.owner_token,self.a,'overview')
+        worker=Req(self.staff_token,self.a,'overview')
+        cfg=server.RoleLayout(modules=['overview','home_notes','cashier'],dock=['overview','cashier'])
+        with self.assertRaises(HTTPException):
+            server.set_role_layout(worker,self.a,'cashier',cfg)
+        server.set_role_layout(owner,self.a,'cashier',cfg)
+        try:
+            self.assertEqual(server.business_modules(self.a,worker)['dock'],cfg.dock)
+            self.assertNotIn('sales',server.overview(worker,self.a))
+            server.add_home_note(owner,self.a,server.HomeNote(body='privada'))
+            server.add_home_note(owner,self.a,server.HomeNote(body='café',shared=True))
+            notes=server.overview(worker,self.a)['notes']
+            self.assertEqual([n['body'] for n in notes],['café'])
+            with self.assertRaises(HTTPException):
+                server.update_home_note(worker,self.a,notes[0]['id'],'remove')
+            server.update_home_note(worker,self.a,notes[0]['id'],'done')
+            server.update_staff_modules(owner,self.a,self.staff,server.StaffModulesUpdate(modules=['overview','home_sales']))
+            view=server.overview(worker,self.a)
+            self.assertEqual(len(view['sales']),7)
+            self.assertNotIn('expenses',view)
+            self.assertNotIn('notes',view)
+            server.update_staff_modules(owner,self.a,self.staff,server.StaffModulesUpdate(inherit=True))
+            self.assertNotIn('sales',server.overview(worker,self.a))
+            self.assertEqual(len(server.overview(owner,self.a,365)['expenses']),365)
+        finally:
+            with server.connection() as c:
+                c.execute('DELETE FROM kt_role_layout WHERE business_id=?',(self.a,))
+                c.execute('DELETE FROM kt_home_notes WHERE business_id=?',(self.a,))
+
     def test_old_roles_keep_default_menu(self):
         with server.connection() as c:
             defaults=server.employee_sections(c,self.a,self.staff,"cashier")

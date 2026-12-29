@@ -12,7 +12,7 @@ new Function(js);new Function(fx);
 assert(html.includes('/kiostap_simple_v32.css?v=45-nfc'));
 assert(html.includes('/premium_online.js?v=125-saldo'));
 assert(html.includes('/visual_experience_v3.js?v=40-contrast'));
-assert(js.includes("SIMPLE_MODE&&state.page==='services'?'Inicio'"));
+assert(js.includes("SIMPLE_MODE&&state.page==='services'?(state.modules?.orders?.enabled?'Operación':'Inicio')"));
 assert(js.includes("const simpleMoreOpen=SIMPLE_MODE&&state.page==='services'"));
 assert(js.includes("if(simpleMoreOpen)document.querySelector('.kt32-more')?.setAttribute('open','')"));
 assert(fx.includes("if(el.closest('.kt32-home,#fp34-dashboard"));
