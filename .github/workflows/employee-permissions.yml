@@ -29,7 +29,7 @@ jobs:
         with:
           node-version: '22'
       - name: Install server dependencies
-        run: python -m pip install -r servidor/requirements.txt
+        run: python -m pip install -r servidor/requirements.txt -r servidor/requirements-test.txt
       - name: Syntax checks
         run: |
           python -m py_compile servidor/server.py servidor/tests/test_employee_permissions.py
@@ -38,6 +38,8 @@ jobs:
         run: PYTHONPATH=servidor python -m unittest discover -s servidor/tests -p 'test_employee_permissions.py' -v
       - name: Connect authorization, licensing and wallet
         run: |
+          node --check servidor/web/shield.js
+          PYTHONPATH=servidor python -m unittest discover -s servidor/tests -p 'test_account_shield.py' -v
           node --check servidor/web/kt-connect.js
           node servidor/tests/wallet_connect.cjs
           PYTHONPATH=servidor python -m unittest discover -s servidor/tests -p 'test_connect.py' -v

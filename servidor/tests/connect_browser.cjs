@@ -41,13 +41,23 @@ with tempfile.TemporaryDirectory() as tmp:
   assert(JSON.parse(errorsBody).detail.some(err=>err.loc.includes('password')));
   const errors=[];
   for(const width of [390,1280]){
-   const page=await browser.newPage({viewport:{width,height:900}});
+   const context=await browser.newContext({viewport:{width,height:900}});
+   const page=await context.newPage();
    page.setDefaultTimeout(8000);
    page.on('pageerror',e=>errors.push(e.message));
+   await page.goto(base+'/seguridad');
+   await page.getByText('Vuelve a KiosTap e inicia sesión.').waitFor();
    await page.goto(base+'/connect');
    await page.fill('#login [name=email]','root@example.com');
    await page.fill('#login [name=password]',password);
    await page.click('#login button');
+   await page.getByRole('button',{name:'Equipo',exact:true}).waitFor();
+   const shield=await page.context().newPage();
+   await shield.goto(base+'/seguridad');
+   await shield.waitForSelector('#devices .item');
+   assert(await shield.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+   assert.equal(await shield.locator('#manage').isVisible(),false);
+   await shield.close();
    await page.getByRole('button',{name:'Equipo',exact:true}).click();
    await page.click('#add');
    await page.fill('#worker [name=name]','Persona de prueba');
@@ -99,7 +109,25 @@ with tempfile.TemporaryDirectory() as tmp:
    assert(await page.locator('#cards').getByText('Canjear sellos').isVisible());
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
    console.log('Connect and wallet OK',width);
-   await page.close();
+   await context.close();
+   const owner=await browser.newPage({viewport:{width,height:900}});
+   owner.setDefaultTimeout(9000);
+   owner.on('pageerror',e=>errors.push(e.message));
+   const made=await owner.request.post(base+'/api/register',{data:{
+     email:'owner'+width+'@example.com',password,business_name:'Mercado',slug:'mercado-'+width,
+     name:'Owner Demo',template:'blank',accept_terms:true,acknowledge_privacy:true}});
+   assert.equal(made.status(),201);
+   await owner.goto(base+'/seguridad');
+   await owner.click('#manage');
+   await owner.fill('#pw',password);
+   await owner.click('#submit');
+   await owner.waitForSelector('#pair:not([hidden])');
+   await owner.waitForFunction(()=>document.querySelector('#qr').naturalWidth>0);
+   assert.equal((await owner.locator('#codes').innerText()).trim().split(/\s+/).length,8);
+   assert(await owner.evaluate(()=>document.querySelector('#modal').scrollWidth<=document.querySelector('#modal').clientWidth+1));
+   await owner.click('#cancel');
+   await owner.waitForFunction(()=>document.querySelector('#codes').textContent==='');
+   await owner.close();
   }
   assert.deepEqual(errors,[]);
  }finally{
