@@ -40,7 +40,8 @@ async function run(type){
   assert(await page.locator('.kt32-home [data-op="run-new"]').isVisible());
   assert.equal(await page.locator('.kt-run-tabs button').count(),4,'Todos and three active stages');
   await page.locator('[data-op="simple-filter"][data-filter="unpaid"]').click();
-  await page.locator('#kt33-live-list').waitFor({state:'visible'});
+  await page.locator('[data-filter="unpaid"][aria-pressed="true"]').waitFor({state:'visible'});
+  await page.locator('#kt33-live-list .kt-run-empty').waitFor({state:'visible'});
   assert(await page.locator('#kt33-live-list').innerText().then(t=>t.includes('Sin pedidos en esta etapa.')));
   await page.locator('[data-op="simple-filter"][data-filter="unpaid"]').click();
   await page.locator('.kt33-settings > summary').click();
