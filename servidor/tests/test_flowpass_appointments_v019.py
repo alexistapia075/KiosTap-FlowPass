@@ -29,8 +29,9 @@ with TestClient(server.app) as c:
  assert req('POST',base+'/appointments/professionals',tok,{'name':'Bad','days':[0,0],'opens':'09:00','closes':'19:00'}).status_code==422
  local=datetime.now(ZoneInfo('America/Mexico_City'))
  candidate=(local+timedelta(minutes=40)).replace(second=0,microsecond=0)
- # If testing near local midnight, use next morning; check-in then not asserted.
- near=candidate.date()==local.date()
+ # Both the 30-minute service and its 10-minute-offset overlap must fit before closing.
+ closing=local.replace(hour=23,minute=59,second=0,microsecond=0)
+ near=candidate+timedelta(minutes=40)<=closing
  if not near:candidate=(local+timedelta(days=1)).replace(hour=10,minute=0,second=0,microsecond=0)
  payload={'customer':'Ana Sol','service_id':service['id'],'professional_id':pid,'day':candidate.date().isoformat(),'start_time':candidate.strftime('%H:%M'),'note':'Corte clásico'}
  a=ok(req('POST',base+'/appointments',tok,payload),201)
