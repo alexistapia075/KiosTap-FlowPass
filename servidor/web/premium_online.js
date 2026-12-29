@@ -1227,34 +1227,14 @@ function simpleHomePage(){
  const kitchenAllowed=granted.has('kitchen');
  const orderAllowed=granted.has('orders')&&can('owner','waiter','platform');
  const service='/servicio?business='+encodeURIComponent(state.bid)+'&from=simple';
- const action=(name,description,icon,op,target,primary=false)=>{
-  const glyph={'Nuevo pedido':'plus','Cobrar':'credit-card','Cocina':'chef-hat','Venta rápida':'trending-up','Gasto rápido':'trending-down','Editar menú':'book-text','Historial':'clipboard-list','Consultar menú':'book-open','Equipo y permisos':'users','Configuración':'settings','Auditoría':'file-clock','Finanzas':'chart-column'}[name]||'plus';
-  const href=op==='link';
-  const attr=href?'href="'+esc(target)+'"':op==='quick-finance'?'type="button" data-op="quick-finance" data-kind="'+esc(target)+'"':'type="button" data-op="nav" data-page="'+esc(target)+'"';
-  const tag=href?'a':'button';
-  return '<'+tag+' class="kt32-action'+(primary?' kt32-action-primary':'')+'" '+attr+'>'+
-   '<span class="kt32-action-icon" aria-hidden="true">'+uiIcon(glyph)+'</span>'+
-   '<span class="kt32-action-text"><strong>'+esc(name)+'</strong><small>'+esc(description)+'</small></span>'+
-   '<span class="kt32-action-arrow" aria-hidden="true">›</span></'+tag+'>';
- };
- const financeAllowed=granted.has('finance')&&can('owner','platform');
- const primary=[
-  orderAllowed&&!protectedOrders?action('Nuevo pedido','Productos, mesas y comandas','＋','page','orders',true):'',
-  cashAllowed?action('Cobrar','Pagos y pendientes','▣','page','cashier'):'',
-  kitchenAllowed?action('Cocina','Preparación y entregas','♨','page','kitchen'):'',
-  financeAllowed?action('Venta rápida','Registrar un ingreso','＋','quick-finance','sale'):'',
-  financeAllowed?action('Gasto rápido','Registrar un gasto','−','quick-finance','expense'):''
- ].filter(Boolean).join('');
- const secondary=[
-  granted.has('dashboard')&&!can('owner','platform')?action('Vista general','Resumen del negocio','◫','page','dashboard'):'',
-  granted.has('products')?action('Editar menú','Precios, productos y disponibilidad','☷','page','products'):'',
-  granted.has('history')?action('Historial','Pedidos anteriores','▤','page','history'):'',
-  granted.has('catalog')?action('Consultar menú','Productos disponibles','☷','page','catalog'):'',
-    granted.has('staff')?action('Equipo y permisos','Accesos del personal','♙','page','staff'):'',
-    granted.has('audit')?action('Auditoría','Movimientos del negocio','≡','page','audit'):'',
-  can('owner','platform')&&granted.has('products')?action('Inventario y costos','Existencias y costos','boxes','link','/inventario?business='+encodeURIComponent(state.bid)):'',
-  granted.has('orders')?action('Mesas y cuentas','Administrar mesas y cuentas','table','link','/mesas?business='+encodeURIComponent(state.bid)):''
- ].filter(Boolean).join('');
+ const movement=(kind,glyph,label,hint)=>
+  '<button type="button" class="kt32-action" data-op="quick-finance" data-kind="'+kind+'">'+
+  '<span class="kt32-action-icon" aria-hidden="true">'+uiIcon(glyph)+'</span>'+
+  '<span class="kt32-action-text"><strong>'+label+'</strong><small>'+hint+'</small></span>'+
+  '<span class="kt32-action-arrow" aria-hidden="true">›</span></button>';
+ const primary=granted.has('finance')&&can('owner','platform')?
+  movement('sale','trending-up','Venta rápida','Registrar un ingreso')+
+  movement('expense','trending-down','Gasto rápido','Registrar un gasto'):'';
 
  // V44: KiosTap is already the current application. FlowPass is the
  // only separate destination. Its access depends on the server license and role.
@@ -1276,12 +1256,9 @@ function simpleHomePage(){
  return '<section class="kt32-home kt33-home kt62-home">'+
    '<header class="kt62-home-title"><p>'+esc(business().name)+'</p><h1>Operación</h1></header>'+
    activeList+
-   '<section class="kt62-quick"><h2 class="kt62-section-label">Acciones rápidas</h2><div class="kt32-actions kt33-actions">'+
-      (primary||'<p class="kt62-empty">Este perfil no tiene acciones habilitadas.</p>')+'</div></section>'+
+   (primary?'<section class="kt62-quick"><h2 class="kt62-section-label">Acciones rápidas</h2><div class="kt32-actions kt33-actions">'+primary+'</div></section>':'')+
    offlineSetup+
    (flowLink?'<div class="kt62-flow-secondary">'+flowLink+'</div>':'')+
-   (secondary||granted.has('finance')?'<details class="kt32-more kt62-more"><summary>Más herramientas <span aria-hidden="true">⌄</span></summary><div class="kt32-more-grid">'+secondary+
-      (granted.has('finance')?action('Finanzas','Gráficas y ventas','◫','page','finance'):'')+'</div></details>':'')+
    '</section>';
 }
 function servicesPage(){if(SIMPLE_MODE){
@@ -1387,7 +1364,6 @@ function updateOrderCounts(){
 }
 function render(){clearRunDrag();document.body.classList.toggle('kt-simple-v32',SIMPLE_MODE);if(SIMPLE_MODE)document.body.dataset.ktTheme=readOperatorTheme();document.body.classList.toggle('kt-drawer-visible',state.mobile);
  const rolesOpen=state.page==='staff'&&!!document.querySelector('.kh-roles[open]');
- const simpleMoreOpen=SIMPLE_MODE&&state.page==='services'&&!!document.querySelector('.kt32-more[open]');
  const simpleLicenseOpen=SIMPLE_MODE&&state.page==='settings'&&!!document.querySelector('#kt-license-section[open]');
  const simpleSettingsOpen=SIMPLE_MODE&&!!document.querySelector('.kt33-settings[open]');
  if(!state.token){document.getElementById('kt-mobile-cart-portal-v25')?.remove();document.body.classList.remove('kt-mobile-cart-open-v25');displayAuth();return;}const orderScroll=$('#app')?.dataset.page==='orders'&&(state.page==='orders'||homeDraftOpen())?window.scrollY:null;const sidebarScroll=$('#kt-business-sidebar')?.scrollTop??0;const b=business();const selectedBrand=/^#[0-9a-fA-F]{6}$/.test(b.color||'')?b.color:'#177b62';document.documentElement.style.setProperty('--brand',selectedBrand);if(SIMPLE_MODE){document.documentElement.style.setProperty('--kt62-operator-accent',readableOperatorAccent(selectedBrand));const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=readOperatorTheme()==='dark'?'#121316':'#f2f2f7';}globalThis.KiosTapBrand?.apply(selectedBrand);document.body.dataset.role=state.role;
@@ -1409,7 +1385,6 @@ function render(){clearRunDrag();document.body.classList.toggle('kt-simple-v32',
   const nextSidebar=$('#kt-business-sidebar');if(nextSidebar)nextSidebar.scrollTop=sidebarScroll;
   $('#app').dataset.page=homeDraftOpen()?'orders':state.page;
   if(rolesOpen)document.querySelector('.kh-roles')?.setAttribute('open','');
- if(simpleMoreOpen)document.querySelector('.kt32-more')?.setAttribute('open','');
   if(simpleLicenseOpen)document.getElementById('kt-license-section')?.setAttribute('open','');
   if(simpleSettingsOpen)document.querySelector('.kt33-settings')?.setAttribute('open','');
   updateOrderCounts();
@@ -1720,7 +1695,7 @@ function quickFinanceModal(kind){
  const title=sale?'Venta rápida':'Gasto rápido';
  state.modal='quick-finance';
  showModal('<header><h3>'+title+'</h3><button type="button" class="icon-btn" data-op="close-modal" aria-label="Cerrar">✕</button></header>'+
- '<div class="modal-body"><p class="cloud-head-note">Registra el movimiento sin salir de Inicio. Se guardará en la caja del turno abierto.</p>'+
+ '<div class="modal-body"><p class="cloud-head-note">Registra el movimiento sin salir de Operación. Se guardará en la caja del turno abierto.</p>'+
  '<form id="kt-finance-entry" class="cloud-form kt-quick-finance-form">'+
  '<input type="hidden" name="kind" value="'+kind+'">'+
  '<label>Importe en MXN<input required name="amount" type="number" min=".01" step=".01" class="field" placeholder="250.00" inputmode="decimal"></label>'+
@@ -1740,7 +1715,7 @@ function financePage(){
 
  if(!r)return pageHeader('ADMINISTRACIÓN','Finanzas y análisis','Selecciona actualizar para cargar el resumen.','<button class="btn" data-op="finance-refresh">Actualizar</button>');
  const viewingPast=r.date!==r.current_date;
- const historicalNotice=viewingPast?'<div class="cloud-alert" role="status">Estás consultando '+esc(r.date)+'. Para registrar una nueva venta o gasto, selecciona el día de hoy ('+esc(r.current_date)+'). Los registros no se pueden introducir con fecha anterior.</div>':'';
+ const historicalNotice=viewingPast&&SIMPLE_MODE?'<div class="cloud-alert" role="status">Estás consultando '+esc(r.date)+'. Los movimientos nuevos se registran en Operación con la fecha de hoy.</div>':viewingPast?'<div class="cloud-alert" role="status">Estás consultando '+esc(r.date)+'. Para registrar una nueva venta o gasto, selecciona el día de hoy ('+esc(r.current_date)+'). Los registros no se pueden introducir con fecha anterior.</div>':'';
  const tile=(label,value,note='')=>'<div class="card cloud-stat"><span>'+esc(label)+'</span><strong>'+mxn(value)+'</strong><small>'+esc(note)+'</small></div>';
  const top=(r.top_products||[]).map(p=>'<tr><td>'+esc(p.name)+'</td><td>'+p.quantity+'</td><td>'+mxn(p.sales_cents)+'</td></tr>').join('');
  const least=(r.least_products||[]).map(p=>'<tr><td>'+esc(p.name)+'</td><td>'+p.quantity+'</td></tr>').join('');
@@ -1759,18 +1734,19 @@ function financePage(){
  tile('Ventas rápidas',r.manual_sales_cents,'Sin desglose de productos')+tile('Propinas netas',r.net_tips_cents,'Separadas de los ingresos por ventas')+'</div>'+
  '<div class="kt56-analytics-grid">'+financeTrendChart(r)+financePaymentChart(r)+'</div>'+
  financeAdvancedDashboard()+
- '<div class="two-cols cloud-cash-panel"><section class="card cloud-pane"><h2>Movimiento rápido</h2><p class="cloud-head-note">Registra importes sin agregar todos los productos al catálogo. Debe existir un turno abierto.</p>'+
+ '<div class="two-cols cloud-cash-panel">'+
+ (SIMPLE_MODE?'': '<section class="card cloud-pane"><h2>Movimiento rápido</h2><p class="cloud-head-note">Registra importes sin agregar todos los productos al catálogo. Debe existir un turno abierto.</p>'+
  '<form id="kt-finance-entry" class="cloud-form"><label>Operación<select name="kind" class="field"><option value="sale">Venta rápida</option><option value="expense">Gasto rápido</option></select></label>'+
  '<label>Importe en MXN<input required name="amount" type="number" min=".01" step=".01" class="field" placeholder="250.00"></label>'+
  '<label>Concepto<input required name="concept" minlength="3" maxlength="120" class="field" placeholder="Venta general"></label>'+
  '<label>Método<select name="method" class="field"><option value="cash">Efectivo</option><option value="card">Tarjeta</option><option value="transfer">Transferencia</option></select></label>'+
  '<button class="btn" type="submit" '+(!state.shift||state.shift.closed_at||viewingPast?'disabled':'')+'>Registrar movimiento</button></form>'+
- (!state.shift||state.shift.closed_at?'<p class="cloud-alert">Abre un turno en Caja antes de registrar.</p>':'')+'</section>'+
+ (!state.shift||state.shift.closed_at?'<p class="cloud-alert">Abre un turno en Caja antes de registrar.</p>':'')+'</section>')+
  '<section class="card cloud-pane"><h2>Modalidad de cobro</h2><p class="cloud-head-note">Los clientes con mesa identificada pueden elegir cuándo pagar cuando activas el modo flexible. Los pedidos para llevar se pagan antes; el personal autoriza la preparación posterior.</p>'+
  '<form class="cloud-form" id="kt-finance-settings"><label>Cuándo cobrar<select class="field" name="payment_mode">'+
  [['before','Antes de preparar'],['after','Después del consumo'],['flexible','A elección del cliente']].map(([id,label])=>'<option value="'+id+'" '+(state.financeSettings?.payment_mode===id?'selected':'')+'>'+label+'</option>').join('')+
  '</select></label><button class="btn" type="submit">Guardar preferencia</button></form>'+
- '<h3 style="margin-top:22px">Productos menos vendidos</h3><div class="table-wrap"><table class="cloud-table"><thead><tr><th>Producto</th><th>Unidades</th></tr></thead><tbody>'+least+'</tbody></table></div></section></div>'+
+ (SIMPLE_MODE?'</section><section class="card cloud-pane">':'')+'<h3 style="margin-top:22px">Productos menos vendidos</h3><div class="table-wrap"><table class="cloud-table"><thead><tr><th>Producto</th><th>Unidades</th></tr></thead><tbody>'+least+'</tbody></table></div></section></div>'+
  cashPanel+'<section class="card cloud-pane" style="margin-top:18px"><h2>Detalle por forma de pago</h2><p class="cloud-head-note">Las propinas y sus devoluciones se contabilizan aparte de las ventas, aunque sí se reflejan en el efectivo de Caja.</p><div class="table-wrap"><table class="cloud-table"><thead><tr><th>Método</th><th>Cobros</th><th>Devoluciones</th><th>Neto</th><th>Gastos</th></tr></thead><tbody>'+byMethod+'</tbody></table></div><p class="cloud-head-note">Los importes de tarjeta y transferencia son movimientos registrados, no confirmaciones bancarias hechas por KiosTap.</p></section>'+
  '<section class="card cloud-pane" style="margin-top:18px"><h2>Productos más vendidos</h2>'+bars+'<div class="table-wrap"><table class="cloud-table"><thead><tr><th>Producto</th><th>Unidades</th><th>Venta</th></tr></thead><tbody>'+top+'</tbody></table></div><p class="cloud-head-note">Clasificación de pedidos cobrados en el día seleccionado, sin ventas rápidas anónimas. Las ventas netas no descuentan costos de inventario.</p></section>';
 }
@@ -1912,34 +1888,38 @@ function staffPage(){
 function operatorMoreSheet(){
  if(!SIMPLE_MODE)return;
  const granted=new Set(allowedPages());
+ const entries=nav();
+ const pinned=new Set(entries.slice(0,4).map(([page])=>page));
  const options=[
-  ...nav().slice(4).filter(([key])=>!['finance','history','catalog'].includes(key)).map(([k,icon,label])=>[k,label,'']),
+  ...entries.slice(4).filter(([key])=>!['finance','history','catalog'].includes(key)).map(([k,icon,label])=>[k,label,'']),
   ['finance','Finanzas','Análisis de ventas'],
   ['history','Historial','Pedidos anteriores'],
   ['products','Editar menú','Productos y precios'],
   ['catalog','Consultar menú','Menú del negocio'],
+  ['dashboard','Vista clásica','Resumen del negocio'],
   ['staff','Equipo','Empleados y permisos'],
   ['licenses','Mis licencias','Plan, vencimiento y renovaciones'],
    ['settings','Configuración','Apariencia, marca y QR'],
   ['audit','Auditoría','Cambios del negocio'],
   ['platform','Administración','Panel general']
- ].filter(([page])=>granted.has(page));
- const groups={'Operación':['services','orders','cashier','kitchen','history','overview'],'Mi negocio':['catalog','products','nfc','finance'],'Equipo':['staff','messages','audit'],'Sistema':['settings','licenses','platform']};
- const links=Object.entries(groups).map(([name,keys])=>{
- const items=options.filter(([key])=>keys.includes(key));
- return !items.length?'':'<h3 class="kh-group">'+name+'</h3>'+items.map(([page,title,desc])=>'<button type="button" data-op="nav" data-page="'+page+'" class="kt62-more-item"><span><strong>'+esc(title)+'</strong><small>'+esc(desc)+'</small></span><span aria-hidden="true">›</span></button>').join('');
- }).join('');
+ ].filter(([page])=>granted.has(page)&&!pinned.has(page)&&(page!=='dashboard'||!can('owner','platform')));
+ const groups={'Operación':['services','orders','cashier','kitchen','history','overview','dashboard'],'Mi negocio':['catalog','products','nfc','finance'],'Equipo':['staff','messages','audit'],'Sistema':['settings','licenses','platform']};
  const base=encodeURIComponent(state.bid);
  const external=(granted.has('orders')?'<a class="kt62-more-item" href="/mesas?business='+base+'"><span><strong>Mesas y cuentas</strong><small>Mesas, QR y pedidos compartidos</small></span><span aria-hidden="true">›</span></a>':'')+
  (can('owner','platform')&&granted.has('products')?'<a class="kt62-more-item" href="/inventario?business='+base+'"><span><strong>Inventario</strong><small>Ingredientes y costos</small></span><span aria-hidden="true">›</span></a>':'');
+ const links=Object.entries(groups).map(([name,keys])=>{
+ const items=options.filter(([key])=>keys.includes(key));
+ const tools=name==='Mi negocio'?external:'';
+ return !items.length&&!tools?'':'<h3 class="kh-group">'+name+'</h3>'+items.map(([page,title,desc])=>'<button type="button" data-op="nav" data-page="'+page+'" class="kt62-more-item"><span><strong>'+esc(title)+'</strong>'+(desc?'<small>'+esc(desc)+'</small>':'')+'</span><span aria-hidden="true">›</span></button>').join('')+tools;
+ }).join('');
  const gestureAccess=window.matchMedia('(min-width:1024px)').matches?'':'<button type="button" class="kt62-more-item" data-op="show-menu"><span><strong>Menú lateral</strong><small>Desliza hacia la derecha para abrirlo</small></span>'+uiIcon('menu',21)+'</button>';
- const account=operatorLive.setting('kt62-more-item')+(state.businesses.length>1?
+ const account='<h3 class="kh-group">Cuenta y preferencias</h3>'+operatorLive.setting('kt62-more-item')+(state.businesses.length>1?
    '<button type="button" data-op="business-picker" class="kt62-more-item"><span><strong>Cambiar negocio</strong><small>Seleccionar establecimiento</small></span><span aria-hidden="true">›</span></button>':'')+
    '<button type="button" data-op="set-theme" data-theme="'+(readOperatorTheme()==='dark'?'light':'dark')+'" class="kt62-more-item"><span><strong>Apariencia</strong><small>'+ (readOperatorTheme()==='dark'?'Cambiar a modo claro':'Cambiar a modo oscuro') +'</small></span><span aria-hidden="true">›</span></button>'+
    '<button type="button" data-op="logout" class="kt62-more-item"><span><strong>Cerrar sesión</strong><small>Salir de KiosTap</small></span><span aria-hidden="true">›</span></button>';
  state.modal='operator-more';
  showModal('<div class="kt62-more-sheet"><header><h2 id="kt62-more-heading">Más</h2><button type="button" data-op="close-modal" aria-label="Cerrar Más">✕</button></header><div class="kt62-more-links">'+
-  (gestureAccess+links+external+(offlineCanTakeOrders()?'<button type="button" class="kt62-more-item" data-op="offline-status"><span><strong>Pedidos sin conexión</strong><small>Preparación y pedidos de este dispositivo</small></span><span aria-hidden="true">›</span></button>':'')+account)+
+  (gestureAccess+links+(offlineCanTakeOrders()?'<button type="button" class="kt62-more-item" data-op="offline-status"><span><strong>Pedidos sin conexión</strong><small>Preparación y pedidos de este dispositivo</small></span><span aria-hidden="true">›</span></button>':'')+account)+
   '</div></div>');
  const dialog=document.querySelector('#overlay .cloud-modal');
  dialog?.setAttribute('aria-labelledby','kt62-more-heading');
@@ -2653,8 +2633,10 @@ async function handler(node){const op=node.dataset.op,id=node.dataset.id;
  if(op==='quick-finance'){
   if(!can('owner','platform')||!allowedPages().includes('finance'))throw Error('No tienes permiso para registrar movimientos financieros.');
   const bid=state.bid;
-  await loadFinance();
-  if(state.bid!==bid)throw Error('El negocio cambió. Vuelve a intentarlo.');
+  if(state.page!=='services')return;
+  const summary=await api('/businesses/'+encodeURIComponent(bid)+'/finance/summary');
+  if(state.bid!==bid||state.page!=='services'||state.modal)return;
+  state.financeDate='';state.financeSummary=summary;
   quickFinanceModal(node.dataset.kind==='expense'?'expense':'sale');
   return;
  }
@@ -2737,7 +2719,7 @@ if(op==='offline-open'){window.location.assign('/sin-conexion');return;}
  if(op==='remove-hero'){await removeBusinessHero();return}
  if(op==='set-theme'&&SIMPLE_MODE){const theme=node.dataset.theme;if(!['light','dark'].includes(theme))return;if(window.KiosTapTheme)window.KiosTapTheme.set(theme);else{try{localStorage.setItem('kiostap-operator-theme',theme)}catch{}}if(state.modal==='operator-more')closeModal();render();return}
   if(op==='set-effects'&&SIMPLE_MODE){const quality=node.dataset.quality;if(!['light','full'].includes(quality))return;document.documentElement.dataset.glassQuality=quality;try{localStorage.setItem('kt_prismatic_quality_operator_v62',quality)}catch{}render();return}
-  if(op==='operator-more'&&SIMPLE_MODE){operatorMoreSheet();return}
+  if(op==='operator-more'&&SIMPLE_MODE){if(state.mobile)setMenuOpen(false);operatorMoreSheet();return}
   if(op==='logout'){if(state.modal==='operator-more')closeModal();await logout();return}
  if(op==='toggle-live'){operatorLive.toggle();return}
  if(op==='enable-alerts'){await activateAlerts();return}

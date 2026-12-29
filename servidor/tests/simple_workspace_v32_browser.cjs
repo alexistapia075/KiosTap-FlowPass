@@ -38,8 +38,8 @@ async function run(type){
   await page.locator('.kt32-home').waitFor({state:'visible',timeout:16000});
   assert(await page.locator('body').evaluate(el=>el.classList.contains('kt-simple-v32')));
   assert.equal(await page.locator('.mobile-bottom:visible').count(),1,'One mobile dock for operation');
-  assert.equal(await page.locator('.kt33-actions > .kt32-action').count(),4);
-  for(const label of ['Cobrar','Cocina','Venta rápida','Gasto rápido'])
+  assert.equal(await page.locator('.kt33-actions > .kt32-action').count(),2);
+  for(const label of ['Venta rápida','Gasto rápido'])
    assert(await page.locator('.kt33-actions').innerText().then(t=>t.includes(label)));
   assert(await page.locator('.kt32-home [data-op="run-new"]').isVisible());
   assert.equal(await page.locator('.kt-run-tabs button').count(),4,'Todos and three active stages');
@@ -59,7 +59,7 @@ async function run(type){
   await page.locator('.kt33-settings > summary').click();
   assert.equal(await page.locator('.kt32-home a[href="/"]').count(),0,'The daily dashboard must not link back to legacy');
   assert(await page.locator('.kt32-home').innerText().then(t=>t.includes('Negocio Simple')));
-  assert.equal(await page.locator('.kt32-home [data-page="staff"]').count(),1,'Admin access remains in More');
+  assert.equal(await page.locator('.kt32-more,.kt32-home [data-page="staff"]').count(),0);
   const noOverflow=await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1);
   assert(noOverflow,'Simple home must fit a mobile viewport');
   await page.locator('.kt32-home [data-op="run-new"]').click();
