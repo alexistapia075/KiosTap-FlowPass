@@ -11,10 +11,12 @@ async function check(browserType){
   const page=await context.newPage();
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
+  let signedIn=false;
   await page.route('**/api/**',async route=>{
    const pathname=new URL(route.request().url()).pathname;
    const reply=d=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(d)});
    if(pathname==='/api/health')return reply({mode:'pilot'});
+   if(pathname==='/api/me'&&!signedIn)return route.fulfill({status:401,contentType:'application/json',body:'{}'});
    if(pathname==='/api/me')return reply({user:{id:'kt-test',display_name:'Persona de prueba'},businesses:[{id:'test-business',name:'Tienda ficticia',slug:'tienda-test',role:'owner',color:'#177b62'}]});
    if(pathname==='/api/businesses/test-business/modules')return reply({orders:{enabled:true,subscription:'trial'},flowpass:{enabled:false},navigation:['services','dashboard','orders','catalog','cashier','kitchen','history','products','staff','settings','audit'],plan:{}});
    if(pathname==='/api/businesses/test-business/products')return reply({products:[]});
@@ -26,11 +28,11 @@ async function check(browserType){
   const classic=new URL('/classic',BASE).href;
   await page.route(classic,route=>route.fulfill({path:require('node:path').join(__dirname,'../web/premium_online.html'),contentType:'text/html'}));
   await page.goto(classic,{waitUntil:'domcontentloaded'});
-  await page.locator('.auth-form-box').waitFor();
+  await page.locator('.kt38-auth-shell').waitFor();
   assert.equal(await page.locator('link[href*="kiostap_prismatic_phase1.css"]').count(),1);
-  const login=await page.locator('.auth-form-box').evaluate(el=>{
+  const login=await page.locator('.kt38-auth-shell').evaluate(el=>{
     const cs=getComputedStyle(el);
-    return {background:cs.backgroundImage,backdrop:cs.backdropFilter||cs.webkitBackdropFilter,color:getComputedStyle(el.querySelector('h2')).color};
+    return {background:cs.backgroundImage,backdrop:cs.backdropFilter||cs.webkitBackdropFilter,color:getComputedStyle(el.querySelector('h1')).color};
   });
   assert.match(login.background,/gradient/i,'Login uses optical material');
   assert.notEqual(login.color,'rgba(0, 0, 0, 0)','Login has readable title');
@@ -39,6 +41,7 @@ async function check(browserType){
 
   // Existing app loads the dashboard by default. Navigate to Services
   // through the same authorized menu as real users before reading modules.
+  signedIn=true;
   await context.addCookies([{name:'kt_csrf',value:'test-cookie-only',url:'http://127.0.0.1:8765'}]);
   await page.addInitScript(()=>sessionStorage.setItem('mesa-v093-token','synthetic-token'));
   await page.reload({waitUntil:'domcontentloaded'});
