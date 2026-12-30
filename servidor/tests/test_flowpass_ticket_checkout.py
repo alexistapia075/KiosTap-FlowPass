@@ -45,6 +45,16 @@ with TestClient(server.app) as c:
  assert req('GET',f'/businesses/{bid}/orders',token).status_code==403
  assert req('GET',f'/businesses/{bid}/shift',token).status_code==403
  assert ok(req('GET',base+'/finance',token))['totals']['net_cents']==25000
+ assert board['served']==1 and not board['pending']
+ # A completed, unpaid service must remain available beyond the 20 latest events.
+ with server.connection() as con:
+  for i in range(21):
+   con.execute('INSERT INTO flowpass_tickets SELECT ?,business_id,day,?,service,name,?,?,token_hash,ip_hash,created_at,? FROM flowpass_tickets WHERE id=?',
+     ('extra-'+str(i),i+100,'done' if i==0 else 'cancelled','test-'+str(i),(datetime.now(timezone.utc)+timedelta(seconds=i)).isoformat(),tid))
+ board=ok(req('GET',base,token))
+ assert board['served']==2 and len(board['recent'])==20
+ assert all(t['id']!='extra-0' for t in board['recent'])
+ assert [t['id'] for t in board['pending']]==['extra-0']
  print('FLOWPASS_TICKET_CHECKOUT_OK')
 '''
 def test_ticket_is_charged_once_and_completed():

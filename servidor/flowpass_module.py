@@ -198,13 +198,34 @@ h1{{font-size:37px;line-height:1.16;margin:0 0 16mm;font-weight:850;color:#122c2
             s=get_settings(con,bid)
             rows=con.execute("SELECT * FROM flowpass_tickets WHERE business_id=? AND status IN ('waiting','called','serving') ORDER BY created_at,id LIMIT 400",(bid,)).fetchall()
             recent=con.execute("SELECT * FROM flowpass_tickets WHERE business_id=? AND status IN ('done','absent','cancelled') ORDER BY updated_at DESC LIMIT 20",(bid,)).fetchall()
-            paid_ids={x['ticket_id'] for x in con.execute("SELECT ticket_id FROM fp_sales WHERE business_id=? AND status='paid' AND ticket_id IS NOT NULL",(bid,)).fetchall()}
+            today=datetime.now(local_zone).date()
+            start=today.isoformat()
+            # Pending charges have a separate lifetime from the recent activity feed.
+            pending=con.execute("""SELECT t.* FROM flowpass_tickets t
+                WHERE t.business_id=? AND t.status='done' AND NOT EXISTS(
+                  SELECT 1 FROM fp_sales s WHERE s.business_id=t.business_id
+                  AND s.ticket_id=t.id AND s.status='paid')
+                ORDER BY t.updated_at DESC""",(bid,)).fetchall()
+            served=con.execute("SELECT count(*) FROM flowpass_tickets WHERE business_id=? AND day=? AND status='done'",(bid,start)).fetchone()[0]
+            paid_ids={x[0] for x in con.execute("""SELECT s.ticket_id FROM fp_sales s
+                JOIN flowpass_tickets t ON t.id=s.ticket_id AND t.business_id=s.business_id
+                WHERE s.business_id=? AND s.status='paid' AND t.status IN ('serving','done')""",(bid,))}
+            appointments=con.execute("""SELECT a.ticket_id,a.local_time,a.customer,a.service_name,a.status,p.name professional
+                FROM fp_appointments a LEFT JOIN fp_professionals p ON p.id=a.professional_id AND p.business_id=a.business_id
+                WHERE a.business_id=? AND a.local_day=? AND a.status IN ('booked','checked_in')
+                ORDER BY a.local_time""",(bid,start)).fetchall()
+            staff={x['ticket_id']:x['professional'] for x in appointments if x['ticket_id']}
             def administrative_ticket(x):
                 result=ticket_admin(x)
                 result['paid']=x['id'] in paid_ids
+                result['professional']=staff.get(x['id'])
+                result['day']=x['day']
                 return result
             return {'settings':s,'counts':counts(con,bid),'active':[administrative_ticket(x) for x in rows],
-                    'recent':[administrative_ticket(x) for x in recent]}
+                    'recent':[administrative_ticket(x) for x in recent],
+                    'pending':[administrative_ticket(x) for x in pending],
+                    'today':start,'served':served,
+                    'bookings':[dict(x) for x in appointments if x['status']=='booked']}
 
     @app.put('/api/flowpass/businesses/{bid}/settings')
     def flowpass_configure(bid:str,body:QueueSettings,request:Request):
