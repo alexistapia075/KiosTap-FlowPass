@@ -8782,20 +8782,6 @@ function enhanceCharge(){
  const grid=form.closest('.fp-fin-grid');
  if(grid)grid.classList.add('fp43-charge-grid');
 }
-function ensureHomeLayout(){
- const board=$('#board'),dashboard=$('#fp34-dashboard');
- if(board&&dashboard&&board.parentElement===dashboard.parentElement&&board.nextElementSibling!==dashboard){
-  board.insertAdjacentElement('afterend',dashboard);
- }
- const extras=$('#fp34-dashboard .fp34-more');
- if(extras&&!extras.dataset.initialized){extras.dataset.initialized='1';extras.open=false;}
-}
-function applySharedComponents(){
- $$('.panel,.fp-fin-panel,.fp43-more-card,.fp34-action').forEach(node=>{if(!node.classList.contains('fp-card'))node.classList.add('fp-card');});
- $$('.metric,.fp-fin-stat,.fp34-metric').forEach(node=>{if(!node.classList.contains('fp-stat-card'))node.classList.add('fp-stat-card');});
- $$('button.primary,.button.primary,.fp-fin-form>button[type="submit"]').forEach(node=>{if(!node.classList.contains('fp-button-primary'))node.classList.add('fp-button-primary');});
- $$('.fp-fin-minor,.fp40-secondary-action,.fp40-remove-action').forEach(node=>{if(!node.classList.contains('fp-button-secondary'))node.classList.add('fp-button-secondary');});
-}
 const resources=$$('.fp35-qr,.fp35-history').filter(x=>x.tagName==='DETAILS');
  const dayView=document.createElement('section');
 dayView.id='fp-day';dayView.hidden=true;
@@ -8945,6 +8931,20 @@ function paintFlowDay(home,operation,workspace,tab){
  if(home)drawSummary(state);else drawOperation(d);
 }
 
+function ensureHomeLayout(){
+ const board=$('#board'),dashboard=$('#fp34-dashboard');
+ if(board&&dashboard&&board.parentElement===dashboard.parentElement&&board.nextElementSibling!==dashboard){
+  board.insertAdjacentElement('afterend',dashboard);
+ }
+ const extras=$('#fp34-dashboard .fp34-more');
+ if(extras&&!extras.dataset.initialized){extras.dataset.initialized='1';extras.open=false;}
+}
+function applySharedComponents(){
+ $$('.panel,.fp-fin-panel,.fp43-more-card,.fp34-action').forEach(node=>{if(!node.classList.contains('fp-card'))node.classList.add('fp-card');});
+ $$('.metric,.fp-fin-stat,.fp34-metric').forEach(node=>{if(!node.classList.contains('fp-stat-card'))node.classList.add('fp-stat-card');});
+ $$('button.primary,.button.primary,.fp-fin-form>button[type="submit"]').forEach(node=>{if(!node.classList.contains('fp-button-primary'))node.classList.add('fp-button-primary');});
+ $$('.fp-fin-minor,.fp40-secondary-action,.fp40-remove-action').forEach(node=>{if(!node.classList.contains('fp-button-secondary'))node.classList.add('fp-button-secondary');});
+}
 function updateViews(){
  if($('#board')?.classList.contains('hidden')){
   restoreSettings();body.classList.remove('fp43-more-mode','fp43-reminders-mode');moreView.hidden=true;
