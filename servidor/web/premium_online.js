@@ -885,6 +885,41 @@ function dashboardHero(){
  return '<section class="kt-dashboard-hero">'+heroPhoto()+
  '<div class="kt-hero-content">'+heroLogo()+'<p class="eyebrow">TU ESTABLECIMIENTO</p><h2>'+esc(business().name)+'</h2><p>Todo lo que sucede en tu negocio, en un solo lugar.</p></div></section>';
 }
+function menuWidgetSettings(){
+ const config=JSON.parse(business().menu_widgets||'{}');
+ const names={cover:'Portada',rewards:'Recompensas',featured:'Carrusel de destacados'};
+ const order=config.order||Object.keys(names);
+ return `<section class="card panel"><h2 class="section-title">Menú digital</h2>
+ <p>Activa y ordena los bloques de la carta. Cada cliente elige cómo ver los productos.</p>
+ <div id="km-settings" data-business="${esc(business().id)}">
+ <div>${[...new Set([...order,...Object.keys(names)])].map(key=>`
+ <div style="display:flex;align-items:center;gap:6px;margin:8px 0">
+ <label style="flex:1"><input type="checkbox" data-block="${key}" ${order.includes(key)?'checked':''}> ${names[key]}</label>
+ <button type="button" class="btn btn-light" data-move="up" aria-label="Subir ${names[key]}">↑</button>
+ <button type="button" class="btn btn-light" data-move="down" aria-label="Bajar ${names[key]}">↓</button></div>`).join('')}</div>
+ <details style="margin:16px 0"><summary>Elegir destacados</summary>
+ <p>Elige hasta 8 productos. Si dejas la lista vacía se mostrarán los primeros 5 con foto.</p>
+ <div style="max-height:240px;overflow:auto">${state.products.map(p=>`<label style="display:block;padding:6px"><input type="checkbox" data-feature="${esc(p.id)}" ${config.featured?.includes(p.id)?'checked':''}> ${esc(p.name)}</label>`).join('')}</div></details>
+ <button type="button" class="btn" data-save-menu>Guardar menú digital</button></div></section>`;
+}
+document.addEventListener('click',async e=>{
+ const panel=e.target.closest('#km-settings');
+ if(!panel||panel.dataset.business!==business()?.id)return;
+ const button=e.target.closest('button');
+ if(!button)return;
+ const row=button.parentElement;
+ if(button.dataset.move==='up'&&row.previousElementSibling)row.previousElementSibling.before(row);
+ if(button.dataset.move==='down'&&row.nextElementSibling)row.nextElementSibling.after(row);
+ if(!button.hasAttribute('data-save-menu'))return;
+ const order=[...panel.querySelectorAll('[data-block]:checked')].map(c=>c.dataset.block);
+ const featured=[...panel.querySelectorAll('[data-feature]:checked')].map(c=>c.dataset.feature);
+ if(featured.length>8){notice('Elige hasta 8 productos destacados.');return}
+ const b=business();button.disabled=true;
+ try{
+  const result=await api('/businesses/'+encodeURIComponent(b.id)+'/menu-widgets','POST',{order,featured});
+  b.menu_widgets=result.menu_widgets;notice('Menú digital actualizado.');
+ }catch(err){notice(err.message)}finally{button.disabled=false}
+});
 function brandingAssetSettings(){
  const b=business(),editable=can('owner','platform'),cover=validatedCover();
  return '<div class="card panel kt-brand-assets"><h2 class="section-title">Logo y portada</h2>'+
@@ -2061,7 +2096,7 @@ function nfcCardsSection(){
 }
 function settingsPage(){const b=business();const edit=can('owner','platform');return pageHeader('IDENTIDAD DEL NEGOCIO','Configuración','Identidad del negocio, apariencia y menú QR.')+ (SIMPLE_MODE?simpleAppearanceSettings()+licenseSettingsSection():'')+ (offlineCanTakeOrders()?'<section class="card panel"><h2 class="section-title">Pedidos sin conexión</h2><p>Consulta la preparación y los pedidos guardados en este dispositivo.</p><button class="btn btn-light" data-op="offline-status">Ver estado del dispositivo</button></section>':'')+
  `<div class="settings-grid"><div class="card panel"><h2 class="section-title">${esc(b.name)}</h2>${edit?`<form id="brand-form" class="cloud-form"><label>Nombre del negocio<input name="name" class="field" maxlength="100" minlength="2" required value="${esc(b.name)}"></label><label>Color principal<input type="color" name="color" value="${esc(b.color||'#177b62')}"></label><button class="btn" type="submit">Guardar cambios</button></form>`:'<p class="cloud-head-note">Consulta de la configuración sin permisos de edición.</p>'}
- <div class="cloud-actionbar"><a class="btn btn-light" href="/seguridad">Seguridad de la cuenta</a><button class="btn btn-light" data-op="change-password">${uiIcon("lock-keyhole",19)} Cambiar mi contraseña</button></div></div>${brandingAssetSettings()}${edit?`<div class="card panel"><h2 class="section-title">Programa de lealtad</h2><p>Personaliza sellos, puntos y descuentos por nivel. Valida los premios de tus clientes.</p><a class="btn btn-light" href="/lealtad?negocio=${encodeURIComponent(state.bid)}">Gestionar lealtad y canjes</a></div>`:''}${state.modules?.orders?.enabled?`<div class="card panel"><h2 class="section-title">Menú público por QR</h2><img class="cloud-qr" alt="QR del negocio" src="/api/public/${encodeURIComponent(b.slug)}/qr.png"><p class="cloud-head-note">Comparte el enlace para que el cliente haga su pedido sin registrarse.</p><p><a href="/pedido/${encodeURIComponent(b.slug)}" target="_blank" rel="noopener">Abrir menú del cliente ↗</a></p><p><a href="/espera/${encodeURIComponent(b.slug)}" target="_blank" rel="noopener">Abrir pantalla de espera ↗</a></p></div>`:`<div class="card panel"><h2 class="section-title">Turnos FlowPass</h2><p class="cloud-head-note">El negocio usa FlowPass de forma independiente. Sus clientes se registran desde el QR de FlowPass, no desde el menú de pedidos.</p><p><a href="/flowpass-panel?business=${encodeURIComponent(state.bid)}">Abrir FlowPass ↗</a></p></div>`}</div>`}
+ <div class="cloud-actionbar"><a class="btn btn-light" href="/seguridad">Seguridad de la cuenta</a><button class="btn btn-light" data-op="change-password">${uiIcon("lock-keyhole",19)} Cambiar mi contraseña</button></div></div>${brandingAssetSettings()}${edit?menuWidgetSettings():""}${edit?`<div class="card panel"><h2 class="section-title">Programa de lealtad</h2><p>Personaliza sellos, puntos y descuentos por nivel. Valida los premios de tus clientes.</p><a class="btn btn-light" href="/lealtad?negocio=${encodeURIComponent(state.bid)}">Gestionar lealtad y canjes</a></div>`:''}${state.modules?.orders?.enabled?`<div class="card panel"><h2 class="section-title">Menú público por QR</h2><img class="cloud-qr" alt="QR del negocio" src="/api/public/${encodeURIComponent(b.slug)}/qr.png"><p class="cloud-head-note">Comparte el enlace para que el cliente haga su pedido sin registrarse.</p><p><a href="/pedido/${encodeURIComponent(b.slug)}" target="_blank" rel="noopener">Abrir menú del cliente ↗</a></p><p><a href="/espera/${encodeURIComponent(b.slug)}" target="_blank" rel="noopener">Abrir pantalla de espera ↗</a></p></div>`:`<div class="card panel"><h2 class="section-title">Turnos FlowPass</h2><p class="cloud-head-note">El negocio usa FlowPass de forma independiente. Sus clientes se registran desde el QR de FlowPass, no desde el menú de pedidos.</p><p><a href="/flowpass-panel?business=${encodeURIComponent(state.bid)}">Abrir FlowPass ↗</a></p></div>`}</div>`}
 function auditPage(){if(!can('owner','platform'))return blank('lock-keyhole','Acceso restringido','No tienes acceso al registro.');return pageHeader('SEGURIDAD INTERNA','Registro de movimientos','Historial de cambios de precios, cobros, empleados y cancelaciones.')+
  `<div class="table-wrap"><table class="cloud-table"><thead><tr><th>Fecha</th><th>Evento</th><th>Detalles</th></tr></thead><tbody>${state.audit.map(e=>`<tr><td>${esc(new Date(e.created_at).toLocaleString('es-MX'))}</td><td>${esc(e.action)}</td><td>${esc(e.details)}</td></tr>`).join('')||'<tr><td colspan="3">No hay movimientos registrados.</td></tr>'}</tbody></table></div>`}
 function platformPage(){if(!can('platform'))return blank('lock-keyhole','Acceso restringido','Solo el administrador general.');const nfc=state.platformNfcOrders||[];const nfcStatus={pending_subscription:'Pendiente de licencia',queued:'En cola',in_production:'En producción',shipped:'Enviado',delivered:'Entregado',cancelled:'Cancelado'};return pageHeader('CONTROL CENTRAL','Administrador general','Gestiona negocios, solicitudes NFC y operación de KiosTap desde un solo lugar.',`<button class="btn" data-op="platform-nfc-refresh">Actualizar solicitudes</button> <a class="btn" href="/platform" target="_blank" rel="noopener">Administrar licencias ↗</a> <button class="btn" data-op="platform-new">＋ Nuevo negocio</button>`)+
