@@ -53,6 +53,11 @@ logo = a.post('/api/businesses/'+bid+'/logo',
 assert cover.status_code==200,cover.text
 assert logo.status_code==200,logo.text
 pub = TestClient(app)
+preview=pub.get('/menu-preview?embed=1&shop=guest-a')
+assert preview.status_code==200 and 'showMenuDraft' in preview.text
+assert preview.headers['x-frame-options']=='SAMEORIGIN'
+assert pub.get('/menu-preview').headers['x-frame-options']=='DENY'
+assert pub.get('/pedido/guest-a?embed=1').headers['x-frame-options']=='DENY'
 menu = pub.get('/api/public/guest-a')
 assert menu.status_code==200,menu.text
 j=menu.json()

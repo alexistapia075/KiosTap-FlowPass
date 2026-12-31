@@ -7,7 +7,7 @@ from __future__ import annotations
 from fastapi import Request
 from fastapi.responses import JSONResponse
 
-EMBEDDED_ADMIN_PATHS = {"/platform/licenses", "/platform/plans", "/platform"}
+EMBEDDED_ADMIN_PATHS = {"/menu-preview", "/platform/licenses", "/platform/plans", "/platform"}
 CONTENT_RESTRICTIONS = "object-src 'none'; base-uri 'self'; form-action 'self'"
 
 def requires_private_response(path: str) -> bool:

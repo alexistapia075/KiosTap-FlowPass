@@ -14,7 +14,7 @@ async function apply(shop,proof){
 class ClubLink extends HTMLElement {
  connectedCallback(){
   if(this.shadowRoot)return;
-  const shop=decodeURIComponent(location.pathname.split('/').filter(Boolean).pop()||'');
+  const shop=location.pathname==='/menu-preview'?new URLSearchParams(location.search).get('shop'):decodeURIComponent(location.pathname.split('/').filter(Boolean).pop()||'');
   current??=fetch('/api/loyalty/'+encodeURIComponent(shop),{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
   current.then(async info=>{
    if(!info?.program||!this.isConnected||this.shadowRoot)return;
