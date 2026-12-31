@@ -14,48 +14,7 @@ html,body{touch-action:pan-x pan-y}
  document.addEventListener('dblclick',e=>{if(!e.target.closest('input,textarea,[contenteditable="true"]'))stop(e)});
 })();
 </script>
-<link rel="stylesheet" href="/customer_qr_v20.css?v=69.0-customer-experience"><style id="kt-munch-style">
-/* A focused item needs the entire viewport, especially above a phone keyboard. */
-body[data-kt-surface="customer-order"].kt-editing-product .kt49-menu-tools,
-body[data-kt-surface="customer-order"].kt-editing-product .kt-guest-top{position:static;top:auto}
-body[data-kt-surface="customer-order"] .kt-v2-product :is(button,input,textarea){scroll-margin-block:16px 100px}
-
-body[data-kt-surface="customer-order"] #kt-guest-fab.kt-cart-fab{
- display:flex!important;position:fixed;z-index:110;bottom:calc(12px + env(safe-area-inset-bottom));right:16px;left:auto;align-items:center;justify-content:flex-start;
- width:auto;max-width:calc(100% - 24px);padding:4px 18px 4px 5px;gap:10px;min-height:64px;border-radius:24px;border:1px solid #ffffff60;background:linear-gradient(130deg,#123f34,#13654e);color:white;box-shadow:0 7px 22px #092c2933;overflow:visible;font-size:15px;font-weight:750;touch-action:manipulation}
-body #kt-guest-fab .munch{width:94px;height:80px;margin:-10px 0 -5px;display:block;flex:none;overflow:visible;pointer-events:none;filter:drop-shadow(0 2px 1px #082c2833);transform-origin:55% 85%}
-body #kt-guest-fab .munch-total{margin-left:auto;white-space:nowrap}
-body #kt-guest-fab .munch-count{white-space:nowrap}
-body[data-kt-surface="customer-order"] #kt-guest-fab.kt-cart-fab[data-empty="true"]{padding:3px 7px 3px 0;background:transparent;border-color:transparent;box-shadow:none}
-#kt-guest-fab[data-empty="true"] :is(.munch-total,.munch-count){display:none!important}
-body.kt-qr-cart-open #kt-guest-fab,body:has(.kt-mode-backdrop) #kt-guest-fab{visibility:hidden;pointer-events:none}
-#kt-guest-fab .munch-look{transition:transform 85ms ease-out}
-.munch-joy,.munch-stars{opacity:0}
-.munch-mouth{transform-origin:36px 71px;transform:scale(0);transition:transform .14s ease-out}
-#kt-guest-fab[data-mood="hungry"] .munch-mouth{transform:scale(.73,.82)}
-#kt-guest-fab[data-mood="bite"] .munch-mouth{transform:scale(1.18,1.1)}
-#kt-guest-fab:is([data-mood="hungry"],[data-mood="bite"]) .munch-smile,#kt-guest-fab[data-mood="yum"] .munch-eyes{opacity:0}
-#kt-guest-fab[data-mood="yum"] :is(.munch-joy,.munch-stars){opacity:1}
-#kt-guest-fab[data-mood="hungry"] .munch{transform:rotate(-6deg) translateY(-3px)}
-#kt-guest-fab[data-mood="bite"] .munch{transform:scale(1.12)}
-#kt-guest-fab .munch{transition:transform .18s ease-out}
-body[data-kt-surface="customer-order"] .kt-cart-flyer.munch-food{background:none;box-shadow:none;position:fixed;top:0;left:0;width:48px;height:48px;line-height:1;font-size:37px;overflow:visible;pointer-events:none;filter:drop-shadow(0 4px 4px #15322638);z-index:11000}
-body[data-kt-surface="customer-order"] [data-kt49-menu-item]{scroll-margin-bottom:100px}
-@media(max-width:800px){
- body[data-kt-surface="customer-order"] #kt-guest-fab.kt-cart-fab[data-empty="true"]{left:12px;right:auto;padding:3px 10px 3px 5px}
- body[data-kt-surface="customer-order"] #kt-guest-fab.kt-cart-fab[data-empty="false"]{left:12px;right:12px;width:calc(100% - 24px);padding-right:14px;gap:6px;font-size:14px}
- body[data-kt-surface="customer-order"] #kt-guest-fab .munch-total{font-size:14px}
- body[data-kt-surface="customer-order"] #root{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
-}
-@media(max-width:355px){body #kt-guest-fab .munch{width:68px;height:59px;margin:-3px 0}body #kt-guest-fab .munch-total{font-size:12px!important}}
-#kt-guest-fab .munch-load{pointer-events:none}
-#kt-guest-fab .munch-piece{filter:drop-shadow(0 1px 1px #3a2b2138)}
-@media(prefers-reduced-motion:no-preference){
- #kt-guest-fab .munch-new{animation:munch-stack .38s .68s cubic-bezier(.18,.76,.35,1.24) both}
- @keyframes munch-stack{from{opacity:0;translate:0 17px}to{opacity:1;translate:0 0}}
-}
-@media(prefers-reduced-motion:reduce){#kt-guest-fab .munch,#kt-guest-fab .munch *{transition:none!important;animation:none!important;transform:none!important}#kt-guest-fab .munch-mouth{display:none}}
-</style><script src="/valoracion.js?v=club2"></script></head><body data-kt-surface="customer-order"><div id="root"></div><script>
+<link rel="stylesheet" href="/customer_qr_v20.css?v=70-menu"><script src="/valoracion.js?v=club2"></script></head><body data-kt-surface="customer-order"><div id="root"></div><script>
 'use strict';
 const $=q=>document.querySelector(q),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const mxn=v=>new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN'}).format(Number(v||0)/100),slug=decodeURIComponent(location.pathname.split('/').pop());
@@ -76,7 +35,7 @@ try{const d=JSON.parse(localStorage.getItem(draftkey)||'{}');S.cart=d.cart||[];S
 function save(){try{localStorage.setItem(draftkey,JSON.stringify({cart:S.cart,customer:S.customer,mode:S.mode,modeChosen:S.modeChosen,paymentTiming:S.paymentTiming,clientKey:S.clientKey,pending:S.pending}));if(S.tracking)localStorage.setItem(trackkey,JSON.stringify(S.tracking));S.storageOK=true}catch{S.storageOK=false}}
 function alertUser(msg,err=false){const t=document.createElement('div');t.className='toast';t.style.background=err?'#a63038':'#172821';t.textContent=msg;document.body.append(t);setTimeout(()=>t.remove(),4000)}
 function total(){return S.cart.reduce((sum,p)=>sum+p.subtotal_cents,0)}
-function banner(){const n=$('#network');if(n){n.textContent=!S.storageOK?'⚠ Este navegador no permite guardar el pedido; mantén esta pantalla abierta':S.online?'● Conectado':'● Sin internet: tu carrito se conserva si el navegador lo permite';n.style.color=S.online?'#14805e':'#aa303b'}const button=$('#confirm');if(button)button.disabled=!S.online||!S.cart.length||S.posting||!!S.pending}
+function banner(){const n=$('#network');if(n){n.hidden=S.storageOK&&S.online;n.textContent=!S.storageOK?'⚠ Este navegador no permite guardar el pedido; mantén esta pantalla abierta':S.online?'● Conectado':'● Sin internet: tu carrito se conserva si el navegador lo permite';n.style.color=S.online?'#14805e':'#aa303b'}const button=$('#confirm');if(button)button.disabled=!S.online||!S.cart.length||S.posting||!!S.pending}
 async function api(path,options){
  try{
   const r=await fetch('/api/public/'+encodeURIComponent(slug)+path,options);
@@ -101,6 +60,8 @@ const visibleMenu=()=>S.products.filter(p=>p.available);
 function menuCategories(){return [...new Set(visibleMenu().map(menuCategory))].sort((a,b)=>a.localeCompare(b,'es',{sensitivity:'base'}))}
 function applyMenuFilters(animateChange=false){
  const query=normalizeSearch(S.menuQuery);
+ if($('#km-high'))$('#km-high').hidden=Boolean(query||S.menuCategory);
+ queueMeasure();
  let count=0;
  document.querySelectorAll('.kt-guest-product[data-kt49-menu-item]').forEach(card=>{
   const selected=!S.menuCategory||card.dataset.category===S.menuCategory;
@@ -127,189 +88,155 @@ function applyMenuFilters(animateChange=false){
 function normalizeSearch(v){return String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es-MX');}
 function safeAsset(u,kind){let raw=String(u||'').trim();if(/^https?:\/\//i.test(raw)){try{const parsed=new URL(raw);if(typeof location==='undefined'||parsed.origin!==location.origin)return '';raw=parsed.pathname;}catch{return '';}}raw=raw.split(/[?#]/,1)[0].replace(/^\/?uploads\//i,'/uploads/');const prefix=kind==='product'?'(?:product-|photo-|image-|img-)?':kind+'-';const pattern='^/uploads/[a-zA-Z0-9_-]+/'+prefix+'[a-zA-Z0-9_-]{1,96}[.](?:webp|png|jpe?g|avif)$';return new RegExp(pattern,'i').test(raw)?raw:'';}
 function photoMarkup(p){const photo=safeAsset(p.photo||p.image_url||p.image,'product');return photo?'<img class="product-image kt-v2-photo" src="'+esc(photo)+'" alt="'+esc(p.name||'Producto')+'" loading="lazy" decoding="async">':'';}
-function bindPhotoFallbacks(){document.querySelectorAll('.kt-v2-photo').forEach(img=>img.addEventListener('error',()=>{if(!img.isConnected)return;const fallback=document.createElement('div');fallback.className='product-image kt-v2-photo-fallback';fallback.setAttribute('role','img');fallback.setAttribute('aria-label','Imagen no disponible');img.replaceWith(fallback);},{once:true}));document.querySelectorAll('.kt-guest-brand img').forEach(img=>img.addEventListener('error',()=>{const fallback=document.createElement('span');fallback.className='kt-guest-symbol';fallback.textContent='K';img.replaceWith(fallback);},{once:true}));}
+function bindPhotoFallbacks(){document.querySelectorAll('.kt-v2-photo').forEach(img=>img.addEventListener('error',()=>{if(!img.isConnected)return;const fallback=document.createElement('div');fallback.className='product-image kt-v2-photo-fallback';fallback.setAttribute('role','img');fallback.setAttribute('aria-label','Imagen no disponible');img.replaceWith(fallback);},{once:true}));document.querySelectorAll('img.km-logo').forEach(img=>img.addEventListener('error',()=>{const fallback=document.createElement('span');fallback.className='km-logo';fallback.textContent=S.business.name[0];img.replaceWith(fallback);},{once:true}));}
+const viewKey='kiostap.menu.columns';
+let preference='',loyalty=null,searchOpen=false;
+try{preference=localStorage.getItem(viewKey)||''}catch{}
+function columns(){
+ return /^[1-4]$/.test(preference)?preference:innerWidth<640?'2':innerWidth<1024?'3':'4';
+}
+const money=v=>mxn(v).replace(/\.00$/,'');
+const glyph=path=>`<svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`;
+function viewTools(){
+ return `<div class="kt-v2-menu-intro km-tools"><h1>Menú</h1>
+ <button data-action="search-toggle" aria-label="Buscar productos" aria-expanded="${searchOpen}">${glyph('<circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>')}</button>
+ <details id="km-options"><summary aria-label="Vista del menú">${glyph('<path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/>')}</summary>
+ <div><strong>Vista del menú</strong>${['Lista','2 columnas','3 columnas','4 columnas'].map((label,i)=>`<button data-action="view" data-cols="${i+1}" aria-pressed="${columns()==i+1}"><span aria-hidden="true">${i?'▯'.repeat(i+1):'☰'}</span>${label}</button>`).join('')}</div></details></div>
+ <input class="field" id="kt49-menu-search" type="search" value="${esc(S.menuQuery)}" placeholder="Buscar productos" aria-label="Buscar productos" ${searchOpen?'':'hidden'}>`;
+}
+function menuHeader(b,logo){
+ const cover=safeAsset(b.hero_image,'hero');
+ return `<header class="km-cover">${cover?`<img class="km-bg" alt="" src="${esc(cover)}">`:''}
+ ${logo?`<img class="km-logo" src="${esc(logo)}" alt="">`:`<span class="km-logo">${esc(Array.from(b.name)[0])}</span>`}
+ <div><strong>${esc(b.name)}</strong><small>${S.table?esc(S.table.name):S.mode==='takeout'?'Para llevar':'Comer aquí'}</small></div></header><div id="km-rewards">${rewards()}</div>`;
+}
+function rewards(){
+ const p=loyalty?.program;
+ if(!p?.active||(!p.stamps&&!p.points)||S.tracking)return '';
+ const value=p.stamps?loyalty.stamps:loyalty.points,goal=p.stamps?p.visits:p.goal;
+ return `<div class="km-reward">${glyph('<path d="M3 8h18v4H3zM5 12v9h14v-9M12 8v13M12 8Q3 8 6 4T12 8Q21 8 18 4T12 8"/>')}<b>${esc(value)} de ${esc(goal)} ${p.stamps?'sellos':'puntos'}</b><progress max="${esc(goal)}" value="${esc(value)}"></progress></div>`;
+}
+async function loadRewards(){
+ try{
+  const res=await fetch('/api/club/me',{cache:'no-store'});
+  if(!res.ok)return;
+  loyalty=(await res.json()).cards?.find(c=>c.slug===slug);
+  if($('#km-rewards'))$('#km-rewards').innerHTML=rewards();
+ }catch{}
+}
+function highlights(){
+ const chosen=JSON.parse(S.business.menu_widgets||'{}').featured;
+ const featured=chosen?.length?chosen.map(id=>visibleMenu().find(p=>p.id===id)).filter(Boolean):visibleMenu().filter(p=>safeAsset(p.photo||p.image_url||p.image,'product')).slice(0,5);
+ if(!featured.length)return '';
+ return `<section id="km-high" aria-label="Destacados">${featured.map(p=>`<button data-action="quick-add" data-id="${esc(p.id)}">${photoMarkup(p)}<small>DESTACADO</small><b>${esc(p.name)}</b><strong>${money(p.price_cents)}</strong></button>`).join('')}</section>`;
+}
 function renderMenuProduct(p){
+ const id=esc(p.id),name=esc(p.name);
+ return `<article class="kt-guest-product km-item" data-kt49-menu-item data-id="${id}" data-category="${esc(menuCategory(p))}" data-search="${esc([p.name,p.category,p.description].join(' '))}">
+ <button class="km-detail" data-action="quick-add" data-id="${id}" aria-label="Elegir ${name}">
+ ${photoMarkup(p)||'<span class="km-placeholder" aria-hidden="true">'+esc(menuCategory(p).slice(0,2).toUpperCase())+'</span>'}
+ <span class="km-copy"><b>${name}</b><small hidden>Leer más</small></span></button>
+ <div class="km-cost"><strong>${money(p.price_cents)}</strong><button data-action="${p.extras?.length?'quick-add':'instant'}" data-id="${id}" aria-label="Agregar ${name}">+</button></div></article>`;
+}
+function measureMenu(){
+ const menu=$('#menu');
+ if(!menu)return;
+ menu.dataset.cols=columns();
+ menu.querySelectorAll('[data-cols][data-action="view"]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.cols===columns())));
+ const names=[...menu.querySelectorAll('.km-item:not([hidden]) .km-copy b')];
+ const clipped=names.map(n=>n.scrollHeight>n.clientHeight+1);
+ names.forEach((n,i)=>n.nextElementSibling.hidden=!clipped[i]);
+ const active=menu.querySelector('.is-active'),indicator=menu.querySelector('.kt49-category-indicator');
+ if(active&&indicator){indicator.style.width=active.offsetWidth+'px';indicator.style.transform='translateX('+active.offsetLeft+'px)'}
+}
+let measureFrame;
+function queueMeasure(){cancelAnimationFrame(measureFrame);measureFrame=requestAnimationFrame(measureMenu)}
+window.addEventListener('resize',queueMeasure);
+document.fonts?.ready.then(queueMeasure);
+function animateCartFly(){
+ const target=innerWidth<=800?$('#kt-guest-fab svg'):$('#cart-card h3');
+ if(target?.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
+  target.animate([{transform:'scale(1)'},{transform:'translateY(-3px) scale(1.14)'},{transform:'scale(1)'}],{duration:270});
+}
+function cartBar(count){
+ return `<button class="kt-cart-fab" id="kt-guest-fab" data-action="cart-toggle" aria-controls="cart-card" aria-expanded="${S.cartOpen}">
+ ${glyph('<path d="M2 3h3l3.3 12h10l3-9H6"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/>')}
+ <span>Ver carrito<small>${count} ${count===1?'producto':'productos'}</small></span>
+ <strong>${money(total())}</strong><i aria-hidden="true"></i></button>`;
+}
+let gesture;
+document.addEventListener('touchstart',e=>{
+ gesture=e.target.closest('#kt-guest-fab')?e.touches[0]:null;
+},{passive:true});
+document.addEventListener('touchend',e=>{
+ const from=gesture,to=e.changedTouches[0];gesture=null;
+ if(from&&from.clientY-to.clientY>32&&Math.abs(from.clientX-to.clientX)<50&&!S.cartOpen)handle('cart-open',e.target);
+},{passive:true});
+document.addEventListener('click',e=>{
+ const panel=$('#km-options');
+ if(panel&&!panel.contains(e.target))panel.open=false;
+});
+function closeDetail(){
+ const id=S.opened;
+ S.opened='';S.qty=1;S.note='';S.extra.clear();
+ $('#km-dialog')?.close();document.body.classList.remove('kt-editing-product');
+ document.querySelector('.km-item[data-id="'+CSS.escape(id)+'"] button')?.focus({preventScroll:true});
+}
+
+function productDialog(){
+ const p=visibleMenu().find(x=>x.id===S.opened);
+ if(!p)return '';
  const extras=Array.isArray(p.extras)?p.extras:[];
- const open=S.opened===p.id,selected=extras.filter(x=>S.extra.has(x.id));
+ const selected=extras.filter(x=>S.extra.has(x.id));
  const price=(p.price_cents+selected.reduce((s,x)=>s+x.price_cents,0))*S.qty;
- return `<div class="product kt-guest-product kt-v2-product" data-kt49-menu-item data-id="${esc(p.id)}" data-category="${esc(menuCategory(p))}" data-search="${esc([p.name,p.category,p.description].filter(Boolean).join(' '))}"><div class="kt-v2-product-row"><div class="product-bar">${photoMarkup(p)}<div class="product-info"><b>${esc(p.name)}</b>${p.description?`<small>${esc(p.description)}</small>`:""}</div><b class="kt49-product-price">${mxn(p.price_cents)}</b></div><button type="button" class="kt-v2-quick-add" data-action="quick-add" data-id="${esc(p.id)}" aria-label="${open?'Cerrar':'Elegir'} ${esc(p.name)}">${open?'Cerrar':'Elegir'}</button></div>${open?`<div class="product-expand" aria-label="Personalizar producto"><div class="kt51-detail-heading"><strong>Personaliza tu elección</strong><span>Configura antes de agregar</span></div><div class="space"><b>Cantidad</b><div class="qty"><button type="button" data-action="less" aria-label="Reducir cantidad" ${S.qty<=1?'disabled':''}>−</button><b>${S.qty}</b><button type="button" data-action="more" aria-label="Aumentar cantidad" ${S.qty>=99?'disabled':''}>＋</button></div></div>${extras.length?`<p class="label">Extras</p><div class="chips">${extras.map(x=>`<label class="chip"><input type="checkbox" data-extra="${esc(x.id)}" ${S.extra.has(x.id)?'checked':''}>${esc(x.name)} · ${mxn(x.price_cents)}</label>`).join('')}</div>`:""}<label class="label" for="note">Indicaciones para cocina</label><textarea class="field kt-v2-note" id="note" rows="3" maxlength="200" placeholder="Ej. Sin cebolla, salsa aparte, sin hielo…">${esc(S.note)}</textarea><small class="kt-v2-note-help">Se enviarán junto con este producto a cocina.</small><div class="space" style="margin-top:12px"><b>${mxn(price)}</b><button class="btn kt51-add-button" data-action="add" data-id="${esc(p.id)}">Agregar a mi pedido <span aria-hidden="true">＋</span></button></div></div>`:""}</div>`;
+ return `<dialog id="km-dialog" aria-labelledby="km-name">
+ <button data-action="close-detail" aria-label="Cerrar detalles" autofocus>×</button>
+ ${photoMarkup(p)}<h2 id="km-name">${esc(p.name)}</h2>
+ <p>${esc(p.description)}</p><div aria-label="Personalizar producto"><div class="space"><b>Cantidad</b><div class="qty"><button type="button" data-action="less" aria-label="Reducir cantidad" ${S.qty<=1?'disabled':''}>−</button><b>${S.qty}</b><button type="button" data-action="more" aria-label="Aumentar cantidad" ${S.qty>=99?'disabled':''}>＋</button></div></div>${extras.length?`<p class="label">Extras</p><div class="chips">${extras.map(x=>`<label class="chip"><input type="checkbox" data-extra="${esc(x.id)}" ${S.extra.has(x.id)?'checked':''}>${esc(x.name)} · ${mxn(x.price_cents)}</label>`).join('')}</div>`:""}<label class="label" for="note">Indicaciones para cocina</label><textarea class="field kt-v2-note" id="note" rows="3" maxlength="200" placeholder="Ej. Sin cebolla, salsa aparte, sin hielo…">${esc(S.note)}</textarea><small class="kt-v2-note-help">Se enviarán junto con este producto a cocina.</small><div class="space" style="margin-top:12px"><b>${mxn(price)}</b><button class="btn kt51-add-button" data-action="add" data-id="${esc(p.id)}">Agregar a mi pedido <span aria-hidden="true">＋</span></button></div></div></dialog>`;
 }
 function renderMenuSections(){
  const categories=menuCategories();
  return categories.map(category=>{
   const products=visibleMenu().filter(p=>menuCategory(p)===category);
   if(!products.length)return "";
-  return `<section class="kt-v2-category-section" data-kt49-menu-section data-category="${esc(category)}"><h3 class="kt-v2-category-title">${esc(category)}</h3><div class="kt-v2-category-products">${products.map(renderMenuProduct).join('')}</div></section>`;
+  return `<section class="kt-v2-category-section ${products.some(p=>safeAsset(p.photo||p.image_url||p.image,"product"))?"":"km-no-images"}" data-kt49-menu-section data-category="${esc(category)}"><h3 class="kt-v2-category-title">${esc(category)}</h3><div class="kt-v2-category-products">${products.map(renderMenuProduct).join('')}</div></section>`;
  }).join('');
 }
-// Decorative only. The checkout and cart state stay in the original controller.
-const munchReduced=window.matchMedia?.('(prefers-reduced-motion: reduce)')||{matches:true};
-let munchTimer=0, munchFrame=0, munchPoint=null, munchScroll=window.scrollY;
-const munchFlights=new Set();
-function munchMood(mood,ms=0){
- const fab=$('#kt-guest-fab');
- if(!fab||munchReduced.matches)return;
- clearTimeout(munchTimer);
- fab.dataset.mood=mood;
- if(ms)munchTimer=setTimeout(()=>{if(!munchFlights.size)munchMood('')},ms);
-}
-function munchLook(x,y){
- munchPoint={x,y};
- if(munchFrame||munchReduced.matches||munchFlights.size)return;
- munchFrame=requestAnimationFrame(()=>{
-  munchFrame=0;
-  if(!munchFlights.size&&munchPoint)munchAim(munchPoint.x,munchPoint.y);
- });
-}
-function munchAim(x,y){
- const face=$('#kt-guest-fab .munch'),pupils=face?.querySelector('.munch-look');
- if(!pupils||S.cartOpen||munchReduced.matches)return;
- const box=face.getBoundingClientRect(),dx=x-box.left-box.width*.284,dy=y-box.top-box.height*.438;
- const k=3.65/Math.max(38,Math.hypot(dx,dy));
- pupils.style.transform='translate('+(dx*k).toFixed(2)+'px,'+(dy*k).toFixed(2)+'px)';
-}
-function munchPointer(e){
- if(e.isPrimary===false)return;
- munchLook(e.clientX,e.clientY);
-}
-document.addEventListener('pointermove',munchPointer,{passive:true});
-document.addEventListener('pointerdown',e=>{
- munchPointer(e);
- if(!munchFlights.size&&e.target.closest('[data-kt49-menu-item]'))munchMood('hungry',860);
-},{passive:true});
-document.addEventListener('touchmove',e=>{
- const p=e.touches[0];if(p)munchLook(p.clientX,p.clientY);
-},{passive:true});
-window.addEventListener('scroll',()=>{
- const dy=scrollY-munchScroll;munchScroll=scrollY;
- if(dy)munchLook(munchPoint?.x??innerWidth/2,Math.min(innerHeight,Math.max(0,(munchPoint?.y??innerHeight/2)-dy)));
-},{passive:true});
-function munchRendered(){
- if(munchReduced.matches)return;
- if(munchFlights.size)munchMood('bite');
- else if(S.opened&&!S.cartOpen)munchMood('hungry',1150);
- if(munchPoint)munchLook(munchPoint.x,munchPoint.y);
-}
-function munchFood(p){
- const foods=[[/malteada|limonada|cola|sprite|frio|perlitas|refrescarte/,'🥤'],[/matcha/,'🍵'],[/mojito|colada|cocteleria/,'🍹'],[/huevo/,'🍳'],[/bowl|yogurt/,'🥣'],[/pan tostado|desayuno/,'🍞'],[/fruta/,'🍇'],[/pausa dulce/,'🥞'],[/hamburg|burger/,'🍔'],[/pizza/,'🍕'],[/papas|fries/,'🍟'],[/taco|quesadilla/,'🌮'],[/burrito|wrap/,'🌯'],[/crepa|pancake|hot cake/,'🥞'],[/fresa/,'🍓'],[/helado|nieve/,'🍦'],[/cafe|latte|capuch|espresso|americano/,'☕'],[/frap|licuado|agua|soda|refresco|jugo|bebida/,'🥤'],[/mojito|coctel/,'🍹'],[/pastel|pay|tarta|postre/,'🍰'],[/cuern|croissant/,'🥐'],[/sandwich|torta/,'🥪'],[/pasta|espagueti/,'🍝'],[/sushi/,'🍣'],[/ensalada/,'🥗'],[/pollo|alita/,'🍗'],[/galleta/,'🍪'],[/dona/,'🍩'],[/hot dog/,'🌭'],[/sopa|ramen/,'🍜']];
- for(const label of [p.name,p.category]){
-  const match=foods.find(([pattern])=>pattern.test(normalizeSearch(label||'')));
-  if(match)return match[1];
- }
- return '🥟';
-}
-// Use the same order lines as the total. Give each product a place before
-// repeating units, so a large quantity doesn't hide the rest of the order.
-let munchBefore=null;
-function munchItems(){
- const lines=S.cart.slice(-7).map(line=>({
-  quantity:line.quantity,
-  food:munchFood(S.products.find(p=>p.id===line.product_id)||line)
- }));
- const items=[];
- for(let i=0;i<7&&items.length<7;i++){
-  for(const line of lines)if(line.quantity>i&&items.length<7)items.push(line.food);
- }
- return items;
-}
-function munchLoad(){
- const items=munchItems(),before=munchBefore;
- munchBefore=null;
- const positions=[[70,34,-8],[96,32,12],[45,30,-16],[83,21,10],[58,18,-10],[100,14,16],[74,7,4]];
- return items.map((icon,i)=>{
-  const [x,y,angle]=positions[i];
-  const fresh=before&&before[i]!==icon;
-  return '<text class="munch-piece'+(fresh?' munch-new':'')+'" text-anchor="middle" transform="translate('+x+' '+(y+8)+') rotate('+angle+')" font-size="28" font-family="Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji, sans-serif">'+icon+'</text>';
- }).reverse().join('');
-}
-function captureCartFly(p){
- if(munchReduced.matches)return null;
- const btn=document.querySelector('.kt51-add-button[data-action="add"]');
- if(!btn)return null;
- const source=btn.querySelector('span')||btn;
- let r=source.getBoundingClientRect();
- if(!r.width||!r.height)r=btn.getBoundingClientRect();
- munchBefore=munchItems();
- return {x:r.left+r.width/2,y:r.top+r.height/2,food:munchFood(p)};
-}
-function animateCartFly(snapshot){
- if(!snapshot||munchReduced.matches||S.cartOpen||!$('#kt-guest-fab'))return;
- const fly=document.createElement('div');
- fly.className='kt-cart-flyer munch-food';fly.setAttribute('aria-hidden','true');fly.textContent=snapshot.food;
- document.body.append(fly);munchFlights.add(fly);munchMood('bite');
- const start=performance.now(),{x,y}=snapshot;
- function end(ate){
-  fly.remove();munchFlights.delete(fly);
-  if(munchFlights.size)return;
-  const target=$('#kt-guest-fab .munch');
-  if(!ate||!target){munchMood('');return}
-  munchMood('yum',720);
-  if(target.animate)target.animate([
-    {transform:'scale(1.12)'},{transform:'scale(1.14,.83) rotate(-4deg)',offset:.2},
-    {transform:'translateY(-7px) scale(.94,1.11) rotate(4deg)',offset:.48},
-    {transform:'scale(1.06,.96)',offset:.74},{transform:'scale(1)'}
-  ],{duration:480,easing:'ease-out'});
-  if(munchPoint)munchLook(munchPoint.x,munchPoint.y);
- }
- function step(now){
-  const mouth=$('#kt-guest-fab .munch-mouth');
-  if(!mouth||S.cartOpen||S.tracking||munchReduced.matches||document.hidden)return end(false);
-  const r=mouth.getBoundingClientRect();
-  const t=Math.min(1,Math.max(0,(now-start)/720)),u=t*t*(3-2*t);
-  const dx=r.left+r.width/2-x,dy=r.top+r.height/2-y;
-  const arc=4*u*(1-u),lift=Math.min(138,Math.max(42,y*.46),64+Math.abs(dx)*.26);
-  const px=x+dx*u+(x<innerWidth/2?1:-1)*arc*24,py=y+dy*u-arc*lift;
-  const scale=Math.min(1,0.32+t*4,Math.max(0,(1-t)*4));
-  fly.style.transform='translate3d('+(px-24)+'px,'+(py-24)+'px,0) rotate('+(-26+u*55)+'deg) scale('+scale+')';
-  munchAim(px,py);
-  if(t<1)requestAnimationFrame(step);else end(true);
- }
- step(start);
-}
-function addProductToCart(p,quantity,extras,note){if(S.pending){alertUser('Primero reintenta el pedido sin confirmar.',true);return;}const flySnapshot=captureCartFly(p);const extraIds=extras.map(x=>x.id),text=String(note||'').trim().slice(0,200),same=line=>line.product_id===p.id&&JSON.stringify([...(line.extra_ids||[])].sort())===JSON.stringify([...extraIds].sort())&&String(line.note||'')===text;const existing=S.cart.find(same),unit=p.price_cents+extras.reduce((sum,x)=>sum+x.price_cents,0);if(existing){existing.quantity=Math.min(99,existing.quantity+quantity);existing.subtotal_cents=existing.quantity*unit;}else S.cart.push({name:p.name,product_id:p.id,quantity,extras,extra_ids:extraIds,note:text,subtotal_cents:quantity*unit});S.opened='';S.qty=1;S.extra=new Set();S.note='';S.noteEditIndex=null;S.noteDraft='';S.clientKey='';save();render();requestAnimationFrame(()=>animateCartFly(flySnapshot));alertUser('Agregado a tu pedido');window.KiosTapSound?.emit('cart');}
-function render(focusSelector=''){if(!S.business)return;const priorScroll=focusSelector?window.scrollY:null;if(S.tracking)S.cartOpen=false;const b=S.business;
+function addProductToCart(p,quantity,extras,note){if(S.pending){alertUser('Primero reintenta el pedido sin confirmar.',true);return;}const extraIds=extras.map(x=>x.id),text=String(note||'').trim().slice(0,200),same=line=>line.product_id===p.id&&JSON.stringify([...(line.extra_ids||[])].sort())===JSON.stringify([...extraIds].sort())&&String(line.note||'')===text;const existing=S.cart.find(same),unit=p.price_cents+extras.reduce((sum,x)=>sum+x.price_cents,0);if(existing){
+ if(existing.quantity+quantity>99){alertUser('Máximo 99 unidades por producto.',true);return}
+ existing.quantity+=quantity;existing.subtotal_cents=existing.quantity*unit;}else S.cart.push({name:p.name,product_id:p.id,quantity,extras,extra_ids:extraIds,note:text,subtotal_cents:quantity*unit});S.opened='';S.qty=1;S.extra=new Set();S.note='';S.noteEditIndex=null;S.noteDraft='';S.clientKey='';save();render();requestAnimationFrame(animateCartFly);alertUser('Agregado a tu pedido');window.KiosTapSound?.emit('cart');}
+function render(focusSelector=''){if(!S.business)return;const priorScroll=window.scrollY,categoryScroll=$('.kt49-category-list')?.scrollLeft||0,detailScroll=$('#km-dialog')?.scrollTop||0,cartScroll=$('#cart-card')?.scrollTop||0,highScroll=$('#km-high')?.scrollLeft||0;if(S.tracking)S.cartOpen=false;const b=S.business;
  const logo=safeAsset(b.logo,'logo');
  const cartCount=S.cart.reduce((n,x)=>n+x.quantity,0);
  const qrApproval=qrApprovalChoice()==='after';
  document.body.classList.toggle('kt-editing-product',Boolean(S.opened&&!S.tracking&&!S.cartOpen));
  document.body.classList.toggle('kt-qr-cart-open',S.cartOpen&&!S.tracking);
- $('#root').innerHTML=`${(!S.modeChosen&&!S.table&&!S.tracking&&!S.pending)?`<div class="kt-mode-backdrop" role="presentation"><section class="kt-mode-dialog" role="dialog" aria-modal="true" aria-labelledby="kt-mode-title"><div class="kt-mode-mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M5 10.5h22M7.5 10.5l2 13h13l2-13M12 10.5l4-6 4 6M13 16v4m6-4v4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></div><p class="kt-mode-eyebrow">ANTES DE EMPEZAR</p><h2 id="kt-mode-title">¿Cómo quieres tu pedido?</h2><p class="kt-mode-copy">Elige cómo disfrutarás tu comida. Puedes continuar con tu pedido en unos segundos.</p><div class="kt-mode-options"><button type="button" class="kt-mode-option" data-action="mode-select" data-mode="here"><span class="kt-mode-option-icon"><svg viewBox="0 0 32 32" fill="none"><path d="M5 13h22M7 13l2 14h14l2-14M12 13V9a4 4 0 0 1 8 0v4M12 19h8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span><strong>Comer aquí</strong><small>Disfruta tu pedido en el establecimiento</small><span class="kt-mode-arrow" aria-hidden="true">→</span></button><button type="button" class="kt-mode-option" data-action="mode-select" data-mode="takeout"><span class="kt-mode-option-icon"><svg viewBox="0 0 32 32" fill="none"><path d="M7 11h18l-1.5 16h-15L7 11Zm5 0V8a4 4 0 0 1 8 0v3M12 16v5m8-5v5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span><strong>Para llevar</strong><small>Prepara tu pedido para recogerlo</small><span class="kt-mode-arrow" aria-hidden="true">→</span></button></div><p class="kt-mode-footnote">Tu elección se guardará durante esta visita.</p></section></div>`:''}<div class="kt-guest-shell"><header class="kt-guest-top" aria-label="Información del negocio"><div class="kt-guest-brand">${logo?`<img src="${esc(logo)}" alt="Logo de ${esc(b.name)}">`:`<span class="kt-guest-symbol" aria-hidden="true">✳</span>`}<div><strong>${esc(b.name)}</strong><div class="hint">Carta digital · pedidos por QR</div></div></div><div class="kt51-top-actions"><span class="kt-guest-status">${S.table?"Mesa · "+esc(S.table.name):"Menú digital"}</span>${S.tracking?'<span class="kt51-top-tracking">Pedido en seguimiento</span>':`<button type="button" class="kt51-top-cart" data-action="cart-open" aria-label="Abrir tu pedido, ${cartCount} productos">Mi pedido <span>${cartCount}</span></button>`}</div></header><div id="network" class="hint kt51-network" role="status" aria-live="polite"></div>${S.tracking?tracking():`${S.pending?`<div class="notice warning" role="status" style="margin-bottom:16px"><strong>⚠️ Pedido sin confirmar</strong><p>Se perdió la confirmación. Tu carrito está protegido. Reintenta usando el mismo código para evitar duplicados.</p><button class="btn" data-action="retry" ${!S.online||S.posting?'disabled':''}>Reintentar sin duplicar</button></div>`:''}<div class="kt-v2-menu-intro"><div><p class="kt-v2-eyebrow">MENÚ DIGITAL</p><h1>Menú</h1><p>Elige, personaliza y agrega con un toque.</p></div><span class="kt-v2-context">${S.table?esc(S.table.name):'Para aquí o para llevar'}</span></div><div class="split kt-guest-columns"><div id="menu" class="kt51-menu-column"><div class="kt-guest-menu-heading"><h2>Productos</h2><small id="kt49-visible-count">${visibleMenu().length} opciones disponibles</small></div><div class="kt49-menu-tools"><label class="kt49-menu-search"><span aria-hidden="true">⌕</span><input id="kt49-menu-search" type="search" value="${esc(S.menuQuery)}" placeholder="Buscar platillos o bebidas" autocomplete="off" aria-label="Buscar productos en el menú"></label><div class="kt49-category-list" role="group" aria-label="Filtrar por categoría"><span class="kt49-category-indicator" aria-hidden="true"></span><button type="button" class="kt49-category-btn ${S.menuCategory?'':'is-active'}" data-action="menu-category" data-category="" aria-pressed="${!S.menuCategory}">Todos</button>${menuCategories().map(category=>`<button type="button" class="kt49-category-btn ${S.menuCategory===category?'is-active':''}" data-action="menu-category" data-category="${esc(category)}" aria-pressed="${S.menuCategory===category}">${esc(category)}</button>`).join('')}</div></div><div class="kt49-no-match" id="kt49-no-match" hidden><strong>No encontramos productos con esos filtros.</strong><span>Prueba otra búsqueda o selecciona «Todos».</span><button type="button" data-action="menu-reset">Ver todo el menú</button></div>${renderMenuSections()||'<div class="card">No hay productos disponibles por el momento.</div>'}</div><div class="kt-guest-cart-slot"><button type="button" class="kt-cart-scrim ${S.cartOpen?'is-open':''}" data-action="cart-close" tabindex="${S.cartOpen?'0':'-1'}" aria-label="Cerrar carrito"></button><div class="card kt-guest-cart ${S.cartOpen?'is-open':''}" id="cart-card" tabindex="-1" role="${S.cartOpen?'dialog':'complementary'}" aria-modal="${S.cartOpen?'true':'false'}" aria-label="Tu pedido"><div class="kt-cart-header"><div><p class="kt51-cart-eyebrow">RESUMEN DE TU ORDEN</p><h3>Tu pedido <span class="kt49-cart-count">${cartCount}</span></h3></div><button type="button" class="kt-cart-close" data-action="cart-close" aria-label="Cerrar carrito">×</button></div><button class="ghost small" data-action="reprice" ${S.pending?'disabled':''}>Actualizar precios del carrito</button>${S.cart.map((x,i)=>`<div class="kt51-cart-line kt-v2-cart-line"><div class="kt51-cart-line-heading"><div class="kt51-cart-line-copy"><b>${esc(x.name)}</b>${x.extras?.length?`<small>${esc(x.extras.map(e=>e.name).join(', '))}</small>`:""}${S.noteEditIndex===i?`<label class="kt-v2-note-edit-label">Indicaciones<textarea class="field" id="cart-note" rows="2" maxlength="200">${esc(S.noteDraft)}</textarea></label>`:x.note?`<small class="kt-v2-line-note">Indicaciones: ${esc(x.note)}</small>`:'<small class="kt-v2-line-note muted">Sin indicaciones</small>'}</div><strong>${mxn(x.subtotal_cents)}</strong></div><div class="kt51-cart-line-actions"><div class="kt51-line-qty" aria-label="Cantidad del producto"><button type="button" data-action="cart-minus" data-index="${i}" aria-label="Reducir ${esc(x.name)}" ${S.pending||x.quantity<=1?'disabled':''}>−</button><span>${x.quantity}</span><button type="button" data-action="cart-plus" data-index="${i}" aria-label="Aumentar ${esc(x.name)}" ${S.pending||x.quantity>=99?'disabled':''}>＋</button></div><button type="button" class="kt-v2-note-edit" data-action="edit-note" data-index="${i}" ${S.pending?'disabled':''}>${S.noteEditIndex===i?'Cancelar':'Indicaciones'}</button>${S.noteEditIndex===i?`<button type="button" class="kt-v2-note-save" data-action="save-note" data-index="${i}" ${S.pending?'disabled':''}>Guardar</button>`:""}<button type="button" class="kt51-remove-line" data-action="remove" data-index="${i}" ${S.pending?'disabled':''} aria-label="Quitar ${esc(x.name)}">Quitar</button></div></div>`).join('')||'<div class="kt51-cart-empty"><span aria-hidden="true">◌</span><strong>Tu carrito está vacío</strong><small>Explora el menú y agrega tus favoritos.</small></div>'}${S.cart.length&&!S.pending?'<button type="button" class="kt51-clear-cart" data-action="clear-cart">Vaciar carrito</button>':''}<div class="kt51-cart-total"><span>Subtotal de tu pedido</span><strong>${mxn(total())}</strong></div><div class="chips"><label class="chip"><input type="radio" name="mode" value="here" ${S.pending?'disabled':''} ${S.mode==='here'?'checked':''}>Comer aquí</label><label class="chip"><input type="radio" name="mode" value="takeout" ${S.pending||tableId?'disabled':''} ${S.mode==='takeout'?'checked':''}>Para llevar</label></div>${b.payment_mode==='flexible'&&S.table?`<fieldset class="kt-payment-choice" style="border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:12px"><legend><strong>¿Cuándo quieres pagar?</strong></legend><label class="chip"><input type="radio" name="payment-timing" value="before" ${S.paymentTiming==='before'?'checked':''} ${S.pending?'disabled':''}>Pagar ahora en caja (preparación después del cobro)</label><label class="chip"><input type="radio" name="payment-timing" value="after" ${S.paymentTiming==='after'?'checked':''} ${S.pending?'disabled':''}>Pagar después (el personal autoriza la cocina)</label></fieldset>`:''}<label class="label">Nombre / referencia (opcional)</label><input class="field" id="customer" value="${esc(S.customer)}" ${S.pending?'disabled':''} maxlength="70" placeholder="Ej. Mesa 3"><button class="btn kt51-confirm-button" style="width:100%;margin-top:13px" id="confirm" data-action="checkout" ${!S.cart.length||!S.online||S.pending?'disabled':''}>Confirmar pedido · ${mxn(total())}</button><p class="hint kt49-checkout-explain"><strong>¿Cómo funciona?</strong> ${qrApproval?'Recibirás un número de pedido. El personal debe autorizarlo antes de comenzar la preparación; puedes pagar después durante el servicio.':'Enviarás tu pedido y recibirás un número para pagar en caja. Cocina comenzará a prepararlo cuando se registre el pago.'}</p><p class="hint">Máximo 3 pedidos pendientes por dispositivo.</p></div></div></div><button type="button" class="kt-cart-fab" id="kt-guest-fab" data-empty="${cartCount===0}" data-action="cart-toggle" aria-controls="cart-card" aria-expanded="${S.cartOpen}" aria-label="Ver carrito con ${S.cart.reduce((n,x)=>n+x.quantity,0)} productos; total ${mxn(total())}"><svg class="munch" viewBox="0 0 132 112" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
-<defs>
- <linearGradient id="mcSteel" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".28" stop-color="#d5d9e0"/><stop offset=".73" stop-color="#969da8"/><stop offset="1" stop-color="#616873"/></linearGradient>
- <linearGradient id="mcTub"><stop stop-color="#929ba6"/><stop offset=".12" stop-color="#e3e6eb"/><stop offset=".34" stop-color="#f0f1f4"/><stop offset=".52" stop-color="#a3aab4"/><stop offset=".6" stop-color="#c2c7ce"/><stop offset=".94" stop-color="#9199a4"/><stop offset="1" stop-color="#d3d8de"/></linearGradient>
- <radialGradient id="mcWhite" cx=".35" cy=".24" r=".76"><stop stop-color="white"/><stop offset=".63" stop-color="#fafafa"/><stop offset="1" stop-color="#bbbfc8"/></radialGradient>
- <radialGradient id="mcIris" cx=".33" cy=".14" r=".93"><stop stop-color="#66676d"/><stop offset=".46" stop-color="#1e2026"/><stop offset=".85" stop-color="#09090e"/><stop offset="1" stop-color="#454855"/></radialGradient>
- <g id="mcWheel"><rect x="-10" y="-9" width="19" height="18" rx="8" fill="url(#mcSteel)" stroke="#515966"/><ellipse cx="2" cy="0" rx="8" ry="9" fill="url(#mcIris)"/><ellipse cx="3" cy="0" rx="4" ry="5" fill="url(#mcSteel)"/></g>
-</defs>
-<ellipse cx="65" cy="104" rx="48" ry="5" fill="#101827" opacity=".16"/>
-<use href="#mcWheel" x="25" y="91"/><use href="#mcWheel" x="80" y="92"/>
-<path d="M26 91L90 79 59 101 101 96M92 49l17-25 15-5" stroke="#727984" stroke-width="8" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M26 89L90 77 59 99 101 94M92 47l17-25 15-5" stroke="#e7eaee" stroke-width="3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M110 23l14-5" stroke="url(#mcIris)" stroke-width="11" stroke-linecap="round"/>
-<path d="M111 20l12-4" stroke="#888e98" stroke-width="2.5" stroke-linecap="round"/>
-<use href="#mcWheel" x="57" y="101"/><use href="#mcWheel" x="101" y="96"/>
-<path d="M17 38Q61 23 106 34L117 47 64 65 12 49Z" fill="#5d6571" stroke="url(#mcSteel)" stroke-width="8" stroke-linejoin="round"/>
-<g class="munch-load">${munchLoad()}</g>
-<path d="M12 42Q7 74 20 80L52 89Q60 91 70 89L104 82Q112 81 114 72L120 44 63 53Z" fill="url(#mcTub)" stroke="#7d8693" stroke-width="1.6"/>
-<path d="M21 78L54 86Q62 88 72 86L105 79" stroke="white" stroke-width="2" opacity=".64" fill="none"/>
-<g fill="none" stroke-width="7.5" stroke-linecap="round">
- <path d="M76 63l-3 14M90 61l-3 14M104 59l-3 14" stroke="#eceff1"/>
- <path d="M75 62l-3 14M89 60l-3 14M103 58l-3 14" stroke="#555e69"/>
-</g>
-<path d="M11 41L58 53Q64 55 72 53L117 45" stroke="#6d7581" stroke-width="14" stroke-linecap="round" fill="none"/>
-<path d="M11 39L58 51Q64 53 72 51L117 43" stroke="url(#mcSteel)" stroke-width="13" stroke-linecap="round" fill="none"/>
-<path d="M11 36L58 48Q64 50 72 48L117 40" stroke="#fff" opacity=".91" stroke-width="3" stroke-linecap="round" fill="none"/>
-<g fill="#ff908e"><ellipse cx="19" cy="64" rx="5" ry="3"/><ellipse cx="54" cy="69" rx="5" ry="3"/></g>
-<g fill="url(#mcWhite)" stroke="#91939c" stroke-width=".8"><ellipse cx="25" cy="47" rx="13" ry="16"/><ellipse cx="50" cy="51" rx="13" ry="16"/></g>
-<g class="munch-eyes"><g class="munch-look" fill="url(#mcIris)"><ellipse cx="25" cy="47" rx="8" ry="11"/><ellipse cx="50" cy="51" rx="8" ry="11"/><path d="M22 42h.1M47 46h.1" stroke="#fff" stroke-linecap="round" stroke-width="5"/><path d="M28 52h.1M53 56h.1" stroke="#eee" stroke-linecap="round" stroke-width="2"/></g></g>
-<g stroke="#303038" stroke-linecap="round" fill="none">
- <path d="M17 29q6-6 13-2M47 29q8-2 13 5" stroke-width="5"/>
- <path class="munch-joy" d="M18 49q7-12 14 1m11 3q7-12 14 1" stroke-width="4"/>
- <path class="munch-smile" d="M29 68q6 10 15 2" stroke-width="3.6"/>
-</g>
-<g class="munch-mouth"><ellipse cx="36" cy="71" rx="10" ry="9" fill="#451e31" stroke="#fb7986" stroke-width="4"/><path d="M29 75Q36 69 43 76Q36 82 29 75" fill="#ff8e9b"/></g>
-<path class="munch-stars" d="M8 6l3 8 7 3-7 2-3 9-3-9-7-2 7-3zM118 0l2 5 6 2-6 2-2 5-2-5-5-2 5-2z" fill="#ffbe35" stroke="#fff" stroke-width="1.3"/></svg><span class="munch-count">Mi pedido <em>${cartCount}</em></span><strong class="munch-total">${mxn(total())} ↑</strong></button>`}<footer class="hint" style="text-align:center;padding:34px 0"><kt-loyalty></kt-loyalty>Menú digital por KiosTap · <a href="/privacidad">Privacidad</a></footer></div>`;
- bindPhotoFallbacks();applyMenuFilters();banner();munchRendered();if(S.tracking?.status==='delivered'&&S.tracking.remaining_cents===0)window.showKTRating?.($('#kt-rating'),slug,'order',S.tracking);if(focusSelector)requestAnimationFrame(()=>{if(priorScroll!==null)window.scrollTo(0,priorScroll);document.querySelector(focusSelector)?.focus({preventScroll:true})});}
+ $('#root').innerHTML=`${(!S.modeChosen&&!S.table&&!S.tracking&&!S.pending)?`<div class="kt-mode-backdrop" role="presentation"><section class="kt-mode-dialog" role="dialog" aria-modal="true" aria-labelledby="kt-mode-title"><div class="kt-mode-mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M5 10.5h22M7.5 10.5l2 13h13l2-13M12 10.5l4-6 4 6M13 16v4m6-4v4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></div><p class="kt-mode-eyebrow">ANTES DE EMPEZAR</p><h2 id="kt-mode-title">¿Cómo quieres tu pedido?</h2><p class="kt-mode-copy">Elige cómo disfrutarás tu comida. Puedes continuar con tu pedido en unos segundos.</p><div class="kt-mode-options"><button type="button" class="kt-mode-option" data-action="mode-select" data-mode="here"><span class="kt-mode-option-icon"><svg viewBox="0 0 32 32" fill="none"><path d="M5 13h22M7 13l2 14h14l2-14M12 13V9a4 4 0 0 1 8 0v4M12 19h8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span><strong>Comer aquí</strong><small>Disfruta tu pedido en el establecimiento</small><span class="kt-mode-arrow" aria-hidden="true">→</span></button><button type="button" class="kt-mode-option" data-action="mode-select" data-mode="takeout"><span class="kt-mode-option-icon"><svg viewBox="0 0 32 32" fill="none"><path d="M7 11h18l-1.5 16h-15L7 11Zm5 0V8a4 4 0 0 1 8 0v3M12 16v5m8-5v5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span><strong>Para llevar</strong><small>Prepara tu pedido para recogerlo</small><span class="kt-mode-arrow" aria-hidden="true">→</span></button></div><p class="kt-mode-footnote">Tu elección se guardará durante esta visita.</p></section></div>`:''}<div class="kt-guest-shell">${menuHeader(b,logo)}<div id="network" class="hint kt51-network" role="status" aria-live="polite"></div>${S.tracking?tracking():`${S.pending?`<div class="notice warning" role="status" style="margin-bottom:16px"><strong>⚠️ Pedido sin confirmar</strong><p>Se perdió la confirmación. Tu carrito está protegido. Reintenta usando el mismo código para evitar duplicados.</p><button class="btn" data-action="retry" ${!S.online||S.posting?'disabled':''}>Reintentar sin duplicar</button></div>`:''}<div class="split kt-guest-columns"><div id="menu" class="kt51-menu-column" data-cols="${columns()}">
+ ${viewTools()}<div class="km-sticky"><div class="kt49-category-list" role="group" aria-label="Filtrar por categoría"><span class="kt49-category-indicator" aria-hidden="true"></span><button type="button" class="kt49-category-btn ${S.menuCategory?'':'is-active'}" data-action="menu-category" data-category="" aria-pressed="${!S.menuCategory}">Todos</button>${menuCategories().map(category=>`<button type="button" class="kt49-category-btn ${S.menuCategory===category?'is-active':''}" data-action="menu-category" data-category="${esc(category)}" aria-pressed="${S.menuCategory===category}">${esc(category)}</button>`).join('')}</div></div><div class="kt49-no-match" id="kt49-no-match" hidden><strong>No encontramos productos con esos filtros.</strong><span>Prueba otra búsqueda o selecciona «Todos».</span><button type="button" data-action="menu-reset">Ver todo el menú</button></div>${highlights()}${renderMenuSections()||'<div class="card">No hay productos disponibles por el momento.</div>'}</div><div class="kt-guest-cart-slot"><button type="button" class="kt-cart-scrim ${S.cartOpen?'is-open':''}" data-action="cart-close" tabindex="${S.cartOpen?'0':'-1'}" aria-label="Cerrar carrito"></button><div class="card kt-guest-cart ${S.cartOpen?'is-open':''}" id="cart-card" tabindex="-1" role="${S.cartOpen?'dialog':'complementary'}" aria-modal="${S.cartOpen?'true':'false'}" aria-label="Tu pedido"><div class="kt-cart-header"><div><p class="kt51-cart-eyebrow">RESUMEN DE TU ORDEN</p><h3>Tu pedido <span class="kt49-cart-count">${cartCount}</span></h3></div><button type="button" class="kt-cart-close" data-action="cart-close" aria-label="Cerrar carrito">×</button></div><button class="ghost small" data-action="reprice" ${S.pending?'disabled':''}>Actualizar precios del carrito</button>${S.cart.map((x,i)=>`<div class="kt51-cart-line kt-v2-cart-line"><div class="kt51-cart-line-heading"><div class="kt51-cart-line-copy"><b>${esc(x.name)}</b>${x.extras?.length?`<small>${esc(x.extras.map(e=>e.name).join(', '))}</small>`:""}${S.noteEditIndex===i?`<label class="kt-v2-note-edit-label">Indicaciones<textarea class="field" id="cart-note" rows="2" maxlength="200">${esc(S.noteDraft)}</textarea></label>`:x.note?`<small class="kt-v2-line-note">Indicaciones: ${esc(x.note)}</small>`:'<small class="kt-v2-line-note muted">Sin indicaciones</small>'}</div><strong>${mxn(x.subtotal_cents)}</strong></div><div class="kt51-cart-line-actions"><div class="kt51-line-qty" aria-label="Cantidad del producto"><button type="button" data-action="cart-minus" data-index="${i}" aria-label="Reducir ${esc(x.name)}" ${S.pending||x.quantity<=1?'disabled':''}>−</button><span>${x.quantity}</span><button type="button" data-action="cart-plus" data-index="${i}" aria-label="Aumentar ${esc(x.name)}" ${S.pending||x.quantity>=99?'disabled':''}>＋</button></div><button type="button" class="kt-v2-note-edit" data-action="edit-note" data-index="${i}" ${S.pending?'disabled':''}>${S.noteEditIndex===i?'Cancelar':'Indicaciones'}</button>${S.noteEditIndex===i?`<button type="button" class="kt-v2-note-save" data-action="save-note" data-index="${i}" ${S.pending?'disabled':''}>Guardar</button>`:""}<button type="button" class="kt51-remove-line" data-action="remove" data-index="${i}" ${S.pending?'disabled':''} aria-label="Quitar ${esc(x.name)}">Quitar</button></div></div>`).join('')||'<div class="kt51-cart-empty"><span aria-hidden="true">◌</span><strong>Tu carrito está vacío</strong><small>Explora el menú y agrega tus favoritos.</small></div>'}${S.cart.length&&!S.pending?'<button type="button" class="kt51-clear-cart" data-action="clear-cart">Vaciar carrito</button>':''}<div class="kt51-cart-total"><span>Subtotal de tu pedido</span><strong>${mxn(total())}</strong></div><div class="chips"><label class="chip"><input type="radio" name="mode" value="here" ${S.pending?'disabled':''} ${S.mode==='here'?'checked':''}>Comer aquí</label><label class="chip"><input type="radio" name="mode" value="takeout" ${S.pending||tableId?'disabled':''} ${S.mode==='takeout'?'checked':''}>Para llevar</label></div>${b.payment_mode==='flexible'&&S.table?`<fieldset class="kt-payment-choice" style="border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:12px"><legend><strong>¿Cuándo quieres pagar?</strong></legend><label class="chip"><input type="radio" name="payment-timing" value="before" ${S.paymentTiming==='before'?'checked':''} ${S.pending?'disabled':''}>Pagar ahora en caja (preparación después del cobro)</label><label class="chip"><input type="radio" name="payment-timing" value="after" ${S.paymentTiming==='after'?'checked':''} ${S.pending?'disabled':''}>Pagar después (el personal autoriza la cocina)</label></fieldset>`:''}<label class="label">Nombre / referencia (opcional)</label><input class="field" id="customer" value="${esc(S.customer)}" ${S.pending?'disabled':''} maxlength="70" placeholder="Ej. Mesa 3"><button class="btn kt51-confirm-button" style="width:100%;margin-top:13px" id="confirm" data-action="checkout" ${!S.cart.length||!S.online||S.pending?'disabled':''}>Confirmar pedido · ${mxn(total())}</button><p class="hint kt49-checkout-explain"><strong>¿Cómo funciona?</strong> ${qrApproval?'Recibirás un número de pedido. El personal debe autorizarlo antes de comenzar la preparación; puedes pagar después durante el servicio.':'Enviarás tu pedido y recibirás un número para pagar en caja. Cocina comenzará a prepararlo cuando se registre el pago.'}</p><p class="hint">Máximo 3 pedidos pendientes por dispositivo.</p></div></div></div>${cartBar(cartCount)}${productDialog()}`}<footer class="hint" style="text-align:center;padding:34px 0"><kt-loyalty></kt-loyalty>Hecho con KiosTap · <a href="/privacidad">Privacidad</a></footer></div>`;
+
+ if(!S.tracking){
+  const order=JSON.parse(b.menu_widgets||'{}').order||['cover','rewards','featured'];
+  const widgets={cover:$('.km-cover'),rewards:$('#km-rewards'),featured:$('#km-high')};
+  for(const el of Object.values(widgets))el?.remove();
+  for(const key of order){
+   if(!widgets[key])continue;
+   if(key==='featured'&&order.at(-1)===key)$('.km-sticky').after(widgets[key]);
+   else $('.km-tools').before(widgets[key]);
+  }
+ }
+ $('.km-bg')?.addEventListener('error',e=>e.target.remove(),{once:true});
+ const dialog=$('#km-dialog');
+ if(dialog){
+  dialog.addEventListener('cancel',e=>{e.preventDefault();closeDetail()});
+  dialog.addEventListener('click',e=>{const r=dialog.getBoundingClientRect();if(e.target===dialog&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))closeDetail()});
+  dialog.showModal();dialog.scrollTop=detailScroll;
+ }
+ if($('.kt49-category-list'))$('.kt49-category-list').scrollLeft=categoryScroll;
+ if($('#km-high'))$('#km-high').scrollLeft=highScroll;
+ if($('#cart-card')&&S.cartOpen)$('#cart-card').scrollTop=cartScroll;
+ bindPhotoFallbacks();applyMenuFilters();banner();
+ if(!S.tracking)window.scrollTo(0,priorScroll);
+ if(S.tracking?.status==='delivered'&&S.tracking.remaining_cents===0)window.showKTRating?.($('#kt-rating'),slug,'order',S.tracking);if(focusSelector)requestAnimationFrame(()=>{if(priorScroll!==null)window.scrollTo(0,priorScroll);document.querySelector(focusSelector)?.focus({preventScroll:true})});}
 function tracking(){
  const t=S.tracking;
  const approved=t.qr_mode==='staff_approval';
@@ -360,16 +287,40 @@ async function reprice(){
  S.cart=cart;S.clientKey='';save();render();alertUser('Precios actualizados. Revisa el total antes de confirmar.');
  }catch(e){alertUser(e.message,true)}
 }
-function handle(act,target){if(act==='mode-select'){if(S.pending)return;S.mode=target.dataset.mode==='takeout'?'takeout':'here';S.modeChosen=true;save();const layer=document.querySelector('.kt-mode-backdrop');if(layer){layer.classList.add('is-leaving');setTimeout(()=>render(),180)}else render();return;}if(act==='menu-category'||act==='menu-reset'){
+function handle(act,target){if(act==='close-detail'){closeDetail();return}
+ if(act==='view'){
+  preference=target.dataset.cols;
+  try{localStorage.setItem(viewKey,preference)}catch{}
+  $('#km-options').open=false;
+  $('#km-options summary').focus({preventScroll:true});
+  measureMenu();
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
+   $('#menu').animate?.([{opacity:.65},{opacity:1}],{duration:170});
+  return;
+ }
+ if(act==='search-toggle'){
+  searchOpen=!searchOpen;target.setAttribute('aria-expanded',String(searchOpen));
+  const input=$('#kt49-menu-search');input.hidden=!searchOpen;
+  if(searchOpen)input.focus();else{input.value=S.menuQuery='';applyMenuFilters()}
+  return;
+ }
+ if(act==='instant'){
+  const p=visibleMenu().find(x=>x.id===target.dataset.id);
+  if(p&&!p.extras?.length)addProductToCart(p,1,[],'');
+  return;
+ }
+ if(act==='mode-select'){if(S.pending)return;S.mode=target.dataset.mode==='takeout'?'takeout':'here';S.modeChosen=true;save();const layer=document.querySelector('.kt-mode-backdrop');if(layer){layer.classList.add('is-leaving');setTimeout(()=>render(),180)}else render();return;}if(act==='menu-category'||act==='menu-reset'){
   S.menuCategory=act==='menu-reset'?'':target.dataset.category||'';
   S.opened='';S.qty=1;S.extra=new Set();S.note='';
   if(act==='menu-reset'){S.menuQuery='';const search=document.getElementById('kt49-menu-search');if(search)search.value=''}
-  applyMenuFilters(true);return;
+  applyMenuFilters(true);
+  if($('#menu').getBoundingClientRect().top<0)window.scrollTo(0,window.scrollY+$('.km-sticky').getBoundingClientRect().top-$('#menu').querySelector('.km-tools').offsetHeight-24);
+  return;
  }if(act==='cart-open'||(act==='cart-toggle'&&window.matchMedia('(min-width:801px)').matches)){
   if(window.matchMedia('(max-width:800px)').matches){S.cartOpen=true;render('.kt-cart-close')}
   else{const card=document.getElementById('cart-card');card?.scrollIntoView({behavior:'smooth',block:'nearest'});card?.focus({preventScroll:true})}
   return;
- }if(act==='cart-toggle'||act==='cart-close'){S.cartOpen=act==='cart-toggle'?!S.cartOpen:false;render();(S.cartOpen?document.querySelector('.kt-cart-close'):document.querySelector('#kt-guest-fab'))?.focus();return}let id=target.dataset.id;if(S.pending&&['add','quick-add','remove','less','more','open','cart-plus','cart-minus','clear-cart','edit-note','save-note'].includes(act)){alertUser('Primero reintenta el pedido sin confirmar.',true);return}switch(act){case'reprice':reprice();break;case'quick-add':{const p=S.products.find(x=>x.id===id&&x.available);if(!p){alertUser('Este producto ya no está disponible.',true);return}if(S.opened===p.id){S.opened='';render();break}S.opened=p.id;S.qty=1;S.extra=new Set();S.note='';render('#note');break}case'open':S.opened=S.opened===id?'':id;S.qty=1;S.extra=new Set();S.note='';render('.product-bar[aria-expanded="true"]');break;case'more':S.qty=Math.min(99,S.qty+1);S.note=$('#note')?.value||'';render('[data-action="more"]');break;case'less':S.qty=Math.max(1,S.qty-1);S.note=$('#note')?.value||'';render('[data-action="less"]');break;case'add':{let p=S.products.find(x=>x.id===id&&x.available);if(!p){alertUser('Este producto ya no está disponible.',true);return}let extras=(Array.isArray(p.extras)?p.extras:[]).filter(x=>S.extra.has(x.id));addProductToCart(p,S.qty,extras,$('#note')?.value??S.note);break}case'edit-note':{const idx=Number(target.dataset.index);if(!Number.isSafeInteger(idx)||!S.cart[idx])return;if(S.noteEditIndex===idx){S.noteEditIndex=null;S.noteDraft='';render()}else{S.noteEditIndex=idx;S.noteDraft=String(S.cart[idx].note||'');render('#cart-note')}break}case'save-note':{const idx=Number(target.dataset.index),line=S.cart[idx];if(!Number.isSafeInteger(idx)||!line)return;line.note=String(S.noteDraft||'').trim().slice(0,200);S.noteEditIndex=null;S.noteDraft='';S.clientKey='';save();render();alertUser('Indicaciones guardadas');break}case'remove':S.cart.splice(Number(target.dataset.index),1);S.noteEditIndex=null;S.noteDraft='';S.clientKey='';save();render('.kt-cart-close');break;
+ }if(act==='cart-toggle'||act==='cart-close'){S.cartOpen=act==='cart-toggle'?!S.cartOpen:false;render();(S.cartOpen?document.querySelector('.kt-cart-close'):document.querySelector('#kt-guest-fab'))?.focus();return}let id=target.dataset.id;if(S.pending&&['add','quick-add','remove','less','more','open','cart-plus','cart-minus','clear-cart','edit-note','save-note'].includes(act)){alertUser('Primero reintenta el pedido sin confirmar.',true);return}switch(act){case'reprice':reprice();break;case'quick-add':{const p=S.products.find(x=>x.id===id&&x.available);if(!p){alertUser('Este producto ya no está disponible.',true);return}if(S.opened===p.id){S.opened='';render();break}S.opened=p.id;S.qty=1;S.extra=new Set();S.note='';render();break}case'open':S.opened=S.opened===id?'':id;S.qty=1;S.extra=new Set();S.note='';render('.product-bar[aria-expanded="true"]');break;case'more':S.qty=Math.min(99,S.qty+1);S.note=$('#note')?.value||'';render('[data-action="more"]');break;case'less':S.qty=Math.max(1,S.qty-1);S.note=$('#note')?.value||'';render('[data-action="less"]');break;case'add':{let p=S.products.find(x=>x.id===id&&x.available);if(!p){alertUser('Este producto ya no está disponible.',true);return}let extras=(Array.isArray(p.extras)?p.extras:[]).filter(x=>S.extra.has(x.id));addProductToCart(p,S.qty,extras,$('#note')?.value??S.note);break}case'edit-note':{const idx=Number(target.dataset.index);if(!Number.isSafeInteger(idx)||!S.cart[idx])return;if(S.noteEditIndex===idx){S.noteEditIndex=null;S.noteDraft='';render()}else{S.noteEditIndex=idx;S.noteDraft=String(S.cart[idx].note||'');render('#cart-note')}break}case'save-note':{const idx=Number(target.dataset.index),line=S.cart[idx];if(!Number.isSafeInteger(idx)||!line)return;line.note=String(S.noteDraft||'').trim().slice(0,200);S.noteEditIndex=null;S.noteDraft='';S.clientKey='';save();render();alertUser('Indicaciones guardadas');break}case'remove':S.cart.splice(Number(target.dataset.index),1);S.noteEditIndex=null;S.noteDraft='';S.clientKey='';save();render('.kt-cart-close');break;
 case'cart-plus':case'cart-minus':{
  const idx=Number(target.dataset.index),line=S.cart[idx];
  if(!Number.isSafeInteger(idx)||!line||!Number.isSafeInteger(line.quantity)||line.quantity<1)return;
@@ -387,12 +338,12 @@ case'clear-cart':{
 }
 case'checkout':checkout();break;case'retry':checkout(true);break;case'neworder':S.cartOpen=false;S.tracking=null;try{localStorage.removeItem(trackkey)}catch{}save();render();break}}
 document.addEventListener('click',e=>{let a=e.target.closest('[data-action]');if(a){e.preventDefault();handle(a.dataset.action,a)}});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.cartOpen){e.preventDefault();handle('cart-close',e.target);return}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#km-options')?.open){$('#km-options').open=false;return}if(e.key==='Escape'&&S.cartOpen){e.preventDefault();handle('cart-close',e.target);return}});
 
 document.addEventListener('change',e=>{if(e.target.matches('[name="payment-timing"]')){if(S.pending)return;S.paymentTiming=e.target.value==='after'?'after':'before';S.clientKey='';S.customer=$('#customer')?.value||S.customer;save();render();return;}if(e.target.matches('[data-extra]')){S.note=$('#note')?.value??S.note;if(e.target.checked)S.extra.add(e.target.dataset.extra);else S.extra.delete(e.target.dataset.extra);render('[data-extra]')}if(e.target.matches('[name="mode"]')){if(S.pending)return;S.mode=e.target.value;S.customer=$('#customer')?.value||'';save();render()}});
 document.addEventListener('input',e=>{if(e.target.id==='kt49-menu-search'){S.menuQuery=e.target.value;applyMenuFilters();return}if(e.target.id==='customer'){if(S.pending)return;S.customer=e.target.value;save()}if(e.target.id==='note')S.note=e.target.value;if(e.target.id==='cart-note')S.noteDraft=e.target.value});
 window.addEventListener('offline',()=>{S.online=false;banner()});window.addEventListener('online',()=>{S.online=true;banner();track()});setInterval(track,3500);setInterval(probeNetwork,7000);
-load();
-</script><aside id="guest-pilot-warning" aria-label="Aviso de prueba" style="position:fixed;z-index:9999;bottom:10px;right:10px;max-width:min(400px,calc(100vw - 20px));background:#fff9e6;color:#774500;border:1px solid #ead19a;padding:9px 12px;border-radius:12px;font:600 12px/1.4 system-ui;box-shadow:0 5px 18px #0002">⚠ Prueba pública: utiliza datos inventados. Las cuentas y pedidos pueden borrarse al reiniciar el servidor gratuito.</aside>
+load();loadRewards();
+</script><aside id="guest-pilot-warning" aria-label="Aviso de prueba" style="position:fixed;z-index:9999;bottom:90px;right:10px;max-width:min(400px,calc(100vw - 20px));background:#fff9e6;color:#774500;border:1px solid #ead19a;padding:9px 12px;border-radius:12px;font:600 12px/1.4 system-ui;box-shadow:0 5px 18px #0002">⚠ Prueba pública: utiliza datos inventados. Las cuentas y pedidos pueden borrarse al reiniciar el servidor gratuito.</aside>
 <script>fetch('/api/health',{cache:'no-store'}).then(r=>r.json()).then(d=>{if(d.mode==='production')document.getElementById('guest-pilot-warning')?.remove()}).catch(()=>{})</script><script src="/visual_experience_v1.js?v=1" defer></script><script src="/visual_experience_v3.js?v=51" defer></script><script src="/visual_feedback_v4.js?v=51" defer></script><script src="/prismatic_motion_v1.js?v=1" defer></script></body></html>
 

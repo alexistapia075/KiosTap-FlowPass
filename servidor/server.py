@@ -241,6 +241,8 @@ def setup():
         # Imagen opcional por empresa. Migración aditiva: no toca ventas, usuarios o pedidos.
         if 'hero_image' not in {r['name'] for r in con.execute('PRAGMA table_info(businesses)')}:
             con.execute('ALTER TABLE businesses ADD COLUMN hero_image TEXT')
+        if 'menu_widgets' not in {r['name'] for r in con.execute('PRAGMA table_info(businesses)')}:
+            con.execute('ALTER TABLE businesses ADD COLUMN menu_widgets TEXT')
         product_cols={r['name'] for r in con.execute('PRAGMA table_info(products)')}
         for col in ('photo_source_url','photo_license','photo_credit'):
             if col not in product_cols: con.execute(f'ALTER TABLE products ADD COLUMN {col} TEXT')
@@ -620,9 +622,9 @@ def me(req:Request):
     user=require_login(req)
     with connection() as con:
         if user.get('is_platform_admin'):
-            rows=con.execute("SELECT id,slug,name,color,logo,hero_image,'owner' AS role FROM businesses ORDER BY name").fetchall()
+            rows=con.execute("SELECT id,slug,name,color,logo,hero_image,menu_widgets,'owner' AS role FROM businesses ORDER BY name").fetchall()
         else:
-            rows=con.execute(f'SELECT b.id,b.slug,b.name,b.color,b.logo,b.hero_image,{ROLE_SQL} AS role FROM memberships m JOIN businesses b ON b.id=m.business_id WHERE m.user_id=? AND m.active=1 AND b.active=1 ORDER BY b.name',(user['id'],)).fetchall()
+            rows=con.execute(f'SELECT b.id,b.slug,b.name,b.color,b.logo,b.hero_image,b.menu_widgets,{ROLE_SQL} AS role FROM memberships m JOIN businesses b ON b.id=m.business_id WHERE m.user_id=? AND m.active=1 AND b.active=1 ORDER BY b.name',(user['id'],)).fetchall()
     return {'user':user,'businesses':[serialize(r) for r in rows]}
 
 @app.get('/api/businesses/{bid}/modules')
@@ -1211,7 +1213,7 @@ def public_menu(slug:str,req:Request):
     with connection() as con:
         pref=con.execute('SELECT payment_mode FROM kt_finance_settings WHERE business_id=?',(b['id'],)).fetchone()
     effective_payment=pref['payment_mode'] if pref else ('after' if b.get('qr_mode')=='staff_approval' else 'before')
-    response=JSONResponse({'business':{'payment_mode':effective_payment,'name':b['name'],'slug':b['slug'],'color':b['color'],'logo':b['logo'],'hero_image':b.get('hero_image'),'qr_mode':b.get('qr_mode','pay_first')},'products':[read_product(x) for x in p]})
+    response=JSONResponse({'business':{'payment_mode':effective_payment,'name':b['name'],'slug':b['slug'],'color':b['color'],'logo':b['logo'],'hero_image':b.get('hero_image'),'menu_widgets':b.get('menu_widgets'),'qr_mode':b.get('qr_mode','pay_first')},'products':[read_product(x) for x in p]})
     # Fijar identificador de dispositivo al abrir menú ANTES de intentar comprar.
     # Si se pierde la respuesta del POST, el reintento conserva la misma cookie.
     raw=req.cookies.get('ml_device','')
@@ -1591,6 +1593,26 @@ def _remove_previous_hero(bid: str, uri: str | None):
     except OSError:
         pass
 
+
+class MenuWidgets(BaseModel):
+    order: list[str] = Field(max_length=3)
+    featured: list[str] = Field(max_length=8)
+
+@app.post('/api/businesses/{bid}/menu-widgets')
+def save_menu_widgets(req: Request, bid: str, data: MenuWidgets):
+    actor, _ = require_business(req, bid, ('owner',))
+    if len(set(data.order)) != len(data.order) or set(data.order) - {'cover','rewards','featured'}:
+        fail(422, 'Secciones inválidas')
+    if len(set(data.featured)) != len(data.featured):
+        fail(422, 'Hay productos repetidos')
+    with connection() as con:
+        for pid in data.featured:
+            if not con.execute('SELECT 1 FROM products WHERE business_id=? AND id=?', (bid,pid)).fetchone():
+                fail(422, 'Revisa los productos destacados')
+        saved = json.dumps(dict(order=data.order,featured=data.featured))
+        con.execute('UPDATE businesses SET menu_widgets=? WHERE id=?', (saved,bid))
+        audit(con,bid,actor['id'],'menu_widgets_updated')
+    return {'menu_widgets': saved}
 
 @app.post('/api/businesses/{bid}/hero')
 async def upload_business_hero(req: Request, bid: str, file: UploadFile = File(...)):

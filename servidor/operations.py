@@ -15,7 +15,9 @@ def verify_production_config(data_dir: Path) -> None:
     path = Path(data_dir).resolve()
     if not Path(os.getenv('MESA_DATA_DIR', '')).is_absolute():
         problems.append('MESA_DATA_DIR debe ser una ruta absoluta')
-    if path == Path('/tmp') or Path('/tmp') in path.parents:
+    # Resolve both sides because /tmp is a symlink on macOS.
+    temp_root = Path('/tmp').resolve()
+    if path == temp_root or temp_root in path.parents:
         problems.append('No se permite guardar datos de producción en /tmp')
     if os.getenv('MESA_PERSISTENT_VOLUME', '') != '1' or not os.path.ismount(path):
         problems.append('Se requiere un disco realmente montado en MESA_DATA_DIR y MESA_PERSISTENT_VOLUME=1')

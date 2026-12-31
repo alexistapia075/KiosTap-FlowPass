@@ -19,7 +19,7 @@ assert(page.includes('p.photo||p.image_url||p.image'),'Catalog photo aliases sho
 assert(!productTemplate.includes('kt49-pick-product'),'Remove the duplicate Personalizar label');
 assert(!productTemplate.includes('data-action="open"'),'Only one card action should open personalization');
 assert(page.includes('renderMenuSections()')&&page.includes('data-kt49-menu-section'),'Menu must group products by category');
-assert(page.includes("S.opened=p.id;S.qty=1;S.extra=new Set();S.note='';render('#note');break"),'Choose action must open customization for every product');
+assert(page.includes("S.opened=p.id;S.qty=1;S.extra=new Set();S.note='';render();break")&&page.includes('dialog.showModal()')&&page.includes('id="note"'),'Choose action must open customization for every product');
 assert(page.includes('bindPhotoFallbacks()')&&page.includes('kt-v2-photo-fallback'),'Failed photos should use a neutral fallback');
 assert(ops.includes('cloud-note'),'KiosTap order details should display cooking notes');
 assert(unified.includes('note'),'Order/kitchen controller must include note support');

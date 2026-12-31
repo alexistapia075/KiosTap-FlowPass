@@ -9,7 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SCENARIO = r"""
-import io
+import io, json
 from PIL import Image
 from fastapi.testclient import TestClient
 from server import app
@@ -30,6 +30,16 @@ img = io.BytesIO()
 Image.new('RGB',(800,500),'#7cccae').save(img,'PNG')
 raw = img.getvalue()
 csrf = {'X-CSRF-Token':a.cookies['kt_csrf']}
+widget_url='/api/businesses/'+bid+'/menu-widgets'
+widgets={'order':['rewards','cover'],'featured':[]}
+assert b.post(widget_url,headers={'X-CSRF-Token':b.cookies['kt_csrf']},json=widgets).status_code in (403,404)
+other_product=b.post('/api/businesses/'+other+'/products', headers={'X-CSRF-Token':b.cookies['kt_csrf']},
+ json={'name':'Agua','category':'Bebidas','price_cents':2500,'available':True,'extras':[]})
+assert other_product.status_code==201,other_product.text
+assert a.post(widget_url,headers=csrf,json=dict(widgets,featured=[other_product.json()['id']])).status_code==422
+assert a.post(widget_url,headers=csrf,json=dict(widgets,order=['columns'])).status_code==422
+assert a.post(widget_url,headers=csrf,json=widgets).status_code==200
+assert json.loads(a.get('/api/me').json()['businesses'][0]['menu_widgets'])==widgets
 cover = a.post('/api/businesses/'+bid+'/hero',
   headers=csrf, files={'file':('cover.png',raw,'image/png')})
 logo = a.post('/api/businesses/'+bid+'/logo',
@@ -42,6 +52,8 @@ assert menu.status_code==200,menu.text
 j=menu.json()
 assert j['business']['hero_image']==cover.json()['url']
 assert j['business']['logo']==logo.json()['url']
+assert json.loads(j['business']['menu_widgets'])==widgets
+assert pub.get('/api/public/guest-b').json()['business']['menu_widgets'] is None
 assert j['business']['name']=='Guest-A'
 assert j['business']['slug']=='guest-a'
 assert 'business_id' not in j['business']
