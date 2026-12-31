@@ -14,6 +14,7 @@ async function run(browserType,name){
  const context=await browser.newContext({viewport:{width:390,height:844},isMobile:name==='webkit',hasTouch:name==='webkit',serviceWorkers:'block'});
  const page=await context.newPage(),sent=[];
  await page.route('**/pedido/la-providencia*',route=>route.fulfill({status:200,contentType:'text/html',body:html}));
+ await page.route('**/api/loyalty/la-providencia',route=>route.fulfill({json:{program:{active:true}}}));
  await page.route('**/api/health',route=>route.fulfill({status:200,contentType:'application/json',body:'{"ok":true}'}));
  await page.route('**/api/public/la-providencia**',async route=>{
   const u=new URL(route.request().url()),p=u.pathname;
@@ -50,11 +51,24 @@ async function run(browserType,name){
  assert.equal(await page.locator('.km-item .kt-v2-photo-fallback').count(),1,'Broken catalog photo should get a neutral fallback');
  assert.equal(await page.locator('.km-item[data-id="water"] img,.km-item[data-id="water"] .kt-v2-photo-fallback').count(),0,'Photo-less products should not leave empty image spaces');
  assert.equal(await page.locator('.km-item .km-detail[data-action="quick-add"][aria-label^="Elegir"]').count(),3);
+ assert.equal(await page.locator('.km-item[data-id="water"] .km-food').textContent(),'🥤');
+ assert.equal(await page.locator('.km-item[data-id="latte"] .km-food').textContent(),'☕');
+ await page.locator('.km-sticky #kt-v4-sound-toggle').waitFor();
+ await page.locator('.km-sticky kt-loyalty a').waitFor();
+ await page.emulateMedia({colorScheme:'dark'});
+ await page.locator('#km-theme').click();
+ assert.equal(await page.locator('html').getAttribute('data-menu-theme'),'light');
+ assert.equal(await page.locator('.km-item').first().evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(255, 255, 255)');
+ for(const width of [1280,390]){
+ await page.setViewportSize({width,height:844});
  for(const cols of [1,2,4,3]){
   await page.locator('#km-options summary').click();
   await page.locator('#km-options [data-cols="'+cols+'"]').click();
   assert.equal(await page.locator('.kt-v2-category-products').first().evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length),cols);
+  const sizes=await page.locator('.km-item').evaluateAll(items=>items.map(item=>[item.offsetWidth,item.offsetHeight,item.querySelector('.product-image').offsetHeight]));
+  assert(sizes.every(s=>s[2]>0&&s.every((v,i)=>Math.abs(v-sizes[0][i])<=1)),JSON.stringify({width,cols,sizes}));
   assert(await page.evaluate(()=>document.body.scrollWidth<=innerWidth));
+ }
  }
  assert.equal(await page.locator('.km-item .product-info .kt49-pick-product').count(),0,'No duplicate Personalizar label in product card');
  assert.equal(await page.locator('.km-item .product-bar[data-action="open"]').count(),0,'Only Elegir button opens customization');
@@ -92,6 +106,7 @@ async function run(browserType,name){
  await page.locator('input[name="payment-timing"][value="after"]').check();
  await page.locator('#customer').fill('Prueba QR');
  await page.reload();
+ assert.equal(await page.locator('html').getAttribute('data-menu-theme'),'light');
  await page.locator('#kt-guest-fab').waitFor({state:'visible'});
  assert.equal(await page.locator('#menu').getAttribute('data-cols'),'3');
  await page.locator('#kt-guest-fab').click();
