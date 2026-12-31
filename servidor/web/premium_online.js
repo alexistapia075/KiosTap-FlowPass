@@ -905,9 +905,9 @@ function designMenu(b){
  const undo=[],dialog=document.createElement('dialog');
  dialog.id='km-designer';
  dialog.innerHTML=`<form method="dialog"><header><div><small>MENÚ DIGITAL</small><h2>Editar interfaz</h2></div><button aria-label="Cerrar sin guardar">×</button></header></form>
- <div class="kd-body"><div class="kd-stage"><div class="kd-board"><div data-grid="layout"></div><div data-grid="floating"></div></div></div>
+ <div class="kd-body"><div class="kd-stage"><div class="kd-board"><iframe title="Vista del menú del cliente" tabindex="-1"></iframe><div data-grid="layout"></div><div data-grid="floating"></div></div></div>
  <section><div class="kd-tabs"><button data-layer="layout">Bloques · 4 × 8</button><button data-layer="floating">Flotantes · 8 × 16</button></div>
- <p id="kd-tip"></p><div id="kd-list"></div><div class="kd-info"><strong></strong><output aria-live="polite"></output></div>
+ <div class="kd-actions kd-view"><button data-clean>Vista cliente</button><button data-tone></button></div><p id="kd-preview-status" role="status">Cargando la carta…</p><p id="kd-tip"></p><div id="kd-list"></div><div class="kd-info"><strong></strong><output aria-live="polite"></output></div>
  <div id="kd-edit"><div class="kd-fields">${['Columna','Fila','Ancho','Alto'].map((label,i)=>`<label>${label}<input type="number" min="1" step="1" data-axis="${'xywh'[i]}"></label>`).join('')}</div>
  <button data-remove>Quitar de la cuadrícula</button></div>
  <div class="kd-actions"><button data-undo>Deshacer</button><button data-reset>Restablecer</button></div>
@@ -921,18 +921,60 @@ function designMenu(b){
  const fits=(r,key)=>r.x>=0&&r.y>=0&&r.w>=1&&r.h>=1&&r.x+r.w<=count()&&r.y+r.h<=2*count()&&
   !Object.entries(grid()).some(([k,t])=>k!==key&&r.x<t.x+t.w&&t.x<r.x+r.w&&r.y<t.y+t.h&&t.y<r.y+r.h);
  function remember(){undo.push(copy(draft));if(undo.length>50)undo.shift()}
- const photo=validatedCover(),example=state.products.find(p=>config.featured?.includes(p.id))||state.products[0];
- function preview(k,r){
-  const tiny=r.w===1,high=r.h>1,wide=r.w>=3;
-  const icon={cover:'◆',rewards:'🎁',featured:'★',menu:'☷',cart:'🛒',sound:'🔊',club:'♡'}[k];
-  const title={cover:b.name,featured:example?.name||'Destacados',rewards:'3 de 5 sellos',menu:'Explorar menú',cart:'Ver carrito',sound:'Sonido',club:'Lealtad'}[k];
-  const sub={cover:'Comer aquí',featured:'Destacado',rewards:'Recompensas',menu:'Bebidas · Comida',cart:'2 productos',sound:'Activado',club:'Mi programa'}[k];
-  return `${k==='cover'&&photo?`<img alt="" src="${esc(photo)}">`:''}<span>${icon}</span>${tiny&&!high?'':`<b>${esc(title)}</b>`}${wide&&high?`<small>${sub}</small>`:''}`;
+ const frame=q('iframe'),status=q('#kd-preview-status');
+ let ready=false,scheduled=0,revision=0,showOnly=false,theme=document.documentElement.dataset.ktTheme==='dark'?'dark':'light';
+ const picks=()=>[...dialog.querySelectorAll('[data-feature]:checked')].map(c=>c.dataset.feature);
+ function align(){
+  const scale=board.clientWidth/390;
+  if(!scale)return;
+  frame.style.transform='scale('+scale+')';
+  const doc=frame.contentDocument;
+  if(!ready||!doc)return;
+  for(const [id,selector] of [['layout','#km-board'],['floating','#km-floats']]){
+   const host=q('[data-grid="'+id+'"]'),node=doc.querySelector(selector);
+   if(!node)continue;
+   const rect=node.getBoundingClientRect();
+   const step=id==='layout'?parseFloat(frame.contentWindow.getComputedStyle(node).gridAutoRows)+7:0;
+   const pad=id==='layout'?3.5:0;
+   Object.assign(host.style,{left:(rect.left-pad)*scale+'px',top:(rect.top-pad)*scale+'px',width:(rect.width+2*pad)*scale+'px',height:(step?8*step:rect.height)*scale+'px'});
+   host.style.setProperty('--kd-pad',scale*(pad||2)+'px');
+  }
  }
+ const observer=new ResizeObserver(align);observer.observe(board);
+ function refresh(){
+  cancelAnimationFrame(scheduled);
+  const id=++revision;
+  scheduled=requestAnimationFrame(async()=>{
+   if(!ready||!dialog.open)return;
+   const config=copy(draft);
+   if(drag?.next)config[layer][selected]=drag.next;
+   config.featured=picks().slice(0,8);
+   try{
+    const shown=await frame.contentWindow.showMenuDraft(config,theme);
+    if(id!==revision||!shown)return;
+    frame.contentWindow.scrollTo(0,0);
+    align();
+    const missing=[];
+    if(config.layout.rewards&&!shown.rewards)missing.push('Recompensas');
+    if(config.floating.club&&!shown.club)missing.push('Lealtad');
+    if(config.layout.featured&&!shown.featured)missing.push('Destacados');
+    for(const el of board.querySelectorAll('.kd-hint')){
+     const label=names[el.parentElement.dataset.key];
+     el.textContent='';
+     if(missing.includes(label)){
+      const hint=document.createElement('span');hint.textContent=label;el.append(hint);
+     }
+    }
+    status.textContent=missing.length?'Sin contenido visible: '+missing.join(', ')+'.':'Vista de 390 px · Carrito vacío · Sin saldo personal';
+   }catch{
+    status.textContent='No se pudo cargar la carta pública. Revisa la conexión o el estado del menú.';
+   }
+  });
+ }
+ frame.onload=()=>{ready=true;refresh()};
+ frame.src='/menu-preview?embed=1&shop='+encodeURIComponent(b.slug);
  function position(el,r){
   el.style.gridArea=`${r.y+1} / ${r.x+1} / span ${r.h} / span ${r.w}`;
-  el.dataset.shape=r.w===1?'mini':r.h===1?'row':r.w<r.h?'tall':'wide';
-  el.querySelector('.kd-preview').innerHTML=preview(el.dataset.key,r);
  }
  function fields(r){
   q('.kd-info strong').textContent=names[selected];q('output').textContent=r?`${r.w} × ${r.h}`:'Sin colocar';
@@ -953,13 +995,13 @@ function designMenu(b){
     el.setAttribute('aria-label',`${names[key]}, ${r.w} por ${r.h}`);
     el.tabIndex=id===layer?0:-1;
     el.setAttribute('aria-pressed',id===layer&&selected===key);
-    el.innerHTML='<div class="kd-preview"></div>'+['nw','ne','se','sw'].map(d=>`<i data-corner="${d}"></i>`).join('');
+    el.innerHTML='<div class="kd-hint"></div>'+['nw','ne','se','sw'].map(d=>`<i data-corner="${d}"></i>`).join('');
     position(el,r);host.append(el);
    }
   }
   q('#kd-list').innerHTML=(layer==='layout'?normal:floating).map(k=>`<button data-select="${k}" aria-pressed="${selected===k}">${grid()[k]?'':'＋ '}${names[k]}</button>`).join('');
   q('[data-undo]').disabled=!undo.length;
-  fields(grid()[selected]);
+  fields(grid()[selected]);refresh();
  }
  function change(r){
   if(!fits(r,selected)){msg.textContent='Elige un espacio libre dentro de la cuadrícula.';fields(grid()[selected]);return}
@@ -970,7 +1012,7 @@ function designMenu(b){
   if(!el||drag||e.button!==0)return;
   selected=el.dataset.key;msg.textContent='';
   const r=grid()[selected];
-  drag={id:e.pointerId,x:e.clientX,y:e.clientY,r,el,corner:e.target.dataset.corner||'',rect:board.getBoundingClientRect()};
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,r,el,corner:e.target.dataset.corner||'',rect:el.parentElement.getBoundingClientRect()};
   board.setPointerCapture(e.pointerId);el.setAttribute('aria-pressed','true');fields(r);
  };
  board.onpointermove=e=>{
@@ -984,7 +1026,7 @@ function designMenu(b){
   }
   const ok=fits(a,selected);el.classList.toggle('kd-bad',!ok);
   drag.next=ok?a:null;msg.textContent=ok?'':'Ese espacio no está disponible.';
-  if(ok){position(el,a);fields(a)}
+  if(ok){position(el,a);fields(a);refresh()}
  };
  board.onpointerup=e=>{
   if(!drag||e.pointerId!==drag.id)return;
@@ -993,6 +1035,7 @@ function designMenu(b){
  };
  board.onlostpointercapture=board.onpointercancel=()=>{if(drag){drag=null;draw()}};
  dialog.onchange=e=>{
+  if(e.target.matches('[data-feature]')){refresh();return}
   const a=e.target.dataset.axis;
   if(a){const value=e.target.valueAsNumber;if(!Number.isInteger(value)){fields(grid()[selected]);return}
    change({...grid()[selected],[a]:value-('xy'.includes(a)?1:0)})}
@@ -1000,7 +1043,17 @@ function designMenu(b){
  dialog.addEventListener('click',async e=>{
   const btn=e.target.closest('button');if(!btn||drag)return;
   const d=btn.dataset;msg.textContent='';
+  if('clean' in d){
+   showOnly=!showOnly;board.classList.toggle('kd-clean',showOnly);
+   btn.textContent=showOnly?'Volver a editar':'Vista cliente';
+   frame.contentWindow.scrollTo(0,0);align();return;
+  }
+  if('tone' in d){
+   theme=theme==='dark'?'light':'dark';refresh();
+   btn.textContent=theme==='dark'?'Ver modo claro':'Ver modo oscuro';return;
+  }
   if('cancel' in d){dialog.close();return}
+  if(showOnly){showOnly=false;board.classList.remove('kd-clean');q('[data-clean]').textContent='Vista cliente';frame.contentWindow.scrollTo(0,0)}
   if(d.layer){layer=d.layer;selected=Object.keys(grid())[0]||(layer==='layout'?'cover':'cart')}
   else if(d.select||d.key){
    selected=d.select||d.key;
@@ -1025,7 +1078,8 @@ function designMenu(b){
   }else return;
   draw();
  });
- dialog.onclose=()=>dialog.remove();draw();dialog.showModal();
+ q('[data-tone]').textContent=theme==='dark'?'Ver modo claro':'Ver modo oscuro';
+ dialog.onclose=()=>{observer.disconnect();cancelAnimationFrame(scheduled);dialog.remove()};draw();dialog.showModal();align();
 }
 document.addEventListener('click',e=>{
  const btn=e.target.closest('[data-design-menu]');

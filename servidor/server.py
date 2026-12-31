@@ -2328,6 +2328,10 @@ def premium_online_js():return FileResponse(WEB/'premium_online.js',media_type='
 @app.get('/demo-clasica')
 @app.get('/demo-premium')
 def classic():return FileResponse(WEB/'demo_v08.html')
+@app.get('/menu-preview')
+def menu_preview():
+    return FileResponse(WEB/'pedido.html',headers={'Cache-Control':'no-store'})
+
 @app.get('/pedido/{slug}')
 def guest(slug:str):return FileResponse(WEB/'pedido.html',headers={'Cache-Control':'no-store, max-age=0, must-revalidate'})
 @app.get('/espera/{slug}')

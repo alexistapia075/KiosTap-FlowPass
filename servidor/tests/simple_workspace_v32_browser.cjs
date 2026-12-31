@@ -15,10 +15,13 @@ async function run(type){
   // Mirror the FastAPI routes when running under python -m http.server.
   for(const path of ['/','/simple','/classic'])
    await page.route(BASE+path,r=>r.fulfill({contentType:'text/html',body:html}));
+  await page.route('**/menu-preview?**',route=>route.fulfill({contentType:'text/html',body:fs.readFileSync(path.join(__dirname,'../web/pedido.html'),'utf8')}));
   await page.route('**/api/**',async route=>{
    const req=route.request(),url=new URL(req.url()),p=url.pathname;
    const reply=(data,status=200)=>route.fulfill({status,contentType:'application/json',body:JSON.stringify(data)});
    if(p==='/api/businesses/simple-tenant/menu-widgets')return reply({menu_widgets:req.postData()});
+   if(p==='/api/public/simple-test')return reply({business:{name:'Negocio Simple',slug:'simple-test',color:'#116955'},products:[{id:'cafe',name:'Café de la casa',category:'Bebidas',price_cents:4500,available:true,extras:[]}]});
+   if(p==='/api/loyalty/simple-test')return reply({program:{active:true,stamps:true,visits:8}});
    if(p==='/api/health')return reply({mode:'pilot'});
    if(p==='/api/me')return reply({user:{id:'simple-owner',display_name:'Prueba',is_platform_admin:false},businesses:[{id:'simple-tenant',name:'Negocio Simple',slug:'simple-test',color:'#177b62',role:'owner'}]});
    if(p==='/api/businesses/simple-tenant/modules')return reply({orders:{enabled:true},flowpass:{enabled:false},plan:{},navigation:['services','dashboard','orders','catalog','cashier','kitchen','history','products','staff','settings','audit']});
@@ -110,6 +113,20 @@ async function run(type){
   await page.locator('.kt44-settings-side').evaluate(b=>b.click());
   await page.locator('[data-design-menu]').click({timeout:9000});
   const designer=page.locator('#km-designer');
+  const frame=page.frameLocator('#km-designer iframe');
+  await frame.locator('#km-board .km-cover strong').waitFor({timeout:10000});
+  assert.equal(await frame.locator('#km-board .km-cover strong').textContent(),'Negocio Simple');
+  assert.equal(await frame.locator('#km-high b').first().textContent(),'Café de la casa');
+  assert.equal(await frame.locator('#km-rewards b').textContent(),'0 de 8 sellos');
+  await frame.locator('#km-floats #kt-v4-sound-toggle').waitFor({timeout:6000});
+  for(const mode of ['light','dark']){
+   await page.evaluate(v=>window.KiosTapTheme.set(v),mode);
+   const labels=await designer.locator('button:not([data-key])').evaluateAll(els=>els.map(el=>{const s=getComputedStyle(el);return [s.color,s.webkitTextFillColor,s.backgroundColor]}));
+   for(const [color,fill,bg] of labels){assert.equal(fill,color);assert.notEqual(color,bg)}
+  }
+  await designer.locator('[data-clean]').click();
+  assert.equal(await designer.locator('[data-grid]:visible').count(),0);
+  await designer.locator('[data-clean]').click();
   const box=await designer.locator('.kd-board').boundingBox();
   const grip=await designer.locator('[data-key=cover] [data-corner=se]').boundingBox();
   await page.mouse.move(grip.x+grip.width/2,grip.y+grip.height/2);
@@ -120,6 +137,7 @@ async function run(type){
   await designer.locator('[data-axis=w]').fill('1');
   await designer.locator('[data-axis=w]').blur();
   assert.equal(await designer.locator('output').textContent(),'1 × 2');
+  await frame.locator('#km-board .km-cover[data-width="1"]').waitFor({timeout:5000});
   await designer.locator('[data-layer=floating]').click();
   await page.setViewportSize({width:390,height:844});
   assert(await designer.evaluate(d=>d.scrollWidth<=d.clientWidth+1));
