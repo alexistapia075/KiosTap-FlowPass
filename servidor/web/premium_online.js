@@ -886,39 +886,150 @@ function dashboardHero(){
  '<div class="kt-hero-content">'+heroLogo()+'<p class="eyebrow">TU ESTABLECIMIENTO</p><h2>'+esc(business().name)+'</h2><p>Todo lo que sucede en tu negocio, en un solo lugar.</p></div></section>';
 }
 function menuWidgetSettings(){
- const config=JSON.parse(business().menu_widgets||'{}');
- const names={cover:'Portada',rewards:'Recompensas',featured:'Carrusel de destacados'};
- const order=config.order||Object.keys(names);
- return `<section class="card panel"><h2 class="section-title">Menú digital</h2>
- <p>Activa y ordena los bloques de la carta. Cada cliente elige cómo ver los productos.</p>
- <div id="km-settings" data-business="${esc(business().id)}">
- <div>${[...new Set([...order,...Object.keys(names)])].map(key=>`
- <div style="display:flex;align-items:center;gap:6px;margin:8px 0">
- <label style="flex:1"><input type="checkbox" data-block="${key}" ${order.includes(key)?'checked':''}> ${names[key]}</label>
- <button type="button" class="btn btn-light" data-move="up" aria-label="Subir ${names[key]}">↑</button>
- <button type="button" class="btn btn-light" data-move="down" aria-label="Bajar ${names[key]}">↓</button></div>`).join('')}</div>
- <details style="margin:16px 0"><summary>Elegir destacados</summary>
- <p>Elige hasta 8 productos. Si dejas la lista vacía se mostrarán los primeros 5 con foto.</p>
- <div style="max-height:240px;overflow:auto">${state.products.map(p=>`<label style="display:block;padding:6px"><input type="checkbox" data-feature="${esc(p.id)}" ${config.featured?.includes(p.id)?'checked':''}> ${esc(p.name)}</label>`).join('')}</div></details>
- <button type="button" class="btn" data-save-menu>Guardar menú digital</button></div></section>`;
+ return `<section class="card panel"><h2 class="section-title">Menú digital</h2><p>Diseña la portada, los bloques y los accesos flotantes. Cada cliente elige la vista de los productos.</p><button type="button" class="btn" data-design-menu="${esc(business().id)}">Editar interfaz del menú</button></section>`;
 }
-document.addEventListener('click',async e=>{
- const panel=e.target.closest('#km-settings');
- if(!panel||panel.dataset.business!==business()?.id)return;
- const button=e.target.closest('button');
- if(!button)return;
- const row=button.parentElement;
- if(button.dataset.move==='up'&&row.previousElementSibling)row.previousElementSibling.before(row);
- if(button.dataset.move==='down'&&row.nextElementSibling)row.nextElementSibling.after(row);
- if(!button.hasAttribute('data-save-menu'))return;
- const order=[...panel.querySelectorAll('[data-block]:checked')].map(c=>c.dataset.block);
- const featured=[...panel.querySelectorAll('[data-feature]:checked')].map(c=>c.dataset.feature);
- if(featured.length>8){notice('Elige hasta 8 productos destacados.');return}
- const b=business();button.disabled=true;
- try{
-  const result=await api('/businesses/'+encodeURIComponent(b.id)+'/menu-widgets','POST',{order,featured});
-  b.menu_widgets=result.menu_widgets;notice('Menú digital actualizado.');
- }catch(err){notice(err.message)}finally{button.disabled=false}
+function designMenu(b){
+ const config=JSON.parse(b.menu_widgets||'{}'),names={cover:'Portada',rewards:'Recompensas',featured:'Destacados',menu:'Menú',cart:'Ver carrito',sound:'Sonido',club:'Lealtad'};
+ const normal=['cover','rewards','featured','menu'],floating=['cart','sound','club'];
+ const cell=(x,y,w,h)=>({x,y,w,h});
+ let y=0;
+ const original={layout:{},floating:{cart:cell(1,14,6,2),sound:cell(7,0,1,1),club:cell(0,0,3,1)}};
+ for(const k of config.order||normal.slice(0,3)){
+  const h=k==='rewards'?1:2;
+  original.layout[k]=cell(0,y,4,h);y+=h;
+ }
+ original.layout.menu=cell(0,y,4,1);
+ const copy=x=>JSON.parse(JSON.stringify(x));
+ let draft=copy(config.layout?{layout:config.layout,floating:config.floating}:original);
+ let layer='layout',selected=Object.keys(draft.layout)[0]||'cover',drag=null;
+ const undo=[],dialog=document.createElement('dialog');
+ dialog.id='km-designer';
+ dialog.innerHTML=`<form method="dialog"><header><div><small>MENÚ DIGITAL</small><h2>Editar interfaz</h2></div><button aria-label="Cerrar sin guardar">×</button></header></form>
+ <div class="kd-body"><div class="kd-stage"><div class="kd-board"><div data-grid="layout"></div><div data-grid="floating"></div></div></div>
+ <section><div class="kd-tabs"><button data-layer="layout">Bloques · 4 × 8</button><button data-layer="floating">Flotantes · 8 × 16</button></div>
+ <p id="kd-tip"></p><div id="kd-list"></div><div class="kd-info"><strong></strong><output aria-live="polite"></output></div>
+ <div id="kd-edit"><div class="kd-fields">${['Columna','Fila','Ancho','Alto'].map((label,i)=>`<label>${label}<input type="number" min="1" step="1" data-axis="${'xywh'[i]}"></label>`).join('')}</div>
+ <button data-remove>Quitar de la cuadrícula</button></div>
+ <div class="kd-actions"><button data-undo>Deshacer</button><button data-reset>Restablecer</button></div>
+ <details><summary>Elegir destacados</summary><p>Hasta 8. Si no seleccionas ninguno se usan los primeros 5 con foto.</p>${state.products.map(p=>`<label><input type="checkbox" data-feature="${esc(p.id)}" ${config.featured?.includes(p.id)?'checked':''}> ${esc(p.name)}</label>`).join('')}</details>
+ <p id="kd-msg" role="status"></p></section></div>
+ <footer><button data-cancel>Cancelar</button><button data-save-menu>Guardar menú digital</button></footer>`;
+ document.body.append(dialog);
+ const q=s=>dialog.querySelector(s),board=q('.kd-board'),msg=q('#kd-msg');
+ const count=()=>layer==='layout'?4:8;
+ const grid=()=>draft[layer];
+ const fits=(r,key)=>r.x>=0&&r.y>=0&&r.w>=1&&r.h>=1&&r.x+r.w<=count()&&r.y+r.h<=2*count()&&
+  !Object.entries(grid()).some(([k,t])=>k!==key&&r.x<t.x+t.w&&t.x<r.x+r.w&&r.y<t.y+t.h&&t.y<r.y+r.h);
+ function remember(){undo.push(copy(draft));if(undo.length>50)undo.shift()}
+ const photo=validatedCover(),example=state.products.find(p=>config.featured?.includes(p.id))||state.products[0];
+ function preview(k,r){
+  const tiny=r.w===1,high=r.h>1,wide=r.w>=3;
+  const icon={cover:'◆',rewards:'🎁',featured:'★',menu:'☷',cart:'🛒',sound:'🔊',club:'♡'}[k];
+  const title={cover:b.name,featured:example?.name||'Destacados',rewards:'3 de 5 sellos',menu:'Explorar menú',cart:'Ver carrito',sound:'Sonido',club:'Lealtad'}[k];
+  const sub={cover:'Comer aquí',featured:'Destacado',rewards:'Recompensas',menu:'Bebidas · Comida',cart:'2 productos',sound:'Activado',club:'Mi programa'}[k];
+  return `${k==='cover'&&photo?`<img alt="" src="${esc(photo)}">`:''}<span>${icon}</span>${tiny&&!high?'':`<b>${esc(title)}</b>`}${wide&&high?`<small>${sub}</small>`:''}`;
+ }
+ function position(el,r){
+  el.style.gridArea=`${r.y+1} / ${r.x+1} / span ${r.h} / span ${r.w}`;
+  el.dataset.shape=r.w===1?'mini':r.h===1?'row':r.w<r.h?'tall':'wide';
+  el.querySelector('.kd-preview').innerHTML=preview(el.dataset.key,r);
+ }
+ function fields(r){
+  q('.kd-info strong').textContent=names[selected];q('output').textContent=r?`${r.w} × ${r.h}`:'Sin colocar';
+  q('#kd-edit').hidden=!r;
+  if(r)for(const input of dialog.querySelectorAll('[data-axis]')){
+   const a=input.dataset.axis;input.value=r[a]+('xy'.includes(a)?1:0);input.max=count()*('yh'.includes(a)?2:1);
+  }
+ }
+ function draw(){
+  board.dataset.layer=layer;
+  for(const btn of dialog.querySelectorAll('[data-layer]'))btn.setAttribute('aria-pressed',btn.dataset.layer===layer);
+  q('#kd-tip').textContent=layer==='layout'?'Arrastra un bloque o desliza sus esquinas. Menú abre el catálogo completo.':'Se mantienen en pantalla sobre los bloques. Al quitarlos vuelven a su posición habitual.';
+  for(const host of dialog.querySelectorAll('[data-grid]')){
+   const id=host.dataset.grid;
+   host.innerHTML='';
+   for(const [key,r] of Object.entries(draft[id])){
+    const el=document.createElement('button');el.type='button';el.dataset.key=key;
+    el.setAttribute('aria-label',`${names[key]}, ${r.w} por ${r.h}`);
+    el.tabIndex=id===layer?0:-1;
+    el.setAttribute('aria-pressed',id===layer&&selected===key);
+    el.innerHTML='<div class="kd-preview"></div>'+['nw','ne','se','sw'].map(d=>`<i data-corner="${d}"></i>`).join('');
+    position(el,r);host.append(el);
+   }
+  }
+  q('#kd-list').innerHTML=(layer==='layout'?normal:floating).map(k=>`<button data-select="${k}" aria-pressed="${selected===k}">${grid()[k]?'':'＋ '}${names[k]}</button>`).join('');
+  q('[data-undo]').disabled=!undo.length;
+  fields(grid()[selected]);
+ }
+ function change(r){
+  if(!fits(r,selected)){msg.textContent='Elige un espacio libre dentro de la cuadrícula.';fields(grid()[selected]);return}
+  remember();grid()[selected]=r;msg.textContent='';draw();
+ }
+ board.onpointerdown=e=>{
+  const el=e.target.closest('[data-key]');
+  if(!el||drag||e.button!==0)return;
+  selected=el.dataset.key;msg.textContent='';
+  const r=grid()[selected];
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,r,el,corner:e.target.dataset.corner||'',rect:board.getBoundingClientRect()};
+  board.setPointerCapture(e.pointerId);el.setAttribute('aria-pressed','true');fields(r);
+ };
+ board.onpointermove=e=>{
+  if(!drag||e.pointerId!==drag.id)return;
+  const {r,rect,corner,el}=drag,dx=Math.round((e.clientX-drag.x)*count()/rect.width),dy=Math.round((e.clientY-drag.y)*2*count()/rect.height);
+  const a={...r};
+  if(!corner){a.x+=dx;a.y+=dy}
+  else{
+   if(corner.includes('w')){a.x+=dx;a.w-=dx}else a.w+=dx;
+   if(corner.includes('n')){a.y+=dy;a.h-=dy}else a.h+=dy;
+  }
+  const ok=fits(a,selected);el.classList.toggle('kd-bad',!ok);
+  drag.next=ok?a:null;msg.textContent=ok?'':'Ese espacio no está disponible.';
+  if(ok){position(el,a);fields(a)}
+ };
+ board.onpointerup=e=>{
+  if(!drag||e.pointerId!==drag.id)return;
+  const {next,r}=drag;drag=null;
+  if(next&&JSON.stringify(next)!==JSON.stringify(r))change(next);else draw();
+ };
+ board.onlostpointercapture=board.onpointercancel=()=>{if(drag){drag=null;draw()}};
+ dialog.onchange=e=>{
+  const a=e.target.dataset.axis;
+  if(a){const value=e.target.valueAsNumber;if(!Number.isInteger(value)){fields(grid()[selected]);return}
+   change({...grid()[selected],[a]:value-('xy'.includes(a)?1:0)})}
+ };
+ dialog.addEventListener('click',async e=>{
+  const btn=e.target.closest('button');if(!btn||drag)return;
+  const d=btn.dataset;msg.textContent='';
+  if('cancel' in d){dialog.close();return}
+  if(d.layer){layer=d.layer;selected=Object.keys(grid())[0]||(layer==='layout'?'cover':'cart')}
+  else if(d.select||d.key){
+   selected=d.select||d.key;
+   if(!grid()[selected]){
+    for(let i=0;i<count()*count()*2;i++){const r=cell(i%count(),Math.floor(i/count()),1,1);if(fits(r,selected)){change(r);return}}
+    msg.textContent='Reduce otro bloque para hacer espacio.';
+   }
+  }else if('remove' in d){remember();delete grid()[selected]}
+  else if('undo' in d&&undo.length){draft=undo.pop()}
+  else if('reset' in d){remember();draft=copy(original)}
+  else if('saveMenu' in d){
+   if(business()?.id!==b.id){dialog.close();return}
+   const featured=[...dialog.querySelectorAll('[data-feature]:checked')].map(c=>c.dataset.feature);
+   if(featured.length>8){msg.textContent='Elige hasta 8 productos.';return}
+   const order=Object.keys(draft.layout).filter(k=>k!=='menu').sort((a,b)=>draft.layout[a].y-draft.layout[b].y||draft.layout[a].x-draft.layout[b].x);
+   btn.disabled=true;
+   try{
+    const result=await api('/businesses/'+encodeURIComponent(b.id)+'/menu-widgets','POST',{order,featured,...draft});
+    b.menu_widgets=result.menu_widgets;dialog.close();notice('Menú digital actualizado.');
+   }catch(err){msg.textContent=err.message}finally{btn.disabled=false}
+   return;
+  }else return;
+  draw();
+ });
+ dialog.onclose=()=>dialog.remove();draw();dialog.showModal();
+}
+document.addEventListener('click',e=>{
+ const btn=e.target.closest('[data-design-menu]');
+ if(btn&&business()?.id===btn.dataset.designMenu&&!document.getElementById('km-designer'))designMenu(business());
 });
 function brandingAssetSettings(){
  const b=business(),editable=can('owner','platform'),cover=validatedCover();

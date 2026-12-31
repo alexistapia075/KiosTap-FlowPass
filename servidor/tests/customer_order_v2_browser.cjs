@@ -13,12 +13,14 @@ async function run(browserType,name){
  const browser=await browserType.launch({headless:true});
  const context=await browser.newContext({viewport:{width:390,height:844},isMobile:name==='webkit',hasTouch:name==='webkit',serviceWorkers:'block'});
  const page=await context.newPage(),sent=[];
+ const custom={order:['cover','featured'],layout:{cover:{x:0,y:0,w:1,h:2},featured:{x:1,y:0,w:3,h:2},menu:{x:0,y:2,w:4,h:1}},floating:{cart:{x:1,y:14,w:6,h:2},sound:{x:7,y:0,w:1,h:1},club:{x:0,y:0,w:3,h:1}}};
+ let designed=false;
  await page.route('**/pedido/la-providencia*',route=>route.fulfill({status:200,contentType:'text/html',body:html}));
  await page.route('**/api/loyalty/la-providencia',route=>route.fulfill({json:{program:{active:true}}}));
  await page.route('**/api/health',route=>route.fulfill({status:200,contentType:'application/json',body:'{"ok":true}'}));
  await page.route('**/api/public/la-providencia**',async route=>{
   const u=new URL(route.request().url()),p=u.pathname;
-  if(p==='/api/public/la-providencia'&&route.request().method()==='GET')return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(menu)});
+  if(p==='/api/public/la-providencia'&&route.request().method()==='GET')return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(designed?{...menu,business:{...menu.business,menu_widgets:JSON.stringify(custom)}}:menu)});
   if(p==='/api/public/la-providencia/tables/t1')return route.fulfill({status:200,contentType:'application/json',body:'{"id":"t1","name":"Mesa 7"}'});
   if(p==='/api/public/la-providencia/orders'&&route.request().method()==='POST'){sent.push(JSON.parse(route.request().postData()));return route.fulfill({status:201,contentType:'application/json',body:JSON.stringify({order:{id:'order-1',folio:41,status:'pending',total_cents:18500,qr_mode:'staff_approval'},tracking_token:'t'.repeat(40)})});}
   if(p==='/api/public/la-providencia/track/order-1')return route.fulfill({status:200,contentType:'application/json',body:'{"folio":41,"status":"pending","total_cents":18500,"remaining_cents":18500,"qr_mode":"staff_approval","kitchen_stage":null}'});
@@ -105,7 +107,13 @@ async function run(browserType,name){
  assert(await page.getByText('Indicaciones: Sin azúcar').isVisible(),'Latte note appears in cart');
  await page.locator('input[name="payment-timing"][value="after"]').check();
  await page.locator('#customer').fill('Prueba QR');
+ designed=true;
  await page.reload();
+ await page.locator('#km-board .km-cover').waitFor();
+ assert.equal(await page.locator('#km-board .km-cover').evaluate(el=>el.style.gridColumnEnd),'span 1');
+ await page.locator('#km-floats #kt-v4-sound-toggle').waitFor();
+ await page.locator('#km-floats kt-loyalty a').waitFor();
+ assert.equal(await page.locator('#km-floats #kt-guest-fab').count(),1);
  assert.equal(await page.locator('html').getAttribute('data-menu-theme'),'light');
  await page.locator('#kt-guest-fab').waitFor({state:'visible'});
  assert.equal(await page.locator('#menu').getAttribute('data-cols'),'3');

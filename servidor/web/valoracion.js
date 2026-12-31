@@ -22,10 +22,13 @@ class ClubLink extends HTMLElement {
    root.innerHTML='<style>:host{display:block;margin:12px auto;font:15px/1.45 system-ui}section{padding:18px;border-radius:18px;background:linear-gradient(115deg,#103731,#00614e);color:white;margin-bottom:16px;text-align:left}strong{font-size:21px;letter-spacing:-.5px}p{color:#dbfff3;margin:5px 0 13px}a{display:inline-flex;background:#0b5848;color:white;font-weight:650;padding:12px 15px;border-radius:13px;text-decoration:none;overflow-wrap:anywhere}section a{background:#caf7d8;color:#093e31}</style><a>Mi programa de lealtad →</a>';
    const a=root.querySelector('a');a.href='/cliente?negocio='+encodeURIComponent(shop);
    if(this.hasAttribute('compact')&&!this.proof){
-    a.textContent='Lealtad';
+    const size=this.getAttribute('floating');
+    a.textContent=size==='icon'?'♡':size==='full'?'Mi programa de lealtad':'Lealtad';
     a.setAttribute('aria-label','Mi programa de lealtad');
     a.title='Mi programa de lealtad';
     a.style.cssText='display:flex;align-items:center;justify-content:center;min-height:42px;padding:0 10px;background:var(--tint);color:var(--accent);font-size:14px;border-radius:13px';
+    if(size)this.dataset.ready='1';
+    if(size)a.style.cssText+=';height:100%;box-sizing:border-box;min-height:0;padding:2px;text-align:center;font-size:'+(size==='icon'?'23px':'13px');
    }
    if(!this.proof)return;
    const section=document.createElement('section');

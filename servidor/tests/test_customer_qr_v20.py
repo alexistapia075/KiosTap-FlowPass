@@ -38,6 +38,12 @@ other_product=b.post('/api/businesses/'+other+'/products', headers={'X-CSRF-Toke
 assert other_product.status_code==201,other_product.text
 assert a.post(widget_url,headers=csrf,json=dict(widgets,featured=[other_product.json()['id']])).status_code==422
 assert a.post(widget_url,headers=csrf,json=dict(widgets,order=['columns'])).status_code==422
+tile=dict(x=0,y=0,w=1,h=2)
+custom=dict(widgets,layout={'cover':tile,'rewards':dict(tile,x=1)},floating={'sound':tile})
+assert a.post(widget_url,headers=csrf,json=custom).status_code==200
+assert json.loads(a.get('/api/me').json()['businesses'][0]['menu_widgets'])==custom
+for bad in [dict(custom,layout={'rewards':tile,'cover':tile}),dict(custom,floating={'cart':dict(tile,x=7,w=2)}),dict(custom,floating={'sound':dict(tile,h=0)}),dict(custom,floating={'unknown':tile})]:
+    assert a.post(widget_url,headers=csrf,json=bad).status_code==422
 assert a.post(widget_url,headers=csrf,json=widgets).status_code==200
 assert json.loads(a.get('/api/me').json()['businesses'][0]['menu_widgets'])==widgets
 cover = a.post('/api/businesses/'+bid+'/hero',
