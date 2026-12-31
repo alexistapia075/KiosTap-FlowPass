@@ -1594,22 +1594,50 @@ def _remove_previous_hero(bid: str, uri: str | None):
         pass
 
 
+class MenuCell(BaseModel):
+    x: StrictInt = Field(ge=0, le=7)
+    y: StrictInt = Field(ge=0, le=15)
+    w: StrictInt = Field(ge=1, le=8)
+    h: StrictInt = Field(ge=1, le=16)
+
+
+def validate_menu_grid(cells, allowed, columns):
+    occupied = set()
+    for key, cell in cells.items():
+        if key not in allowed or cell.x + cell.w > columns or cell.y + cell.h > columns * 2:
+            fail(422, 'Posición o tamaño de widget inválido')
+        for x in range(cell.x, cell.x + cell.w):
+            for y in range(cell.y, cell.y + cell.h):
+                if (x, y) in occupied:
+                    fail(422, 'Hay widgets superpuestos en la misma capa')
+                occupied.add((x, y))
+
+
 class MenuWidgets(BaseModel):
     order: list[str] = Field(max_length=3)
     featured: list[str] = Field(max_length=8)
+    layout: dict[str, MenuCell] | None = Field(default=None, max_length=4)
+    floating: dict[str, MenuCell] | None = Field(default=None, max_length=3)
 
 @app.post('/api/businesses/{bid}/menu-widgets')
 def save_menu_widgets(req: Request, bid: str, data: MenuWidgets):
     actor, _ = require_business(req, bid, ('owner',))
     if len(set(data.order)) != len(data.order) or set(data.order) - {'cover','rewards','featured'}:
         fail(422, 'Secciones inválidas')
+    if data.layout is not None or data.floating is not None:
+        if data.layout is None or data.floating is None:
+            fail(422, 'Falta una capa del menú')
+        validate_menu_grid(data.layout, {'cover','rewards','featured','menu'}, 4)
+        validate_menu_grid(data.floating, {'cart','sound','club'}, 8)
+        if set(data.layout) - {'menu'} != set(data.order):
+            fail(422, 'Revisa los bloques activos')
     if len(set(data.featured)) != len(data.featured):
         fail(422, 'Hay productos repetidos')
     with connection() as con:
         for pid in data.featured:
             if not con.execute('SELECT 1 FROM products WHERE business_id=? AND id=?', (bid,pid)).fetchone():
                 fail(422, 'Revisa los productos destacados')
-        saved = json.dumps(dict(order=data.order,featured=data.featured))
+        saved = json.dumps(data.model_dump(exclude_none=True))
         con.execute('UPDATE businesses SET menu_widgets=? WHERE id=?', (saved,bid))
         audit(con,bid,actor['id'],'menu_widgets_updated')
     return {'menu_widgets': saved}

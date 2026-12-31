@@ -18,6 +18,7 @@ async function run(type){
   await page.route('**/api/**',async route=>{
    const req=route.request(),url=new URL(req.url()),p=url.pathname;
    const reply=(data,status=200)=>route.fulfill({status,contentType:'application/json',body:JSON.stringify(data)});
+   if(p==='/api/businesses/simple-tenant/menu-widgets')return reply({menu_widgets:req.postData()});
    if(p==='/api/health')return reply({mode:'pilot'});
    if(p==='/api/me')return reply({user:{id:'simple-owner',display_name:'Prueba',is_platform_admin:false},businesses:[{id:'simple-tenant',name:'Negocio Simple',slug:'simple-test',color:'#177b62',role:'owner'}]});
    if(p==='/api/businesses/simple-tenant/modules')return reply({orders:{enabled:true},flowpass:{enabled:false},plan:{},navigation:['services','dashboard','orders','catalog','cashier','kitchen','history','products','staff','settings','audit']});
@@ -105,6 +106,29 @@ async function run(type){
    assert.match(colors[0],/^rgba?\(23, 27, 32/);
    assert.deepEqual(colors.slice(1),['rgb(244, 247, 250)','rgb(208, 220, 228)','rgb(57, 66, 75)']);
   }
+  await page.setViewportSize({width:1280,height:800});
+  await page.locator('.kt44-settings-side').evaluate(b=>b.click());
+  await page.locator('[data-design-menu]').click({timeout:9000});
+  const designer=page.locator('#km-designer');
+  const box=await designer.locator('.kd-board').boundingBox();
+  const grip=await designer.locator('[data-key=cover] [data-corner=se]').boundingBox();
+  await page.mouse.move(grip.x+grip.width/2,grip.y+grip.height/2);
+  await page.mouse.down();
+  await page.mouse.move(grip.x+grip.width/2-box.width/2,grip.y+grip.height/2,{steps:5});
+  await page.mouse.up();
+  assert.equal(await designer.locator('output').textContent(),'2 × 2');
+  await designer.locator('[data-axis=w]').fill('1');
+  await designer.locator('[data-axis=w]').blur();
+  assert.equal(await designer.locator('output').textContent(),'1 × 2');
+  await designer.locator('[data-layer=floating]').click();
+  await page.setViewportSize({width:390,height:844});
+  assert(await designer.evaluate(d=>d.scrollWidth<=d.clientWidth+1));
+  const saved=page.waitForRequest(r=>r.url().endsWith('/menu-widgets'),{timeout:9000});
+  await designer.locator('[data-save-menu]').click();
+  const data=(await saved).postDataJSON();
+  assert.equal(data.layout.cover.w,1);
+  assert.equal(data.floating.sound.x,7);
+  await designer.waitFor({state:'detached',timeout:5000});
   await page.goto(BASE+'/flowpass_panel.html?business=simple-tenant',{waitUntil:'domcontentloaded'});
   const theme=page.locator('#fp43-preferences .fp39-theme-setting');
   await theme.waitFor({state:'attached',timeout:12000});
