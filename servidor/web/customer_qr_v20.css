@@ -1261,3 +1261,13 @@ html[data-menu-theme="light"]{color-scheme:light}
 body:is(.kt-qr-cart-open,.kt-editing-product) #km-floats,body:has(.kt-mode-dialog) #km-floats{visibility:hidden}
 @media(min-width:801px){#km-floats{right:360px}}
 @media(max-height:540px){#km-floats{top:60px}#km-floats #kt-guest-fab small{display:none}}
+
+#km-board #km-explore button{display:flex;flex-direction:inherit;align-items:center;justify-content:center;gap:4px;color:inherit;font:inherit;background:none;border:none;padding:4px}
+#km-board #km-explore>div{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;overflow:auto}
+#km-board #km-explore>div button{background:var(--paper);font-size:13px;border-radius:20px;padding:7px 10px}
+#km-board #km-explore>button small{font-size:12px}
+#km-board #km-explore[data-width="2"]>button small{display:none}
+#km-board #km-explore[data-height="1"]>button{flex-direction:row}
+#km-board #km-explore[data-width="1"]>button{flex-direction:column}
+#km-board #km-explore>button{flex-shrink:0}
+#km-floats .kt51-top-actions:empty{visibility:hidden}

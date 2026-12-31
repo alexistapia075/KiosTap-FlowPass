@@ -60,7 +60,7 @@ const visibleMenu=()=>S.products.filter(p=>p.available);
 function menuCategories(){return [...new Set(visibleMenu().map(menuCategory))].sort((a,b)=>a.localeCompare(b,'es',{sensitivity:'base'}))}
 function applyMenuFilters(animateChange=false){
  const query=normalizeSearch(S.menuQuery);
- if($('#km-high'))$('#km-high').hidden=Boolean(query||S.menuCategory);
+ if($('#km-high'))$('#km-high').hidden=Boolean(query||S.menuCategory)&&!$('#km-board');
  queueMeasure();
  let count=0;
  document.querySelectorAll('.kt-guest-product[data-kt49-menu-item]').forEach(card=>{
@@ -238,11 +238,22 @@ function applyMenuLayout(config,widgets){
  const host=document.createElement('section');
  host.id='km-board';host.setAttribute('aria-label','Menú del negocio');
  $('.km-sticky').before(host);
- const menu=document.createElement('button');
- menu.type='button';menu.id='km-explore';
- menu.innerHTML=glyph('<path d="M4 5h16M4 12h16M4 19h16"/>')+'<b>Menú</b><small>'+visibleMenu().length+' productos · '+menuCategories().length+' categorías</small>';
- menu.setAttribute('aria-label','Explorar menú completo');
- menu.onclick=()=>{$('.km-sticky').scrollIntoView({block:'start'});$('#km-options summary').focus({preventScroll:true})};
+ const menu=document.createElement('section');
+ menu.id='km-explore';
+ const tile=config.layout.menu;
+ menu.innerHTML='<button type="button" aria-label="Explorar menú completo">'+glyph('<path d="M4 5h16M4 12h16M4 19h16"/>')+'<b>Menú</b><small>'+visibleMenu().length+' productos · '+menuCategories().length+' categorías</small></button>';
+ if(tile&&tile.w>=2&&tile.h>=2){
+  const list=document.createElement('div');
+  for(const category of menuCategories()){
+   const btn=document.createElement('button');btn.type='button';btn.textContent=category;
+   btn.dataset.pick=category;list.append(btn);
+  }
+  menu.append(list);
+ }
+ menu.onclick=e=>{
+  const pick=e.target.closest('[data-pick]');
+  S.menuQuery='';$('#kt49-menu-search').value='';
+  S.menuCategory=pick?.dataset.pick||'';applyMenuFilters();$('.km-sticky').scrollIntoView({block:'start'});$('#km-options summary').focus({preventScroll:true})};
  widgets.menu=menu;
  const floats=document.createElement('div');floats.id='km-floats';
  $('#root').append(floats);
