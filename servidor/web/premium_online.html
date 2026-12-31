@@ -443,6 +443,17 @@ button.kt-run-slide{display:flex!important;position:relative!important;align-ite
 }
 @media(prefers-reduced-motion:reduce){.kt-run-slide .kt-run-thumb{transition:none!important}}
 } }</style><style>
+@layer ktContrast {
+ body:not(.kt-simple-v32) #app > .kt-integrated-shell > .main > .topbar {
+  border-radius:clamp(20px,2vw,23px)!important;
+ }
+ @media (prefers-reduced-transparency: no-preference) {
+  body:not(.kt-simple-v32) #app > .kt-integrated-shell > .main > .topbar {
+   -webkit-backdrop-filter:blur(22px) saturate(135%)!important;
+   backdrop-filter:blur(22px) saturate(135%)!important;
+  }
+ }
+}
 /* Keep the classic header in the content layer while the drawer is open. */
 body.kt-drawer-visible:not(.kt-simple-v32) #app > .kt-integrated-shell > .main {
  isolation:isolate;
